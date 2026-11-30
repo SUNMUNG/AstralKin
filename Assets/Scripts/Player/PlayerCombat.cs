@@ -1,8 +1,10 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using AstralKin.Combat;
 using AstralKin.Shared;
 using UnityEngine;
+using Random = UnityEngine.Random;
 
 namespace AstralKin.Player
 {
@@ -10,9 +12,19 @@ namespace AstralKin.Player
     /// 플레이어 공격: 기본 공격(좌클릭, 누르고 있으면 연속), 모아 베기(우클릭),
     /// Q 초승달 검기, E 별빛 돌진 베기, R 유성우(적을 때려 게이지를 채워 사용).
     /// 수치는 모두 PlayerConfig에서 읽는다.
+    /// 멀티: 피해 계산은 조종하는 사람 쪽에서만 한다. 다른 PC에서는 PlayCastVisual로 이펙트만 보여 준다.
     /// </summary>
     public class PlayerCombat : MonoBehaviour
     {
+        /// <summary>다른 PC에 보여 줄 이펙트 종류.</summary>
+        public enum CastKind : byte
+        {
+            Slash,
+            CrescentWave,
+            DashSlash,
+            Meteors
+        }
+
         [SerializeField] PlayerMotor motor;
         [SerializeField] PlayerHealth health;
         [Tooltip("공격 판정 중심이 몸에서 얼마나 앞에 있는지 (유닛)")]
@@ -20,6 +32,8 @@ namespace AstralKin.Player
         [Tooltip("몸 중심 높이 (발 기준, 유닛)")]
         [SerializeField] float bodyHeight = 0.6f;
         [SerializeField] Color slashColor = new Color(1f, 0.95f, 0.7f, 0.9f);
+
+        static readonly Color dashSlashColor = new Color(0.6f, 0.9f, 1f, 0.8f);
 
         readonly List<IDamageable> targets = new List<IDamageable>();
         readonly HashSet<IDamageable> eHitOnce = new HashSet<IDamageable>();
@@ -41,6 +55,9 @@ namespace AstralKin.Player
         public float ECooldownLeft => Mathf.Max(0f, eReadyAt - Time.time);
         public float Charge01 => charging ? Mathf.Clamp01((Time.time - chargeStart) / Cfg.heavyChargeTime) : 0f;
 
+        /// <summary>이펙트가 나올 때: 종류, 위치, 방향, 크기, 난수 씨앗. 멀티에서 다른 PC에 보내는 데 쓴다.</summary>
+        public event Action<CastKind, Vector2, Vector2, float, int> CastStarted;
+
         void Awake()
         {
             if (motor == null) motor = GetComponent<PlayerMotor>();
@@ -49,6 +66,7 @@ namespace AstralKin.Player
 
         void Update()
         {
+            if (motor.IsRemote) return;
             if (!motor.InputEnabled || (health != null && health.IsDown))
             {
                 charging = false;
@@ -101,8 +119,10 @@ namespace AstralKin.Player
         IEnumerator HitAfter(float delay, Vector2 aim, float range, float arc, float damage, float knockback, float hitStop, float vfxScale)
         {
             if (delay > 0f) yield return new WaitForSeconds(delay);
+            if (health != null && health.IsDown) yield break;
             Vector2 center = Body + aim * reachOffset;
             SlashVfx.Spawn(center, aim, vfxScale, slashColor, 0.12f);
+            CastStarted?.Invoke(CastKind.Slash, center, aim, vfxScale, 0);
             CombatQuery.FindTargets(center, range, aim, arc, Team.Player, targets);
             foreach (var t in targets)
             {
@@ -128,10 +148,12 @@ namespace AstralKin.Player
             if (Time.time < qReadyAt || motor.IsForcedMoving) return;
             qReadyAt = Time.time + Cfg.qCooldown;
             Vector2 aim = motor.Aim;
+            Vector2 from = Body + aim * reachOffset;
             motor.PlayAction(PlayerAction.SkillQ, 0.3f, 0.3f);
-            CrescentWave.Spawn(Body + aim * reachOffset, aim, Cfg.qSpeed, Cfg.qRange, Cfg.qRadius,
+            CrescentWave.Spawn(from, aim, Cfg.qSpeed, Cfg.qRange, Cfg.qRadius,
                 new DamageInfo { Amount = Cfg.qDamage, SourceTeam = Team.Player, Source = gameObject },
                 Cfg.qKnockback, GainUlt);
+            CastStarted?.Invoke(CastKind.CrescentWave, from, aim, 1f, 0);
         }
 
         // ---- E: 별빛 돌진 베기 ----
@@ -140,11 +162,13 @@ namespace AstralKin.Player
             if (Time.time < eReadyAt || motor.IsForcedMoving) return;
             eReadyAt = Time.time + Cfg.eCooldown;
             Vector2 aim = motor.Aim;
+            Vector2 mid = Body + aim * (Cfg.eDistance * 0.5f);
             eHitOnce.Clear();
             eActive = true;
             motor.StartForcedMove(aim, Cfg.eDistance, Cfg.eDuration, Cfg.eDuration + 0.1f, () => eActive = false);
             motor.PlayAction(PlayerAction.SkillE, Cfg.eDuration + 0.15f, 0f);
-            SlashVfx.Spawn(Body + aim * (Cfg.eDistance * 0.5f), aim, 2.2f, new Color(0.6f, 0.9f, 1f, 0.8f), 0.2f);
+            SlashVfx.Spawn(mid, aim, 2.2f, dashSlashColor, 0.2f);
+            CastStarted?.Invoke(CastKind.DashSlash, mid, aim, 2.2f, 0);
         }
 
         void FixedUpdate()
@@ -179,12 +203,45 @@ namespace AstralKin.Player
             UltGauge = 0f;
             motor.PlayAction(PlayerAction.Ult, 0.5f, 0f);
             motor.AddInvulnerable(0.5f);
+            int seed = Random.Range(int.MinValue, int.MaxValue);
+            Vector2 center = transform.position;
+            SpawnMeteors(center, seed, false);
+            CastStarted?.Invoke(CastKind.Meteors, center, motor.Aim, 1f, seed);
+        }
+
+        /// <summary>같은 씨앗이면 모든 PC에서 같은 자리에 유성이 떨어진다.</summary>
+        void SpawnMeteors(Vector2 center, int seed, bool cosmetic)
+        {
+            var rng = new System.Random(seed);
             var dmg = new DamageInfo { Amount = Cfg.ultDamage, SourceTeam = Team.Player, Source = gameObject };
             for (int i = 0; i < Cfg.ultMeteorCount; i++)
             {
-                Vector2 p = (Vector2)transform.position + Random.insideUnitCircle * Cfg.ultArea;
+                float angle = (float)(rng.NextDouble() * Math.PI * 2.0);
+                float dist = Mathf.Sqrt((float)rng.NextDouble()) * Cfg.ultArea;
+                Vector2 p = center + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * dist;
                 float delay = Cfg.ultDuration * i / Mathf.Max(1, Cfg.ultMeteorCount);
-                MeteorStrike.Spawn(p, delay, Cfg.ultTelegraph, Cfg.ultMeteorRadius, dmg, Cfg.ultKnockback, Cfg.ultHitStop);
+                MeteorStrike.Spawn(p, delay, Cfg.ultTelegraph, Cfg.ultMeteorRadius, dmg, Cfg.ultKnockback, Cfg.ultHitStop, cosmetic);
+            }
+        }
+
+        /// <summary>다른 사람이 쓴 공격의 이펙트만 보여 준다 (피해 없음). PlayerNetwork가 부른다.</summary>
+        public void PlayCastVisual(CastKind kind, Vector2 position, Vector2 aim, float scale, int seed)
+        {
+            switch (kind)
+            {
+                case CastKind.Slash:
+                    SlashVfx.Spawn(position, aim, scale, slashColor, 0.12f);
+                    break;
+                case CastKind.CrescentWave:
+                    CrescentWave.Spawn(position, aim, Cfg.qSpeed, Cfg.qRange, Cfg.qRadius,
+                        new DamageInfo { SourceTeam = Team.Player }, 0f, null, true);
+                    break;
+                case CastKind.DashSlash:
+                    SlashVfx.Spawn(position, aim, scale, dashSlashColor, 0.2f);
+                    break;
+                case CastKind.Meteors:
+                    SpawnMeteors(position, seed, true);
+                    break;
             }
         }
 

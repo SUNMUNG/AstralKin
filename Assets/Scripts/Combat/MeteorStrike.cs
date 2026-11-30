@@ -6,6 +6,7 @@ namespace AstralKin.Combat
 {
     /// <summary>
     /// 궁극기 R의 유성 하나: 떨어질 자리를 잠깐 보여 준 뒤(예고) 범위 피해를 준다.
+    /// cosmetic이면 보여 주기만 하고 피해는 주지 않는다 (멀티에서 다른 사람이 쓴 궁극기).
     /// </summary>
     public class MeteorStrike : MonoBehaviour
     {
@@ -16,10 +17,11 @@ namespace AstralKin.Combat
         DamageInfo damage;
         float time;
         bool landed;
+        bool cosmetic;
         SpriteRenderer sr;
         readonly List<IDamageable> targets = new List<IDamageable>();
 
-        public static MeteorStrike Spawn(Vector2 position, float delay, float telegraph, float radius, DamageInfo damage, float knockback, float hitStop)
+        public static MeteorStrike Spawn(Vector2 position, float delay, float telegraph, float radius, DamageInfo damage, float knockback, float hitStop, bool cosmetic = false)
         {
             var go = new GameObject("MeteorStrike");
             go.transform.position = position;
@@ -35,6 +37,7 @@ namespace AstralKin.Combat
             m.knockback = knockback;
             m.hitStop = hitStop;
             m.time = -delay;
+            m.cosmetic = cosmetic;
             return m;
         }
 
@@ -57,6 +60,7 @@ namespace AstralKin.Combat
         {
             landed = true;
             sr.sortingOrder = 5000;
+            if (cosmetic) return;
             CombatQuery.FindTargets(transform.position, radius, Vector2.right, 360f, damage.SourceTeam, targets);
             foreach (var t in targets)
             {

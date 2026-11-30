@@ -22,6 +22,12 @@ namespace AstralKin.Combat
             if (target != null) baseColor = target.color;
         }
 
+        /// <summary>깜빡임이 끝나면 돌아갈 원래 색을 바꾼다 (색으로 상태를 보여 주는 대상용).</summary>
+        public void SetBaseColor(Color color)
+        {
+            baseColor = color;
+        }
+
         public void Flash(float seconds)
         {
             if (!Enabled || target == null) return;

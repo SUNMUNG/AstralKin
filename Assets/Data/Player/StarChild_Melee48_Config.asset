@@ -60,3 +60,6 @@ MonoBehaviour:
   ultMeteorRadius: 1.2
   ultKnockback: 1
   ultHitStop: 0.04
+  reviveHoldTime: 5
+  reviveHealthRatio: 0.5
+  reviveRange: 1.5
