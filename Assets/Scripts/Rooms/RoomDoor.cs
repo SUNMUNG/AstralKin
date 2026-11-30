@@ -38,14 +38,24 @@ namespace AstralKin.Rooms
         void Update()
         {
             var player = PlayerMotor.Local;
-            bool inside = player != null && IsOpen &&
-                          Vector2.Distance(player.transform.position, transform.position) <= enterRadius;
+            bool inside = player != null && IsOpen && DistanceTo(player) <= enterRadius;
             if (inside && !playerInside)
             {
                 Debug.Log($"[RoomDoor] {name}에 들어갔습니다. 다음 방 연결은 노드 지도(4단계)에서 붙입니다.");
                 Entered?.Invoke(this);
             }
             playerInside = inside;
+        }
+
+        /// <summary>
+        /// 플레이어 몸(충돌체)에서 문까지 가장 가까운 거리. 문은 벽 속에 있어서 발 위치로 재면 닿지 않는다.
+        /// </summary>
+        float DistanceTo(PlayerMotor player)
+        {
+            Vector2 door = transform.position;
+            var col = player.GetComponent<Collider2D>();
+            Vector2 nearest = col != null && col.enabled ? col.ClosestPoint(door) : (Vector2)player.transform.position;
+            return Vector2.Distance(nearest, door);
         }
 
         void OnDrawGizmos()

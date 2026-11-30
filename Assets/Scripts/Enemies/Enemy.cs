@@ -67,6 +67,7 @@ namespace AstralKin.Enemies
             body.freezeRotation = true;
             if (visual == null) visual = GetComponentInChildren<SpriteRenderer>();
             if (hitFlash == null) hitFlash = GetComponent<HitFlash>();
+            if (TryGetComponent<CircleCollider2D>(out var bodyCollider)) bodyCollider.radius = config.bodyRadius;
             Health = config.maxHealth;
         }
 
