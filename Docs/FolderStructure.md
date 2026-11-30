@@ -24,15 +24,17 @@ Assets/
 │  ├─ Camera/           (SH) 메인 카메라
 │  ├─ Enemies/          (SH)
 │  ├─ Rooms/            (SH)
-│  └─ UI/               (SH)
+│  ├─ Shop/             (SH) 재화·상점
+│  └─ UI/               (SH) HUD
 ├─ Scenes/              실제 게임 씬
 ├─ Scripts/
 │  ├─ Shared/           두 사람이 같이 쓰는 인터페이스·데이터 형식 (바꿀 때 둘 다 확인)
 │  ├─ Player/           (NK)
 │  ├─ Combat/           (NK)
-│  ├─ Camera/           (SH)
-│  ├─ Rooms/            (SH) 방, 방 클리어 판정, 노드 지도
+│  ├─ Camera/           (SH) 방 고정 카메라
+│  ├─ Rooms/            (SH) 방, 방 클리어 판정, 문, 노드 지도
 │  ├─ Enemies/          (SH) 적 AI·패턴
+│  ├─ Shop/             (SH) 판 안 재화, 상점
 │  ├─ UI/               (SH) HUD·메뉴·옵션
 │  └─ Editor/           에디터 전용 도구 (게임 빌드에 안 들어감)
 ├─ Settings/            URP 렌더러 설정 (Unity 템플릿)
@@ -41,7 +43,7 @@ Assets/
    └─ NK/
 ```
 
-앞으로 생길 것: 상점·재화(`Scripts/Shop/`), 거점·메타·세이브(`Scripts/Meta/`), 번역(`Localization/`)은 그 단계에서 같은 방식으로 만든다.
+앞으로 생길 것: 거점·메타·세이브(`Scripts/Meta/`), 번역(`Localization/`)은 그 단계에서 같은 방식으로 만든다.
 
 ## 규칙
 
@@ -81,3 +83,8 @@ Assets/
 | 1920×1080 (FHD) | 3배 | 1920×1080, 딱 맞음 |
 | 2560×1440 (QHD) | 4배 | 2560×1440, 딱 맞음 |
 | 1366×768 | 2배 | 1280×720, 가운데 두고 가장자리 검게 |
+
+## 네임스페이스
+
+`AstralKin.<폴더>`를 기본으로 하되, Unity 이름과 겹치는 것은 피한다.
+`AstralKin.Camera`로 하면 NK 코드의 `Camera`(UnityEngine.Camera)가 깨지므로 카메라 스크립트는 `AstralKin.Rooms`에, HUD는 `AstralKin.GameUI`에 둔다.
