@@ -1,0 +1,57 @@
+using System.Collections.Generic;
+using AstralKin.Shared;
+using UnityEngine;
+
+namespace AstralKin.Combat
+{
+    /// <summary>
+    /// 스킬 Q: 앞으로 날아가는 초승달 검기. 적을 뚫고 지나가며 한 적은 한 번만 때린다.
+    /// </summary>
+    public class CrescentWave : MonoBehaviour
+    {
+        DamageInfo damage;
+        Vector2 velocity;
+        float radius;
+        float lifeLeft;
+        Team team;
+        System.Action<int> onHit;
+        readonly HashSet<IDamageable> hitOnce = new HashSet<IDamageable>();
+        readonly List<IDamageable> targets = new List<IDamageable>();
+
+        public static CrescentWave Spawn(Vector2 position, Vector2 dir, float speed, float range, float radius, DamageInfo damage, float knockback, System.Action<int> onHit)
+        {
+            var go = new GameObject("CrescentWave");
+            go.transform.position = position;
+            go.transform.rotation = Quaternion.Euler(0, 0, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg);
+            var sr = go.AddComponent<SpriteRenderer>();
+            sr.sprite = ProceduralSprites.Crescent(32, 48); // TEMP: 검기 이펙트 그림으로 교체
+            sr.color = new Color(0.55f, 0.95f, 1f, 0.9f);
+            sr.sortingOrder = 5000;
+            var w = go.AddComponent<CrescentWave>();
+            w.velocity = dir.normalized * speed;
+            w.lifeLeft = range / Mathf.Max(0.01f, speed);
+            w.radius = radius;
+            w.team = damage.SourceTeam;
+            damage.Knockback = dir.normalized * knockback;
+            w.damage = damage;
+            w.onHit = onHit;
+            return w;
+        }
+
+        void Update()
+        {
+            transform.position += (Vector3)(velocity * Time.deltaTime);
+            lifeLeft -= Time.deltaTime;
+            CombatQuery.FindTargets(transform.position, radius, velocity, 360f, team, targets);
+            int hits = 0;
+            foreach (var t in targets)
+            {
+                if (!hitOnce.Add(t)) continue;
+                t.TakeDamage(damage);
+                hits++;
+            }
+            if (hits > 0) onHit?.Invoke(hits);
+            if (lifeLeft <= 0f) Destroy(gameObject);
+        }
+    }
+}

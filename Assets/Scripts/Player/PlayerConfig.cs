@@ -1,0 +1,80 @@
+using UnityEngine;
+
+namespace AstralKin.Player
+{
+    /// <summary>
+    /// 플레이어 형태 하나의 수치. 밸런스는 코드를 열지 않고 이 파일에서 고친다.
+    /// 거리 단위는 유닛(1유닛 = 32픽셀 = 타일 1칸).
+    /// </summary>
+    [CreateAssetMenu(menuName = "AstralKin/Player Config", fileName = "PlayerConfig")]
+    public class PlayerConfig : ScriptableObject
+    {
+        [Header("이동")]
+        public float moveSpeed = 5f;
+
+        [Header("대시 (Space)")]
+        public float dashDistance = 3f;
+        public float dashDuration = 0.15f;
+        public float dashCooldown = 1f;
+        public int dashCharges = 2;
+        public float dashInvulnerable = 0.2f;
+
+        [Header("체력")]
+        public float maxHealth = 100f;
+        public float maxShield = 30f;
+        [Tooltip("맞은 뒤 무적 시간")]
+        public float hurtInvulnerable = 0.5f;
+
+        [Header("기본 공격 (좌클릭, 누르고 있으면 연속)")]
+        public float attackDamage = 10f;
+        public float attackInterval = 0.35f;
+        [Tooltip("누른 뒤 판정이 생기기까지")]
+        public float attackHitDelay = 0.08f;
+        public float attackRange = 1.6f;
+        public float attackArc = 110f;
+        public float attackKnockback = 0.5f;
+        public float attackHitStop = 0.05f;
+        [Tooltip("공격하는 동안 이동 속도 배율")]
+        public float attackMoveMultiplier = 0.4f;
+
+        [Header("강공격: 모아 베기 (우클릭 누르고 떼기)")]
+        public float heavyMinDamage = 15f;
+        public float heavyMaxDamage = 35f;
+        public float heavyChargeTime = 0.6f;
+        public float heavyRange = 2.2f;
+        public float heavyArc = 160f;
+        public float heavyKnockback = 1.5f;
+        public float heavyHitStop = 0.1f;
+        public float heavyRecovery = 0.4f;
+        public float heavyChargeMoveMultiplier = 0.5f;
+
+        [Header("스킬 Q: 초승달 검기 날리기")]
+        public float qCooldown = 4f;
+        public float qDamage = 15f;
+        public float qSpeed = 10f;
+        public float qRange = 7f;
+        public float qRadius = 0.6f;
+        public float qKnockback = 0.4f;
+
+        [Header("스킬 E: 별빛 돌진 베기")]
+        public float eCooldown = 6f;
+        public float eDamage = 20f;
+        public float eDistance = 4f;
+        public float eDuration = 0.18f;
+        public float eRadius = 0.9f;
+        public float eKnockback = 0.8f;
+
+        [Header("궁극기 R: 유성우 (때려서 게이지 채우기)")]
+        public float ultGaugeMax = 100f;
+        [Tooltip("적 1명을 맞힐 때마다 차는 양 (궁극기 자신은 제외)")]
+        public float ultGainPerHit = 8f;
+        public int ultMeteorCount = 8;
+        public float ultArea = 4f;
+        public float ultDuration = 0.8f;
+        public float ultTelegraph = 0.3f;
+        public float ultDamage = 25f;
+        public float ultMeteorRadius = 1.2f;
+        public float ultKnockback = 1f;
+        public float ultHitStop = 0.04f;
+    }
+}
