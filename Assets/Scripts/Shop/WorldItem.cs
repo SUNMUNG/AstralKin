@@ -11,7 +11,7 @@ namespace AstralKin.Shop
     /// 바닥에 놓인 아이템 (네트워크 오브젝트, 방장이 소환한다). 질답지 9-5 "각자 드랍, 드랍으로 친구한테 템 주기 가능".
     /// - 각자 드랍: ServerSpawnForEachPlayer가 접속한 사람마다 하나씩, 그 사람만 보고 주울 수 있게 놓는다.
     /// - 동료에게 주기: DropFromLocalPlayer로 내 발밑에 내려놓으면 누구나 주울 수 있는 아이템이 된다.
-    ///   내려놓은 사람은 잠깐 다시 줍지 못한다 (바로 다시 주워지지 않게).
+    ///   내려놓은 사람은 한 번 멀어졌다 와야 다시 주울 수 있다 (발밑에서 바로 다시 주워지지 않게).
     /// - 누가 주울지는 방장이 정한다. 두 사람이 동시에 닿아도 한 사람만 받는다.
     /// 주우면 그 사람 PC에서 LocalPickedUp이 불린다. 인벤토리(NK 담당)가 이 이벤트를 받아서 넣으면 된다.
     /// TEMP: 아이템 데이터 형식(NK 담당)이 나오기 전이라 아이템은 문자열 id로만 다룬다. 정해지면 그 형식으로 바꾼다.
@@ -25,8 +25,8 @@ namespace AstralKin.Shop
         [SerializeField] SpriteRenderer spriteRenderer;
         [Tooltip("플레이어가 이 거리 안에 오면 줍는다 (유닛)")]
         [SerializeField] float pickupRadius = 0.5f;
-        [Tooltip("TEMP: 내려놓은 사람이 다시 주울 수 있을 때까지 (초). 기획서에 없어서 임시값.")]
-        [SerializeField] float dropperBlockTime = 1.5f;
+        [Tooltip("내려놓은 사람은 이 거리 밖으로 한 번 나갔다 와야 다시 주울 수 있다 (유닛). 발밑에 둔 채로 다시 주워지지 않게.")]
+        [SerializeField] float dropperLeaveDistance = 1f;
 
         /// <summary>바닥에 있는 아이템 전부 (모든 PC).</summary>
         public static readonly List<WorldItem> All = new List<WorldItem>();
@@ -43,7 +43,7 @@ namespace AstralKin.Shop
         ulong pendingOwner = Anyone;
         ulong pendingDroppedBy = Anyone;
 
-        float spawnedAt;
+        bool dropperLeft;
         bool requested;
         bool taken; // 방장만
 
@@ -70,7 +70,7 @@ namespace AstralKin.Shop
                 netOwner.Value = pendingOwner;
                 netDroppedBy.Value = pendingDroppedBy;
             }
-            spawnedAt = Time.time;
+            dropperLeft = false;
         }
 
         void Update()
@@ -80,12 +80,17 @@ namespace AstralKin.Shop
             // 방장 PC에는 다른 사람 몫도 있으므로 내 몫이 아니면 숨긴다.
             if (spriteRenderer != null && spriteRenderer.enabled != mine) spriteRenderer.enabled = mine;
             if (!mine || requested) return;
-            if (netDroppedBy.Value == NetworkManager.LocalClientId && Time.time - spawnedAt < dropperBlockTime) return;
             var player = PlayerMotor.Local;
             if (player == null) return;
+            float dist = Vector2.Distance(player.transform.position, transform.position);
+            if (netDroppedBy.Value == NetworkManager.LocalClientId && !dropperLeft)
+            {
+                if (dist > dropperLeaveDistance) dropperLeft = true;
+                return;
+            }
             var hp = player.GetComponent<PlayerHealth>();
             if (hp != null && hp.IsDown) return;
-            if (Vector2.Distance(player.transform.position, transform.position) > pickupRadius) return;
+            if (dist > pickupRadius) return;
             requested = true;
             PickupServerRpc();
         }
