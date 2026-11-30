@@ -34,24 +34,24 @@ namespace AstralKin.TestNK
             attached = motor;
             motor.OverrideInput(new BotInput(motor));
             var inventory = motor.GetComponent<PlayerInventory>();
-            if (inventory != null) inventory.Acquired += (item, toStash) => OnItem(inventory, item, toStash);
+            if (inventory != null) inventory.Acquired += item => OnItem(inventory, item);
         }
 
         /// <summary>
-        /// 자동 시험용: 아이템을 받으면 기록한다. 바로 넣을 수 있으면 첫 빈 칸에 넣고,
-        /// 넣을 수 없어 보관함으로 갔으면 발밑에 다시 내려놓는다 (양쪽 방향 주기 시험).
+        /// 자동 시험용: 아이템을 받으면(보관함으로 들어온다) 기록한다. 바깥 고리에 빈 칸이 있으면 거기에 넣고,
+        /// 넣을 수 없으면 발밑에 다시 내려놓는다 (양쪽 방향 주기 시험).
         /// </summary>
-        static void OnItem(PlayerInventory inventory, ItemData item, bool toStash)
+        static void OnItem(PlayerInventory inventory, ItemData item)
         {
-            if (!toStash)
+            int index = inventory.Stash.Count - 1;
+            for (int s = 0; s < OrbitInventory.Spokes; s++)
             {
-                for (int s = 0; s < OrbitInventory.Spokes; s++)
-                    if (inventory.PlacePending(OrbitRing.Outer, s)) break;
+                if (!inventory.PlaceFromStash(index, OrbitRing.Outer, s)) continue;
                 Debug.Log($"[NKBOT] item placed: {item.displayName} attack% {inventory.AxisPercent(OrbitAxis.Attack)}");
                 return;
             }
-            bool ok = inventory.DropForTeammate(inventory.Stash.Count - 1);
-            Debug.Log($"[NKBOT] item to stash: {item.displayName}, dropped back: {ok}, stash now {inventory.Stash.Count}");
+            bool ok = inventory.DropForTeammate(index);
+            Debug.Log($"[NKBOT] item kept in stash: {item.displayName}, dropped back: {ok}, stash now {inventory.Stash.Count}");
         }
 
         class BotInput : PlayerInputReader
