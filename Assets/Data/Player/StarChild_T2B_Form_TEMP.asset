@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 27607dcfabe4b514f94f64a09cad91cc, type: 3}
+  m_Name: StarChild_T2B_Form_TEMP
+  m_EditorClassIdentifier: Assembly-CSharp::AstralKin.Player.CharacterForm
+  displayName: "2\uB2E8 B"
+  description: "TEMP: \uCCB4\uB825\xB7\uD53C\uD574 +20%\n(\uB0B4\uC6A9 \uBBF8\uC815)"
+  tier: 2
+  isHidden: 0
+  config: {fileID: 11400000, guid: 10d3b0ae0da422742875d12a5e4ef7bc, type: 2}
+  animSet: {fileID: 11400000, guid: 60a666d87cb71904380ae7b0683d0a47, type: 2}
+  tint: {r: 0.68, g: 0.9, b: 1, a: 1}
+  next: []

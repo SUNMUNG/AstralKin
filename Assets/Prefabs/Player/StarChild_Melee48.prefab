@@ -19,6 +19,7 @@ GameObject:
   - component: {fileID: 496928770024246116}
   - component: {fileID: 6755422356040623745}
   - component: {fileID: 7084163034211359546}
+  - component: {fileID: 3162666825981548600}
   m_Layer: 0
   m_Name: StarChild_Melee48
   m_TagString: Untagged
@@ -268,6 +269,26 @@ MonoBehaviour:
   motor: {fileID: 2378925323082322410}
   health: {fileID: 4969294848463211104}
   combat: {fileID: 3347414443776605206}
+  form: {fileID: 3162666825981548600}
+--- !u!114 &3162666825981548600
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1767216832068647827}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 51543c236ab95524a88b0efd6706d549, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AstralKin.Player.PlayerForm
+  character: {fileID: 11400000, guid: f84d2caf8362a6b439b579c7db18b908, type: 2}
+  motor: {fileID: 2378925323082322410}
+  health: {fileID: 4969294848463211104}
+  animator: {fileID: 5597496991009661481}
+  hitFlash: {fileID: 5237362309755937113}
+  sprite: {fileID: 7327369168615551387}
+  evolveEffectTime: 0.8
 --- !u!1 &8253702981682104346
 GameObject:
   m_ObjectHideFlags: 0

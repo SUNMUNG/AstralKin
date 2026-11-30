@@ -9,7 +9,7 @@ namespace AstralKin.TestNK
     /// TEMP: SH의 HUD·메뉴가 나오면 교체.
     /// 접속 전: 방 열기(혼자 하기 포함) / IP로 참가 버튼. 접속 후: 체력·방어막·대시·쿨타임·궁극기 게이지,
     /// 접속한 플레이어 목록, 일으키기 안내를 화면 왼쪽 위에 글자로 보여 준다.
-    /// 실행 인자(시험용): -nkhost 방 열기, -nkjoin 주소 참가, -nkbot 자동 조종.
+    /// 실행 인자(시험용): -nkhost 방 열기, -nkjoin 주소 참가, -nkbot 자동 조종, -nkevolve 자동 조종이 진화의 방으로 가서 2번 갈래를 고름.
     /// </summary>
     public class DebugHud : MonoBehaviour
     {
@@ -24,6 +24,12 @@ namespace AstralKin.TestNK
             for (int i = 0; i < args.Length; i++)
             {
                 if (args[i] == "-nkbot" && GetComponent<NetTestBot>() == null) gameObject.AddComponent<NetTestBot>();
+                if (args[i] == "-nkevolve")
+                {
+                    NetTestBot.GoEvolve = true;
+                    EvolutionChoiceView_TEMP.AutoPick = true;
+                    EvolutionChoiceView_TEMP.AutoPickIndex = 1;
+                }
                 if (session == null) continue;
                 if (args[i] == "-nkhost") session.StartHost();
                 if (args[i] == "-nkjoin")
@@ -66,6 +72,8 @@ namespace AstralKin.TestNK
             var combat = motor.GetComponent<PlayerCombat>();
             var me = PlayerNetwork.LocalPlayer;
 
+            var myForm = motor.GetComponent<PlayerForm>();
+            if (myForm != null && myForm.Current != null) Line(ref y, $"Form: {myForm.Current.displayName}  (tier {myForm.Tier}, orbit {myForm.UnlockedOrbit})");
             Line(ref y, $"HP {hp.Health:0}/{hp.MaxHealth:0}   Shield {hp.Shield:0}/{hp.MaxShield:0}");
             Bar(ref y, hp.Health / hp.MaxHealth, new Color(0.9f, 0.3f, 0.35f));
             Bar(ref y, hp.MaxShield > 0 ? hp.Shield / hp.MaxShield : 0f, new Color(0.45f, 0.75f, 1f));
@@ -100,7 +108,7 @@ namespace AstralKin.TestNK
             foreach (var p in PlayerNetwork.All)
             {
                 if (p == me) continue;
-                Line(ref y, $"P{p.OwnerClientId}  HP {p.Health.Health:0}  Shield {p.Health.Shield:0}" + (p.IsDown ? "  DOWN" : ""));
+                Line(ref y, $"P{p.OwnerClientId}  HP {p.Health.Health:0}  Shield {p.Health.Shield:0}" + (p.IsDown ? "  DOWN" : "") + (p.Form != null && p.Form.Current != null ? "  " + p.Form.Current.displayName : ""));
             }
 
             y += 6f;
