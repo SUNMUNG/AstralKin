@@ -28,6 +28,7 @@ namespace AstralKin.TestSH
         bool logStatus;
         float nextLog;
         float allDownAt = -1f;
+        int loggedStep = -2, loggedRoomInNode = -1;
         GUIStyle style;
 
         void Start()
@@ -38,7 +39,6 @@ namespace AstralKin.TestSH
             // 방장 자신의 플레이어가 방이 생기기 전에 놓일 자리 (방은 (0,0)에 놓인다).
             if (session != null) session.SpawnPoint = i => new Vector3((i - 1.5f) * 1.5f, -2f, 0f);
             PlayerNetwork.AllPlayersDown += OnAllPlayersDown;
-            Room.Spawned += OnRoomSpawned;
 
             var args = System.Environment.GetCommandLineArgs();
             for (int i = 0; i < args.Length; i++)
@@ -70,7 +70,6 @@ namespace AstralKin.TestSH
             var nm = NetworkManager.Singleton;
             if (nm != null) nm.OnServerStarted -= SpawnDirector;
             PlayerNetwork.AllPlayersDown -= OnAllPlayersDown;
-            Room.Spawned -= OnRoomSpawned;
         }
 
         static bool IsServer => NetworkManager.Singleton != null && NetworkManager.Singleton.IsServer;
@@ -101,6 +100,13 @@ namespace AstralKin.TestSH
                 foreach (var p in PlayerNetwork.All) p.ServerResetFull();
             }
 
+            if (logStatus && run != null && (run.Step != loggedStep || run.RoomInNode != loggedRoomInNode))
+            {
+                loggedStep = run.Step;
+                loggedRoomInNode = run.RoomInNode;
+                if (run.Step >= 0) LogRoom(run);
+            }
+
             if (logStatus && Time.time >= nextLog)
             {
                 nextLog = Time.time + 2f;
@@ -108,13 +114,15 @@ namespace AstralKin.TestSH
             }
         }
 
-        void OnRoomSpawned(Room room)
+        /// <summary>칸이나 방이 바뀌면 한 줄 남긴다. 방 오브젝트가 칸 정보보다 먼저 도착할 수 있어서 칸이 바뀐 때를 기준으로 한다.</summary>
+        static void LogRoom(RunDirector run)
         {
-            if (!logStatus) return;
-            var run = RunDirector.Instance;
-            string where = run != null ? $"{run.Floor}층 {run.Step + 1}칸 {(run.CurrentNode != null ? FloorMap.NameOf(run.CurrentNode.Value) : "?")}" : "";
-            string time = run != null ? RunDirector.FormatTime(run.RunElapsed) : "";
-            Debug.Log($"[RunTest] 새 방: {room.name} ({where}) 판 시간 {time}, 장애물 {room.ObstaclesPx.Count}개, 웨이브 {room.WaveCount}개");
+            var room = Room.Current;
+            string node = run.CurrentNode != null ? FloorMap.NameOf(run.CurrentNode.Value) : "?";
+            string roomName = room != null ? room.name.Replace("(Clone)", "").Trim() : "없음";
+            int obstacles = room != null ? room.ObstaclesPx.Count : 0;
+            int waves = room != null ? room.WaveCount : 0;
+            Debug.Log($"[RunTest] 새 방: {roomName} ({run.Floor}층 {run.Step + 1}칸 {node}, 방 {run.RoomInNode + 1}) 판 시간 {RunDirector.FormatTime(run.RunElapsed)}, 장애물 {obstacles}개, 웨이브 {waves}개");
         }
 
         void OnAllPlayersDown()

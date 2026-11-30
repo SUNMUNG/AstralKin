@@ -117,7 +117,13 @@ namespace AstralKin.Map
             if (Instance == this) Instance = null;
         }
 
-        void OnMapChanged(int previous, int current) => RebuildMap();
+        void OnMapChanged(int previous, int current)
+        {
+            RebuildMap();
+            // 방이 층 번호보다 먼저 도착할 수 있으므로, 층 번호가 바뀌면 지금 방의 진화의 방에도 다시 넣는다.
+            if (Room.Current != null)
+                foreach (var evo in Room.Current.GetComponentsInChildren<EvolutionRoom>(true)) evo.floor = netFloor.Value;
+        }
 
         void RebuildMap() => map = netSeed.Value != 0 ? FloorMap.Generate(netFloor.Value, netSeed.Value) : null;
 
