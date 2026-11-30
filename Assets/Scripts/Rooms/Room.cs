@@ -47,6 +47,9 @@ namespace AstralKin.Rooms
             public Enemy prefab;
             [Tooltip("1명일 때 수. 여럿이면 PartyScaling의 수 배율을 곱한다.")]
             [Min(0)] public int count = 1;
+            [Tooltip("켜면 무작위 자리 대신 정한 자리(방 가운데 기준 유닛)에 나오고, 인원이 많아도 수가 늘지 않는다 (보스·엘리트용).")]
+            public bool fixedPoint;
+            public Vector2 point;
         }
 
         [Serializable]
@@ -397,17 +400,17 @@ namespace AstralKin.Rooms
             foreach (var entry in waves[waveIndex].spawns)
             {
                 if (entry == null || entry.prefab == null) continue;
-                int count = partyScaling != null ? partyScaling.Count(entry.count, players) : entry.count;
-                for (int i = 0; i < count; i++) Spawn(entry.prefab, hp);
+                int count = partyScaling != null && !entry.fixedPoint ? partyScaling.Count(entry.count, players) : entry.count;
+                for (int i = 0; i < count; i++)
+                    Spawn(entry.prefab, hp, entry.fixedPoint ? Snap(Center + entry.point) : PickSpawnPoint());
             }
             SyncAlive();
             WaveStarted?.Invoke(this, waveIndex);
             if (alive.Count == 0) NextWave();
         }
 
-        void Spawn(Enemy prefab, float healthMultiplier)
+        void Spawn(Enemy prefab, float healthMultiplier, Vector2 at)
         {
-            Vector2 at = PickSpawnPoint();
             Enemy enemy;
             if (IsSpawned)
             {

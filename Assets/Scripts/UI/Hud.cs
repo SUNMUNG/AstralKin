@@ -1,3 +1,4 @@
+using AstralKin.Enemies;
 using AstralKin.Player;
 using AstralKin.Shop;
 using UnityEngine;
@@ -7,7 +8,7 @@ using UnityEngine.UI;
 namespace AstralKin.GameUI
 {
     /// <summary>
-    /// 전투 HUD: 체력, 방어막, 대시 충전 수, Q·E 쿨타임, R 궁극기 게이지, 판 안 재화.
+    /// 전투 HUD: 체력, 방어막, 대시 충전 수, Q·E 쿨타임, R 궁극기 게이지, 판 안 재화, 보스 체력.
     /// 값은 NK의 플레이어 컴포넌트(PlayerHealth, PlayerCombat, PlayerMotor)에서 매 프레임 그대로 읽는다.
     ///
     /// 화면은 게임 내부 해상도(640×360) 기준 픽셀로 배치하고, Pixel Perfect Camera와 같은 정수 배율로 키운다.
@@ -30,6 +31,8 @@ namespace AstralKin.GameUI
         static readonly Color CooldownShade = new Color(0.004f, 0.016f, 0.03f, 0.75f);
         static readonly Color UltColor = Hex(0xF0BE55);
         static readonly Color TextColor = Hex(0xF6FDFD);
+        static readonly Color BossColor = Hex(0xB25654);
+        static readonly Color BossShieldColor = Hex(0x92E8FA);
 
         CanvasScaler scaler;
         Font font;
@@ -40,6 +43,9 @@ namespace AstralKin.GameUI
         Image[] dashPips = new Image[0];
         Image dashRecharge;
         Slot qSlot, eSlot, rSlot;
+        GameObject bossGroup;
+        Image bossFill;
+        Text bossName;
 
         PlayerMotor motor;
         PlayerHealth health;
@@ -88,6 +94,29 @@ namespace AstralKin.GameUI
             qSlot = SkillSlot(root, "Q", new Vector2(RefWidth / 2 - 44, 10), CooldownShade, true);
             eSlot = SkillSlot(root, "E", new Vector2(RefWidth / 2 - 12, 10), CooldownShade, true);
             rSlot = SkillSlot(root, "R", new Vector2(RefWidth / 2 + 20, 10), UltColor, false);
+
+            // 아래 가운데, 스킬 칸 위: 보스 체력 (보스가 있을 때만)
+            var boss = NewRect("Boss", root);
+            boss.anchorMin = boss.anchorMax = Vector2.zero;
+            boss.pivot = Vector2.zero;
+            boss.sizeDelta = new Vector2(RefWidth, RefHeight);
+            bossFill = Bar(boss, "BossHealth", new Vector2(RefWidth / 2 - 120, 46), new Vector2(240, 6), BossColor);
+            bossName = Label(boss, "BossName", new Vector2(RefWidth / 2 - 120, 54), new Vector2(240, 12), TextAnchor.MiddleCenter);
+            bossGroup = boss.gameObject;
+            bossGroup.SetActive(false);
+        }
+
+        /// <summary>살아 있는 보스가 있으면 이름과 체력 막대를 보여 준다. 보호막 중에는 막대 색이 바뀐다.</summary>
+        void UpdateBoss()
+        {
+            Enemy boss = null;
+            foreach (var e in Enemy.Alive)
+                if (e != null && e.IsBoss && !e.IsDead) { boss = e; break; }
+            bossGroup.SetActive(boss != null);
+            if (boss == null) return;
+            bossFill.fillAmount = Ratio(boss.Health, boss.MaxHealth);
+            bossFill.color = boss.IsInvulnerable ? BossShieldColor : BossColor;
+            bossName.text = boss.IsInvulnerable ? boss.DisplayName + " (보호막)" : boss.DisplayName;
         }
 
         void LateUpdate()
@@ -96,6 +125,7 @@ namespace AstralKin.GameUI
             int scale = pixelCamera != null ? Mathf.Max(1, pixelCamera.pixelRatio) : 1;
             if (!Mathf.Approximately(scaler.scaleFactor, scale)) scaler.scaleFactor = scale;
 
+            UpdateBoss();
             if (!Bind()) return;
             var cfg = motor.Config;
 

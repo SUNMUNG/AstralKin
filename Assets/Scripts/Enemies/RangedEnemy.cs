@@ -11,8 +11,12 @@ namespace AstralKin.Enemies
     public class RangedEnemy : Enemy
     {
         [SerializeField] EnemyProjectile projectilePrefab;
+        [Tooltip("쏘기 전에 몸이 밝아지는 예고 시간 (초). 0이면 예고 없음")]
+        [SerializeField] float aimTime = 0.35f;
 
+        readonly NetworkVariable<bool> netAiming = new NetworkVariable<bool>(false);
         float nextFire;
+        bool aiming;
 
         protected override void Awake()
         {
@@ -29,6 +33,13 @@ namespace AstralKin.Enemies
             else if (dist > config.keepDistance + config.distanceSlack) move = dir;
             body.linearVelocity = move * config.moveSpeed;
 
+            bool aimNow = aimTime > 0f && Time.time >= nextFire - aimTime;
+            if (aimNow != aiming)
+            {
+                aiming = aimNow;
+                if (IsSpawned && IsServer) netAiming.Value = aimNow;
+            }
+
             if (Time.time >= nextFire)
             {
                 nextFire = Time.time + config.fireInterval;
@@ -38,6 +49,15 @@ namespace AstralKin.Enemies
                     else Launch(HitPoint, dir, true);
                 }
             }
+        }
+
+        protected override void Update()
+        {
+            base.Update();
+            // TEMP: 모션 대신 쏘기 직전에 몸을 밝게 해서 예고한다.
+            if (visual == null || IsDead) return;
+            bool on = IsSpawned && !IsServer ? netAiming.Value : aiming;
+            SetTint(on ? new Color(1f, 0.95f, 0.65f, 1f) : Color.white);
         }
 
         [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]

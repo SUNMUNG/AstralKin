@@ -32,10 +32,16 @@ namespace AstralKin.Enemies
         [SerializeField] HitFlash hitFlash;
         [Tooltip("죽을 때 떨어뜨리는 재화 (네트워크 오브젝트가 아니다. PC마다 자기 몫을 따로 만든다)")]
         [SerializeField] CurrencyPickup currencyPrefab;
+        [Tooltip("죽은 뒤 사라질 때까지 (초). 죽는 모션이 있으면 그 길이만큼.")]
+        [SerializeField] float removeDelay = 0.05f;
+        [Tooltip("화면에 보여 줄 이름 (보스 체력 막대 등). TEMP: 이름은 아트 에셋 목록의 임시 컨셉")]
+        [SerializeField] string displayName = "";
 
         // 방장이 쓰고 모두가 읽는 값. -1은 "아직 받은 적 없음".
         readonly NetworkVariable<float> netHealth = new NetworkVariable<float>(-1f);
         readonly NetworkVariable<float> netMaxHealth = new NetworkVariable<float>(-1f);
+        // 몸에 닿으면 아픈 상태 (돌진 중 등). 방장이 켜고 끄고, 맞았는지는 맞는 사람 PC에서 판정한다.
+        readonly NetworkVariable<bool> netHarmful = new NetworkVariable<bool>(false);
 
         protected Rigidbody2D body;
         float health;
@@ -46,12 +52,23 @@ namespace AstralKin.Enemies
         float localFlashAt = -1f;
         bool deathShown;
         Transform target;
+        bool harmful;
+        float nextContactHit;
 
         public EnemyConfig Config => config;
         public float Health => health;
         /// <summary>인원 배율이 들어간 최대 체력.</summary>
         public float MaxHealth => maxHealth;
         public bool IsDead => health <= 0f;
+        public string DisplayName => displayName;
+        /// <summary>보스면 HUD에 큰 체력 막대가 뜬다.</summary>
+        public virtual bool IsBoss => false;
+        /// <summary>지금 피해를 받지 않는 상태인지 (보스 보호막 등). 맞아도 체력이 줄지 않는다.</summary>
+        public virtual bool IsInvulnerable => false;
+        /// <summary>마지막으로 맞은 시각 (모든 PC, 피격 모션용).</summary>
+        public float LastHurtTime { get; private set; } = -10f;
+        /// <summary>몸에 닿으면 아픈 상태인지 (모든 PC).</summary>
+        public bool Harmful => IsSpawned && !IsServer ? netHarmful.Value : harmful;
 
         public Team Team => Team.Enemy;
         public bool CanBeHit => !IsDead;
@@ -183,21 +200,44 @@ namespace AstralKin.Enemies
                 // 때린 사람 화면에서는 바로 반짝이고, 실제 피해는 방장이 계산한다.
                 hitFlash?.Flash(0.15f);
                 localFlashAt = Time.time;
-                DamageServerRpc(info.Amount, info.Knockback);
+                LastHurtTime = Time.time;
+                DamageServerRpc(info.Amount, info.Knockback, SourcePosition(info));
                 return;
             }
-            ApplyDamage(info.Amount, info.Knockback);
+            ApplyDamage(info.Amount, info.Knockback, SourcePosition(info));
+        }
+
+        /// <summary>때린 쪽 위치. 때린 오브젝트가 없으면 넉백 반대쪽으로 친다.</summary>
+        Vector2 SourcePosition(in DamageInfo info)
+        {
+            if (info.Source != null) return info.Source.transform.position;
+            Vector2 kb = info.Knockback;
+            return kb.sqrMagnitude > 0.0001f ? (Vector2)transform.position - kb.normalized : (Vector2)transform.position;
         }
 
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
-        void DamageServerRpc(float amount, Vector2 knockback)
+        void DamageServerRpc(float amount, Vector2 knockback, Vector2 from)
         {
             if (!CanBeHit || amount <= 0f) return;
-            ApplyDamage(amount, knockback);
+            ApplyDamage(amount, knockback, from);
         }
 
-        void ApplyDamage(float amount, Vector2 knockback)
+        /// <summary>방장·혼자일 때: 받는 피해를 바꾼다 (등껍질로 앞을 막기, 보호막 등). 기본은 그대로.</summary>
+        protected virtual float ModifyIncomingDamage(float amount, Vector2 from) => IsInvulnerable ? 0f : amount;
+
+        /// <summary>방장·혼자일 때: 스스로 죽는다 (자폭 등). 재화는 그대로 떨어진다.</summary>
+        protected void Kill()
         {
+            if (IsDead) return;
+            health = 0f;
+            if (IsSpawned) netHealth.Value = 0f;
+            Die();
+        }
+
+        void ApplyDamage(float amount, Vector2 knockback, Vector2 from)
+        {
+            amount = ModifyIncomingDamage(amount, from);
+            LastHurtTime = Time.time;
             health = Mathf.Max(0f, health - amount);
             if (IsSpawned) netHealth.Value = health;
             hitFlash?.Flash(0.15f);
@@ -225,7 +265,11 @@ namespace AstralKin.Enemies
         {
             health = current;
             // 내가 방금 때려서 이미 반짝였으면 한 번 더 반짝이지 않는다.
-            if (current < previous && Time.time - localFlashAt > 0.2f) hitFlash?.Flash(0.15f);
+            if (current < previous && Time.time - localFlashAt > 0.2f)
+            {
+                hitFlash?.Flash(0.15f);
+                LastHurtTime = Time.time;
+            }
             Damaged?.Invoke(this);
             if (IsDead) ShowDeath();
         }
@@ -237,8 +281,9 @@ namespace AstralKin.Enemies
             ShowDeath();
             if (IsSpawned) DropCurrencyRpc(transform.position, UnityEngine.Random.Range(0, int.MaxValue));
             else DropCurrency(transform.position, UnityEngine.Random.Range(0, int.MaxValue));
+            SetHarmful(false);
             Died?.Invoke(this);
-            Invoke(nameof(Remove), 0.05f);
+            Invoke(nameof(Remove), Mathf.Max(0.05f, removeDelay));
         }
 
         /// <summary>죽은 모습: 멈추고 더 이상 맞지 않게 한다 (모든 PC).</summary>
@@ -278,7 +323,69 @@ namespace AstralKin.Enemies
             }
         }
 
+        // ---- 몸에 닿으면 아픈 상태 (모든 PC에서 판정) ----
+
+        /// <summary>방장·혼자일 때: 몸에 닿으면 아픈 상태를 켜고 끈다 (돌진 중 등).</summary>
+        protected void SetHarmful(bool on)
+        {
+            harmful = on;
+            if (IsSpawned && IsServer && netHarmful.Value != on) netHarmful.Value = on;
+        }
+
+        protected virtual void Update()
+        {
+            if (IsDead || config == null || config.contactDamage <= 0f) return;
+            if (!Harmful && !config.alwaysHarmful) return;
+            if (Time.time < nextContactHit) return;
+            var hp = LocalPlayerHealth();
+            if (hp == null || !hp.CanBeHit) return;
+            Vector2 to = hp.HitPoint - (Vector2)transform.position;
+            if (to.magnitude > config.bodyRadius + config.contactRange) return;
+            nextContactHit = Time.time + 0.6f;
+            hp.TakeDamage(new DamageInfo
+            {
+                Amount = config.contactDamage,
+                Knockback = (to.sqrMagnitude > 0.0001f ? to.normalized : Vector2.down) * config.contactKnockback,
+                SourceTeam = Team.Enemy,
+                Source = gameObject
+            });
+        }
+
         // ---- 자식 클래스용 ----
+
+        /// <summary>몸 색을 바꾼다 (예고·보호막 표시). 피격 점멸이 끝나면 이 색으로 돌아간다.</summary>
+        protected void SetTint(Color color)
+        {
+            if (hitFlash != null) hitFlash.SetBaseColor(color);
+            else if (visual != null) visual.color = color;
+        }
+
+        /// <summary>쓰러지지 않은 플레이어 중 가장 가까운 사람 (모든 PC에서 같은 답이 나오도록 위치만 본다).</summary>
+        protected Transform NearestPlayer()
+        {
+            Transform best = null;
+            float bestD = float.MaxValue;
+            if (PlayerNetwork.All.Count > 0)
+            {
+                foreach (var p in PlayerNetwork.All)
+                {
+                    if (p == null || p.IsDown) continue;
+                    float d = ((Vector2)p.transform.position - (Vector2)transform.position).sqrMagnitude;
+                    if (d < bestD) { bestD = d; best = p.transform; }
+                }
+                return best;
+            }
+            return PlayerMotor.Local != null ? PlayerMotor.Local.transform : null;
+        }
+
+        /// <summary>가장 가까운 (쓰러지지 않은) 플레이어 쪽 방향 (모든 PC, 모션 방향용). 없으면 아래쪽.</summary>
+        public Vector2 DirectionToNearestPlayer()
+        {
+            var p = NearestPlayer();
+            if (p == null) return Vector2.down;
+            Vector2 to = (Vector2)p.position - (Vector2)transform.position;
+            return to.sqrMagnitude > 0.0001f ? to.normalized : Vector2.down;
+        }
 
         protected Vector2 ToTarget(out float distance)
         {

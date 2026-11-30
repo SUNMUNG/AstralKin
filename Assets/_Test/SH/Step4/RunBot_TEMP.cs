@@ -71,7 +71,7 @@ namespace AstralKin.TestSH
                 best = float.MaxValue;
                 foreach (var e in Enemy.Alive)
                 {
-                    if (e.IsDead) continue;
+                    if (e.IsDead || e.IsInvulnerable) continue; // 보호막 중인 보스는 두고 열매부터
                     float d = Vector2.Distance(e.HitPoint, me);
                     if (d < best) { best = d; enemy = e; }
                 }

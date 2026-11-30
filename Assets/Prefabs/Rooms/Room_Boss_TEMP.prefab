@@ -46,27 +46,17 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 72632d76eb774ae9b2012906bd12561c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AstralKin.Rooms.Room
-  displayName: 보스 (임시: 보스 대신 적 무리)
+  displayName: 보스
   sizePx: {x: 640, y: 360}
   wallPx: 32
   obstaclesPx: []
   features: []
   waves:
   - spawns:
-    - prefab: {fileID: 6271089887665588960, guid: 6f3da4f256ba4e6f97aad9df773943ef, type: 3}
-      count: 4
-    - prefab: {fileID: 2853101515354646215, guid: 0368fda6301949ce89a315a60e9bc4b5, type: 3}
-      count: 2
-  - spawns:
-    - prefab: {fileID: 6271089887665588960, guid: 6f3da4f256ba4e6f97aad9df773943ef, type: 3}
-      count: 5
-    - prefab: {fileID: 2853101515354646215, guid: 0368fda6301949ce89a315a60e9bc4b5, type: 3}
-      count: 3
-  - spawns:
-    - prefab: {fileID: 6271089887665588960, guid: 6f3da4f256ba4e6f97aad9df773943ef, type: 3}
-      count: 6
-    - prefab: {fileID: 2853101515354646215, guid: 0368fda6301949ce89a315a60e9bc4b5, type: 3}
-      count: 3
+    - prefab: {fileID: 6705810338655672330, guid: dd831fb244d54284941fc6e3349275ad, type: 3}
+      count: 1
+      fixedPoint: 1
+      point: {x: 0, y: 2}
   spawnMargin: 1
   minSpawnDistanceFromPlayer: 4
   partyScaling: {fileID: 11400000, guid: 1e95ae661b4b4656b317fdd613eccfe6, type: 2}

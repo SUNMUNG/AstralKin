@@ -14,6 +14,8 @@ namespace AstralKin.Enemies
     {
         [Tooltip("예고 동작 때 머리 위에 띄우는 표시 (없어도 됨)")]
         [SerializeField] GameObject telegraphMark;
+        [Tooltip("TEMP: 몹 모션이 없을 때 예고 동작을 몸을 늘려서 보여 준다. 모션(EnemySpriteAnimator)이 있으면 끈다.")]
+        [SerializeField] bool scaleTelegraph = true;
 
         readonly NetworkVariable<bool> netWindup = new NetworkVariable<bool>(false);
 
@@ -27,6 +29,8 @@ namespace AstralKin.Enemies
         Vector3 visualScale = Vector3.one;
 
         public bool IsWindingUp => showingWindup;
+        /// <summary>마지막으로 때린 시각 (모든 PC, 공격 모션용).</summary>
+        public float LastStrikeTime { get; private set; } = -10f;
 
         protected override void Awake()
         {
@@ -89,6 +93,7 @@ namespace AstralKin.Enemies
         /// <summary>이 PC의 플레이어가 공격 범위 안에 있으면 맞는다. 예고 동작 동안 피했으면 맞지 않는다.</summary>
         void ResolveStrike(Vector2 origin, Vector2 dir)
         {
+            LastStrikeTime = Time.time;
             var target = LocalPlayerHealth();
             if (target == null || !target.CanBeHit) return;
             if (Vector2.Distance(target.HitPoint, origin) > config.attackRange + 0.3f) return;
@@ -123,10 +128,11 @@ namespace AstralKin.Enemies
             if (telegraphMark != null) telegraphMark.SetActive(on);
         }
 
-        void Update()
+        protected override void Update()
         {
+            base.Update();
             // TEMP: 몹 모션이 그려지기 전까지 예고 동작은 몸을 위아래로 늘려서 보여 준다.
-            if (visual == null) return;
+            if (visual == null || !scaleTelegraph) return;
             if (showingWindup)
             {
                 float t = Mathf.Clamp01((Time.time - windupShownAt) / Mathf.Max(0.01f, config.windup));

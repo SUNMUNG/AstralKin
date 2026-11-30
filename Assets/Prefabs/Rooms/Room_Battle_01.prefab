@@ -55,13 +55,21 @@ MonoBehaviour:
   - spawns:
     - prefab: {fileID: 6271089887665588960, guid: 6f3da4f256ba4e6f97aad9df773943ef, type: 3}
       count: 3
+      fixedPoint: 0
+      point: {x: 0, y: 0}
     - prefab: {fileID: 2853101515354646215, guid: 0368fda6301949ce89a315a60e9bc4b5, type: 3}
       count: 1
+      fixedPoint: 0
+      point: {x: 0, y: 0}
   - spawns:
     - prefab: {fileID: 6271089887665588960, guid: 6f3da4f256ba4e6f97aad9df773943ef, type: 3}
       count: 2
+      fixedPoint: 0
+      point: {x: 0, y: 0}
     - prefab: {fileID: 2853101515354646215, guid: 0368fda6301949ce89a315a60e9bc4b5, type: 3}
       count: 2
+      fixedPoint: 0
+      point: {x: 0, y: 0}
   spawnMargin: 1
   minSpawnDistanceFromPlayer: 4
   partyScaling: {fileID: 11400000, guid: 1e95ae661b4b4656b317fdd613eccfe6, type: 2}
