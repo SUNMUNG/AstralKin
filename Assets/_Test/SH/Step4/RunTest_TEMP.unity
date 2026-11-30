@@ -290,7 +290,7 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: f3f62e46657844b47b944d10c310f694, type: 3}
---- !u!1 &2384432423140889662
+--- !u!1 &2448766962510795925
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -298,22 +298,22 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 2350053994451622758}
-  - component: {fileID: 8437439586180878983}
+  - component: {fileID: 6718158421597893618}
+  - component: {fileID: 2894998986033495432}
   m_Layer: 0
-  m_Name: NetRoomTest_TEMP
+  m_Name: RunTest_TEMP
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &2350053994451622758
+--- !u!4 &6718158421597893618
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2384432423140889662}
+  m_GameObject: {fileID: 2448766962510795925}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
@@ -322,20 +322,65 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &8437439586180878983
+--- !u!114 &2894998986033495432
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2384432423140889662}
+  m_GameObject: {fileID: 2448766962510795925}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 08d5a851d42846639dc67152fbb25d88, type: 3}
+  m_Script: {fileID: 11500000, guid: ff64768bd23f4e6db069316d886f85ae, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::AstralKin.TestSH.NetRoomTest_TEMP
-  roomPrefab: {fileID: 5553298881966063020, guid: 855392eedaa044589f26f1953c698446, type: 3}
-  testItemId: TEMP_item
+  m_EditorClassIdentifier: Assembly-CSharp::AstralKin.TestSH.RunTest_TEMP
+  directorPrefab: {fileID: 2293806908545214332, guid: 1f16cc806d77495793fea31e5fd79eee, type: 3}
+--- !u!1 &4522599454175340465
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 998859978599442936}
+  - component: {fileID: 5659406221543272539}
+  m_Layer: 0
+  m_Name: MapView
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &998859978599442936
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4522599454175340465}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &5659406221543272539
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4522599454175340465}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0e59276fc0504942819adb5ad63ba91c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AstralKin.GameUI.MapView
+  pixelCamera: {fileID: 0}
+  fontSize: 8
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
@@ -343,4 +388,5 @@ SceneRoots:
   - {fileID: 2936006365385973954}
   - {fileID: 6207658765591503449}
   - {fileID: 8683393237858158136}
-  - {fileID: 2350053994451622758}
+  - {fileID: 6718158421597893618}
+  - {fileID: 998859978599442936}

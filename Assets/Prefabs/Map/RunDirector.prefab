@@ -1,0 +1,93 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &1549124242254930331
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6581083017236504062}
+  - component: {fileID: 8812555138823143767}
+  - component: {fileID: 2293806908545214332}
+  m_Layer: 0
+  m_Name: RunDirector
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &6581083017236504062
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1549124242254930331}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &8812555138823143767
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1549124242254930331}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
+  GlobalObjectIdHash: 0
+  InScenePlacedSourceGlobalObjectIdHash: 0
+  m_InScenePlacedDisabledByDefault: 0
+  DeferredDespawnTick: 0
+  Ownership: 1
+  AlwaysReplicateAsRoot: 0
+  SynchronizeTransform: 0
+  m_InScenePlaced: 0
+  ActiveSceneSynchronization: 0
+  SceneMigrationSynchronization: 1
+  SpawnWithObservers: 1
+  DontDestroyWithOwner: 0
+  AutoObjectParentSync: 1
+  SyncOwnerTransformWhenParented: 1
+  AllowOwnerToParent: 0
+--- !u!114 &2293806908545214332
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1549124242254930331}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3ade09c28fd546ffa96df3aa95681565, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AstralKin.Map.RunDirector
+  combatRooms:
+  - {fileID: 5553298881966063020, guid: 855392eedaa044589f26f1953c698446, type: 3}
+  - {fileID: 1384810415133636926, guid: 9b1180c7654248338d974e82f7c78e92, type: 3}
+  - {fileID: 6436521863652805725, guid: 8ae12729a70c4524b3251e1c79034b81, type: 3}
+  - {fileID: 5840318136188362057, guid: 4a7fa5cda36c41d786f6b9f8cf9ce0a6, type: 3}
+  - {fileID: 1994072380044968336, guid: 10fea6003e414cd2bb99f5dbbc07e0d3, type: 3}
+  - {fileID: 8396275054923931048, guid: 46ed3bb586234d13961cc453b3a543a7, type: 3}
+  - {fileID: 960288811909570822, guid: 46a27f78850b44f7bb0c0f6df435c905, type: 3}
+  - {fileID: 597803807845942697, guid: 27db21fbb9524ebabee99baae1f359f7, type: 3}
+  - {fileID: 1116995343650878195, guid: f6a3434daa784f3684c75594e3e8ddd1, type: 3}
+  - {fileID: 1879337560145100579, guid: a295d3c0302145e98539da4f24e5993b, type: 3}
+  eliteRoom: {fileID: 4811470398725212118, guid: 966eb6579e62450f8d449be3e8c08886, type: 3}
+  shopRoom: {fileID: 5619428739590151338, guid: 9f17fb49d7144b48b3c45971679814e6, type: 3}
+  treasureRoom: {fileID: 8981726579389783885, guid: 11906b24b06249739aa711bca8723587, type: 3}
+  evolutionRoom: {fileID: 2136201124844620859, guid: 69835d3023d94fad94669d921edca3b9, type: 3}
+  bossRoom: {fileID: 4867547784253999197, guid: 39d8d7bf36f94e4a9560366cf6c14552, type: 3}
+  fightStartDelay: 0.8
+  cellSize: {x: 20, y: 11.25}
+  origin: {x: 0, y: 0}
