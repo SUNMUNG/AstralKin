@@ -63,7 +63,7 @@ PixelLab 캐릭터 `별의 아이 48px (크기 테스트)`, id `2dbb2fa4-88a8-4e
 
 설명 문장(앞부분): *A small child born from a star, chibi proportions with a large head and small body. Short fluffy silver-white hair fading to pastel lavender and cyan at the tips, with a tiny glowing five-pointed star … Wears a deep indigo-navy hooded cloak sprinkled with tiny twinkling star dots like a night sky …* 전체 문장은 PixelLab 캐릭터 페이지에서 확인한다.
 
-개발 중 임시 그림은 PixelLab 없이 간단한 임시 도트(단색 도형, 팔레트 색, 파일 이름에 `_TEMP`)로 만든다. 자세한 규칙은 `CLAUDE.md` 1-2.
+개발 중 임시 그림은 PixelLab 없이 간단한 임시 도트(단색 도형, 팔레트 색, 파일 이름에 `_TEMP`)로 만든다. 라이선스를 확인한 무료 도트 에셋을 테스트용으로 넣어도 된다. 자세한 규칙은 `CLAUDE.md` 1-2.
 
 PixelLab으로 새 그림을 만들 때(사용자가 콕 집어 요청했을 때만):
 - 위 표의 크기·시점·외곽선·디테일을 그대로 쓴다.
