@@ -21,6 +21,7 @@ Assets/
 │  └─ Rooms/            (SH) 방 배치·노드 지도 설정
 ├─ Prefabs/
 │  ├─ Player/           (NK)
+│  ├─ Net/              (NK) 네트워크 세션
 │  ├─ Camera/           (SH) 메인 카메라
 │  ├─ Enemies/          (SH)
 │  ├─ Rooms/            (SH)
@@ -31,6 +32,7 @@ Assets/
 │  ├─ Shared/           두 사람이 같이 쓰는 인터페이스·데이터 형식 (바꿀 때 둘 다 확인)
 │  ├─ Player/           (NK)
 │  ├─ Combat/           (NK)
+│  ├─ Net/              (NK) 멀티 접속
 │  ├─ Camera/           (SH) 방 고정 카메라
 │  ├─ Rooms/            (SH) 방, 방 클리어 판정, 문, 노드 지도
 │  ├─ Enemies/          (SH) 적 AI·패턴
