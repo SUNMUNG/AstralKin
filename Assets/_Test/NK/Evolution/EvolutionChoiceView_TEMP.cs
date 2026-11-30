@@ -110,7 +110,11 @@ namespace AstralKin.TestNK
                 }
                 GUI.Label(new Rect(card.x, card.y + 144f, cardW, 30f), o.Title, titleStyle);
                 GUI.Label(new Rect(card.x + 10f, card.y + 178f, cardW - 20f, 70f), o.Description, textStyle);
-                if (GUI.Button(new Rect(card.x + 40f, card.y + cardH - 44f, cardW - 80f, 32f), $"Choose [{i + 1}]")) Choose(i);
+                if (GUI.Button(new Rect(card.x + 40f, card.y + cardH - 44f, cardW - 80f, 32f), $"Choose [{i + 1}]"))
+                {
+                    Choose(i); // 고르면 화면이 닫히고 options가 비워지므로 여기서 그리기를 멈춘다
+                    return;
+                }
             }
         }
     }
