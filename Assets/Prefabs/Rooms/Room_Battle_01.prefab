@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 6503620807023042578}
   - component: {fileID: 5553298881966063020}
   - component: {fileID: 7203681042921158981}
+  - component: {fileID: 3435724313586811534}
   m_Layer: 0
   m_Name: Room_Battle_01
   m_TagString: Untagged
@@ -61,8 +62,14 @@ MonoBehaviour:
       count: 2
   spawnMargin: 1
   minSpawnDistanceFromPlayer: 4
-  startOnPlay: 1
+  partyScaling: {fileID: 11400000, guid: 1e95ae661b4b4656b317fdd613eccfe6, type: 2}
+  startOnPlay: 0
   startDelay: 0.5
+  playerSpawns:
+  - {x: -1.5, y: -2}
+  - {x: 1.5, y: -2}
+  - {x: -1.5, y: -3.5}
+  - {x: 1.5, y: -3.5}
   doors:
   - {fileID: 1910106167014654701}
 --- !u!114 &7203681042921158981
@@ -192,3 +199,30 @@ MonoBehaviour:
   closedSprite: {fileID: 21300000, guid: b70773fb963d4e37b7e91af11857144e, type: 3}
   openSprite: {fileID: 21300000, guid: 9c9dae67759e42748f42117f99443cdd, type: 3}
   enterRadius: 0.6
+--- !u!114 &3435724313586811534
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4176173919093013291}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
+  GlobalObjectIdHash: 0
+  InScenePlacedSourceGlobalObjectIdHash: 0
+  m_InScenePlacedDisabledByDefault: 0
+  DeferredDespawnTick: 0
+  Ownership: 1
+  AlwaysReplicateAsRoot: 0
+  SynchronizeTransform: 1
+  m_InScenePlaced: 0
+  ActiveSceneSynchronization: 0
+  SceneMigrationSynchronization: 1
+  SpawnWithObservers: 1
+  DontDestroyWithOwner: 0
+  AutoObjectParentSync: 1
+  SyncOwnerTransformWhenParented: 1
+  AllowOwnerToParent: 0

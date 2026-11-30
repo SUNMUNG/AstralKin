@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using AstralKin.Enemies;
+using AstralKin.Net;
 using AstralKin.Player;
+using Unity.Netcode;
 using UnityEngine;
 
 namespace AstralKin.Rooms
@@ -10,17 +12,24 @@ namespace AstralKin.Rooms
     /// 방 하나: 한 화면 크기의 벽, 적 웨이브, 방 클리어 판정, 문.
     /// 싸움이 시작되면 문이 닫히고, 마지막 웨이브의 적이 다 죽으면 방 클리어가 되고 문이 열린다.
     /// 카메라는 RoomCamera가 Room.Current의 가운데에 고정한다.
+    ///
+    /// 멀티(SH 3단계): 방은 방장이 소환(Spawn)하는 네트워크 오브젝트다. 싸움 시작, 적 소환, 클리어 판정은 방장만 하고,
+    /// 상태(준비·싸움·클리어), 웨이브 번호, 남은 적 수, 시간은 모든 PC에 보낸다. 문은 그 상태를 보고 각자 열고 닫는다.
+    /// 적 수와 체력은 PartyScaling으로 인원에 맞춰 늘린다.
+    /// 네트워크 없이 씬에 놓아도 혼자서 그대로 돈다.
     /// </summary>
-    public class Room : MonoBehaviour
+    [RequireComponent(typeof(NetworkObject))]
+    public class Room : NetworkBehaviour
     {
         public const int PixelsPerUnit = 32;
 
-        public enum State { Idle, Fighting, Cleared }
+        public enum State : byte { Idle, Fighting, Cleared }
 
         [Serializable]
         public class SpawnEntry
         {
             public Enemy prefab;
+            [Tooltip("1명일 때 수. 여럿이면 PartyScaling의 수 배율을 곱한다.")]
             [Min(0)] public int count = 1;
         }
 
@@ -43,26 +52,74 @@ namespace AstralKin.Rooms
         [SerializeField] float spawnMargin = 1f;
         [Tooltip("적이 플레이어 바로 옆에 생기지 않게 하는 거리 (유닛)")]
         [SerializeField] float minSpawnDistanceFromPlayer = 4f;
+        [Tooltip("인원에 따른 적 체력·수 배율. 비우면 인원과 상관없이 1배.")]
+        [SerializeField] PartyScaling partyScaling;
 
         [Header("시작")]
-        [Tooltip("켜면 씬이 시작될 때 바로 싸움을 시작한다. 노드 지도(4단계) 전까지 쓰는 방식.")]
-        [SerializeField] bool startOnPlay = true;
+        [Tooltip("켜면 방이 생기자마자 싸움을 시작한다. 끄면 StartFight()를 불러야 시작한다 (노드 지도가 부르게 될 예정).")]
+        [SerializeField] bool startOnPlay;
         [SerializeField] float startDelay = 0.5f;
+
+        [Header("플레이어 시작 위치")]
+        [Tooltip("방 가운데 기준, 1~4번째 플레이어가 들어올 자리 (유닛)")]
+        [SerializeField] Vector2[] playerSpawns =
+        {
+            new Vector2(-1.5f, -2f), new Vector2(1.5f, -2f), new Vector2(-1.5f, -3.5f), new Vector2(1.5f, -3.5f)
+        };
 
         [Header("문")]
         [SerializeField] RoomDoor[] doors = Array.Empty<RoomDoor>();
 
+        // 방장이 쓰고 모두가 읽는 값
+        readonly NetworkVariable<State> netState = new NetworkVariable<State>(State.Idle);
+        readonly NetworkVariable<int> netWave = new NetworkVariable<int>(-1);
+        readonly NetworkVariable<int> netAlive = new NetworkVariable<int>(0);
+        readonly NetworkVariable<double> netStartedAt = new NetworkVariable<double>(0);
+        readonly NetworkVariable<double> netClearedAt = new NetworkVariable<double>(0);
+
+        // 방장·혼자일 때 쓰는 값
         readonly List<Enemy> alive = new List<Enemy>();
+        State state = State.Idle;
+        int waveIndex = -1;
+        double startedAt;
+        double clearedAt;
 
         /// <summary>지금 플레이어가 있는 방. 카메라와 HUD가 쓴다.</summary>
         public static Room Current { get; private set; }
 
-        public State CurrentState { get; private set; } = State.Idle;
-        public int WaveIndex { get; private set; } = -1;
+        bool IsClientCopy => IsSpawned && !IsServer;
+        static bool NetActive
+        {
+            get
+            {
+                var nm = Unity.Netcode.NetworkManager.Singleton;
+                return nm != null && nm.IsListening;
+            }
+        }
+        /// <summary>이 PC가 싸움 진행을 정하는지. 방장이거나, 네트워크 없이 혼자 돌 때 true.</summary>
+        public bool RunsLogic => IsSpawned ? IsServer : !NetActive;
+
+        public State CurrentState => IsClientCopy ? netState.Value : state;
+        public int WaveIndex => IsClientCopy ? netWave.Value : waveIndex;
         public int WaveCount => waves.Length;
-        public int AliveCount => alive.Count;
-        /// <summary>싸움을 시작한 뒤 지난 시간. 클리어하면 멈춘다.</summary>
-        public float Elapsed => CurrentState == State.Idle ? 0f : (CurrentState == State.Cleared ? clearedAt : Time.time) - startedAt;
+        public int AliveCount => IsClientCopy ? netAlive.Value : alive.Count;
+        /// <summary>싸움을 시작한 뒤 지난 시간. 클리어하면 멈춘다. 모든 PC에서 같은 값(방장 시계 기준).</summary>
+        public float Elapsed
+        {
+            get
+            {
+                var s = CurrentState;
+                if (s == State.Idle) return 0f;
+                double start = IsClientCopy ? netStartedAt.Value : startedAt;
+                double end = s == State.Cleared ? (IsClientCopy ? netClearedAt.Value : clearedAt) : Now;
+                return (float)(end - start);
+            }
+        }
+
+        double Now => IsSpawned ? NetworkManager.ServerTime.Time : Time.timeAsDouble;
+
+        /// <summary>지금 접속한 플레이어 수 (혼자면 1).</summary>
+        public static int PlayerCount => Mathf.Max(1, PlayerNetwork.All.Count);
 
         public Vector2 SizeUnits => (Vector2)sizePx / PixelsPerUnit;
         public float WallUnits => wallPx / (float)PixelsPerUnit;
@@ -77,12 +134,12 @@ namespace AstralKin.Rooms
             }
         }
 
+        /// <summary>싸움이 시작됐을 때 (모든 PC).</summary>
         public event Action<Room> FightStarted;
+        /// <summary>새 웨이브가 나왔을 때 (방장·혼자일 때만).</summary>
         public event Action<Room, int> WaveStarted;
+        /// <summary>방을 클리어했을 때 (모든 PC).</summary>
         public event Action<Room> Cleared;
-
-        float startedAt;
-        float clearedAt;
 
         void Awake()
         {
@@ -96,49 +153,117 @@ namespace AstralKin.Rooms
             if (Current == null) Current = this;
         }
 
-        void OnDisable()
+        public override void OnDestroy()
         {
             if (Current == this) Current = null;
+            base.OnDestroy();
         }
 
         void Start()
         {
-            SetDoorsOpen(true);
+            if (IsSpawned || NetActive) return; // 네트워크일 때는 OnNetworkSpawn에서 시작한다.
+            ApplyDoors(State.Idle);
             if (startOnPlay) Invoke(nameof(StartFight), startDelay);
         }
 
-        /// <summary>싸움 시작: 문을 닫고 첫 웨이브를 부른다. 적이 없는 방이면 바로 클리어.</summary>
+        public override void OnNetworkSpawn()
+        {
+            Current = this;
+            if (IsServer)
+            {
+                // 나중에 들어오는 플레이어가 이 방 안에서 시작하도록 접속 관리(NK)에 자리를 알려 준다.
+                if (NetSession.Instance != null) NetSession.Instance.SpawnPoint = PlayerSpawnPoint;
+                ApplyDoors(state);
+                if (startOnPlay) Invoke(nameof(StartFight), startDelay);
+                return;
+            }
+            netState.OnValueChanged += OnNetStateChanged;
+            ApplyDoors(netState.Value);
+        }
+
+        public override void OnNetworkDespawn()
+        {
+            netState.OnValueChanged -= OnNetStateChanged;
+            if (IsServer && NetSession.Instance != null && NetSession.Instance.SpawnPoint == (Func<int, Vector3>)PlayerSpawnPoint)
+                NetSession.Instance.SpawnPoint = null;
+            if (Current == this) Current = null;
+        }
+
+        /// <summary>몇 번째 플레이어(0부터)가 이 방에서 시작할 자리.</summary>
+        public Vector3 PlayerSpawnPoint(int index)
+        {
+            if (playerSpawns == null || playerSpawns.Length == 0) return Center;
+            return Center + playerSpawns[Mathf.Abs(index) % playerSpawns.Length];
+        }
+
+        /// <summary>싸움 시작: 문을 닫고 첫 웨이브를 부른다. 적이 없는 방이면 바로 클리어. 방장·혼자일 때만 동작한다.</summary>
         public void StartFight()
         {
-            if (CurrentState != State.Idle) return;
+            if (!RunsLogic || state != State.Idle) return;
             Current = this;
-            CurrentState = State.Fighting;
-            startedAt = Time.time;
-            SetDoorsOpen(false);
-            FightStarted?.Invoke(this);
+            startedAt = Now;
+            if (IsSpawned) netStartedAt.Value = startedAt;
+            SetState(State.Fighting);
             NextWave();
+        }
+
+        /// <summary>
+        /// 처음 상태로 되돌린다: 남은 적을 지우고 문을 연다 (테스트의 "다시 하기"용). 방장·혼자일 때만 동작한다.
+        /// </summary>
+        public void ResetRoom()
+        {
+            if (!RunsLogic) return;
+            CancelInvoke(nameof(StartFight));
+            foreach (var e in alive.ToArray())
+            {
+                if (e == null) continue;
+                e.Died -= OnEnemyDied;
+                if (e.IsSpawned) e.NetworkObject.Despawn(true);
+                else Destroy(e.gameObject);
+            }
+            alive.Clear();
+            SetWave(-1);
+            SyncAlive();
+            SetState(State.Idle);
         }
 
         void NextWave()
         {
-            WaveIndex++;
-            if (WaveIndex >= waves.Length)
+            SetWave(waveIndex + 1);
+            if (waveIndex >= waves.Length)
             {
                 Clear();
                 return;
             }
-            foreach (var entry in waves[WaveIndex].spawns)
+            int players = PlayerCount;
+            float hp = partyScaling != null ? partyScaling.HealthMultiplier(players) : 1f;
+            foreach (var entry in waves[waveIndex].spawns)
             {
                 if (entry == null || entry.prefab == null) continue;
-                for (int i = 0; i < entry.count; i++) Spawn(entry.prefab);
+                int count = partyScaling != null ? partyScaling.Count(entry.count, players) : entry.count;
+                for (int i = 0; i < count; i++) Spawn(entry.prefab, hp);
             }
-            WaveStarted?.Invoke(this, WaveIndex);
+            SyncAlive();
+            WaveStarted?.Invoke(this, waveIndex);
             if (alive.Count == 0) NextWave();
         }
 
-        void Spawn(Enemy prefab)
+        void Spawn(Enemy prefab, float healthMultiplier)
         {
-            var enemy = Instantiate(prefab, PickSpawnPoint(), Quaternion.identity, transform);
+            Vector2 at = PickSpawnPoint();
+            Enemy enemy;
+            if (IsSpawned)
+            {
+                // 네트워크 오브젝트는 네트워크 오브젝트가 아닌 부모 밑에 둘 수 없어서 맨 위에 만든다.
+                enemy = Instantiate(prefab, at, Quaternion.identity);
+                enemy.ApplyHealthMultiplier(healthMultiplier);
+                enemy.NetworkObject.Spawn(true);
+            }
+            else
+            {
+                enemy = Instantiate(prefab, at, Quaternion.identity, transform);
+                enemy.ApplyHealthMultiplier(healthMultiplier);
+            }
             alive.Add(enemy);
             enemy.Died += OnEnemyDied;
         }
@@ -148,17 +273,31 @@ namespace AstralKin.Rooms
             Rect r = InnerRect;
             r.xMin += spawnMargin; r.xMax -= spawnMargin;
             r.yMin += spawnMargin; r.yMax -= spawnMargin;
-            Vector2 player = PlayerMotor.Local != null ? (Vector2)PlayerMotor.Local.transform.position : Center;
             Vector2 best = r.center;
             float bestDist = -1f;
             for (int i = 0; i < 20; i++)
             {
                 var p = new Vector2(UnityEngine.Random.Range(r.xMin, r.xMax), UnityEngine.Random.Range(r.yMin, r.yMax));
-                float d = Vector2.Distance(p, player);
+                float d = DistanceToNearestPlayer(p);
                 if (d >= minSpawnDistanceFromPlayer) return Snap(p);
                 if (d > bestDist) { bestDist = d; best = p; }
             }
             return Snap(best);
+        }
+
+        static float DistanceToNearestPlayer(Vector2 p)
+        {
+            float best = float.MaxValue;
+            if (PlayerNetwork.All.Count > 0)
+            {
+                foreach (var player in PlayerNetwork.All)
+                    if (player != null) best = Mathf.Min(best, Vector2.Distance(p, player.transform.position));
+            }
+            else if (PlayerMotor.Local != null)
+            {
+                best = Vector2.Distance(p, PlayerMotor.Local.transform.position);
+            }
+            return best;
         }
 
         static Vector2 Snap(Vector2 p) => new Vector2(Mathf.Round(p.x * PixelsPerUnit), Mathf.Round(p.y * PixelsPerUnit)) / PixelsPerUnit;
@@ -167,19 +306,52 @@ namespace AstralKin.Rooms
         {
             enemy.Died -= OnEnemyDied;
             alive.Remove(enemy);
-            if (CurrentState == State.Fighting && alive.Count == 0) NextWave();
+            SyncAlive();
+            if (state == State.Fighting && alive.Count == 0) NextWave();
         }
 
         void Clear()
         {
-            CurrentState = State.Cleared;
-            clearedAt = Time.time;
-            SetDoorsOpen(true);
-            Cleared?.Invoke(this);
+            clearedAt = Now;
+            if (IsSpawned) netClearedAt.Value = clearedAt;
+            SetState(State.Cleared);
         }
 
-        void SetDoorsOpen(bool open)
+        // ---- 상태 바꾸기 (방장·혼자) ----
+
+        void SetState(State next)
         {
+            state = next;
+            if (IsSpawned) netState.Value = next;
+            OnStateEntered(next);
+        }
+
+        void SetWave(int index)
+        {
+            waveIndex = index;
+            if (IsSpawned) netWave.Value = index;
+        }
+
+        void SyncAlive()
+        {
+            if (IsSpawned) netAlive.Value = alive.Count;
+        }
+
+        // ---- 참가자 PC ----
+
+        void OnNetStateChanged(State previous, State current) => OnStateEntered(current);
+
+        /// <summary>상태가 바뀌었을 때 모든 PC에서: 문을 열고 닫고 이벤트를 알린다.</summary>
+        void OnStateEntered(State s)
+        {
+            ApplyDoors(s);
+            if (s == State.Fighting) FightStarted?.Invoke(this);
+            else if (s == State.Cleared) Cleared?.Invoke(this);
+        }
+
+        void ApplyDoors(State s)
+        {
+            bool open = s != State.Fighting;
             foreach (var d in doors) if (d != null) d.SetOpen(open);
         }
 
@@ -209,6 +381,9 @@ namespace AstralKin.Rooms
             Rect r = InnerRect;
             Gizmos.color = new Color(0.5f, 0.8f, 1f, 0.3f);
             Gizmos.DrawWireCube(r.center, r.size);
+            Gizmos.color = new Color(0.4f, 1f, 0.5f, 0.8f);
+            if (playerSpawns != null)
+                foreach (var p in playerSpawns) Gizmos.DrawWireSphere((Vector2)transform.position + p, 0.3f);
         }
     }
 }
