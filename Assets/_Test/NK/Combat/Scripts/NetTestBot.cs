@@ -7,7 +7,7 @@ namespace AstralKin.TestNK
     /// <summary>
     /// TEMP: 멀티 시험용 자동 조종. 사람 없이 두 번째 창을 움직이게 하려고 만들었다 (실행 인자 -nkbot).
     /// 쓰러진 동료가 있으면 다가가서 F를 누르고, 없으면 가장 가까운 가짜 적에게 다가가 공격한다.
-    /// GoEvolve가 켜져 있으면(-nkevolve) 적이 없을 때 진화의 방으로 걸어간다.
+    /// GoEvolve가 켜져 있으면(-nkevolve) 적이 없을 때 진화의 방으로 걸어간다 (1층 방에서 2단, 2층 방에서 3단까지).
     /// 적이 없을 때 주울 수 있는 바닥 아이템이 있으면 주우러 간다.
     /// </summary>
     public class NetTestBot : MonoBehaviour
@@ -109,8 +109,12 @@ namespace AstralKin.TestNK
                     }
                     if (!GoEvolve) return;
                     var form = motor.GetComponent<PlayerForm>();
-                    var room = Object.FindAnyObjectByType<EvolutionRoom>();
-                    if (form == null || room == null || form.Tier > 1) return;
+                    // 지금 단계에 맞는 층의 진화의 방으로 간다 (1단이면 1층 방, 2단이면 2층 방)
+                    EvolutionRoom room = null;
+                    if (form != null)
+                        foreach (var r in Object.FindObjectsByType<EvolutionRoom>(FindObjectsSortMode.None))
+                            if (r.floor == form.Tier && !r.UsedByLocalPlayer) room = r;
+                    if (room == null) return;
                     Vector2 toRoom = (Vector2)room.transform.position - me;
                     AimWorld = room.transform.position;
                     if (toRoom.magnitude > 0.3f) Move = toRoom.normalized;

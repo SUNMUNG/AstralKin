@@ -22,6 +22,7 @@ namespace AstralKin.Player
 
         int dashCharges;
         float dashRechargeTimer;
+        float dashUntil;
 
         Vector2 forcedVelocity;
         float forcedUntil;
@@ -50,6 +51,8 @@ namespace AstralKin.Player
         public int DashCharges => dashCharges;
         public float DashRechargeProgress => config.dashCooldown <= 0f ? 1f : 1f - dashRechargeTimer / config.dashCooldown;
         public bool IsForcedMoving => Time.time < forcedUntil;
+        /// <summary>대시(Space)로 움직이는 중.</summary>
+        public bool IsDashing => Time.time < dashUntil;
         public bool IsInvulnerable => Time.time < invulnerableUntil;
         public bool IsBusy => Time.time < actionUntil || IsForcedMoving;
         public bool InputEnabled { get; set; } = true;
@@ -62,6 +65,8 @@ namespace AstralKin.Player
 
         /// <summary>동작(공격·대시·피격 등)을 재생했을 때: 동작, 방향, 길이. 멀티에서 다른 사람에게 보내는 데 쓴다.</summary>
         public event Action<PlayerAction, Vector2, float> ActionPlayed;
+        /// <summary>대시(Space)를 시작했을 때 (방향). 대시 피해가 있는 형태에서 PlayerCombat이 듣는다.</summary>
+        public event Action<Vector2> Dashed;
 
         void Awake()
         {
@@ -179,6 +184,8 @@ namespace AstralKin.Player
             Vector2 dir = Input.Move.sqrMagnitude > 0.01f ? Input.Move.normalized : Aim;
             actionUntil = 0f; // 대시는 공격 동작을 끊는다
             StartForcedMove(dir, config.dashDistance, config.dashDuration, config.dashInvulnerable);
+            dashUntil = Time.time + config.dashDuration;
+            Dashed?.Invoke(dir);
             float length = config.dashDuration + 0.1f;
             animator.Play(PlayerAction.Dash, dir, true, length);
             ActionPlayed?.Invoke(PlayerAction.Dash, dir, length);
@@ -233,6 +240,7 @@ namespace AstralKin.Player
             {
                 InputEnabled = false;
                 forcedUntil = 0f;
+                dashUntil = 0f;
                 onForcedMoveEnd = null;
                 animator.Play(PlayerAction.Down, Aim, true);
             }

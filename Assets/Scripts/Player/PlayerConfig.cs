@@ -100,5 +100,16 @@ namespace AstralKin.Player
         public float eBurstRadius = 0f;
         public float eBurstDamage = 0f;
         public float eBurstKnockback = 1.2f;
+        [Tooltip("스킬 E를 연속으로 쓸 수 있는 횟수. 쓴 만큼 eCooldown마다 하나씩 다시 찬다")]
+        public int eCharges = 1;
+        [Tooltip("기본 공격을 할 때마다 앞으로 나가는 작은 검기의 피해. 0이면 나가지 않는다")]
+        public float attackWaveDamage = 0f;
+        public float attackWaveRange = 4.5f;
+        public float attackWaveRadius = 0.4f;
+        [Tooltip("대시(Space)로 지나간 적에게 주는 피해. 0이면 피해 없음")]
+        public float dashDamage = 0f;
+        public float dashHitRadius = 0.8f;
+        public float dashKnockback = 0.6f;
+        // 참고: 모아 베기 각도(heavyArc)를 300 이상으로 하면 '한 바퀴 회전 베기'가 된다 (몸 중심에서 둥글게 때리고 이펙트가 고리).
     }
 }
