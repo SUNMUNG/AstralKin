@@ -1,0 +1,100 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace AstralKin.Inventory
+{
+    /// <summary>아이템이 어디서 나왔는지. 나오는 등급의 확률이 다르다.</summary>
+    public enum DropSource
+    {
+        /// <summary>상자</summary>
+        Chest,
+        /// <summary>보스</summary>
+        Boss
+    }
+
+    /// <summary>게임에 있는 모든 아이템 목록. 아이템은 id(에셋 파일 이름)로 찾는다.</summary>
+    [CreateAssetMenu(menuName = "AstralKin/Item Database", fileName = "ItemDatabase")]
+    public class ItemDatabase : ScriptableObject
+    {
+        public OrbitConfig config;
+        public List<ItemData> items = new List<ItemData>();
+
+        public int IndexOf(ItemData item) => item == null ? -1 : items.IndexOf(item);
+
+        public ItemData ItemAt(int index) => index >= 0 && index < items.Count ? items[index] : null;
+
+        /// <summary>id(에셋 파일 이름)로 아이템을 찾는다. 없으면 null.</summary>
+        public ItemData Find(string id)
+        {
+            if (string.IsNullOrEmpty(id)) return null;
+            foreach (var it in items) if (it != null && it.Id == id) return it;
+            return null;
+        }
+
+        /// <summary>드랍할 아이템 하나를 뽑는다. 뽑을 아이템이 없으면 null.</summary>
+        public ItemData Roll(DropSource source)
+        {
+            if (items.Count == 0) return null;
+            float[] weights = config != null ? (source == DropSource.Boss ? config.bossWeights : config.chestWeights) : null;
+
+            // 1) 등급을 가중치로 뽑는다 (그 등급 아이템이 없으면 가중치 0으로 본다)
+            float total = 0f;
+            var gradeWeight = new float[4];
+            for (int g = 0; g < 4; g++)
+            {
+                bool any = false;
+                foreach (var it in items) if (it != null && (int)it.grade == g) { any = true; break; }
+                gradeWeight[g] = any ? (weights != null && g < weights.Length ? Mathf.Max(0f, weights[g]) : 1f) : 0f;
+                total += gradeWeight[g];
+            }
+            int grade = 0;
+            if (total > 0f)
+            {
+                float roll = Random.value * total;
+                for (int g = 0; g < 4; g++)
+                {
+                    roll -= gradeWeight[g];
+                    if (roll <= 0f && gradeWeight[g] > 0f) { grade = g; break; }
+                    if (g == 3) grade = LastNonZero(gradeWeight);
+                }
+            }
+
+            // 2) 그 등급 안에서 고르게 뽑는다
+            var pool = new List<ItemData>();
+            foreach (var it in items) if (it != null && (int)it.grade == grade) pool.Add(it);
+            if (pool.Count == 0) foreach (var it in items) if (it != null) pool.Add(it);
+            return pool.Count > 0 ? pool[Random.Range(0, pool.Count)] : null;
+        }
+
+        static int LastNonZero(float[] w)
+        {
+            for (int g = w.Length - 1; g >= 0; g--) if (w[g] > 0f) return g;
+            return 0;
+        }
+    }
+
+    /// <summary>
+    /// 아이템을 주는 쪽(상자, 보스 — SH)이 부르는 입구.
+    /// - 바닥에 떨어뜨리기 (각자 드랍): 방장이 `WorldItem.ServerSpawnForEachPlayer(ItemDrops.Roll(DropSource.Chest).Id, 위치)`.
+    ///   주우면 인벤토리가 알아서 받는다 (WorldItem.LocalPickedUp).
+    /// - 바로 주기 (예: 상점에서 산 아이템): `ItemDrops.GiveToLocalPlayer(DropSource.Chest)` 또는 `PlayerInventory.Local.Acquire(아이템)`.
+    /// </summary>
+    public static class ItemDrops
+    {
+        /// <summary>지금 쓰는 아이템 목록 (플레이어가 생길 때 들어온다).</summary>
+        public static ItemDatabase Database;
+
+        /// <summary>아이템 하나를 뽑는다 (주지는 않는다).</summary>
+        public static ItemData Roll(DropSource source) => Database != null ? Database.Roll(source) : null;
+
+        /// <summary>아이템 하나를 뽑아서 이 PC의 플레이어에게 준다. 준 아이템을 돌려준다 (없으면 null).</summary>
+        public static ItemData GiveToLocalPlayer(DropSource source)
+        {
+            var inventory = PlayerInventory.Local;
+            var item = Roll(source);
+            if (inventory == null || item == null) return null;
+            inventory.Acquire(item);
+            return item;
+        }
+    }
+}

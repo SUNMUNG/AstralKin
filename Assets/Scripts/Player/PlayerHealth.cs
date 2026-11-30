@@ -68,7 +68,8 @@ namespace AstralKin.Player
                 return;
             }
             if (!CanBeHit) return;
-            float dmg = info.Amount;
+            // 방어 보너스(아이템)만큼 받는 피해가 줄어든다
+            float dmg = info.Amount * (1f - Mathf.Clamp(motor.Bonuses.DamageReductionPercent, 0f, 100f) / 100f);
             float absorbed = Mathf.Min(Shield, dmg);
             Shield -= absorbed;
             dmg -= absorbed;
@@ -114,6 +115,14 @@ namespace AstralKin.Player
             if (IsDown) return;
             if (oldMaxHealth > 0f) Health = Mathf.Max(1f, Health / oldMaxHealth * MaxHealth);
             Shield = oldMaxShield > 0f ? Shield / oldMaxShield * MaxShield : Mathf.Min(Shield, MaxShield);
+            Changed?.Invoke();
+        }
+
+        /// <summary>체력을 회복한다 (흡혈 등). 쓰러져 있으면 회복하지 않는다.</summary>
+        public void Heal(float amount)
+        {
+            if (IsDown || amount <= 0f || Health >= MaxHealth) return;
+            Health = Mathf.Min(MaxHealth, Health + amount);
             Changed?.Invoke();
         }
 

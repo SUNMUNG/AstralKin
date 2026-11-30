@@ -113,6 +113,7 @@ namespace AstralKin.TestNK
 
             y += 6f;
             Line(ref y, $"[F2] Hit flash {(HitFlash.Enabled ? "ON" : "OFF")}   [F3] Hit stop {(HitStop.Enabled ? (HitStop.SuppressFreeze ? "OFF (multi)" : "ON") : "OFF")}   [Backspace] Restart (host)");
+            Line(ref y, $"[Tab] Inventory   [F5] Chest item   [F6] Boss item   Currency {AstralKin.Shop.RunCurrency.Amount}");
         }
 
         void Line(ref float y, string text)
