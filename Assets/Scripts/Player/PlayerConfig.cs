@@ -84,5 +84,21 @@ namespace AstralKin.Player
         public float reviveHealthRatio = 0.5f;
         [Tooltip("TEMP: 일으킬 수 있는 거리 (유닛). 기획 미정")]
         public float reviveRange = 1.5f;
+
+        [Header("형태별 변화 (진화하면 달라지는 것)")]
+        [Tooltip("기본 공격·모아 베기 이펙트 색")]
+        public Color slashColor = new Color(1f, 0.95f, 0.7f, 0.9f);
+        [Tooltip("스킬 Q 검기·E 돌진 이펙트 색")]
+        public Color skillColor = new Color(0.55f, 0.95f, 1f, 0.9f);
+        [Tooltip("기본 공격·모아 베기 이펙트 크기 배율. 범위를 넓힌 형태는 같이 키운다")]
+        public float slashVfxScale = 1f;
+        [Tooltip("스킬 Q 검기 개수. 2개 이상이면 부채꼴로 나간다")]
+        public int qWaveCount = 1;
+        [Tooltip("검기가 여러 개일 때 옆 검기와의 각도 (도)")]
+        public float qSpreadAngle = 18f;
+        [Tooltip("스킬 E 돌진이 끝날 때 주변에 터지는 범위 (유닛). 0이면 터지지 않는다")]
+        public float eBurstRadius = 0f;
+        public float eBurstDamage = 0f;
+        public float eBurstKnockback = 1.2f;
     }
 }

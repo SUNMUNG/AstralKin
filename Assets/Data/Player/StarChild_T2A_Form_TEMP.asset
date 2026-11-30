@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: StarChild_T2A_Form_TEMP
   m_EditorClassIdentifier: Assembly-CSharp::AstralKin.Player.CharacterForm
   displayName: "2\uB2E8 A"
-  description: "TEMP: \uCCB4\uB825\xB7\uD53C\uD574 +20%\n(\uB0B4\uC6A9 \uBBF8\uC815)"
+  description: "TEMP: \uCCB4\uB825\xB7\uD53C\uD574 +20%\n\uAE30\uBCF8 \uACF5\uACA9\uC774 \uB113\uC5B4\uC9C0\uACE0 Q \uAC80\uAE30\uAC00 3\uAC08\uB798\uB85C \uB098\uAC04\uB2E4"
   tier: 2
   isHidden: 0
   config: {fileID: 11400000, guid: 45ccb7221f77dc1458b9299b162e04e7, type: 2}
