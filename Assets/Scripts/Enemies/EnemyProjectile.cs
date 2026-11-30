@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using AstralKin.Player;
 using AstralKin.Shared;
 using UnityEngine;
 
@@ -6,6 +7,10 @@ namespace AstralKin.Enemies
 {
     /// <summary>
     /// 적이 쏘는 투사체. 곧게 날아가다 플레이어 편에 맞으면 피해를 주고, 벽에 닿거나 수명이 끝나면 사라진다.
+    /// 네트워크 오브젝트가 아니다. 방장이 "쐈다"를 보내면 모든 PC가 각자 하나씩 만든다.
+    /// - 플레이어: 이 PC에서 조종하는 플레이어만 피해를 받는다. 다른 사람 복사본에 닿으면 보여 주기만 하고 사라진다.
+    ///   (각자 자기 화면에서 피했는지가 그대로 통한다. 그 사람 PC에서는 그 사람의 투사체가 판정한다.)
+    /// - 플레이어가 아닌 대상: authoritative(방장·혼자일 때 만든 투사체)만 피해를 준다.
     /// </summary>
     public class EnemyProjectile : MonoBehaviour
     {
@@ -19,13 +24,15 @@ namespace AstralKin.Enemies
         float knockback;
         GameObject source;
         float dieAt;
+        bool authoritative = true;
 
-        public void Launch(Vector2 direction, float speed, float damage, float knockback, GameObject source)
+        public void Launch(Vector2 direction, float speed, float damage, float knockback, GameObject source, bool authoritative = true)
         {
             velocity = direction.normalized * speed;
             this.damage = damage;
             this.knockback = knockback;
             this.source = source;
+            this.authoritative = authoritative;
             dieAt = Time.time + lifetime;
         }
 
@@ -45,13 +52,16 @@ namespace AstralKin.Enemies
                 {
                     if (target.Team == Team.Enemy) continue;
                     if (!target.CanBeHit) continue;
-                    target.TakeDamage(new DamageInfo
+                    if (ShouldDamage(col, target))
                     {
-                        Amount = damage,
-                        Knockback = velocity.normalized * knockback,
-                        SourceTeam = Team.Enemy,
-                        Source = source
-                    });
+                        target.TakeDamage(new DamageInfo
+                        {
+                            Amount = damage,
+                            Knockback = velocity.normalized * knockback,
+                            SourceTeam = Team.Enemy,
+                            Source = source
+                        });
+                    }
                     Destroy(gameObject);
                     return;
                 }
@@ -59,6 +69,16 @@ namespace AstralKin.Enemies
                 Destroy(gameObject);
                 return;
             }
+        }
+
+        bool ShouldDamage(Collider2D col, IDamageable target)
+        {
+            if (target is PlayerHealth)
+            {
+                var motor = col.GetComponentInParent<PlayerMotor>();
+                return motor != null && motor == PlayerMotor.Local;
+            }
+            return authoritative;
         }
     }
 }

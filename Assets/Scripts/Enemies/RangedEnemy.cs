@@ -1,8 +1,13 @@
+using Unity.Netcode;
 using UnityEngine;
 
 namespace AstralKin.Enemies
 {
-    /// <summary>원거리 몹: 플레이어와 거리를 두고, 일정 간격으로 투사체를 쏜다.</summary>
+    /// <summary>
+    /// 원거리 몹: 플레이어와 거리를 두고, 일정 간격으로 투사체를 쏜다.
+    /// 멀티: 언제 어디로 쏠지는 방장이 정하고, 모든 PC가 같은 투사체를 각자 만들어 날린다.
+    /// 투사체가 플레이어를 맞혔는지는 맞는 사람 화면에서 정한다 (EnemyProjectile).
+    /// </summary>
     public class RangedEnemy : Enemy
     {
         [SerializeField] EnemyProjectile projectilePrefab;
@@ -27,15 +32,22 @@ namespace AstralKin.Enemies
             if (Time.time >= nextFire)
             {
                 nextFire = Time.time + config.fireInterval;
-                Fire(dir);
+                if (dir != Vector2.zero)
+                {
+                    if (IsSpawned) FireRpc(HitPoint, dir);
+                    else Launch(HitPoint, dir, true);
+                }
             }
         }
 
-        void Fire(Vector2 dir)
+        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
+        void FireRpc(Vector2 from, Vector2 dir) => Launch(from, dir, IsServer);
+
+        void Launch(Vector2 from, Vector2 dir, bool authoritative)
         {
-            if (projectilePrefab == null || dir == Vector2.zero) return;
-            var p = Instantiate(projectilePrefab, HitPoint, Quaternion.identity);
-            p.Launch(dir, config.projectileSpeed, config.projectileDamage, config.projectileKnockback, gameObject);
+            if (projectilePrefab == null) return;
+            var p = Instantiate(projectilePrefab, from, Quaternion.identity);
+            p.Launch(dir, config.projectileSpeed, config.projectileDamage, config.projectileKnockback, gameObject, authoritative);
         }
     }
 }
