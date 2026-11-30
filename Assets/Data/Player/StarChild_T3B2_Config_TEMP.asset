@@ -1,0 +1,80 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 352b166f39fc1174291732be48ef6ee1, type: 3}
+  m_Name: StarChild_T3B2_Config_TEMP
+  m_EditorClassIdentifier: Assembly-CSharp::AstralKin.Player.PlayerConfig
+  moveSpeed: 5
+  dashDistance: 3
+  dashDuration: 0.15
+  dashCooldown: 1
+  dashCharges: 2
+  dashInvulnerable: 0.2
+  maxHealth: 140
+  maxShield: 30
+  hurtInvulnerable: 0.5
+  attackDamage: 14
+  attackInterval: 0.26
+  attackHitDelay: 0.06
+  attackRange: 1.6
+  attackArc: 110
+  attackKnockback: 0.5
+  attackHitStop: 0.05
+  attackMoveMultiplier: 0.4
+  heavyMinDamage: 21
+  heavyMaxDamage: 49
+  heavyChargeTime: 0.6
+  heavyRange: 2.2
+  heavyArc: 160
+  heavyKnockback: 1.5
+  heavyHitStop: 0.1
+  heavyRecovery: 0.4
+  heavyChargeMoveMultiplier: 0.5
+  qCooldown: 4
+  qDamage: 21
+  qSpeed: 10
+  qRange: 7
+  qRadius: 0.6
+  qKnockback: 0.4
+  eCooldown: 6
+  eDamage: 28
+  eDistance: 4
+  eDuration: 0.18
+  eRadius: 0.9
+  eKnockback: 0.8
+  ultGaugeMax: 100
+  ultGainPerHit: 8
+  ultMeteorCount: 8
+  ultArea: 4
+  ultDuration: 0.8
+  ultTelegraph: 0.3
+  ultDamage: 35
+  ultMeteorRadius: 1.2
+  ultKnockback: 1
+  ultHitStop: 0.04
+  reviveHoldTime: 5
+  reviveHealthRatio: 0.5
+  reviveRange: 1.5
+  slashColor: {r: 0.5, g: 1, b: 0.9, a: 0.95}
+  skillColor: {r: 0.45, g: 1, b: 0.85, a: 0.9}
+  slashVfxScale: 1
+  qWaveCount: 1
+  qSpreadAngle: 18
+  eBurstRadius: 1.8
+  eBurstDamage: 28
+  eBurstKnockback: 1.5
+  eCharges: 1
+  attackWaveDamage: 0
+  attackWaveRange: 4.5
+  attackWaveRadius: 0.4
+  dashDamage: 14
+  dashHitRadius: 0.8
+  dashKnockback: 0.6

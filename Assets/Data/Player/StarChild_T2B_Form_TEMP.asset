@@ -19,4 +19,6 @@ MonoBehaviour:
   config: {fileID: 11400000, guid: 10d3b0ae0da422742875d12a5e4ef7bc, type: 2}
   animSet: {fileID: 11400000, guid: 60a666d87cb71904380ae7b0683d0a47, type: 2}
   tint: {r: 0.68, g: 0.9, b: 1, a: 1}
-  next: []
+  next:
+  - {fileID: 11400000, guid: fd82997a2d6b35b44b9b3ddfabaa4f48, type: 2}
+  - {fileID: 11400000, guid: ce11c3cf91b1ea84aa1e274aa7b99ab6, type: 2}

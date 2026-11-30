@@ -20,11 +20,12 @@ namespace AstralKin.Combat
         readonly HashSet<IDamageable> hitOnce = new HashSet<IDamageable>();
         readonly List<IDamageable> targets = new List<IDamageable>();
 
-        public static CrescentWave Spawn(Vector2 position, Vector2 dir, float speed, float range, float radius, DamageInfo damage, float knockback, System.Action<int> onHit, bool cosmetic = false, Color? color = null)
+        public static CrescentWave Spawn(Vector2 position, Vector2 dir, float speed, float range, float radius, DamageInfo damage, float knockback, System.Action<int> onHit, bool cosmetic = false, Color? color = null, float scale = 1f)
         {
             var go = new GameObject("CrescentWave");
             go.transform.position = position;
             go.transform.rotation = Quaternion.Euler(0, 0, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg);
+            go.transform.localScale = Vector3.one * scale;
             var sr = go.AddComponent<SpriteRenderer>();
             sr.sprite = ProceduralSprites.Crescent(32, 48); // TEMP: 검기 이펙트 그림으로 교체
             sr.color = color ?? new Color(0.55f, 0.95f, 1f, 0.9f);

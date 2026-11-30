@@ -11,13 +11,14 @@ namespace AstralKin.Player
     /// <summary>
     /// 플레이어 공격: 기본 공격(좌클릭, 누르고 있으면 연속), 모아 베기(우클릭),
     /// Q 초승달 검기, E 별빛 돌진 베기, R 유성우(적을 때려 게이지를 채워 사용).
-    /// 수치는 모두 PlayerConfig에서 읽는다. 형태(진화)마다 PlayerConfig가 달라서 이펙트 색, 검기 개수, 돌진 끝 폭발도 형태에 따라 달라진다.
+    /// 수치는 모두 PlayerConfig에서 읽는다. 형태(진화)마다 PlayerConfig가 달라서 아래 변화도 형태에 따라 달라진다:
+    /// 이펙트 색, 검기 개수, 돌진 끝 폭발, 한 바퀴 회전 베기, 기본 공격 검기, E 연속 사용, 대시 피해.
     /// 아이템 보너스(PlayerMotor.Bonuses): 공격 %, 치명타 확률, 흡혈이 여기서 적용된다.
     /// 멀티: 피해 계산은 조종하는 사람 쪽에서만 한다. 다른 PC에서는 PlayCastVisual로 이펙트만 보여 준다.
     /// </summary>
     public class PlayerCombat : MonoBehaviour
     {
-        /// <summary>다른 PC에 보여 줄 이펙트 종류.</summary>
+        /// <summary>다른 PC에 보여 줄 이펙트 종류. 네트워크로 번호를 보내므로 새 종류는 끝에 더한다.</summary>
         public enum CastKind : byte
         {
             Slash,
@@ -25,8 +26,15 @@ namespace AstralKin.Player
             DashSlash,
             Meteors,
             /// <summary>퍼지는 고리 (E 돌진 끝 폭발)</summary>
-            Burst
+            Burst,
+            /// <summary>한 바퀴 회전 베기 (고리 모양)</summary>
+            SpinSlash,
+            /// <summary>기본 공격에서 나가는 작은 검기</summary>
+            AttackWave
         }
+
+        /// <summary>모아 베기 각도가 이 값 이상이면 "한 바퀴 회전 베기"로 본다 (몸 중심에서 둥글게 때리고 이펙트가 고리).</summary>
+        const float SpinArc = 300f;
 
         [SerializeField] PlayerMotor motor;
         [SerializeField] PlayerHealth health;
@@ -34,12 +42,15 @@ namespace AstralKin.Player
         [SerializeField] float reachOffset = 0.5f;
         [Tooltip("몸 중심 높이 (발 기준, 유닛)")]
         [SerializeField] float bodyHeight = 0.6f;
+
         readonly List<IDamageable> targets = new List<IDamageable>();
         readonly HashSet<IDamageable> eHitOnce = new HashSet<IDamageable>();
+        readonly HashSet<IDamageable> dashHitOnce = new HashSet<IDamageable>();
 
         float nextAttack;
         float qReadyAt;
-        float eReadyAt;
+        int eUsed;            // 지금 쓰고 없는 E 횟수
+        float eRechargeLeft;  // 다음 E 하나가 다시 찰 때까지 남은 시간
         bool charging;
         float chargeStart;
         bool eActive;
@@ -51,7 +62,12 @@ namespace AstralKin.Player
         public float UltGaugeMax => Cfg.ultGaugeMax;
         public bool UltReady => UltGauge >= Cfg.ultGaugeMax;
         public float QCooldownLeft => Mathf.Max(0f, qReadyAt - Time.time);
-        public float ECooldownLeft => Mathf.Max(0f, eReadyAt - Time.time);
+        /// <summary>E를 쓸 수 있을 때까지 남은 시간. 남은 횟수가 있으면 0.</summary>
+        public float ECooldownLeft => EChargesLeft > 0 ? 0f : Mathf.Max(0f, eRechargeLeft);
+        /// <summary>E를 연속으로 쓸 수 있는 최대 횟수 (형태마다 다름).</summary>
+        public int EChargesMax => Mathf.Max(1, Cfg.eCharges);
+        /// <summary>지금 남은 E 횟수.</summary>
+        public int EChargesLeft => Mathf.Max(0, EChargesMax - eUsed);
         public float Charge01 => charging ? Mathf.Clamp01((Time.time - chargeStart) / Cfg.heavyChargeTime) : 0f;
 
         /// <summary>이펙트가 나올 때: 종류, 위치, 방향, 크기, 난수 씨앗. 멀티에서 다른 PC에 보내는 데 쓴다.</summary>
@@ -61,11 +77,18 @@ namespace AstralKin.Player
         {
             if (motor == null) motor = GetComponent<PlayerMotor>();
             if (health == null) health = GetComponent<PlayerHealth>();
+            motor.Dashed += OnDashed;
+        }
+
+        void OnDestroy()
+        {
+            if (motor != null) motor.Dashed -= OnDashed;
         }
 
         void Update()
         {
             if (motor.IsRemote) return;
+            RechargeE();
             if (!motor.InputEnabled || (health != null && health.IsDown))
             {
                 charging = false;
@@ -88,7 +111,7 @@ namespace AstralKin.Player
             nextAttack = Time.time + Cfg.attackInterval;
             Vector2 aim = motor.Aim;
             motor.PlayAction(PlayerAction.Attack, Cfg.attackInterval * 0.9f, Cfg.attackMoveMultiplier);
-            StartCoroutine(HitAfter(Cfg.attackHitDelay, aim, Cfg.attackRange, Cfg.attackArc, Cfg.attackDamage, Cfg.attackKnockback, Cfg.attackHitStop, 1f));
+            StartCoroutine(HitAfter(Cfg.attackHitDelay, aim, Cfg.attackRange, Cfg.attackArc, Cfg.attackDamage, Cfg.attackKnockback, Cfg.attackHitStop, 1f, true));
         }
 
         // ---- 강공격: 모아 베기 ----
@@ -111,18 +134,45 @@ namespace AstralKin.Player
                 float dmg = Mathf.Lerp(Cfg.heavyMinDamage, Cfg.heavyMaxDamage, c);
                 float range = Mathf.Lerp(Cfg.attackRange, Cfg.heavyRange, c);
                 motor.PlayAction(PlayerAction.Heavy, Cfg.heavyRecovery, Cfg.attackMoveMultiplier);
-                StartCoroutine(HitAfter(0.06f, aim, range, Cfg.heavyArc, dmg, Cfg.heavyKnockback * Mathf.Lerp(0.5f, 1f, c), Cfg.heavyHitStop, Mathf.Lerp(1.1f, 1.6f, c)));
+                StartCoroutine(HitAfter(0.06f, aim, range, Cfg.heavyArc, dmg, Cfg.heavyKnockback * Mathf.Lerp(0.5f, 1f, c), Cfg.heavyHitStop, Mathf.Lerp(1.1f, 1.6f, c), false));
             }
         }
 
-        IEnumerator HitAfter(float delay, Vector2 aim, float range, float arc, float damage, float knockback, float hitStop, float vfxScale)
+        /// <summary>
+        /// 베기 한 번: 이펙트를 보여 주고 범위 안의 적을 때린다.
+        /// basic이면 기본 공격이다 (기본 공격 검기가 있는 형태는 여기서 검기도 나간다).
+        /// </summary>
+        IEnumerator HitAfter(float delay, Vector2 aim, float range, float arc, float damage, float knockback, float hitStop, float vfxScale, bool basic)
         {
             if (delay > 0f) yield return new WaitForSeconds(delay);
             if (health != null && health.IsDown) yield break;
-            Vector2 center = Body + aim * reachOffset;
-            vfxScale *= Cfg.slashVfxScale;
-            SlashVfx.Spawn(center, aim, vfxScale, Cfg.slashColor, 0.12f);
-            CastStarted?.Invoke(CastKind.Slash, center, aim, vfxScale, 0);
+
+            bool spin = arc >= SpinArc;
+            Vector2 center = spin ? Body : Body + aim * reachOffset;
+            if (spin)
+            {
+                // 한 바퀴 회전 베기: 몸 중심에서 둥글게. 이펙트는 고리.
+                float size = range * 2f;
+                RingBurstVfx.Spawn(center, size, Cfg.slashColor, 0.18f);
+                CastStarted?.Invoke(CastKind.SpinSlash, center, aim, size, 0);
+            }
+            else
+            {
+                vfxScale *= Cfg.slashVfxScale;
+                SlashVfx.Spawn(center, aim, vfxScale, Cfg.slashColor, 0.12f);
+                CastStarted?.Invoke(CastKind.Slash, center, aim, vfxScale, 0);
+            }
+
+            if (basic && Cfg.attackWaveDamage > 0f)
+            {
+                // 기본 공격 검기: 작은 검기 하나가 앞으로 나간다
+                float waveAmount = Outgoing(Cfg.attackWaveDamage);
+                CrescentWave.Spawn(center, aim, Cfg.qSpeed, Cfg.attackWaveRange, Cfg.attackWaveRadius,
+                    new DamageInfo { Amount = waveAmount, SourceTeam = Team.Player, Source = gameObject },
+                    0.2f, hits => Lifesteal(waveAmount * hits), false, Cfg.slashColor, AttackWaveScale);
+                CastStarted?.Invoke(CastKind.AttackWave, center, aim, AttackWaveScale, 0);
+            }
+
             CombatQuery.FindTargets(center, range, aim, arc, Team.Player, targets);
             float dealt = 0f;
             foreach (var t in targets)
@@ -145,6 +195,9 @@ namespace AstralKin.Player
                 HitStop.Do(hitStop);
             }
         }
+
+        /// <summary>기본 공격 검기의 그림 크기 (Q 검기 대비).</summary>
+        const float AttackWaveScale = 0.6f;
 
         // ---- Q: 초승달 검기 ----
         void TryQ()
@@ -175,8 +228,9 @@ namespace AstralKin.Player
         // ---- E: 별빛 돌진 베기 ----
         void TryE()
         {
-            if (Time.time < eReadyAt || motor.IsForcedMoving) return;
-            eReadyAt = Time.time + Cfg.eCooldown;
+            if (EChargesLeft <= 0 || motor.IsForcedMoving) return;
+            if (eUsed == 0) eRechargeLeft = Cfg.eCooldown;
+            eUsed++;
             Vector2 aim = motor.Aim;
             Vector2 mid = Body + aim * (Cfg.eDistance * 0.5f);
             eHitOnce.Clear();
@@ -185,6 +239,16 @@ namespace AstralKin.Player
             motor.PlayAction(PlayerAction.SkillE, Cfg.eDuration + 0.15f, 0f);
             SlashVfx.Spawn(mid, aim, 2.2f, Cfg.skillColor, 0.2f);
             CastStarted?.Invoke(CastKind.DashSlash, mid, aim, 2.2f, 0);
+        }
+
+        /// <summary>쓴 E 횟수를 eCooldown마다 하나씩 되돌린다.</summary>
+        void RechargeE()
+        {
+            if (eUsed <= 0) return;
+            eRechargeLeft -= Time.deltaTime;
+            if (eRechargeLeft > 0f) return;
+            eUsed--;
+            eRechargeLeft = eUsed > 0 ? Cfg.eCooldown : 0f;
         }
 
         /// <summary>돌진이 끝났을 때. 폭발이 있는 형태(eBurstRadius &gt; 0)는 멈춘 자리에서 주변을 한 번 더 때린다.</summary>
@@ -219,22 +283,42 @@ namespace AstralKin.Player
             }
         }
 
+        // ---- 대시(Space) 피해: 대시로 지나간 적을 때리는 형태 ----
+        void OnDashed(Vector2 dir)
+        {
+            if (motor.IsRemote || Cfg.dashDamage <= 0f) return;
+            dashHitOnce.Clear();
+            Vector2 mid = Body + dir * (Cfg.dashDistance * 0.5f);
+            SlashVfx.Spawn(mid, dir, DashSlashScale, Cfg.skillColor, 0.18f);
+            CastStarted?.Invoke(CastKind.DashSlash, mid, dir, DashSlashScale, 0);
+        }
+
+        /// <summary>대시 피해 이펙트의 크기.</summary>
+        const float DashSlashScale = 1.6f;
+
         void FixedUpdate()
         {
-            if (!eActive) return;
-            CombatQuery.FindTargets(Body, Cfg.eRadius, motor.Aim, 360f, Team.Player, targets);
+            if (motor.IsRemote) return;
+            if (eActive) Sweep(Cfg.eRadius, Cfg.eDamage, Cfg.eKnockback, eHitOnce);
+            else if (Cfg.dashDamage > 0f && motor.IsDashing) Sweep(Cfg.dashHitRadius, Cfg.dashDamage, Cfg.dashKnockback, dashHitOnce);
+        }
+
+        /// <summary>움직이는 동안 몸 주변의 적을 때린다. 한 번 움직일 때 같은 적은 한 번만 맞는다.</summary>
+        void Sweep(float radius, float damage, float knockback, HashSet<IDamageable> hitOnce)
+        {
+            CombatQuery.FindTargets(Body, radius, motor.Aim, 360f, Team.Player, targets);
             int hits = 0;
-            float eDealt = 0f;
+            float dealt = 0f;
             foreach (var t in targets)
             {
-                if (!eHitOnce.Add(t)) continue;
+                if (!hitOnce.Add(t)) continue;
                 Vector2 side = t.HitPoint - Body;
-                float amount = Outgoing(Cfg.eDamage);
-                eDealt += amount;
+                float amount = Outgoing(damage);
+                dealt += amount;
                 t.TakeDamage(new DamageInfo
                 {
                     Amount = amount,
-                    Knockback = (side.sqrMagnitude > 0.001f ? side.normalized : motor.Aim) * Cfg.eKnockback,
+                    Knockback = (side.sqrMagnitude > 0.001f ? side.normalized : motor.Aim) * knockback,
                     SourceTeam = Team.Player,
                     Source = gameObject
                 });
@@ -243,7 +327,7 @@ namespace AstralKin.Player
             if (hits > 0)
             {
                 GainUlt(hits);
-                Lifesteal(eDealt);
+                Lifesteal(dealt);
                 HitStop.Do(Cfg.attackHitStop);
             }
         }
@@ -298,11 +382,18 @@ namespace AstralKin.Player
                 case CastKind.DashSlash:
                     SlashVfx.Spawn(position, aim, scale, Cfg.skillColor, 0.2f);
                     break;
+                case CastKind.Meteors:
+                    SpawnMeteors(position, seed, true);
+                    break;
                 case CastKind.Burst:
                     RingBurstVfx.Spawn(position, scale, Cfg.skillColor, 0.25f);
                     break;
-                case CastKind.Meteors:
-                    SpawnMeteors(position, seed, true);
+                case CastKind.SpinSlash:
+                    RingBurstVfx.Spawn(position, scale, Cfg.slashColor, 0.18f);
+                    break;
+                case CastKind.AttackWave:
+                    CrescentWave.Spawn(position, aim, Cfg.qSpeed, Cfg.attackWaveRange, Cfg.attackWaveRadius,
+                        new DamageInfo { SourceTeam = Team.Player }, 0f, null, true, Cfg.slashColor, scale);
                     break;
             }
         }
