@@ -43,9 +43,21 @@ namespace AstralKin.Enemies
         /// <summary>죽었을 때 (한 번만).</summary>
         public event Action<Enemy> Died;
 
-        /// <summary>쫓아갈 플레이어. TEMP: 멀티(3단계)에서는 가장 가까운 플레이어로 바꾼다.</summary>
-        protected Transform Target => PlayerMotor.Local != null ? PlayerMotor.Local.transform : null;
-        protected IDamageable TargetHealth => PlayerMotor.Local != null ? PlayerMotor.Local.GetComponent<IDamageable>() : null;
+        /// <summary>
+        /// 쫓아갈 플레이어. 쓰러진 플레이어는 노리지 않는다 (없으면 null).
+        /// TEMP: 멀티(3단계)에서는 쓰러지지 않은 플레이어 중 가장 가까운 사람으로 바꾼다.
+        /// </summary>
+        protected Transform Target
+        {
+            get
+            {
+                var motor = PlayerMotor.Local;
+                if (motor == null) return null;
+                var hp = motor.GetComponent<PlayerHealth>();
+                return hp != null && hp.IsDown ? null : motor.transform;
+            }
+        }
+        protected IDamageable TargetHealth => Target != null ? Target.GetComponent<IDamageable>() : null;
         protected bool Stunned => Time.time < stunUntil || Time.time < knockUntil;
 
         protected virtual void Awake()
@@ -65,7 +77,14 @@ namespace AstralKin.Enemies
         {
             if (IsDead) { body.linearVelocity = Vector2.zero; return; }
             if (Time.time < knockUntil) { body.linearVelocity = knockVelocity; return; }
-            if (Time.time < stunUntil || Target == null) { body.linearVelocity = Vector2.zero; return; }
+            if (Target == null)
+            {
+                // 노릴 플레이어가 없으면(쓰러짐 등) 멈추고 하던 공격을 거둔다.
+                body.linearVelocity = Vector2.zero;
+                OnInterrupted();
+                return;
+            }
+            if (Time.time < stunUntil) { body.linearVelocity = Vector2.zero; return; }
             Think();
         }
 

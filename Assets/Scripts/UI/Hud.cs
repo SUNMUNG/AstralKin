@@ -79,7 +79,7 @@ namespace AstralKin.GameUI
             healthText = Label(root, "HealthText", new Vector2(114, RefHeight - 20), new Vector2(80, 12), TextAnchor.MiddleLeft);
             shieldFill = Bar(root, "Shield", new Vector2(10, RefHeight - 26), new Vector2(100, 5), ShieldColor);
             shieldText = Label(root, "ShieldText", new Vector2(114, RefHeight - 30), new Vector2(80, 12), TextAnchor.MiddleLeft);
-            dashText = Label(root, "DashText", new Vector2(10, RefHeight - 46), new Vector2(40, 12), TextAnchor.MiddleLeft);
+            dashText = Label(root, "DashText", new Vector2(32, RefHeight - 42), new Vector2(40, 12), TextAnchor.MiddleLeft);
 
             // 오른쪽 위: 재화
             currencyText = Label(root, "CurrencyText", new Vector2(RefWidth - 110, RefHeight - 20), new Vector2(100, 12), TextAnchor.MiddleRight);
@@ -153,6 +153,8 @@ namespace AstralKin.GameUI
             dashRecharge = Box(root, "DashRecharge", new Vector2(10, RefHeight - 38), new Vector2(8, 4), DashColor * 0.6f);
             dashRecharge.type = Image.Type.Filled;
             dashRecharge.fillMethod = Image.FillMethod.Horizontal;
+            // 숫자는 칸 오른쪽에 둔다 (칸과 겹치지 않게).
+            dashText.rectTransform.anchoredPosition = new Vector2(10 + max * 10 + 2, RefHeight - 42);
         }
 
         static void UpdateCooldown(Slot slot, float left, float total)
