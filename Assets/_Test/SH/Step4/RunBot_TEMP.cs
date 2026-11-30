@@ -140,7 +140,7 @@ namespace AstralKin.TestSH
                     float d = Vector2.Distance(c.transform.position, me);
                     if (d < best) { best = d; spot = c.transform.position; what = c; }
                 }
-                foreach (var e in Object.FindObjectsByType<EvolutionRoom>(FindObjectsSortMode.None))
+                foreach (var e in Object.FindObjectsByType<EvolutionRoom>())
                 {
                     if (e == null || e.UsedByLocalPlayer || gaveUp.Contains(e)) continue;
                     float d = Vector2.Distance(e.transform.position, me);

@@ -42,9 +42,8 @@ namespace AstralKin.Shop
             if (kind == Kind.Combat)
             {
                 // 모든 PC가 같은 답을 내도록 방의 네트워크 id(없으면 자리)로 정한다.
-                int seed = room.IsSpawned ? (int)room.NetworkObjectId * 7919 : Mathf.RoundToInt(room.Center.x * 31f + room.Center.y * 17f);
-                var rng = new System.Random(seed);
-                if (rng.NextDouble() >= combatChestChance) return;
+                ulong key = room.IsSpawned ? room.NetworkObjectId : (ulong)(Mathf.RoundToInt(room.Center.x * 31f + room.Center.y * 17f) & 0x7fffffff);
+                if (Hash01(key) >= combatChestChance) return;
             }
             var chest = Instantiate(chestPrefab, FreeSpot(room.Center + offset), Quaternion.identity, transform);
             switch (kind)
@@ -55,6 +54,19 @@ namespace AstralKin.Shop
                 case Kind.Boss: chest.Setup(RewardChest.Mode.Choice, DropSource.Boss, 0, 0, "보스 보상"); break;
             }
             Debug.Log($"[RoomReward] {room.DisplayName} 상자 놓음 ({kind})");
+        }
+
+        /// <summary>정수 하나를 0~1 사이 값으로 고르게 섞는다 (모든 PC에서 같은 값).</summary>
+        static double Hash01(ulong x)
+        {
+            unchecked
+            {
+                x += 0x9E3779B97F4A7C15UL;
+                x = (x ^ (x >> 30)) * 0xBF58476D1CE4E5B9UL;
+                x = (x ^ (x >> 27)) * 0x94D049BB133111EBUL;
+                x ^= x >> 31;
+            }
+            return (x >> 11) * (1.0 / (1UL << 53));
         }
 
         /// <summary>장애물 위면 가까운 빈자리를 찾는다 (방 가운데에 장애물이 있는 배치).</summary>
