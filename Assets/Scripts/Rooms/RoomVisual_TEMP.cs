@@ -15,7 +15,8 @@ namespace AstralKin.Rooms
         [SerializeField] Color floorB = Hex(0xCBCFE0);
         [SerializeField] Color wall = Hex(0x525994);
         [SerializeField] Color wallEdge = Hex(0x151342);
-        [SerializeField] int sortingOrder = -1000;
+        [Tooltip("바닥은 맨 아래. 캐릭터 정렬(YSort)이 -y×32라서 위쪽 칸의 방일수록 값이 작아지므로, 바닥은 그보다 훨씬 작게 둔다.")]
+        [SerializeField] int sortingOrder = -32000;
 
         GameObject generated;
         Texture2D texture;

@@ -57,8 +57,8 @@ namespace AstralKin.Enemies
         {
             var sprite = shape == Shape.Circle ? CircleSprite() : BoxSprite();
             Vector3 scale = shape == Shape.Circle ? new Vector3(size.x * 2f, size.x * 2f, 1f) : new Vector3(size.x, size.y, 1f);
-            outline = NewRenderer("Area", sprite, spore ? SporeColor : WarnColor, scale, -500);
-            fill = NewRenderer("Fill", sprite, FillColor, Vector3.zero, -499);
+            outline = NewRenderer("Area", sprite, spore ? SporeColor : WarnColor, scale, -31000);
+            fill = NewRenderer("Fill", sprite, FillColor, Vector3.zero, -30999);
             if (spore) fill.enabled = false;
         }
 
