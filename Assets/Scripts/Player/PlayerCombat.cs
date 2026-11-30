@@ -11,7 +11,7 @@ namespace AstralKin.Player
     /// <summary>
     /// 플레이어 공격: 기본 공격(좌클릭, 누르고 있으면 연속), 모아 베기(우클릭),
     /// Q 초승달 검기, E 별빛 돌진 베기, R 유성우(적을 때려 게이지를 채워 사용).
-    /// 수치는 모두 PlayerConfig에서 읽는다.
+    /// 수치는 모두 PlayerConfig에서 읽는다. 형태(진화)마다 PlayerConfig가 달라서 이펙트 색, 검기 개수, 돌진 끝 폭발도 형태에 따라 달라진다.
     /// 아이템 보너스(PlayerMotor.Bonuses): 공격 %, 치명타 확률, 흡혈이 여기서 적용된다.
     /// 멀티: 피해 계산은 조종하는 사람 쪽에서만 한다. 다른 PC에서는 PlayCastVisual로 이펙트만 보여 준다.
     /// </summary>
@@ -23,7 +23,9 @@ namespace AstralKin.Player
             Slash,
             CrescentWave,
             DashSlash,
-            Meteors
+            Meteors,
+            /// <summary>퍼지는 고리 (E 돌진 끝 폭발)</summary>
+            Burst
         }
 
         [SerializeField] PlayerMotor motor;
@@ -32,10 +34,6 @@ namespace AstralKin.Player
         [SerializeField] float reachOffset = 0.5f;
         [Tooltip("몸 중심 높이 (발 기준, 유닛)")]
         [SerializeField] float bodyHeight = 0.6f;
-        [SerializeField] Color slashColor = new Color(1f, 0.95f, 0.7f, 0.9f);
-
-        static readonly Color dashSlashColor = new Color(0.6f, 0.9f, 1f, 0.8f);
-
         readonly List<IDamageable> targets = new List<IDamageable>();
         readonly HashSet<IDamageable> eHitOnce = new HashSet<IDamageable>();
 
@@ -122,7 +120,8 @@ namespace AstralKin.Player
             if (delay > 0f) yield return new WaitForSeconds(delay);
             if (health != null && health.IsDown) yield break;
             Vector2 center = Body + aim * reachOffset;
-            SlashVfx.Spawn(center, aim, vfxScale, slashColor, 0.12f);
+            vfxScale *= Cfg.slashVfxScale;
+            SlashVfx.Spawn(center, aim, vfxScale, Cfg.slashColor, 0.12f);
             CastStarted?.Invoke(CastKind.Slash, center, aim, vfxScale, 0);
             CombatQuery.FindTargets(center, range, aim, arc, Team.Player, targets);
             float dealt = 0f;
@@ -156,10 +155,21 @@ namespace AstralKin.Player
             Vector2 from = Body + aim * reachOffset;
             motor.PlayAction(PlayerAction.SkillQ, 0.3f, 0.3f);
             float qAmount = Outgoing(Cfg.qDamage);
-            CrescentWave.Spawn(from, aim, Cfg.qSpeed, Cfg.qRange, Cfg.qRadius,
-                new DamageInfo { Amount = qAmount, SourceTeam = Team.Player, Source = gameObject },
-                Cfg.qKnockback, hits => { GainUlt(hits); Lifesteal(qAmount * hits); });
+            int count = Mathf.Max(1, Cfg.qWaveCount);
+            for (int i = 0; i < count; i++)
+            {
+                CrescentWave.Spawn(from, WaveDirection(aim, i, count), Cfg.qSpeed, Cfg.qRange, Cfg.qRadius,
+                    new DamageInfo { Amount = qAmount, SourceTeam = Team.Player, Source = gameObject },
+                    Cfg.qKnockback, hits => { GainUlt(hits); Lifesteal(qAmount * hits); }, false, Cfg.skillColor);
+            }
             CastStarted?.Invoke(CastKind.CrescentWave, from, aim, 1f, 0);
+        }
+
+        /// <summary>검기가 여러 개일 때 i번째 검기의 방향 (가운데를 기준으로 부채꼴).</summary>
+        Vector2 WaveDirection(Vector2 aim, int index, int count)
+        {
+            float angle = (index - (count - 1) * 0.5f) * Cfg.qSpreadAngle;
+            return Quaternion.Euler(0f, 0f, angle) * aim;
         }
 
         // ---- E: 별빛 돌진 베기 ----
@@ -171,10 +181,42 @@ namespace AstralKin.Player
             Vector2 mid = Body + aim * (Cfg.eDistance * 0.5f);
             eHitOnce.Clear();
             eActive = true;
-            motor.StartForcedMove(aim, Cfg.eDistance, Cfg.eDuration, Cfg.eDuration + 0.1f, () => eActive = false);
+            motor.StartForcedMove(aim, Cfg.eDistance, Cfg.eDuration, Cfg.eDuration + 0.1f, OnEDashEnded);
             motor.PlayAction(PlayerAction.SkillE, Cfg.eDuration + 0.15f, 0f);
-            SlashVfx.Spawn(mid, aim, 2.2f, dashSlashColor, 0.2f);
+            SlashVfx.Spawn(mid, aim, 2.2f, Cfg.skillColor, 0.2f);
             CastStarted?.Invoke(CastKind.DashSlash, mid, aim, 2.2f, 0);
+        }
+
+        /// <summary>돌진이 끝났을 때. 폭발이 있는 형태(eBurstRadius &gt; 0)는 멈춘 자리에서 주변을 한 번 더 때린다.</summary>
+        void OnEDashEnded()
+        {
+            eActive = false;
+            if (Cfg.eBurstRadius <= 0f || (health != null && health.IsDown)) return;
+            Vector2 at = Body;
+            float size = Cfg.eBurstRadius * 2f;
+            RingBurstVfx.Spawn(at, size, Cfg.skillColor, 0.25f);
+            CastStarted?.Invoke(CastKind.Burst, at, motor.Aim, size, 0);
+            CombatQuery.FindTargets(at, Cfg.eBurstRadius, motor.Aim, 360f, Team.Player, targets);
+            float dealt = 0f;
+            foreach (var t in targets)
+            {
+                Vector2 away = t.HitPoint - at;
+                float amount = Outgoing(Cfg.eBurstDamage);
+                dealt += amount;
+                t.TakeDamage(new DamageInfo
+                {
+                    Amount = amount,
+                    Knockback = (away.sqrMagnitude > 0.001f ? away.normalized : motor.Aim) * Cfg.eBurstKnockback,
+                    SourceTeam = Team.Player,
+                    Source = gameObject
+                });
+            }
+            if (targets.Count > 0)
+            {
+                GainUlt(targets.Count);
+                Lifesteal(dealt);
+                HitStop.Do(Cfg.heavyHitStop);
+            }
         }
 
         void FixedUpdate()
@@ -243,14 +285,21 @@ namespace AstralKin.Player
             switch (kind)
             {
                 case CastKind.Slash:
-                    SlashVfx.Spawn(position, aim, scale, slashColor, 0.12f);
+                    SlashVfx.Spawn(position, aim, scale, Cfg.slashColor, 0.12f);
                     break;
                 case CastKind.CrescentWave:
-                    CrescentWave.Spawn(position, aim, Cfg.qSpeed, Cfg.qRange, Cfg.qRadius,
-                        new DamageInfo { SourceTeam = Team.Player }, 0f, null, true);
+                    int count = Mathf.Max(1, Cfg.qWaveCount);
+                    for (int i = 0; i < count; i++)
+                    {
+                        CrescentWave.Spawn(position, WaveDirection(aim, i, count), Cfg.qSpeed, Cfg.qRange, Cfg.qRadius,
+                            new DamageInfo { SourceTeam = Team.Player }, 0f, null, true, Cfg.skillColor);
+                    }
                     break;
                 case CastKind.DashSlash:
-                    SlashVfx.Spawn(position, aim, scale, dashSlashColor, 0.2f);
+                    SlashVfx.Spawn(position, aim, scale, Cfg.skillColor, 0.2f);
+                    break;
+                case CastKind.Burst:
+                    RingBurstVfx.Spawn(position, scale, Cfg.skillColor, 0.25f);
                     break;
                 case CastKind.Meteors:
                     SpawnMeteors(position, seed, true);

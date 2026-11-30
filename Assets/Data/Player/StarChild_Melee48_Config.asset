@@ -63,3 +63,11 @@ MonoBehaviour:
   reviveHoldTime: 5
   reviveHealthRatio: 0.5
   reviveRange: 1.5
+  slashColor: {r: 1, g: 0.95, b: 0.7, a: 0.9}
+  skillColor: {r: 0.55, g: 0.95, b: 1, a: 0.9}
+  slashVfxScale: 1
+  qWaveCount: 1
+  qSpreadAngle: 18
+  eBurstRadius: 0
+  eBurstDamage: 0
+  eBurstKnockback: 1.2

@@ -5,12 +5,11 @@ namespace AstralKin.Inventory
 {
     /// <summary>
     /// 과녁 모양 궤도 인벤토리의 규칙 (화면 없이 규칙만).
-    /// - 동심원 3겹: 바깥(일반), 중간(희귀), 안쪽(전설). 겹마다 바퀴살 6칸.
-    /// - 가운데 핵 1칸 (신화 전용).
-    /// - 아이템 등급이 그 고리의 등급 이하일 때만 넣을 수 있다. 예: 희귀 아이템은 중간·안쪽에만.
+    /// - 동심원 3겹: 바깥, 중간, 안쪽. 겹마다 바퀴살 6칸.
+    /// - 아이템은 등급과 상관없이 세 고리의 빈 칸 어디에나 넣을 수 있고, 세 고리는 처음(1단)부터 모두 쓸 수 있다.
+    /// - 가운데 핵 1칸: 신화 등급만 들어가고, 히든 4단으로 진화해야 열린다.
     /// - 넣은 아이템은 뺄 수 없고(상점에서만), 위치는 고리를 돌려서만 바꾼다. 고리는 하나씩 따로 돈다.
     /// - 바퀴살 번호(0~5)가 곧 축이다: 0 공격, 1 치명, 2 속도, 3 방어, 4 흡혈, 5 행운.
-    /// - 진화 단계에 따라 고리가 열린다: 1단 바깥, 2단 중간, 3단 안쪽, 히든 4단 핵.
     /// </summary>
     public class OrbitInventory
     {
@@ -22,7 +21,7 @@ namespace AstralKin.Inventory
             new ItemData[Spokes], new ItemData[Spokes], new ItemData[Spokes], new ItemData[1]
         };
 
-        /// <summary>지금 열려 있는 가장 안쪽 고리.</summary>
+        /// <summary>진화 단계가 알려 주는 값 (1단 바깥 … 히든 4단 핵). 지금은 핵이 열렸는지 볼 때만 쓴다.</summary>
         public OrbitRing Unlocked { get; private set; } = OrbitRing.Outer;
 
         /// <summary>내용이 바뀌었을 때 (넣기, 빼기, 회전, 고리 열림).</summary>
@@ -30,19 +29,8 @@ namespace AstralKin.Inventory
 
         public static int SlotCount(OrbitRing ring) => ring == OrbitRing.Core ? 1 : Spokes;
 
-        /// <summary>그 고리에 넣을 수 있는 가장 높은 등급.</summary>
-        public static ItemGrade GradeOf(OrbitRing ring)
-        {
-            switch (ring)
-            {
-                case OrbitRing.Outer: return ItemGrade.Common;
-                case OrbitRing.Middle: return ItemGrade.Rare;
-                case OrbitRing.Inner: return ItemGrade.Legendary;
-                default: return ItemGrade.Mythic;
-            }
-        }
-
-        public bool IsUnlocked(OrbitRing ring) => ring <= Unlocked;
+        /// <summary>그 고리(또는 핵)를 쓸 수 있는지. 바깥·중간·안쪽은 항상 쓸 수 있고, 핵만 진화로 열린다.</summary>
+        public bool IsUnlocked(OrbitRing ring) => ring != OrbitRing.Core || Unlocked == OrbitRing.Core;
 
         public ItemData Get(OrbitRing ring, int spoke)
         {
@@ -57,7 +45,7 @@ namespace AstralKin.Inventory
             if (spoke < 0 || spoke >= SlotCount(ring)) return false;
             if (slots[(int)ring][spoke] != null) return false;
             if (ring == OrbitRing.Core) return item.grade == ItemGrade.Mythic; // 핵은 신화 전용
-            return item.grade <= GradeOf(ring);
+            return true; // 세 고리는 등급과 상관없이 빈 칸이면 된다
         }
 
         /// <summary>이 아이템을 넣을 수 있는 칸이 하나라도 있는지.</summary>
@@ -101,7 +89,7 @@ namespace AstralKin.Inventory
             return true;
         }
 
-        /// <summary>진화로 고리가 열렸을 때.</summary>
+        /// <summary>진화 단계가 바뀌었을 때 (핵이 열리는지 정한다).</summary>
         public void SetUnlocked(OrbitRing ring)
         {
             if (ring == Unlocked) return;
@@ -111,7 +99,7 @@ namespace AstralKin.Inventory
 
         /// <summary>
         /// 한 축에 들어간 아이템 수치의 합 (바깥·중간·안쪽 고리의 같은 바퀴살 칸).
-        /// 닫힌 고리의 아이템과, 이 캐릭터에게 효과가 없는 전용 아이템은 세지 않는다.
+        /// 이 캐릭터에게 효과가 없는 전용 아이템은 세지 않는다.
         /// TEMP: 핵 아이템의 효과는 기획 미정이라 어느 축에도 더하지 않는다.
         /// </summary>
         public float AxisValueSum(OrbitAxis axis, CharacterDefinition character)
@@ -119,7 +107,6 @@ namespace AstralKin.Inventory
             float sum = 0f;
             for (int r = 0; r < 3; r++)
             {
-                if (!IsUnlocked((OrbitRing)r)) continue;
                 var item = slots[r][(int)axis];
                 if (item != null && item.WorksFor(character)) sum += item.value;
             }

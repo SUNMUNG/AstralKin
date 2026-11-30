@@ -24,15 +24,15 @@ MonoBehaviour:
   attackDamage: 12
   attackInterval: 0.35
   attackHitDelay: 0.08
-  attackRange: 1.6
-  attackArc: 110
+  attackRange: 2.1
+  attackArc: 150
   attackKnockback: 0.5
   attackHitStop: 0.05
   attackMoveMultiplier: 0.4
   heavyMinDamage: 18
   heavyMaxDamage: 42
   heavyChargeTime: 0.6
-  heavyRange: 2.2
+  heavyRange: 2.8
   heavyArc: 160
   heavyKnockback: 1.5
   heavyHitStop: 0.1
@@ -63,3 +63,11 @@ MonoBehaviour:
   reviveHoldTime: 5
   reviveHealthRatio: 0.5
   reviveRange: 1.5
+  slashColor: {r: 1, g: 0.62, b: 0.25, a: 0.95}
+  skillColor: {r: 1, g: 0.75, b: 0.35, a: 0.9}
+  slashVfxScale: 1.3
+  qWaveCount: 3
+  qSpreadAngle: 18
+  eBurstRadius: 0
+  eBurstDamage: 0
+  eBurstKnockback: 1.2
