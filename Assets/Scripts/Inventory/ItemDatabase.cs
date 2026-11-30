@@ -12,10 +12,7 @@ namespace AstralKin.Inventory
         Boss
     }
 
-    /// <summary>
-    /// 게임에 있는 모든 아이템 목록. 순서 번호를 네트워크(동료에게 주기)로 주고받으므로,
-    /// 출시 뒤에는 목록 중간에 끼워 넣지 말고 끝에 더한다.
-    /// </summary>
+    /// <summary>게임에 있는 모든 아이템 목록. 아이템은 id(에셋 파일 이름)로 찾는다.</summary>
     [CreateAssetMenu(menuName = "AstralKin/Item Database", fileName = "ItemDatabase")]
     public class ItemDatabase : ScriptableObject
     {
@@ -25,6 +22,14 @@ namespace AstralKin.Inventory
         public int IndexOf(ItemData item) => item == null ? -1 : items.IndexOf(item);
 
         public ItemData ItemAt(int index) => index >= 0 && index < items.Count ? items[index] : null;
+
+        /// <summary>id(에셋 파일 이름)로 아이템을 찾는다. 없으면 null.</summary>
+        public ItemData Find(string id)
+        {
+            if (string.IsNullOrEmpty(id)) return null;
+            foreach (var it in items) if (it != null && it.Id == id) return it;
+            return null;
+        }
 
         /// <summary>드랍할 아이템 하나를 뽑는다. 뽑을 아이템이 없으면 null.</summary>
         public ItemData Roll(DropSource source)
@@ -70,7 +75,9 @@ namespace AstralKin.Inventory
 
     /// <summary>
     /// 아이템을 주는 쪽(상자, 보스 — SH)이 부르는 입구.
-    /// 예: 상자를 열었을 때 `ItemDrops.GiveToLocalPlayer(DropSource.Chest)`.
+    /// - 바닥에 떨어뜨리기 (각자 드랍): 방장이 `WorldItem.ServerSpawnForEachPlayer(ItemDrops.Roll(DropSource.Chest).Id, 위치)`.
+    ///   주우면 인벤토리가 알아서 받는다 (WorldItem.LocalPickedUp).
+    /// - 바로 주기 (예: 상점에서 산 아이템): `ItemDrops.GiveToLocalPlayer(DropSource.Chest)` 또는 `PlayerInventory.Local.Acquire(아이템)`.
     /// </summary>
     public static class ItemDrops
     {

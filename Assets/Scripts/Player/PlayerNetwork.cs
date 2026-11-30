@@ -24,8 +24,6 @@ namespace AstralKin.Player
         /// <summary>모든 플레이어가 쓰러졌을 때 (모든 PC에서 한 번씩). 그 뒤에 무엇을 할지는 방·판 흐름 쪽에서 정한다.</summary>
         public static event Action AllPlayersDown;
 
-        /// <summary>동료가 준 아이템을 받았을 때 (아이템 번호). 인벤토리가 듣는다.</summary>
-        public event Action<int> ItemReceived;
         /// <summary>새 판이 시작돼 이 플레이어를 처음 상태로 되돌릴 때. 인벤토리 등이 듣는다.</summary>
         public event Action RunReset;
 
@@ -224,18 +222,6 @@ namespace AstralKin.Player
         }
 
         // ---- 아이템 주기: 받는 사람의 PC로 아이템 번호를 보낸다 ----
-
-        /// <summary>이 플레이어에게 아이템을 보낸다 (주는 사람 쪽에서 부른다).</summary>
-        public void SendItem(int itemIndex)
-        {
-            ReceiveItemRpc(itemIndex);
-        }
-
-        [Rpc(SendTo.Owner, InvokePermission = RpcInvokePermission.Everyone)]
-        void ReceiveItemRpc(int itemIndex)
-        {
-            ItemReceived?.Invoke(itemIndex);
-        }
 
         // ---- 일으키기 (방장이 시간을 잰다) ----
 

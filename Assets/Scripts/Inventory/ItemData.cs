@@ -70,6 +70,12 @@ namespace AstralKin.Inventory
         public bool classOnly;
         public CharacterDefinition requiredCharacter;
 
+        /// <summary>
+        /// 아이템 id (에셋 파일 이름). 바닥 아이템(SH의 WorldItem)과 네트워크로 주고받을 때 쓴다.
+        /// 출시 뒤에는 에셋 파일 이름을 바꾸지 않는다.
+        /// </summary>
+        public string Id => name;
+
         /// <summary>이 캐릭터가 이 아이템의 효과를 받는지.</summary>
         public bool WorksFor(CharacterDefinition character) => !classOnly || requiredCharacter == null || requiredCharacter == character;
     }

@@ -9,7 +9,8 @@ namespace AstralKin.Inventory
     /// <summary>
     /// 플레이어 한 명의 인벤토리: 궤도(효과가 적용됨)와 보관함(효과 없음).
     /// - 아이템을 얻으면(Acquire) 넣을 칸이 있을 때는 "어디에 넣을지"를 기다리고(Pending), 없으면 바로 보관함으로 간다.
-    /// - 보관함 아이템은 분해(재화)하거나 동료에게 줄 수 있다.
+    /// - 보관함 아이템은 분해(재화)하거나, 발밑에 내려놓아 동료에게 줄 수 있다 (바닥 아이템은 SH의 WorldItem).
+    /// - 바닥 아이템을 주우면(WorldItem.LocalPickedUp) 새로 얻은 아이템으로 들어온다.
     /// - 궤도에서 빼는 것은 상점에서만: 상점(SH)이 TryRemoveToStash를 부른다 (값과 횟수 제한은 상점 쪽).
     /// - 6축 효과는 바뀔 때마다 PlayerMotor.Bonuses에 넣는다.
     /// 인벤토리는 그 플레이어를 조종하는 PC에만 있다 (다른 사람의 인벤토리는 보이지 않는다).
@@ -49,11 +50,8 @@ namespace AstralKin.Inventory
             if (database != null) ItemDrops.Database = database;
             Orbit.Changed += OnOrbitChanged;
             if (form != null) form.FormChanged += OnFormChanged;
-            if (network != null)
-            {
-                network.ItemReceived += ReceiveFromNetwork;
-                network.RunReset += ResetRun;
-            }
+            if (network != null) network.RunReset += ResetRun;
+            WorldItem.LocalPickedUp += OnWorldItemPickedUp;
         }
 
         void Start()
@@ -65,11 +63,21 @@ namespace AstralKin.Inventory
         void OnDestroy()
         {
             if (form != null) form.FormChanged -= OnFormChanged;
-            if (network != null)
+            if (network != null) network.RunReset -= ResetRun;
+            WorldItem.LocalPickedUp -= OnWorldItemPickedUp;
+        }
+
+        /// <summary>이 PC의 플레이어가 바닥 아이템을 주웠을 때 (SH의 WorldItem이 알려 준다).</summary>
+        void OnWorldItemPickedUp(string itemId)
+        {
+            if (Local != this) return; // 이 PC가 조종하는 플레이어만 받는다
+            var item = database != null ? database.Find(itemId) : null;
+            if (item == null)
             {
-                network.ItemReceived -= ReceiveFromNetwork;
-                network.RunReset -= ResetRun;
+                Debug.LogWarning($"[PlayerInventory] 아이템 목록에 없는 id라 받지 못했습니다: {itemId}");
+                return;
             }
+            Acquire(item);
         }
 
         void OnFormChanged(CharacterForm previous, CharacterForm current)
@@ -143,23 +151,18 @@ namespace AstralKin.Inventory
             return gain;
         }
 
-        /// <summary>보관함 아이템을 동료에게 준다. 동료 쪽에서는 새로 얻은 아이템으로 들어간다.</summary>
-        public bool GiveTo(int stashIndex, PlayerNetwork target)
+        /// <summary>
+        /// 보관함 아이템을 발밑에 내려놓는다 (동료에게 주기). 누구나 주울 수 있는 바닥 아이템이 된다.
+        /// 내려놓은 사람은 한 번 멀어졌다 와야 다시 주울 수 있다 (SH의 WorldItem 규칙).
+        /// 방에 접속해 있지 않으면 내려놓을 수 없다 (false).
+        /// </summary>
+        public bool DropForTeammate(int stashIndex)
         {
-            if (stashIndex < 0 || stashIndex >= stash.Count || target == null || target == network) return false;
-            if (database == null || network == null || !network.IsSpawned) return false;
-            int itemIndex = database.IndexOf(stash[stashIndex]);
-            if (itemIndex < 0) return false;
+            if (stashIndex < 0 || stashIndex >= stash.Count) return false;
+            if (!WorldItem.DropFromLocalPlayer(stash[stashIndex].Id)) return false;
             stash.RemoveAt(stashIndex);
-            target.SendItem(itemIndex);
             Changed?.Invoke();
             return true;
-        }
-
-        /// <summary>동료가 준 아이템을 받는다 (PlayerNetwork가 부른다).</summary>
-        public void ReceiveFromNetwork(int itemIndex)
-        {
-            if (database != null) Acquire(database.ItemAt(itemIndex));
         }
 
         // ---- 상점 전용 ----

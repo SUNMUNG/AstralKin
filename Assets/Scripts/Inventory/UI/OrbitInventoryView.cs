@@ -1,5 +1,5 @@
-using System.Collections.Generic;
 using AstralKin.Player;
+using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
@@ -12,7 +12,7 @@ namespace AstralKin.Inventory
     /// <summary>
     /// 궤도 인벤토리 화면 (Tab으로 열고 닫는다).
     /// 왼쪽: 과녁 모양 궤도 (고리 3겹 × 바퀴살 6칸 + 가운데 핵), 고리별 회전 버튼, 6축 효과.
-    /// 오른쪽: 보관함, 고른 아이템 설명, 궤도에 넣기 / 분해 / 동료에게 주기.
+    /// 오른쪽: 보관함, 고른 아이템 설명, 궤도에 넣기 / 분해 / 내려놓기(동료에게 주기).
     /// 새 아이템을 얻으면 넣을 수 있는 칸이 금색으로 표시되고, 칸을 누르면 들어간다.
     ///
     /// HUD(SH)와 같은 방식으로 만든다: 그림 파일 없이 코드로 uGUI를 만들고, 게임 내부 해상도(640×360) 기준 픽셀로 놓고,
@@ -79,10 +79,8 @@ namespace AstralKin.Inventory
         readonly UI.Text[] axisLabels = new UI.Text[OrbitInventory.Spokes];
         readonly ButtonWidget[][] rotateButtons = new ButtonWidget[3][];
         readonly SlotWidget[] stashSlots = new SlotWidget[StashColumns * StashRows];
-        readonly ButtonWidget[] giveButtons = new ButtonWidget[3];
-        readonly List<PlayerNetwork> giveTargets = new List<PlayerNetwork>();
         UI.Text stashTitle, detailText, pendingText, messageText;
-        ButtonWidget placeButton, dismantleButton, pendingStashButton;
+        ButtonWidget placeButton, dismantleButton, dropButton, pendingStashButton;
 
         PlayerInventory inventory;
         bool open;
@@ -282,15 +280,17 @@ namespace AstralKin.Inventory
             dirty = true;
         }
 
-        /// <summary>"주기" 버튼 (몇 번째 동료인지).</summary>
-        public void ClickGive(int targetSlot)
+        /// <summary>"내려놓기" 버튼: 고른 보관함 아이템을 발밑에 내려놓는다. 동료가 주우면 그 동료가 받는다.</summary>
+        public void ClickDrop()
         {
             if (inventory == null || selectedStash < 0 || selectedStash >= inventory.Stash.Count) return;
-            if (targetSlot < 0 || targetSlot >= giveTargets.Count) return;
             string name = inventory.Stash[selectedStash].displayName;
-            var target = giveTargets[targetSlot];
-            if (inventory.GiveTo(selectedStash, target)) message = $"{name} → P{target.OwnerClientId}에게 줬어요";
-            ClearSelection();
+            if (inventory.DropForTeammate(selectedStash))
+            {
+                message = $"{name}: 발밑에 내려놓았어요. 동료가 주우면 받아요";
+                ClearSelection();
+            }
+            else message = "지금은 내려놓을 수 없어요 (방에 접속해 있어야 해요)";
             dirty = true;
         }
 
@@ -383,15 +383,8 @@ namespace AstralKin.Inventory
             int gain = stashSelected && inventory.Config != null ? inventory.Config.DismantleValue(inventory.Stash[selectedStash].grade) : 0;
             SetButton(dismantleButton, stashSelected, stashSelected ? $"분해 (+{gain})" : "분해");
 
-            giveTargets.Clear();
-            foreach (var p in PlayerNetwork.All)
-                if (p != PlayerNetwork.LocalPlayer && giveTargets.Count < giveButtons.Length) giveTargets.Add(p);
-            for (int i = 0; i < giveButtons.Length; i++)
-            {
-                bool has = i < giveTargets.Count;
-                giveButtons[i].Root.SetActive(has);
-                if (has) SetButton(giveButtons[i], stashSelected, $"P{giveTargets[i].OwnerClientId}에게 주기");
-            }
+            var nm = NetworkManager.Singleton;
+            SetButton(dropButton, stashSelected && nm != null && nm.IsListening, "내려놓기 (동료에게 주기)");
 
             messageText.text = message;
         }
@@ -521,11 +514,7 @@ namespace AstralKin.Inventory
 
             placeButton = Button(parent, "Place", new Vector2(x0, 90), new Vector2(84, 14), "궤도에 넣기", ClickPlaceFromStash);
             dismantleButton = Button(parent, "Dismantle", new Vector2(x0 + 88, 90), new Vector2(84, 14), "분해", ClickDismantle);
-            for (int i = 0; i < giveButtons.Length; i++)
-            {
-                int slot = i;
-                giveButtons[i] = Button(parent, "Give" + i, new Vector2(x0 + i * 88, 72), new Vector2(84, 14), "주기", () => ClickGive(slot));
-            }
+            dropButton = Button(parent, "Drop", new Vector2(x0, 72), new Vector2(172, 14), "내려놓기 (동료에게 주기)", ClickDrop);
             Label(parent, "StashHint", new Vector2(x0, 36), new Vector2(260, 30), TextAnchor.UpperLeft).text =
                 "보관함 아이템은 효과가 없어요.\n등급 색: 흰색 일반, 파랑 희귀, 금색 전설, 분홍 신화\n칸 글자: 별, 달, 유(유성), 성(성운)";
         }
