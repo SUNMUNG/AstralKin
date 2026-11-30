@@ -1,3 +1,4 @@
+using AstralKin.Inventory;
 using AstralKin.Player;
 using UnityEngine;
 
@@ -7,6 +8,7 @@ namespace AstralKin.TestNK
     /// TEMP: 멀티 시험용 자동 조종. 사람 없이 두 번째 창을 움직이게 하려고 만들었다 (실행 인자 -nkbot).
     /// 쓰러진 동료가 있으면 다가가서 F를 누르고, 없으면 가장 가까운 가짜 적에게 다가가 공격한다.
     /// GoEvolve가 켜져 있으면(-nkevolve) 적이 없을 때 진화의 방으로 걸어간다.
+    /// 적이 없을 때 주울 수 있는 바닥 아이템이 있으면 주우러 간다.
     /// </summary>
     public class NetTestBot : MonoBehaviour
     {
@@ -31,6 +33,25 @@ namespace AstralKin.TestNK
             if (motor == null || motor == attached) return;
             attached = motor;
             motor.OverrideInput(new BotInput(motor));
+            var inventory = motor.GetComponent<PlayerInventory>();
+            if (inventory != null) inventory.Acquired += (item, toStash) => OnItem(inventory, item, toStash);
+        }
+
+        /// <summary>
+        /// 자동 시험용: 아이템을 받으면 기록한다. 바로 넣을 수 있으면 첫 빈 칸에 넣고,
+        /// 넣을 수 없어 보관함으로 갔으면 발밑에 다시 내려놓는다 (양쪽 방향 주기 시험).
+        /// </summary>
+        static void OnItem(PlayerInventory inventory, ItemData item, bool toStash)
+        {
+            if (!toStash)
+            {
+                for (int s = 0; s < OrbitInventory.Spokes; s++)
+                    if (inventory.PlacePending(OrbitRing.Outer, s)) break;
+                Debug.Log($"[NKBOT] item placed: {item.displayName} attack% {inventory.AxisPercent(OrbitAxis.Attack)}");
+                return;
+            }
+            bool ok = inventory.DropForTeammate(inventory.Stash.Count - 1);
+            Debug.Log($"[NKBOT] item to stash: {item.displayName}, dropped back: {ok}, stash now {inventory.Stash.Count}");
         }
 
         class BotInput : PlayerInputReader
@@ -77,6 +98,15 @@ namespace AstralKin.TestNK
                 }
                 if (enemy == null)
                 {
+                    // 주울 수 있는 바닥 아이템이 있으면 그리로 걸어간다 (동료가 내려놓은 아이템 받기 시험)
+                    foreach (var w in AstralKin.Shop.WorldItem.All)
+                    {
+                        if (!w.IsForLocalPlayer) continue;
+                        Vector2 toItem = (Vector2)w.transform.position - me;
+                        AimWorld = w.transform.position;
+                        if (toItem.magnitude > 0.2f) Move = toItem.normalized;
+                        return;
+                    }
                     if (!GoEvolve) return;
                     var form = motor.GetComponent<PlayerForm>();
                     var room = Object.FindAnyObjectByType<EvolutionRoom>();

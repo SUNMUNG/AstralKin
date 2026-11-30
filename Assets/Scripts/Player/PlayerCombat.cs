@@ -12,6 +12,7 @@ namespace AstralKin.Player
     /// 플레이어 공격: 기본 공격(좌클릭, 누르고 있으면 연속), 모아 베기(우클릭),
     /// Q 초승달 검기, E 별빛 돌진 베기, R 유성우(적을 때려 게이지를 채워 사용).
     /// 수치는 모두 PlayerConfig에서 읽는다.
+    /// 아이템 보너스(PlayerMotor.Bonuses): 공격 %, 치명타 확률, 흡혈이 여기서 적용된다.
     /// 멀티: 피해 계산은 조종하는 사람 쪽에서만 한다. 다른 PC에서는 PlayCastVisual로 이펙트만 보여 준다.
     /// </summary>
     public class PlayerCombat : MonoBehaviour
@@ -124,12 +125,15 @@ namespace AstralKin.Player
             SlashVfx.Spawn(center, aim, vfxScale, slashColor, 0.12f);
             CastStarted?.Invoke(CastKind.Slash, center, aim, vfxScale, 0);
             CombatQuery.FindTargets(center, range, aim, arc, Team.Player, targets);
+            float dealt = 0f;
             foreach (var t in targets)
             {
                 Vector2 dir = t.HitPoint - Body;
+                float amount = Outgoing(damage);
+                dealt += amount;
                 t.TakeDamage(new DamageInfo
                 {
-                    Amount = damage,
+                    Amount = amount,
                     Knockback = (dir.sqrMagnitude > 0.001f ? dir.normalized : aim) * knockback,
                     SourceTeam = Team.Player,
                     Source = gameObject
@@ -138,6 +142,7 @@ namespace AstralKin.Player
             if (targets.Count > 0)
             {
                 GainUlt(targets.Count);
+                Lifesteal(dealt);
                 HitStop.Do(hitStop);
             }
         }
@@ -150,9 +155,10 @@ namespace AstralKin.Player
             Vector2 aim = motor.Aim;
             Vector2 from = Body + aim * reachOffset;
             motor.PlayAction(PlayerAction.SkillQ, 0.3f, 0.3f);
+            float qAmount = Outgoing(Cfg.qDamage);
             CrescentWave.Spawn(from, aim, Cfg.qSpeed, Cfg.qRange, Cfg.qRadius,
-                new DamageInfo { Amount = Cfg.qDamage, SourceTeam = Team.Player, Source = gameObject },
-                Cfg.qKnockback, GainUlt);
+                new DamageInfo { Amount = qAmount, SourceTeam = Team.Player, Source = gameObject },
+                Cfg.qKnockback, hits => { GainUlt(hits); Lifesteal(qAmount * hits); });
             CastStarted?.Invoke(CastKind.CrescentWave, from, aim, 1f, 0);
         }
 
@@ -176,13 +182,16 @@ namespace AstralKin.Player
             if (!eActive) return;
             CombatQuery.FindTargets(Body, Cfg.eRadius, motor.Aim, 360f, Team.Player, targets);
             int hits = 0;
+            float eDealt = 0f;
             foreach (var t in targets)
             {
                 if (!eHitOnce.Add(t)) continue;
                 Vector2 side = t.HitPoint - Body;
+                float amount = Outgoing(Cfg.eDamage);
+                eDealt += amount;
                 t.TakeDamage(new DamageInfo
                 {
-                    Amount = Cfg.eDamage,
+                    Amount = amount,
                     Knockback = (side.sqrMagnitude > 0.001f ? side.normalized : motor.Aim) * Cfg.eKnockback,
                     SourceTeam = Team.Player,
                     Source = gameObject
@@ -192,6 +201,7 @@ namespace AstralKin.Player
             if (hits > 0)
             {
                 GainUlt(hits);
+                Lifesteal(eDealt);
                 HitStop.Do(Cfg.attackHitStop);
             }
         }
@@ -213,14 +223,17 @@ namespace AstralKin.Player
         void SpawnMeteors(Vector2 center, int seed, bool cosmetic)
         {
             var rng = new System.Random(seed);
-            var dmg = new DamageInfo { Amount = Cfg.ultDamage, SourceTeam = Team.Player, Source = gameObject };
+            float amount = cosmetic ? 0f : Outgoing(Cfg.ultDamage);
+            var dmg = new DamageInfo { Amount = amount, SourceTeam = Team.Player, Source = gameObject };
+            System.Action<int> onHit = null;
+            if (!cosmetic) onHit = hits => Lifesteal(amount * hits);
             for (int i = 0; i < Cfg.ultMeteorCount; i++)
             {
                 float angle = (float)(rng.NextDouble() * Math.PI * 2.0);
                 float dist = Mathf.Sqrt((float)rng.NextDouble()) * Cfg.ultArea;
                 Vector2 p = center + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * dist;
                 float delay = Cfg.ultDuration * i / Mathf.Max(1, Cfg.ultMeteorCount);
-                MeteorStrike.Spawn(p, delay, Cfg.ultTelegraph, Cfg.ultMeteorRadius, dmg, Cfg.ultKnockback, Cfg.ultHitStop, cosmetic);
+                MeteorStrike.Spawn(p, delay, Cfg.ultTelegraph, Cfg.ultMeteorRadius, dmg, Cfg.ultKnockback, Cfg.ultHitStop, cosmetic, onHit);
             }
         }
 
@@ -243,6 +256,22 @@ namespace AstralKin.Player
                     SpawnMeteors(position, seed, true);
                     break;
             }
+        }
+
+        /// <summary>아이템 보너스를 넣은 피해: 공격 %를 더하고, 치명타 확률로 치명타 배율을 곱한다.</summary>
+        float Outgoing(float baseDamage)
+        {
+            var b = motor.Bonuses;
+            float amount = baseDamage * (1f + b.DamagePercent / 100f);
+            if (b.CritChancePercent > 0f && Random.value * 100f < b.CritChancePercent) amount *= b.CritMultiplier;
+            return amount;
+        }
+
+        /// <summary>흡혈: 준 피해의 일부만큼 체력을 회복한다.</summary>
+        void Lifesteal(float dealt)
+        {
+            float percent = motor.Bonuses.LifestealPercent;
+            if (percent > 0f && health != null) health.Heal(dealt * percent / 100f);
         }
 
         void GainUlt(int hits)

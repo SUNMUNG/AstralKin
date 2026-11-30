@@ -24,6 +24,9 @@ namespace AstralKin.Player
         /// <summary>모든 플레이어가 쓰러졌을 때 (모든 PC에서 한 번씩). 그 뒤에 무엇을 할지는 방·판 흐름 쪽에서 정한다.</summary>
         public static event Action AllPlayersDown;
 
+        /// <summary>새 판이 시작돼 이 플레이어를 처음 상태로 되돌릴 때. 인벤토리 등이 듣는다.</summary>
+        public event Action RunReset;
+
         [SerializeField] PlayerMotor motor;
         [SerializeField] PlayerHealth health;
         [SerializeField] PlayerCombat combat;
@@ -218,6 +221,8 @@ namespace AstralKin.Player
             health.TakeDamage(new DamageInfo { Amount = amount, Knockback = knockback, SourceTeam = sourceTeam });
         }
 
+        // ---- 아이템 주기: 받는 사람의 PC로 아이템 번호를 보낸다 ----
+
         // ---- 일으키기 (방장이 시간을 잰다) ----
 
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
@@ -306,6 +311,7 @@ namespace AstralKin.Player
         {
             if (resetForm && form != null) form.ResetToBase();
             health.ResetFull();
+            if (resetForm) RunReset?.Invoke();
         }
 
         [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]

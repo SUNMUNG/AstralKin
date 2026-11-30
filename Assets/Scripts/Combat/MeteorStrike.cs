@@ -18,10 +18,11 @@ namespace AstralKin.Combat
         float time;
         bool landed;
         bool cosmetic;
+        System.Action<int> onHit;
         SpriteRenderer sr;
         readonly List<IDamageable> targets = new List<IDamageable>();
 
-        public static MeteorStrike Spawn(Vector2 position, float delay, float telegraph, float radius, DamageInfo damage, float knockback, float hitStop, bool cosmetic = false)
+        public static MeteorStrike Spawn(Vector2 position, float delay, float telegraph, float radius, DamageInfo damage, float knockback, float hitStop, bool cosmetic = false, System.Action<int> onHit = null)
         {
             var go = new GameObject("MeteorStrike");
             go.transform.position = position;
@@ -38,6 +39,7 @@ namespace AstralKin.Combat
             m.hitStop = hitStop;
             m.time = -delay;
             m.cosmetic = cosmetic;
+            m.onHit = onHit;
             return m;
         }
 
@@ -69,7 +71,11 @@ namespace AstralKin.Combat
                 info.Knockback = (away.sqrMagnitude > 0.001f ? away.normalized : Vector2.up) * knockback;
                 t.TakeDamage(info);
             }
-            if (targets.Count > 0) HitStop.Do(hitStop);
+            if (targets.Count > 0)
+            {
+                HitStop.Do(hitStop);
+                onHit?.Invoke(targets.Count);
+            }
         }
     }
 }
