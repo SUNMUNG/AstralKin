@@ -220,6 +220,7 @@ namespace AstralKin.Enemies
 
         void SetShield(bool on)
         {
+            if (on != shielded) Debug.Log(on ? $"[Boss] {DisplayName} 보호막 (체력 {Health:0}/{MaxHealth:0}), 열매 {fruitCount}개" : $"[Boss] {DisplayName} 보호막 풀림");
             shielded = on;
             if (IsSpawned && IsServer) netShielded.Value = on;
         }
