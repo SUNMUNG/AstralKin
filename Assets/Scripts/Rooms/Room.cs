@@ -70,12 +70,12 @@ namespace AstralKin.Rooms
         [Header("문")]
         [SerializeField] RoomDoor[] doors = Array.Empty<RoomDoor>();
 
-        // 방장이 쓰고 모두가 읽는 값
-        readonly NetworkVariable<State> netState = new NetworkVariable<State>(State.Idle);
-        readonly NetworkVariable<int> netWave = new NetworkVariable<int>(-1);
-        readonly NetworkVariable<int> netAlive = new NetworkVariable<int>(0);
+        // 방장이 쓰고 모두가 읽는 값. 시간 값을 상태보다 먼저 둔다 (같은 순간에 바뀌면 시간이 먼저 도착하도록).
         readonly NetworkVariable<double> netStartedAt = new NetworkVariable<double>(0);
         readonly NetworkVariable<double> netClearedAt = new NetworkVariable<double>(0);
+        readonly NetworkVariable<int> netWave = new NetworkVariable<int>(-1);
+        readonly NetworkVariable<int> netAlive = new NetworkVariable<int>(0);
+        readonly NetworkVariable<State> netState = new NetworkVariable<State>(State.Idle);
 
         // 방장·혼자일 때 쓰는 값
         readonly List<Enemy> alive = new List<Enemy>();
@@ -83,6 +83,7 @@ namespace AstralKin.Rooms
         int waveIndex = -1;
         double startedAt;
         double clearedAt;
+        bool clearedEventPending; // 참가자: 클리어 시간이 아직 안 왔으면 받은 뒤에 Cleared를 알린다
 
         /// <summary>지금 플레이어가 있는 방. 카메라와 HUD가 쓴다.</summary>
         public static Room Current { get; private set; }
@@ -178,12 +179,14 @@ namespace AstralKin.Rooms
                 return;
             }
             netState.OnValueChanged += OnNetStateChanged;
+            netClearedAt.OnValueChanged += OnNetClearedAtChanged;
             ApplyDoors(netState.Value);
         }
 
         public override void OnNetworkDespawn()
         {
             netState.OnValueChanged -= OnNetStateChanged;
+            netClearedAt.OnValueChanged -= OnNetClearedAtChanged;
             if (IsServer && NetSession.Instance != null && NetSession.Instance.SpawnPoint == (Func<int, Vector3>)PlayerSpawnPoint)
                 NetSession.Instance.SpawnPoint = null;
             if (Current == this) Current = null;
@@ -341,12 +344,25 @@ namespace AstralKin.Rooms
 
         void OnNetStateChanged(State previous, State current) => OnStateEntered(current);
 
+        void OnNetClearedAtChanged(double previous, double current)
+        {
+            if (!clearedEventPending || netState.Value != State.Cleared) return;
+            clearedEventPending = false;
+            Cleared?.Invoke(this);
+        }
+
         /// <summary>상태가 바뀌었을 때 모든 PC에서: 문을 열고 닫고 이벤트를 알린다.</summary>
         void OnStateEntered(State s)
         {
             ApplyDoors(s);
+            clearedEventPending = false;
             if (s == State.Fighting) FightStarted?.Invoke(this);
-            else if (s == State.Cleared) Cleared?.Invoke(this);
+            else if (s == State.Cleared)
+            {
+                // 참가자 PC에서 클리어 시간이 상태보다 늦게 오면 Elapsed가 틀리므로, 시간을 받은 뒤에 알린다.
+                if (IsClientCopy && netClearedAt.Value < netStartedAt.Value) clearedEventPending = true;
+                else Cleared?.Invoke(this);
+            }
         }
 
         void ApplyDoors(State s)
