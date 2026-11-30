@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e5f665cdd4f54957a567119fdd6a8096, type: 3}
+  m_Name: ShopConfig
+  m_EditorClassIdentifier: Assembly-CSharp::AstralKin.Shop.ShopConfig
+  stockCount: 4
+  itemPrice: 140000002d0000005a000000b4000000
+  maxGradeForSale: 2
+  rerollBaseCost: 10
+  rerollMultiplier: 2
+  healPrice: 30
+  healFraction: 0.3
+  healLimit: 2
+  removePrice: 25
+  removeLimit: 1
+  sellPrice: 08000000160000003c00000096000000
