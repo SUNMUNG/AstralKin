@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 1859680025047090456}
   - component: {fileID: 6042276735381130768}
   - component: {fileID: 8625746231646350874}
+  - component: {fileID: 5197298461502460140}
   m_Layer: 0
   m_Name: MainCamera
   m_TagString: MainCamera
@@ -117,3 +118,15 @@ AudioListener:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2359471109111068007}
   m_Enabled: 1
+--- !u!114 &5197298461502460140
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2359471109111068007}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a549750f3ae84c3f8b8a1361b82b1756, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AstralKin.Rooms.RoomCamera
