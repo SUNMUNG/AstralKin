@@ -20,6 +20,7 @@ Assets/
 │  ├─ Player/           (NK) 캐릭터 설정
 │  ├─ Items/            (NK) 아이템 데이터
 │  ├─ Enemies/          (SH) 적 수치
+│  ├─ Shop/             (SH) 상점 수치
 │  └─ Rooms/            (SH) 방 배치·노드 지도 설정
 ├─ Prefabs/
 │  ├─ Player/           (NK)

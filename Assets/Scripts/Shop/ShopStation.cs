@@ -1,0 +1,156 @@
+using System;
+using System.Collections.Generic;
+using AstralKin.Inventory;
+using AstralKin.Player;
+using UnityEngine;
+
+namespace AstralKin.Shop
+{
+    /// <summary>
+    /// 상점 주인 (상점 방에 놓이는 소품. 방 프리팹의 features로 모든 PC에 하나씩 생긴다. 네트워크 오브젝트가 아니다).
+    /// 이 PC의 플레이어가 다가가면 상점 화면(ShopView)이 열린다. 닫은 뒤에는 한 번 멀어졌다 와야 다시 열린다.
+    /// 상점은 사람마다 따로다: 놓인 아이템, 리롤·회복·빼기 횟수를 PC마다 따로 센다 (질답지 9-5 "각자"에 맞춤. TEMP: 기획서에 명시 없음).
+    /// 파는 것 (질답지 7-3, 7-4, 7-5, 5-13): 아이템, 회복, 궤도에 박힌 아이템 빼기, 리롤, 팔기. 도박은 방식이 정해지면 넣는다.
+    /// 아이템은 NK의 ItemDrops로 뽑고, 빼기는 NK의 PlayerInventory.TryRemoveToStash를 부른다.
+    /// </summary>
+    public class ShopStation : MonoBehaviour
+    {
+        [SerializeField] ShopConfig config;
+        [Tooltip("이 거리(유닛) 안으로 들어오면 상점이 열린다")]
+        [SerializeField] float openRadius = 1.1f;
+
+        /// <summary>상점 화면 (UI 쪽이 켜질 때 넣는다). 열고 닫기만 한다.</summary>
+        public static Action<ShopStation> OpenView;
+        /// <summary>이 PC에 있는 상점 전부 (테스트 봇용).</summary>
+        public static readonly List<ShopStation> All = new List<ShopStation>();
+
+        readonly List<ItemData> stock = new List<ItemData>();
+        bool stocked;
+        bool waitLeave;
+
+        public ShopConfig Config => config;
+        public IReadOnlyList<ItemData> Stock => stock;
+        public int Rerolls { get; private set; }
+        public int HealsUsed { get; private set; }
+        public int RemovesUsed { get; private set; }
+        public bool Visited { get; private set; }
+        public int RerollCost => config != null ? config.RerollCost(Rerolls) : 0;
+        public bool CanHeal => config != null && HealsUsed < config.healLimit;
+        public bool CanRemove => config != null && RemovesUsed < config.removeLimit;
+
+        /// <summary>뭔가 바뀌었을 때 (화면 다시 그리기).</summary>
+        public event Action Changed;
+
+        void OnEnable() => All.Add(this);
+        void OnDisable() => All.Remove(this);
+
+        void Update()
+        {
+            var motor = PlayerMotor.Local;
+            if (motor == null) return;
+            bool near = Vector2.Distance(motor.transform.position, transform.position) <= openRadius;
+            if (!near) { waitLeave = false; return; }
+            if (waitLeave || motor.IsDowned || OpenView == null) return;
+            waitLeave = true;
+            EnsureStock();
+            Visited = true;
+            OpenView(this);
+        }
+
+        /// <summary>화면을 닫을 때 (화면이 부른다). 멀어졌다 와야 다시 열린다.</summary>
+        public void Closed() => waitLeave = true;
+
+        void EnsureStock()
+        {
+            if (stocked) return;
+            stocked = true;
+            Restock();
+        }
+
+        void Restock()
+        {
+            stock.Clear();
+            if (config == null) return;
+            for (int tries = 0; tries < config.stockCount * 20 && stock.Count < config.stockCount; tries++)
+            {
+                var it = ItemDrops.Roll(DropSource.Chest);
+                if (it == null) break;
+                if (it.grade > config.maxGradeForSale || stock.Contains(it)) continue;
+                stock.Add(it);
+            }
+            Changed?.Invoke();
+        }
+
+        // ---- 사고팔기. 성공하면 true ----
+
+        public bool Buy(int index)
+        {
+            if (config == null || index < 0 || index >= stock.Count || stock[index] == null) return false;
+            var inventory = PlayerInventory.Local;
+            var item = stock[index];
+            if (inventory == null || !RunCurrency.TrySpend(config.PriceOf(item))) return false;
+            inventory.Acquire(item);
+            stock[index] = null; // 팔린 자리
+            Debug.Log($"[Shop] 샀음: {item.displayName} ({config.PriceOf(item)})");
+            Changed?.Invoke();
+            return true;
+        }
+
+        public bool Reroll()
+        {
+            if (config == null || !RunCurrency.TrySpend(RerollCost)) return false;
+            Rerolls++;
+            Restock();
+            Debug.Log($"[Shop] 리롤 {Rerolls}번째, 다음 비용 {RerollCost}");
+            return true;
+        }
+
+        public bool Heal()
+        {
+            if (!CanHeal) return false;
+            var motor = PlayerMotor.Local;
+            var hp = motor != null ? motor.GetComponent<PlayerHealth>() : null;
+            if (hp == null || hp.IsDown || hp.Health >= hp.MaxHealth) return false;
+            if (!RunCurrency.TrySpend(config.healPrice)) return false;
+            HealsUsed++;
+            hp.Heal(hp.MaxHealth * config.healFraction);
+            Debug.Log($"[Shop] 회복 ({HealsUsed}/{config.healLimit})");
+            Changed?.Invoke();
+            return true;
+        }
+
+        public bool RemoveFromOrbit(OrbitRing ring, int spoke)
+        {
+            if (!CanRemove) return false;
+            var inventory = PlayerInventory.Local;
+            if (inventory == null || inventory.Orbit.Get(ring, spoke) == null) return false;
+            if (!RunCurrency.TrySpend(config.removePrice)) return false;
+            var item = inventory.Orbit.Get(ring, spoke);
+            if (!inventory.TryRemoveToStash(ring, spoke))
+            {
+                RunCurrency.Add(config.removePrice); // 못 뺐으면 돌려준다
+                return false;
+            }
+            RemovesUsed++;
+            Debug.Log($"[Shop] 궤도에서 뺌: {item.displayName} ({RemovesUsed}/{config.removeLimit})");
+            Changed?.Invoke();
+            return true;
+        }
+
+        public int SellPrice(ItemData item) => config != null ? config.SellPriceOf(item) : 0;
+
+        /// <summary>보관함 아이템을 판다. NK의 분해로 보관함에서 빼고(분해 값을 받음), 파는 값과의 차이를 더 준다.</summary>
+        public bool Sell(int stashIndex)
+        {
+            var inventory = PlayerInventory.Local;
+            if (inventory == null || stashIndex < 0 || stashIndex >= inventory.Stash.Count) return false;
+            var item = inventory.Stash[stashIndex];
+            int price = SellPrice(item);
+            int got = inventory.Dismantle(stashIndex); // 보관함에서 빼고 분해 값을 준다
+            if (price > got) RunCurrency.Add(price - got);
+            Debug.Log($"[Shop] 팔았음: {item.displayName} ({Mathf.Max(price, got)})");
+            Changed?.Invoke();
+            return true;
+        }
+    }
+}

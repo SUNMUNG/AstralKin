@@ -9,7 +9,7 @@ namespace AstralKin.TestSH
 {
     /// <summary>
     /// TEMP: SH 4단계 테스트용 자동 조종 (실행 인자 -shbot). 사람 없이 한 층을 끝까지 돌려 보는 용도.
-    /// 쓰러진 동료 일으키기 → 가장 가까운 적 공격 → 안 연 보상 상자·진화의 방 들르기 → 방을 깨면 열린 문 앞 자기 자리로 걸어가기 순서로 움직인다.
+    /// 쓰러진 동료 일으키기 → 가장 가까운 적 공격 → 안 연 보상 상자·진화의 방·상점 들르기 → 방을 깨면 열린 문 앞 자기 자리로 걸어가기 순서로 움직인다.
     /// 고르기 화면(진화·보상)은 ChoiceView.AutoPick으로 자동으로 고른다 (RunTest_TEMP가 켠다).
     /// 갈림길에서는 모든 봇이 같은 문(번호가 가장 작은 쪽: 위, 오른쪽, 아래, 왼쪽 순)으로 가서 같은 길을 고른다.
     /// 장애물에 막혀 움직이지 못하면 잠깐 옆으로 비켜 간다.
@@ -139,6 +139,12 @@ namespace AstralKin.TestSH
                     if (c == null || c.Opened || gaveUp.Contains(c)) continue;
                     float d = Vector2.Distance(c.transform.position, me);
                     if (d < best) { best = d; spot = c.transform.position; what = c; }
+                }
+                foreach (var sh in ShopStation.All)
+                {
+                    if (sh == null || sh.Visited || gaveUp.Contains(sh)) continue;
+                    float d = Vector2.Distance(sh.transform.position, me);
+                    if (d < best) { best = d; spot = sh.transform.position; what = sh; }
                 }
                 foreach (var e in Object.FindObjectsByType<EvolutionRoom>())
                 {

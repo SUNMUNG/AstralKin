@@ -48,6 +48,7 @@ namespace AstralKin.TestSH
                     case "-shbot":
                         if (GetComponent<RunBot_TEMP>() == null) gameObject.AddComponent<RunBot_TEMP>();
                         AstralKin.GameUI.ChoiceView.AutoPick = true; // 진화·보상 고르기를 자동으로
+                        AstralKin.GameUI.ShopView.AutoBot = true; // 상점에서 하나 사고 닫기
                         break;
                     case "-shlog":
                         logStatus = true;
