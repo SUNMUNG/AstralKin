@@ -12,6 +12,7 @@ namespace AstralKin.Player
     /// - 바라보는 방향, 달리는 중인지, 체력·방어막: 조종하는 사람이 값을 올리고 나머지가 받는다
     /// - 공격·대시·스킬: 조종하는 사람이 "이 동작을 했다"를 보내면 나머지 화면에서 같은 동작과 이펙트를 보여 준다 (피해 계산은 조종하는 사람 쪽에서만)
     /// - 쓰러짐·일으키기: 동료가 옆에서 F를 누르고 있으면 방장이 시간을 재고, 다 차면 일으킨다
+    /// - 형태(진화): 조종하는 사람이 형태 번호를 올리고 나머지가 같은 형태로 바꾼다
     /// </summary>
     [RequireComponent(typeof(NetworkObject))]
     public class PlayerNetwork : NetworkBehaviour
@@ -26,12 +27,15 @@ namespace AstralKin.Player
         [SerializeField] PlayerMotor motor;
         [SerializeField] PlayerHealth health;
         [SerializeField] PlayerCombat combat;
+        [SerializeField] PlayerForm form;
 
         // 조종하는 사람이 쓰는 값. -1은 "아직 받은 적 없음".
         readonly NetworkVariable<float> netHealth = new NetworkVariable<float>(-1f, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
         readonly NetworkVariable<float> netShield = new NetworkVariable<float>(0f, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
         readonly NetworkVariable<Vector2> netAim = new NetworkVariable<Vector2>(Vector2.down, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
         readonly NetworkVariable<bool> netMoving = new NetworkVariable<bool>(false, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
+        // 형태 번호 (CharacterDefinition.forms의 순서). -1은 "아직 받은 적 없음".
+        readonly NetworkVariable<int> netForm = new NetworkVariable<int>(-1, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
         // 방장이 쓰는 값: 이 플레이어를 일으키는 진행도 0~1
         readonly NetworkVariable<float> reviveProgress = new NetworkVariable<float>(0f);
 
@@ -46,6 +50,7 @@ namespace AstralKin.Player
         public PlayerMotor Motor => motor;
         public PlayerHealth Health => health;
         public PlayerCombat Combat => combat;
+        public PlayerForm Form => form;
         public bool IsDown => health.IsDown;
         /// <summary>이 플레이어가 일으켜지고 있는 진행도 0~1 (HUD용).</summary>
         public float ReviveProgress01 => reviveProgress.Value;
@@ -57,6 +62,7 @@ namespace AstralKin.Player
             if (motor == null) motor = GetComponent<PlayerMotor>();
             if (health == null) health = GetComponent<PlayerHealth>();
             if (combat == null) combat = GetComponent<PlayerCombat>();
+            if (form == null) form = GetComponent<PlayerForm>();
         }
 
         public override void OnNetworkSpawn()
@@ -70,11 +76,18 @@ namespace AstralKin.Player
                 motor.ActionPlayed += OnActionPlayed;
                 combat.CastStarted += OnCastStarted;
                 PushHealth();
+                if (form != null)
+                {
+                    form.FormChanged += OnFormChanged;
+                    PushForm();
+                }
             }
             else
             {
                 netHealth.OnValueChanged += OnNetHealthChanged;
                 netShield.OnValueChanged += OnNetHealthChanged;
+                netForm.OnValueChanged += OnNetFormChanged;
+                if (form != null && netForm.Value >= 0) form.ApplyFromNetwork(netForm.Value, false);
                 ApplyNetHealth();
             }
         }
@@ -88,6 +101,8 @@ namespace AstralKin.Player
             combat.CastStarted -= OnCastStarted;
             netHealth.OnValueChanged -= OnNetHealthChanged;
             netShield.OnValueChanged -= OnNetHealthChanged;
+            netForm.OnValueChanged -= OnNetFormChanged;
+            if (form != null) form.FormChanged -= OnFormChanged;
         }
 
         void Update()
@@ -104,6 +119,14 @@ namespace AstralKin.Player
         {
             netHealth.Value = health.Health;
             netShield.Value = health.Shield;
+        }
+
+        void OnFormChanged(CharacterForm previous, CharacterForm current) => PushForm();
+
+        void PushForm()
+        {
+            if (form == null || form.Character == null) return;
+            netForm.Value = form.Character.IndexOf(form.Current);
         }
 
         void OnActionPlayed(PlayerAction action, Vector2 facing, float duration) => PlayActionRpc(action, facing, duration);
@@ -157,6 +180,12 @@ namespace AstralKin.Player
         // ---- 받는 쪽 ----
 
         void OnNetHealthChanged(float previous, float current) => ApplyNetHealth();
+
+        void OnNetFormChanged(int previous, int current)
+        {
+            // 처음 받는 값(-1에서 바뀜)은 연출 없이, 그 뒤 진화는 연출과 함께
+            if (form != null && current >= 0) form.ApplyFromNetwork(current, previous >= 0);
+        }
 
         void ApplyNetHealth()
         {
@@ -273,8 +302,9 @@ namespace AstralKin.Player
         }
 
         [Rpc(SendTo.Owner, InvokePermission = RpcInvokePermission.Server)]
-        void ResetOwnerRpc()
+        void ResetOwnerRpc(bool resetForm)
         {
+            if (resetForm && form != null) form.ResetToBase();
             health.ResetFull();
         }
 
@@ -284,10 +314,13 @@ namespace AstralKin.Player
             AllPlayersDown?.Invoke();
         }
 
-        /// <summary>방장 전용: 이 플레이어의 체력을 가득 채우고 일으킨다 (다음 방 시작, 다시 하기 같은 때).</summary>
-        public void ServerResetFull()
+        /// <summary>
+        /// 방장 전용: 이 플레이어의 체력을 가득 채우고 일으킨다 (다음 방 시작, 다시 하기 같은 때).
+        /// resetForm이 true면 1단 형태로도 되돌린다 (새 판 시작).
+        /// </summary>
+        public void ServerResetFull(bool resetForm = false)
         {
-            if (IsServer) ResetOwnerRpc();
+            if (IsServer) ResetOwnerRpc(resetForm);
         }
     }
 }

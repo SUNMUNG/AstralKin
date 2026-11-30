@@ -779,6 +779,7 @@ GameObject:
   - component: {fileID: 1330617742}
   - component: {fileID: 1330617741}
   - component: {fileID: 1330617740}
+  - component: {fileID: 1330617743}
   m_Layer: 0
   m_Name: "TEMP_TestSystems (SH \uBC29\xB7HUD \uB098\uC624\uBA74 \uAD50\uCCB4)"
   m_TagString: Untagged
@@ -840,6 +841,75 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1330617743
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1330617739}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fb2cdf905a7504748b301a8f3824c566, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AstralKin.TestNK.EvolutionChoiceView_TEMP
+--- !u!1001 &1950598804
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 988811984376708240, guid: 6954cac317e197a4ea10225e08d5b91e, type: 3}
+      propertyPath: m_Name
+      value: EvolutionRoom
+      objectReference: {fileID: 0}
+    - target: {fileID: 8452256486196769709, guid: 6954cac317e197a4ea10225e08d5b91e, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 7.5
+      objectReference: {fileID: 0}
+    - target: {fileID: 8452256486196769709, guid: 6954cac317e197a4ea10225e08d5b91e, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 3
+      objectReference: {fileID: 0}
+    - target: {fileID: 8452256486196769709, guid: 6954cac317e197a4ea10225e08d5b91e, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8452256486196769709, guid: 6954cac317e197a4ea10225e08d5b91e, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 8452256486196769709, guid: 6954cac317e197a4ea10225e08d5b91e, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8452256486196769709, guid: 6954cac317e197a4ea10225e08d5b91e, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8452256486196769709, guid: 6954cac317e197a4ea10225e08d5b91e, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8452256486196769709, guid: 6954cac317e197a4ea10225e08d5b91e, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8452256486196769709, guid: 6954cac317e197a4ea10225e08d5b91e, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8452256486196769709, guid: 6954cac317e197a4ea10225e08d5b91e, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 6954cac317e197a4ea10225e08d5b91e, type: 3}
 --- !u!1 &2085153276
 GameObject:
   m_ObjectHideFlags: 0
@@ -1048,3 +1118,4 @@ SceneRoots:
   - {fileID: 1123885212}
   - {fileID: 1330617742}
   - {fileID: 415924045}
+  - {fileID: 1950598804}

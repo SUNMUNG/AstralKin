@@ -98,6 +98,14 @@ namespace AstralKin.Player
             body.linearVelocity = Vector2.zero;
         }
 
+        /// <summary>수치 묶음을 바꾼다 (진화로 형태가 바뀔 때 PlayerForm이 부른다).</summary>
+        public void SetConfig(PlayerConfig newConfig)
+        {
+            if (newConfig == null) return;
+            config = newConfig;
+            dashCharges = Mathf.Min(dashCharges, config.dashCharges);
+        }
+
         /// <summary>입력을 다른 것으로 바꾼다 (패드, 테스트용 자동 조종).</summary>
         public void OverrideInput(PlayerInputReader custom)
         {
