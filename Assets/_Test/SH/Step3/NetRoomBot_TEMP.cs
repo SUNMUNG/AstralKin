@@ -8,11 +8,13 @@ namespace AstralKin.TestSH
     /// <summary>
     /// TEMP: SH 3단계 테스트용 자동 조종 (실행 인자 -shbot). 사람 없이 두 번째 창을 움직이게 한다.
     /// 쓰러진 동료가 있으면 다가가서 F를 누르고, 적이 있으면 가장 가까운 적에게 다가가 공격하고,
-    /// 적이 없으면 내가 주울 수 있는 아이템에게 걸어간다. GiveItems가 켜져 있으면 주운 아이템을 2초 뒤 내려놓는다.
+    /// 적이 없으면 내가 주울 수 있는 아이템에게 걸어간다. GiveItems가 켜져 있으면 주운 아이템을 2초 뒤 내려놓고,
+    /// 동료가 주울 수 있게 잠깐 옆으로 비켜선다 (플레이어끼리 부딪혀서 발밑 아이템에 닿지 못하므로).
     /// </summary>
     public class NetRoomBot_TEMP : MonoBehaviour
     {
         public static bool GiveItems;
+        static float stepAwayUntil;
 
         PlayerMotor attached;
         NetRoomTest_TEMP test;
@@ -37,7 +39,7 @@ namespace AstralKin.TestSH
             if (dropAt > 0f && Time.time >= dropAt)
             {
                 dropAt = -1f;
-                test.DropLast();
+                if (test.DropLast()) stepAwayUntil = Time.time + 1.5f;
                 lastBagCount = test.Bag.Count;
             }
         }
@@ -101,7 +103,22 @@ namespace AstralKin.TestSH
                     return;
                 }
 
-                // 3) 아이템 줍기. GiveItems면 내 몫만 줍고, 누구나 주울 수 있는 것(내려놓은 것)은 동료에게 남긴다.
+                // 3) 내려놓은 뒤에는 동료 반대쪽 옆으로 비켜선다.
+                if (Time.time < stepAwayUntil)
+                {
+                    Vector2 away = Vector2.left;
+                    foreach (var p in PlayerNetwork.All)
+                    {
+                        if (p.Motor == motor) continue;
+                        Vector2 d = me - (Vector2)p.transform.position;
+                        if (d.sqrMagnitude > 0.001f) away = new Vector2(-d.y, d.x).normalized;
+                        break;
+                    }
+                    Move = away;
+                    return;
+                }
+
+                // 4) 아이템 줍기. GiveItems면 내 몫만 줍고, 누구나 주울 수 있는 것(내려놓은 것)은 동료에게 남긴다.
                 WorldItem item = null;
                 best = float.MaxValue;
                 foreach (var w in WorldItem.All)

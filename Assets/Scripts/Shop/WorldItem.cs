@@ -102,6 +102,7 @@ namespace AstralKin.Shop
             if (taken || !IsSpawned) return;
             if (Owner != Anyone && Owner != sender) return;
             taken = true;
+            Debug.Log($"[WorldItem] {sender}번 플레이어에게 줌: {netItemId.Value} (주인 {(Owner == Anyone ? "누구나" : Owner.ToString())}, 내려놓은 사람 {(netDroppedBy.Value == Anyone ? "없음" : netDroppedBy.Value.ToString())})");
             LootNet.ServerGrant(sender, netItemId.Value);
             NetworkObject.Despawn(true);
         }
