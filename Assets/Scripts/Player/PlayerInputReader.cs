@@ -6,21 +6,24 @@ namespace AstralKin.Player
     /// <summary>
     /// 키보드·마우스 입력을 읽는다. 기기를 직접 읽는 간단한 방식이고,
     /// 패드 지원(나중)이나 키 바꾸기를 넣을 때 Input Action으로 바꾼다.
+    /// 다른 입력(패드, 테스트용 자동 조종)은 이 클래스를 상속해 Read를 바꾸고 PlayerMotor.OverrideInput으로 끼운다.
     /// </summary>
     public class PlayerInputReader
     {
-        public Vector2 Move { get; private set; }
-        public Vector2 AimWorld { get; private set; }
-        public bool AttackHeld { get; private set; }
-        public bool HeavyPressed { get; private set; }
-        public bool HeavyHeld { get; private set; }
-        public bool HeavyReleased { get; private set; }
-        public bool DashPressed { get; private set; }
-        public bool SkillQPressed { get; private set; }
-        public bool SkillEPressed { get; private set; }
-        public bool UltPressed { get; private set; }
+        public Vector2 Move { get; protected set; }
+        public Vector2 AimWorld { get; protected set; }
+        public bool AttackHeld { get; protected set; }
+        public bool HeavyPressed { get; protected set; }
+        public bool HeavyHeld { get; protected set; }
+        public bool HeavyReleased { get; protected set; }
+        public bool DashPressed { get; protected set; }
+        public bool SkillQPressed { get; protected set; }
+        public bool SkillEPressed { get; protected set; }
+        public bool UltPressed { get; protected set; }
+        /// <summary>F: 쓰러진 동료 옆에서 누르고 있으면 일으킨다.</summary>
+        public bool ReviveHeld { get; protected set; }
 
-        public void Read(Camera cam)
+        public virtual void Read(Camera cam)
         {
             var kb = Keyboard.current;
             var mouse = Mouse.current;
@@ -35,6 +38,7 @@ namespace AstralKin.Player
                 SkillQPressed = kb.qKey.wasPressedThisFrame;
                 SkillEPressed = kb.eKey.wasPressedThisFrame;
                 UltPressed = kb.rKey.wasPressedThisFrame;
+                ReviveHeld = kb.fKey.isPressed;
             }
             Move = move.sqrMagnitude > 1f ? move.normalized : move;
 

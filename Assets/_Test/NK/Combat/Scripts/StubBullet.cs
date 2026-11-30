@@ -5,14 +5,18 @@ using UnityEngine;
 
 namespace AstralKin.TestNK
 {
-    /// <summary>TEMP: SH의 적 탄이 나오면 교체. 원거리 가짜 적이 쏘는 탄.</summary>
+    /// <summary>
+    /// TEMP: SH의 적 탄이 나오면 교체. 원거리 가짜 적이 쏘는 탄.
+    /// authoritative(방장의 탄)만 피해를 준다. 나머지 PC의 탄은 보여 주기만 한다.
+    /// </summary>
     public class StubBullet : MonoBehaviour
     {
         Vector2 velocity;
         float damage;
         float life = 4f;
+        bool authoritative;
 
-        public static void Spawn(Vector2 pos, Vector2 dir, float speed, float damage)
+        public static void Spawn(Vector2 pos, Vector2 dir, float speed, float damage, bool authoritative)
         {
             var go = new GameObject("StubBullet");
             go.transform.position = pos;
@@ -24,22 +28,21 @@ namespace AstralKin.TestNK
             var b = go.AddComponent<StubBullet>();
             b.velocity = dir.normalized * speed;
             b.damage = damage;
+            b.authoritative = authoritative;
         }
 
         void Update()
         {
             transform.position += (Vector3)(velocity * Time.deltaTime);
             life -= Time.deltaTime;
-            var p = PlayerMotor.Local;
-            if (p != null)
+            foreach (var p in PlayerNetwork.All)
             {
-                var hp = p.GetComponent<IDamageable>();
-                if (hp != null && hp.CanBeHit && Vector2.Distance(hp.HitPoint, transform.position) < 0.45f)
-                {
+                IDamageable hp = p.Health;
+                if (!hp.CanBeHit || Vector2.Distance(hp.HitPoint, transform.position) >= 0.45f) continue;
+                if (authoritative)
                     hp.TakeDamage(new DamageInfo { Amount = damage, Knockback = velocity.normalized * 0.3f, SourceTeam = Team.Enemy, Source = gameObject });
-                    Destroy(gameObject);
-                    return;
-                }
+                Destroy(gameObject);
+                return;
             }
             var wall = Physics2D.OverlapPoint(transform.position);
             if (wall != null && !wall.isTrigger && wall.GetComponentInParent<IDamageable>() == null) life = 0f;

@@ -1,15 +1,18 @@
 using AstralKin.Combat;
+using AstralKin.Net;
 using AstralKin.Player;
+using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.SceneManagement;
 
 namespace AstralKin.TestNK
 {
     /// <summary>
     /// TEMP: SH의 방·방 클리어 판정이 나오면 교체.
-    /// 적을 두 차례 소환하고, 모두 쓰러뜨리면 "방 클리어"와 걸린 시간을 보여 준다.
-    /// Backspace: 처음부터 다시. F2: 피격 점멸 켜기/끄기. F3: 히트스톱 켜기/끄기.
+    /// 방이 열리면(호스트 시작) 적을 두 차례 소환하고, 모두 쓰러뜨리면 "방 클리어"와 걸린 시간을 보여 준다.
+    /// 적 소환과 판정은 방장 쪽에서만 한다.
+    /// Backspace(방장만): 처음부터 다시. F2: 피격 점멸 켜기/끄기. F3: 히트스톱 켜기/끄기.
+    /// TEMP 규칙: 모두 쓰러지면 2초 뒤 전원이 체력 가득으로 일어난다 (전멸 뒤 흐름은 기획 미정).
     /// </summary>
     public class StubRoom : MonoBehaviour
     {
@@ -23,26 +26,66 @@ namespace AstralKin.TestNK
         public Wave[] waves = { new Wave { melee = 3, ranged = 1 }, new Wave { melee = 2, ranged = 2 } };
         public Vector2 spawnArea = new Vector2(8f, 3.5f);
         public float minDistanceFromPlayer = 4f;
-        public Sprite meleeSprite;
-        public Sprite rangedSprite;
+        [Tooltip("TEMP 가짜 적 프리팹 (NetworkObject 포함)")]
+        public GameObject enemyPrefab;
+        public Vector2[] playerSpawns = { new Vector2(-1.5f, 0f), new Vector2(1.5f, 0f), new Vector2(-1.5f, -2f), new Vector2(1.5f, -2f) };
+        [Tooltip("자동 시험용: 꺼 두면 적을 소환하지 않는다")]
+        public bool spawnEnemies = true;
 
         int waveIndex = -1;
         float startTime;
         float clearTime = -1f;
-        PlayerHealth playerHealth;
-        float downAt = -1f;
+        float nextWaveAt;
+        float allDownAt = -1f;
+        bool running;
+        NetworkManager manager;
 
+        public bool Running => running;
         public bool Cleared => clearTime >= 0f;
         public float Elapsed => (Cleared ? clearTime : Time.time) - startTime;
-        public int WaveNumber => Mathf.Min(waveIndex + 1, waves.Length);
+        public int WaveNumber => Mathf.Clamp(waveIndex + 1, 0, waves.Length);
         public int WaveCount => waves.Length;
 
         void Start()
         {
+            manager = NetworkManager.Singleton;
+            if (manager != null)
+            {
+                manager.OnServerStarted += BeginRun;
+                manager.OnServerStopped += OnServerStopped;
+            }
+            if (NetSession.Instance != null)
+                NetSession.Instance.SpawnPoint = i => playerSpawns[i % playerSpawns.Length];
+            PlayerNetwork.AllPlayersDown += OnAllPlayersDown;
+        }
+
+        void OnDestroy()
+        {
+            if (manager != null)
+            {
+                manager.OnServerStarted -= BeginRun;
+                manager.OnServerStopped -= OnServerStopped;
+            }
+            PlayerNetwork.AllPlayersDown -= OnAllPlayersDown;
+        }
+
+        bool IsServer => manager != null && manager.IsServer && manager.IsListening;
+
+        void BeginRun()
+        {
+            running = true;
+            waveIndex = -1;
+            clearTime = -1f;
+            allDownAt = -1f;
             startTime = Time.time;
-            playerHealth = PlayerMotor.Local != null ? PlayerMotor.Local.GetComponent<PlayerHealth>() : null;
-            if (playerHealth != null) playerHealth.Downed += () => downAt = Time.time;
-            NextWave();
+            nextWaveAt = Time.time + 1f;
+        }
+
+        void OnServerStopped(bool wasHost) => running = false;
+
+        void OnAllPlayersDown()
+        {
+            if (IsServer) allDownAt = Time.time;
         }
 
         void Update()
@@ -50,29 +93,29 @@ namespace AstralKin.TestNK
             var kb = Keyboard.current;
             if (kb != null)
             {
-                if (kb.backspaceKey.wasPressedThisFrame) Restart();
+                if (kb.backspaceKey.wasPressedThisFrame && IsServer) RestartRun();
                 if (kb.f2Key.wasPressedThisFrame) HitFlash.Enabled = !HitFlash.Enabled;
                 if (kb.f3Key.wasPressedThisFrame) HitStop.Enabled = !HitStop.Enabled;
             }
-            if (downAt > 0f && Time.time - downAt > 2f)
+            if (!IsServer || !running) return;
+
+            if (allDownAt > 0f && Time.time - allDownAt > 2f)
             {
-                // TEMP: 쓰러짐·일으키기(3단계) 전까지는 2초 뒤 그 자리에서 다시 일어난다.
-                downAt = -1f;
-                playerHealth.ResetFull();
-                PlayerMotor.Local.InputEnabled = true;
+                allDownAt = -1f;
+                foreach (var p in PlayerNetwork.All) p.ServerResetFull();
             }
-            if (Cleared) return;
-            if (StubEnemy.Alive.Count == 0 && waveIndex >= 0) NextWave();
+            if (Cleared || !spawnEnemies) return;
+            if (StubEnemy.Alive.Count == 0 && Time.time >= nextWaveAt) NextWave();
         }
 
-        static void Restart()
+        /// <summary>방장 전용: 적을 지우고 전원을 일으킨 뒤 처음부터 다시.</summary>
+        public void RestartRun()
         {
-            var scene = SceneManager.GetActiveScene();
-#if UNITY_EDITOR
-            UnityEditor.SceneManagement.EditorSceneManager.LoadSceneInPlayMode(scene.path, new LoadSceneParameters(LoadSceneMode.Single));
-#else
-            SceneManager.LoadScene(scene.buildIndex);
-#endif
+            if (!IsServer) return;
+            foreach (var e in StubEnemy.Alive.ToArray())
+                if (e.IsSpawned) e.NetworkObject.Despawn(true);
+            foreach (var p in PlayerNetwork.All) p.ServerResetFull();
+            BeginRun();
         }
 
         void NextWave()
@@ -86,43 +129,31 @@ namespace AstralKin.TestNK
             var w = waves[waveIndex];
             for (int i = 0; i < w.melee; i++) Spawn(StubEnemy.Kind.Melee);
             for (int i = 0; i < w.ranged; i++) Spawn(StubEnemy.Kind.Ranged);
+            nextWaveAt = Time.time + 0.5f;
         }
 
-        void Spawn(StubEnemy.Kind kind)
+        /// <summary>방장 전용: 가짜 적 하나를 소환한다.</summary>
+        public StubEnemy Spawn(StubEnemy.Kind kind, Vector2? at = null)
         {
-            Vector2 p = Vector2.zero;
-            Vector2 playerPos = PlayerMotor.Local != null ? (Vector2)PlayerMotor.Local.transform.position : Vector2.zero;
-            for (int tries = 0; tries < 20; tries++)
+            if (!IsServer || enemyPrefab == null) return null;
+            Vector2 p = at ?? Vector2.zero;
+            if (at == null)
             {
-                p = new Vector2(Random.Range(-spawnArea.x, spawnArea.x), Random.Range(-spawnArea.y, spawnArea.y));
-                if (Vector2.Distance(p, playerPos) >= minDistanceFromPlayer) break;
+                for (int tries = 0; tries < 20; tries++)
+                {
+                    p = new Vector2(Random.Range(-spawnArea.x, spawnArea.x), Random.Range(-spawnArea.y, spawnArea.y));
+                    bool far = true;
+                    foreach (var player in PlayerNetwork.All)
+                        if (Vector2.Distance(p, player.transform.position) < minDistanceFromPlayer) { far = false; break; }
+                    if (far) break;
+                }
             }
-            var go = new GameObject(kind == StubEnemy.Kind.Melee ? "StubEnemy_Melee (TEMP)" : "StubEnemy_Ranged (TEMP)");
-            go.transform.position = p;
-            var visual = new GameObject("Visual");
-            visual.transform.SetParent(go.transform, false);
-            visual.transform.localPosition = new Vector3(0f, 0.5f, 0f);
-            var sr = visual.AddComponent<SpriteRenderer>();
-            sr.sprite = kind == StubEnemy.Kind.Melee ? meleeSprite : rangedSprite;
-            if (sr.sprite == null)
-            {
-                sr.sprite = ProceduralSprites.Circle(32);
-                sr.color = kind == StubEnemy.Kind.Melee ? new Color(0.9f, 0.35f, 0.45f) : new Color(1f, 0.6f, 0.25f);
-            }
-            var body = go.AddComponent<Rigidbody2D>();
-            body.gravityScale = 0f;
-            var col = go.AddComponent<CircleCollider2D>();
-            col.radius = 0.35f;
-            col.offset = new Vector2(0f, 0.35f);
-            go.AddComponent<YSort>();
-            go.AddComponent<HitFlash>();
-            var e = go.AddComponent<StubEnemy>();
-            e.kind = kind;
-            if (kind == StubEnemy.Kind.Ranged)
-            {
-                e.maxHealth = 30f;
-                e.moveSpeed = 1.6f;
-            }
+            var go = Instantiate(enemyPrefab, p, Quaternion.identity);
+            go.name = kind == StubEnemy.Kind.Melee ? "StubEnemy_Melee (TEMP)" : "StubEnemy_Ranged (TEMP)";
+            var e = go.GetComponent<StubEnemy>();
+            e.Setup(kind);
+            go.GetComponent<NetworkObject>().Spawn(true);
+            return e;
         }
     }
 }
