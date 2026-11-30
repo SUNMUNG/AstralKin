@@ -5,7 +5,7 @@ namespace AstralKin.Shop
     /// <summary>
     /// 판 안 재화 (한 판이 끝나면 사라지는 돈). 상점(4단계)에서 쓴다.
     /// TEMP: 재화 이름은 기획서에 없어서 코드에서는 RunCurrency, 화면에서는 '재화'로 부른다.
-    /// 멀티(3단계)에서 각자 갖는지 같이 쓰는지 정해지면 바꾼다.
+    /// 멀티: 사람마다 따로 갖는다 (질답지 9-5 "각자 드랍"). 그래서 PC마다 자기 값만 들고 있고 네트워크로 보내지 않는다.
     /// </summary>
     public static class RunCurrency
     {

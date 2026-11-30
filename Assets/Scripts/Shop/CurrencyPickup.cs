@@ -5,6 +5,7 @@ namespace AstralKin.Shop
 {
     /// <summary>
     /// 바닥에 떨어진 재화. 플레이어가 가까이 오면 끌려가고, 닿으면 RunCurrency에 더해진다.
+    /// 네트워크 오브젝트가 아니다. 적이 죽으면 PC마다 자기 몫을 따로 만들고, 그 PC의 플레이어만 줍는다 (질답지 9-5 "각자 드랍").
     /// TEMP: 끌려오는 거리·속도는 기획서에 없어서 임시값.
     /// </summary>
     public class CurrencyPickup : MonoBehaviour
