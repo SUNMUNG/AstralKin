@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 1994072380044968336}
   - component: {fileID: 5075195947565750412}
   - component: {fileID: 1139254789815150580}
+  - component: {fileID: 4585875861927727358}
   m_Layer: 0
   m_Name: Room_Battle_05
   m_TagString: Untagged
@@ -142,3 +143,20 @@ MonoBehaviour:
   AutoObjectParentSync: 1
   SyncOwnerTransformWhenParented: 1
   AllowOwnerToParent: 0
+--- !u!114 &4585875861927727358
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3424761258413595994}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eebe8fe81350422f9048486b0a96623e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AstralKin.Shop.RoomReward
+  kind: 1
+  combatChestChance: 0.25
+  treasureCurrency: {x: 8, y: 14}
+  offset: {x: 0, y: 0}
+  chestPrefab: {fileID: 2723212377525329903, guid: 921286ce9b66425dbee30dd71c2be7ec, type: 3}

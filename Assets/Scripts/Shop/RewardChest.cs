@@ -1,0 +1,166 @@
+using System.Collections.Generic;
+using AstralKin.GameUI;
+using AstralKin.Inventory;
+using AstralKin.Player;
+using UnityEngine;
+
+namespace AstralKin.Shop
+{
+    /// <summary>
+    /// 보상 상자. 이 PC의 플레이어가 다가가면 열린다 (네트워크 오브젝트가 아니다. RoomReward가 PC마다 하나씩 만든다).
+    /// - Item: 아이템 하나를 바로 준다 (+ 재화). 아이템은 NK의 인벤토리(PlayerInventory.Acquire)로 들어가고, 넣을 칸은 인벤토리 화면에서 고른다.
+    /// - Choice: 아이템 3개를 보여 주고 하나를 고르게 한다 (ChoiceView). 고르는 동안은 움직이지 않는다.
+    /// 아이템은 NK의 ItemDrops로 뽑는다 (상자·보스마다 등급 확률이 다르다).
+    /// TEMP: 상자 그림과 여는 거리는 임시.
+    /// </summary>
+    public class RewardChest : MonoBehaviour
+    {
+        public enum Mode : byte { Item, Choice }
+
+        [SerializeField] SpriteRenderer body;
+        [SerializeField] Sprite openSprite;
+        [Tooltip("이 거리(유닛) 안으로 들어오면 열린다")]
+        [SerializeField] float openRadius = 0.8f;
+        [SerializeField] CurrencyPickup currencyPrefab;
+        [Tooltip("고르기 상자(엘리트·보스)의 색")]
+        [SerializeField] Color choiceTint = new Color(1f, 0.9f, 0.55f, 1f);
+        [SerializeField] int choiceCount = 3;
+
+        static readonly string[] GradeNames = { "일반", "희귀", "전설", "신화" };
+        static readonly int[] GradeColors = { 0xC0C1DB, 0x6FA0E3, 0xF0BE55, 0xC683ED };
+        static readonly string[] TagNames = { "", "별", "달", "유성", "성운" };
+
+        Mode mode = Mode.Item;
+        DropSource source = DropSource.Chest;
+        int currencyMin, currencyMax;
+        string label = "상자";
+        bool opened, choosing, warned;
+
+        /// <summary>이 PC에 있는 보상 상자 전부 (테스트 봇이 찾아간다).</summary>
+        public static readonly List<RewardChest> All = new List<RewardChest>();
+
+        public bool Opened => opened;
+
+        void OnEnable() => All.Add(this);
+        void OnDisable() => All.Remove(this);
+
+        /// <summary>RoomReward가 만든 직후에 부른다.</summary>
+        public void Setup(Mode mode, DropSource source, int currencyMin, int currencyMax, string label)
+        {
+            this.mode = mode;
+            this.source = source;
+            this.currencyMin = currencyMin;
+            this.currencyMax = currencyMax;
+            this.label = label;
+            if (body != null && mode == Mode.Choice) body.color = choiceTint;
+        }
+
+        void Awake()
+        {
+            if (body == null) body = GetComponentInChildren<SpriteRenderer>();
+        }
+
+        void Update()
+        {
+            if (opened || choosing) return;
+            var motor = PlayerMotor.Local;
+            if (motor == null || motor.IsDowned) return;
+            if (Vector2.Distance(motor.transform.position, transform.position) > openRadius) return;
+            var inventory = motor.GetComponent<PlayerInventory>();
+            if (inventory == null || ItemDrops.Database == null)
+            {
+                if (!warned) Debug.LogWarning("[RewardChest] 인벤토리나 아이템 목록이 없어서 열 수 없습니다.", this);
+                warned = true;
+                return;
+            }
+            if (mode == Mode.Choice) OpenChoice(motor, inventory);
+            else OpenItem(inventory);
+        }
+
+        void OpenItem(PlayerInventory inventory)
+        {
+            var item = ItemDrops.Roll(source);
+            if (item != null) inventory.Acquire(item);
+            int coins = currencyMax > 0 ? Random.Range(currencyMin, currencyMax + 1) : 0;
+            DropCurrency(coins);
+            Debug.Log($"[RewardChest] {label} 열림: {(item != null ? item.displayName : "없음")}, 재화 {coins}");
+            MarkOpened();
+        }
+
+        void OpenChoice(PlayerMotor motor, PlayerInventory inventory)
+        {
+            var items = RollDistinct(choiceCount);
+            if (items.Count == 0) { MarkOpened(); return; }
+            var view = ChoiceView.Instance;
+            if (view == null)
+            {
+                inventory.Acquire(items[0]);
+                Debug.Log($"[RewardChest] {label}: 고르기 화면이 없어서 첫 아이템을 줌: {items[0].displayName}");
+                MarkOpened();
+                return;
+            }
+            var cards = new List<ChoiceView.Card>();
+            foreach (var it in items) cards.Add(ToCard(it));
+            choosing = true;
+            motor.InputEnabled = false;
+            view.ShowCards($"{label}: 아이템 하나를 고르세요", cards, index =>
+            {
+                choosing = false;
+                if (motor != null && !motor.IsDowned) motor.InputEnabled = true;
+                if (index < 0 || index >= items.Count) return;
+                var pick = items[index];
+                var inv = motor != null ? motor.GetComponent<PlayerInventory>() : null;
+                if (inv != null) inv.Acquire(pick);
+                Debug.Log($"[RewardChest] {label} 고름: {pick.displayName} ({GradeName(pick.grade)})");
+                MarkOpened();
+            });
+        }
+
+        List<ItemData> RollDistinct(int count)
+        {
+            var list = new List<ItemData>();
+            for (int tries = 0; tries < count * 10 && list.Count < count; tries++)
+            {
+                var it = ItemDrops.Roll(source);
+                if (it != null && !list.Contains(it)) list.Add(it);
+            }
+            return list;
+        }
+
+        static ChoiceView.Card ToCard(ItemData it)
+        {
+            var color = ChoiceView.Hex(GradeColors[Mathf.Clamp((int)it.grade, 0, 3)]);
+            string tag = (int)it.tag > 0 && (int)it.tag < TagNames.Length ? $" · {TagNames[(int)it.tag]}" : "";
+            return new ChoiceView.Card
+            {
+                Title = it.displayName,
+                Description = $"{it.description}\n수치 {it.value:0.#}{tag}",
+                Preview = it.icon,
+                Tint = it.icon != null ? Color.white : color,
+                Frame = color,
+                Badge = GradeName(it.grade)
+            };
+        }
+
+        static string GradeName(ItemGrade g) => GradeNames[Mathf.Clamp((int)g, 0, 3)];
+
+        void DropCurrency(int amount)
+        {
+            if (currencyPrefab == null || amount <= 0) return;
+            for (int i = 0; i < amount; i++)
+            {
+                Vector2 scatter = Random.insideUnitCircle * 0.6f;
+                var pickup = Instantiate(currencyPrefab, (Vector2)transform.position + scatter, Quaternion.identity);
+                pickup.Amount = 1;
+            }
+        }
+
+        void MarkOpened()
+        {
+            opened = true;
+            if (body == null) return;
+            if (openSprite != null) body.sprite = openSprite;
+            body.color = new Color(body.color.r * 0.7f, body.color.g * 0.7f, body.color.b * 0.7f, 1f);
+        }
+    }
+}
