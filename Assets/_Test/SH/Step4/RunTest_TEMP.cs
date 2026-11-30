@@ -1,8 +1,8 @@
-using AstralKin.Enemies;
 using AstralKin.Map;
 using AstralKin.Net;
 using AstralKin.Player;
 using AstralKin.Rooms;
+using AstralKin.Shop;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.InputSystem;
