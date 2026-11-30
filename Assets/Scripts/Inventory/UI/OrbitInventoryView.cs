@@ -368,7 +368,7 @@ namespace AstralKin.Inventory
                 message = $"{item.displayName} → {RingNames[(int)ring]}" + (ring == OrbitRing.Core ? "" : $" {AxisNames[spoke]} 칸");
                 ClearSelection();
             }
-            else message = "그 칸에는 넣을 수 없어요 (닫힌 고리, 찬 칸, 또는 등급이 높음)";
+            else message = ring == OrbitRing.Core ? "핵 칸에는 넣을 수 없어요 (신화 등급만, 히든 4단에 열려요)" : "그 칸은 이미 차 있어요";
             dragIndex = -1; // 이어서 오는 EndDrag가 안내 글을 지우지 않게
             ghost.Frame.gameObject.SetActive(false);
             dirty = true;
@@ -604,7 +604,7 @@ namespace AstralKin.Inventory
             dropButton = Button(parent, "Drop", new Vector2(x0 + 88, 118), new Vector2(172, 14), "내려놓기 (동료에게 주기)", ClickDrop);
 
             Label(parent, "StashHint", new Vector2(x0, 62), new Vector2(260, 48), TextAnchor.UpperLeft).text =
-                "얻은 아이템은 보관함으로 와요 (보관함에서는 효과 없음).\n보관함에서 끌어다 궤도의 칸에 놓으면 들어가요.\n등급 색: 흰색 일반, 파랑 희귀, 금색 전설, 분홍 신화\n칸 글자: 별, 달, 유(유성), 성(성운)";
+                "얻은 아이템은 보관함으로 와요 (보관함에서는 효과 없음).\n보관함에서 끌어다 궤도의 빈 칸 어디에나 놓을 수 있어요.\n등급 색: 흰색 일반, 파랑 희귀, 금색 전설, 분홍 신화\n칸 글자: 별, 달, 유(유성), 성(성운)";
         }
 
         /// <summary>바퀴살 번호(0이 위쪽, 시계 방향. 돌아가는 중에는 소수)와 반지름으로 위치를 구한다.</summary>
