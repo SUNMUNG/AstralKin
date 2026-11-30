@@ -13,7 +13,7 @@ namespace AstralKin.TestSH
     /// TEMP: SH 4단계(노드 지도, 방 이어지기) 테스트용. 메뉴·거점(5단계 이후)이 나오면 지운다.
     /// - 접속 전: 방 열기(혼자 하기 포함) / IP로 참가 버튼.
     /// - 방장이 방을 열면 RunDirector를 소환한다. 방장이 Enter를 누르면 1층 첫 칸부터 판을 시작한다 (진행 중이면 처음부터 다시).
-    /// - 방을 깨면 문이 열리고, 모두 같은 문 앞에 모이면 옆 방으로 간다. 갈림길에서는 문이 2개 열리고, 모인 문이 고른 길이다. Tab을 누르면 큰 지도.
+    /// - 방을 깨면 문이 열리고, 모두 같은 문 앞에 모이면 옆 방으로 간다. 갈림길에서는 문이 2개 열리고, 모인 문이 고른 길이다. M을 누르면 큰 지도 (Tab은 NK의 인벤토리).
     /// - TEMP 규칙: 모두 쓰러지면 2초 뒤 전원이 체력 가득으로 일어난다 (전멸 뒤 흐름은 기획 미정, 3단계 테스트와 같음).
     /// 실행 인자(빌드 시험용): -shhost 방 열기, -shjoin 주소 참가, -shbot 자동 조종,
     /// -shstart N 방장이 N명이 모이면 자동으로 판 시작, -shlog 2초마다 상태와 방이 바뀔 때마다 로그.
@@ -170,7 +170,7 @@ namespace AstralKin.TestSH
             }
             y = Screen.height - 48f;
             Line(ref y, StatusLine());
-            Line(ref y, IsServer ? "[Enter] 판 시작 / 처음부터   [Tab] 큰 지도   갈림길: 모두 같은 문으로" : "[Tab] 큰 지도   판 시작은 방장이 합니다   갈림길: 모두 같은 문으로");
+            Line(ref y, IsServer ? "[Enter] 판 시작 / 처음부터   [M] 큰 지도   갈림길: 모두 같은 문으로" : "[M] 큰 지도   판 시작은 방장이 합니다   갈림길: 모두 같은 문으로");
             if (session != null && GUI.Button(new Rect(Screen.width - 90f, Screen.height - 32f, 80f, 24f), "나가기")) session.Leave();
         }
 

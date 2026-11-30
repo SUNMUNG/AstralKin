@@ -12,7 +12,7 @@ namespace AstralKin.GameUI
     /// 지도 화면과 방 안내 (SH 4단계). 방이 격자로 붙어 있는 방식(아이작형)에 맞춘 지도다.
     /// - 화면 위 가운데: 층·칸·방 이름, 판 시간, "같은 문으로 모이세요 (1/2)" 안내.
     /// - 오른쪽 위 작은 지도: 지나온 방들과 지금 방, 지금 방의 나가는 문 너머 칸.
-    /// - Tab을 누르고 있거나 층을 깨면 큰 지도 (방 종류 이름까지).
+    /// - M을 누르고 있거나 층을 깨면 큰 지도 (방 종류 이름까지).
     /// - 나가는 문 앞에 그 너머 방 종류를 띄운다 (갈림길에서는 방 종류만, 질답지 3-6).
     /// HUD와 같이 640×360 기준으로 그리고 Pixel Perfect Camera 배율로 키운다.
     /// TEMP: 칸 모양·색은 UI 그림이 나오기 전까지 쓰는 임시 모양 (코드로 그린 사각형과 글자).
@@ -120,7 +120,7 @@ namespace AstralKin.GameUI
 
             // 지도
             var kb = Keyboard.current;
-            bool big = phase == RunDirector.Phase.FloorCleared || (kb != null && kb.tabKey.isPressed);
+            bool big = phase == RunDirector.Phase.FloorCleared || (kb != null && kb.mKey.isPressed);
             miniPanel.gameObject.SetActive(!big);
             bigPanel.gameObject.SetActive(big);
             var last = run.VisitedAt(run.VisitedCount - 1);

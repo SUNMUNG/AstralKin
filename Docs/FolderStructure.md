@@ -17,11 +17,13 @@ Assets/
 │  └─ SFX/
 ├─ Data/                ScriptableObject 같은 데이터 에셋
 │  ├─ Player/           (NK) 캐릭터 설정
+│  ├─ Items/            (NK) 아이템 데이터
 │  ├─ Enemies/          (SH) 적 수치
 │  └─ Rooms/            (SH) 방 배치·노드 지도 설정
 ├─ Prefabs/
 │  ├─ Player/           (NK)
 │  ├─ Net/              (NK) 네트워크 세션
+│  ├─ Inventory/        (NK) 궤도 인벤토리·보관함
 │  ├─ Camera/           (SH) 메인 카메라
 │  ├─ Enemies/          (SH)
 │  ├─ Rooms/            (SH) 전투 방 배치 10개, 특수 방
@@ -34,6 +36,7 @@ Assets/
 │  ├─ Player/           (NK)
 │  ├─ Combat/           (NK)
 │  ├─ Net/              (NK) 멀티 접속
+│  ├─ Inventory/        (NK) 궤도 인벤토리(회전·축 효과·빙고)·보관함, UI/ 는 인벤토리 화면
 │  ├─ Camera/           (SH) 방 고정 카메라
 │  ├─ Rooms/            (SH) 방, 방 클리어 판정, 문, 장애물
 │  ├─ Map/              (SH) 노드 지도 생성, 한 판 진행(방 이어지기, 갈림길)
