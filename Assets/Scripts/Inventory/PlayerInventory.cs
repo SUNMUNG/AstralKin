@@ -8,9 +8,9 @@ namespace AstralKin.Inventory
 {
     /// <summary>
     /// 플레이어 한 명의 인벤토리: 궤도(효과가 적용됨)와 보관함(효과 없음).
-    /// - 아이템을 얻으면(Acquire) 넣을 칸이 있을 때는 "어디에 넣을지"를 기다리고(Pending), 없으면 바로 보관함으로 간다.
+    /// - 아이템을 얻으면(Acquire) 먼저 보관함으로 간다. 보관함에서 궤도의 칸으로 옮겨 넣는다 (화면에서는 끌어다 놓기).
     /// - 보관함 아이템은 분해(재화)하거나, 발밑에 내려놓아 동료에게 줄 수 있다 (바닥 아이템은 SH의 WorldItem).
-    /// - 바닥 아이템을 주우면(WorldItem.LocalPickedUp) 새로 얻은 아이템으로 들어온다.
+    /// - 바닥 아이템을 주우면(WorldItem.LocalPickedUp) 보관함으로 들어온다.
     /// - 궤도에서 빼는 것은 상점에서만: 상점(SH)이 TryRemoveToStash를 부른다 (값과 횟수 제한은 상점 쪽).
     /// - 6축 효과는 바뀔 때마다 PlayerMotor.Bonuses에 넣는다.
     /// 인벤토리는 그 플레이어를 조종하는 PC에만 있다 (다른 사람의 인벤토리는 보이지 않는다).
@@ -26,21 +26,16 @@ namespace AstralKin.Inventory
         [SerializeField] PlayerNetwork network;
 
         readonly List<ItemData> stash = new List<ItemData>();
-        readonly Queue<ItemData> pending = new Queue<ItemData>();
 
         public ItemDatabase Database => database;
         public OrbitConfig Config => database != null ? database.config : null;
         public OrbitInventory Orbit { get; } = new OrbitInventory();
         public IReadOnlyList<ItemData> Stash => stash;
 
-        /// <summary>얻었지만 아직 어디에 넣을지 정하지 않은 아이템 (없으면 null). 화면이 이걸 보고 "칸 고르기"를 띄운다.</summary>
-        public ItemData Pending => pending.Count > 0 ? pending.Peek() : null;
-        public int PendingCount => pending.Count;
-
-        /// <summary>궤도·보관함·대기 중 아이템이 바뀌었을 때.</summary>
+        /// <summary>궤도·보관함이 바뀌었을 때.</summary>
         public event Action Changed;
-        /// <summary>아이템을 얻었을 때 (아이템, 바로 보관함으로 갔는지).</summary>
-        public event Action<ItemData, bool> Acquired;
+        /// <summary>아이템을 얻었을 때.</summary>
+        public event Action<ItemData> Acquired;
 
         void Awake()
         {
@@ -94,41 +89,18 @@ namespace AstralKin.Inventory
 
         // ---- 얻기 ----
 
-        /// <summary>아이템을 얻는다. 넣을 칸이 없으면 바로 보관함으로 간다.</summary>
+        /// <summary>아이템을 얻는다. 보관함으로 들어간다.</summary>
         public void Acquire(ItemData item)
         {
             if (item == null) return;
-            bool toStash = !Orbit.HasRoomFor(item);
-            if (toStash) stash.Add(item);
-            else pending.Enqueue(item);
-            Acquired?.Invoke(item, toStash);
-            Changed?.Invoke();
-        }
-
-        /// <summary>대기 중인 아이템을 고른 칸에 넣는다.</summary>
-        public bool PlacePending(OrbitRing ring, int spoke)
-        {
-            var item = Pending;
-            if (item == null || !Orbit.CanPlace(item, ring, spoke)) return false;
-            pending.Dequeue();
-            Orbit.Place(item, ring, spoke);
-            return true;
-        }
-
-        /// <summary>대기 중인 아이템을 궤도에 넣지 않고 보관함으로 보낸다.</summary>
-        public void SendPendingToStash()
-        {
-            if (pending.Count == 0) return;
-            stash.Add(pending.Dequeue());
+            stash.Add(item);
+            Acquired?.Invoke(item);
             Changed?.Invoke();
         }
 
         // ---- 보관함 ----
 
-        /// <summary>
-        /// 보관함 아이템을 궤도의 고른 칸에 넣는다.
-        /// TEMP: 기획서에는 보관함에서 궤도로 옮기는 규칙이 없다. 고리가 열린 뒤에 넣을 수 있게 임시로 허용했다.
-        /// </summary>
+        /// <summary>보관함 아이템을 궤도의 고른 칸에 넣는다. 넣을 수 없는 칸이면 false.</summary>
         public bool PlaceFromStash(int stashIndex, OrbitRing ring, int spoke)
         {
             if (stashIndex < 0 || stashIndex >= stash.Count) return false;
@@ -185,7 +157,6 @@ namespace AstralKin.Inventory
         public void ResetRun()
         {
             stash.Clear();
-            pending.Clear();
             Orbit.Clear();
             if (form != null) Orbit.SetUnlocked(form.UnlockedOrbit);
             Changed?.Invoke();
