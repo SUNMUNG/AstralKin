@@ -1,0 +1,42 @@
+using AstralKin.Player;
+using UnityEngine;
+
+namespace AstralKin.Shop
+{
+    /// <summary>
+    /// 바닥에 떨어진 재화. 플레이어가 가까이 오면 끌려가고, 닿으면 RunCurrency에 더해진다.
+    /// TEMP: 끌려오는 거리·속도는 기획서에 없어서 임시값.
+    /// </summary>
+    public class CurrencyPickup : MonoBehaviour
+    {
+        [SerializeField] float magnetRadius = 1.5f;
+        [SerializeField] float magnetSpeed = 8f;
+        [SerializeField] float collectRadius = 0.3f;
+        [Tooltip("떨어진 뒤 끌려가기 시작할 때까지 (튀어나오는 느낌)")]
+        [SerializeField] float pickupDelay = 0.3f;
+
+        public int Amount { get; set; } = 1;
+
+        float spawnTime;
+
+        void Awake() => spawnTime = Time.time;
+
+        void Update()
+        {
+            if (Time.time - spawnTime < pickupDelay) return;
+            var player = PlayerMotor.Local;
+            if (player == null) return;
+            Vector2 target = (Vector2)player.transform.position + Vector2.up * 0.3f;
+            Vector2 to = target - (Vector2)transform.position;
+            float dist = to.magnitude;
+            if (dist <= collectRadius)
+            {
+                RunCurrency.Add(Amount);
+                Destroy(gameObject);
+                return;
+            }
+            if (dist <= magnetRadius)
+                transform.position += (Vector3)(to / dist * Mathf.Min(dist, magnetSpeed * Time.deltaTime));
+        }
+    }
+}
