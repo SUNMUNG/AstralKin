@@ -105,6 +105,18 @@ namespace AstralKin.Player
             Revived?.Invoke();
         }
 
+        /// <summary>
+        /// 최대 체력·방어막이 바뀌었을 때 (진화) 지금 값을 맞춘다.
+        /// TEMP 규칙: 남은 비율을 그대로 유지한다 (기획 미정). 예: 50/100이던 체력은 최대가 120이 되면 60/120.
+        /// </summary>
+        public void RescaleForNewMax(float oldMaxHealth, float oldMaxShield)
+        {
+            if (IsDown) return;
+            if (oldMaxHealth > 0f) Health = Mathf.Max(1f, Health / oldMaxHealth * MaxHealth);
+            Shield = oldMaxShield > 0f ? Shield / oldMaxShield * MaxShield : Mathf.Min(Shield, MaxShield);
+            Changed?.Invoke();
+        }
+
         public void AddShield(float amount)
         {
             Shield = Mathf.Min(MaxShield, Shield + amount);

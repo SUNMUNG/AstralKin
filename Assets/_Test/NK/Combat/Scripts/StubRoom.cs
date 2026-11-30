@@ -11,7 +11,7 @@ namespace AstralKin.TestNK
     /// TEMP: SH의 방·방 클리어 판정이 나오면 교체.
     /// 방이 열리면(호스트 시작) 적을 두 차례 소환하고, 모두 쓰러뜨리면 "방 클리어"와 걸린 시간을 보여 준다.
     /// 적 소환과 판정은 방장 쪽에서만 한다.
-    /// Backspace(방장만): 처음부터 다시. F2: 피격 점멸 켜기/끄기. F3: 히트스톱 켜기/끄기.
+    /// Backspace(방장만): 처음부터 다시 (형태도 1단으로). F2: 피격 점멸 켜기/끄기. F3: 히트스톱 켜기/끄기.
     /// TEMP 규칙: 모두 쓰러지면 2초 뒤 전원이 체력 가득으로 일어난다 (전멸 뒤 흐름은 기획 미정).
     /// </summary>
     public class StubRoom : MonoBehaviour
@@ -114,7 +114,7 @@ namespace AstralKin.TestNK
             if (!IsServer) return;
             foreach (var e in StubEnemy.Alive.ToArray())
                 if (e.IsSpawned) e.NetworkObject.Despawn(true);
-            foreach (var p in PlayerNetwork.All) p.ServerResetFull();
+            foreach (var p in PlayerNetwork.All) p.ServerResetFull(true); // 형태도 1단으로
             BeginRun();
         }
 
