@@ -65,6 +65,17 @@ namespace AstralKin.Rooms
                 pixels[y * w + x] = inWall ? wl : onEdge ? edge
                     : ((x - wallPx) / checkerPx + (y - wallPx) / checkerPx) % 2 == 0 ? a : b;
             }
+            // 장애물: 벽 색으로 채우고 가장자리는 어둡게
+            foreach (var o in room.ObstaclesPx)
+            {
+                int x0 = w / 2 + o.x, y0 = h / 2 + o.y;
+                for (int y = Mathf.Max(0, y0); y < Mathf.Min(h, y0 + o.height); y++)
+                for (int x = Mathf.Max(0, x0); x < Mathf.Min(w, x0 + o.width); x++)
+                {
+                    bool edgePx = x == x0 || y == y0 || x == x0 + o.width - 1 || y == y0 + o.height - 1;
+                    pixels[y * w + x] = edgePx ? edge : wl;
+                }
+            }
             texture.SetPixels32(pixels);
             texture.Apply(false, true);
 

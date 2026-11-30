@@ -6,7 +6,7 @@ namespace AstralKin.Rooms
 {
     /// <summary>
     /// 방의 문. 싸우는 동안 닫혀 있고, 방을 클리어하면 열린다.
-    /// 열린 문에 플레이어가 닿으면 Entered가 불린다. 다음 방으로 가는 연결은 노드 지도(4단계)에서 붙인다.
+    /// 열린 문에 이 PC의 플레이어가 닿으면 Entered가 불린다. 다음 방으로 넘어가는 것은 RunDirector(노드 지도)가 정한다.
     /// </summary>
     public class RoomDoor : MonoBehaviour
     {
@@ -15,9 +15,13 @@ namespace AstralKin.Rooms
         [SerializeField] Sprite openSprite;
         [Tooltip("플레이어가 이 거리 안에 오면 문에 들어간 것으로 본다 (유닛)")]
         [SerializeField] float enterRadius = 0.6f;
+        [Tooltip("이 거리 안이면 '문 앞에 모였다'로 센다 (유닛). 여럿이 문 앞에 나란히 설 수 있게 enterRadius보다 넓다.")]
+        [SerializeField] float gatherRadius = 1.5f;
 
         public Room Room { get; set; }
         public bool IsOpen { get; private set; }
+        /// <summary>이 PC의 플레이어가 지금 열린 문 앞(gatherRadius 안)에 있는지. 노드 지도가 "모두 문 앞에 모였나"를 셀 때 쓴다.</summary>
+        public bool LocalPlayerAtDoor { get; private set; }
 
         /// <summary>열린 문에 플레이어가 들어갔을 때.</summary>
         public event Action<RoomDoor> Entered;
@@ -38,10 +42,11 @@ namespace AstralKin.Rooms
         void Update()
         {
             var player = PlayerMotor.Local;
-            bool inside = player != null && IsOpen && DistanceTo(player) <= enterRadius;
+            float dist = player != null && IsOpen ? DistanceTo(player) : float.MaxValue;
+            bool inside = dist <= enterRadius;
+            LocalPlayerAtDoor = dist <= gatherRadius;
             if (inside && !playerInside)
             {
-                Debug.Log($"[RoomDoor] {name}에 들어갔습니다. 다음 방 연결은 노드 지도(4단계)에서 붙입니다.");
                 Entered?.Invoke(this);
             }
             playerInside = inside;
@@ -62,6 +67,8 @@ namespace AstralKin.Rooms
         {
             Gizmos.color = Color.green;
             Gizmos.DrawWireSphere(transform.position, enterRadius);
+            Gizmos.color = new Color(0.4f, 1f, 0.4f, 0.4f);
+            Gizmos.DrawWireSphere(transform.position, gatherRadius);
         }
     }
 }

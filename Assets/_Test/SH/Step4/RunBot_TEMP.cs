@@ -1,27 +1,21 @@
 using AstralKin.Enemies;
+using AstralKin.Map;
 using AstralKin.Player;
-using AstralKin.Shop;
+using AstralKin.Rooms;
+using Unity.Netcode;
 using UnityEngine;
 
 namespace AstralKin.TestSH
 {
     /// <summary>
-    /// TEMP: SH 3단계 테스트용 자동 조종 (실행 인자 -shbot). 사람 없이 두 번째 창을 움직이게 한다.
-    /// 쓰러진 동료가 있으면 다가가서 F를 누르고, 적이 있으면 가장 가까운 적에게 다가가 공격하고,
-    /// 적이 없으면 내가 주울 수 있는 아이템에게 걸어간다. GiveItems가 켜져 있으면 주운 아이템을 2초 뒤 내려놓고,
-    /// 동료가 주울 수 있게 잠깐 옆으로 비켜선다 (플레이어끼리 부딪혀서 발밑 아이템에 닿지 못하므로).
+    /// TEMP: SH 4단계 테스트용 자동 조종 (실행 인자 -shbot). 사람 없이 한 층을 끝까지 돌려 보는 용도.
+    /// 쓰러진 동료 일으키기 → 가장 가까운 적 공격 → 방을 깨면 문으로 걸어가기 순서로 움직인다.
+    /// 장애물에 막혀 움직이지 못하면 잠깐 옆으로 비켜 간다. 방장이면 갈림길에서 1초 뒤 아무 길이나 고른다.
     /// </summary>
-    public class NetRoomBot_TEMP : MonoBehaviour
+    public class RunBot_TEMP : MonoBehaviour
     {
-        public static bool GiveItems;
-        static float stepAwayUntil;
-
         PlayerMotor attached;
-        NetRoomTest_TEMP test;
-        int lastBagCount;
-        float dropAt = -1f;
-
-        void Awake() => test = GetComponent<NetRoomTest_TEMP>();
+        float chooseAt = -1f;
 
         void Update()
         {
@@ -32,15 +26,19 @@ namespace AstralKin.TestSH
                 motor.OverrideInput(new BotInput(motor));
             }
 
-            if (!GiveItems || test == null) return;
-            int count = test.Bag.Count;
-            if (count > lastBagCount) dropAt = Time.time + 2f;
-            lastBagCount = count;
-            if (dropAt > 0f && Time.time >= dropAt)
+            var run = RunDirector.Instance;
+            var nm = NetworkManager.Singleton;
+            if (run == null || nm == null || !nm.IsServer) return;
+            if (run.CurrentPhase != RunDirector.Phase.Choosing)
             {
-                dropAt = -1f;
-                if (test.DropLast()) stepAwayUntil = Time.time + 1.5f;
-                lastBagCount = test.Bag.Count;
+                chooseAt = -1f;
+                return;
+            }
+            if (chooseAt < 0f) chooseAt = Time.time + 1f;
+            else if (Time.time >= chooseAt)
+            {
+                chooseAt = -1f;
+                run.Choose(Random.Range(0, 2));
             }
         }
 
@@ -48,6 +46,11 @@ namespace AstralKin.TestSH
         {
             readonly PlayerMotor motor;
             float nextQ;
+            Vector2 lastPos;
+            float lastMoveCheck;
+            float sidestepUntil;
+            Vector2 sidestep;
+            int sidestepSign = 1;
 
             public BotInput(PlayerMotor motor)
             {
@@ -75,7 +78,7 @@ namespace AstralKin.TestSH
                 {
                     Vector2 to = (Vector2)downed.transform.position - me;
                     AimWorld = downed.transform.position;
-                    if (to.magnitude > 0.8f) Move = to.normalized;
+                    if (to.magnitude > 0.8f) Steer(me, to.normalized);
                     ReviveHeld = to.magnitude <= motor.Config.reviveRange;
                     return;
                 }
@@ -93,7 +96,7 @@ namespace AstralKin.TestSH
                 {
                     Vector2 toEnemy = enemy.HitPoint - me;
                     AimWorld = enemy.HitPoint;
-                    if (toEnemy.magnitude > 1.2f) Move = toEnemy.normalized;
+                    if (toEnemy.magnitude > 1.2f) Steer(me, toEnemy.normalized);
                     AttackHeld = toEnemy.magnitude < 1.8f;
                     if (toEnemy.magnitude < 6f && Time.time >= nextQ)
                     {
@@ -103,37 +106,37 @@ namespace AstralKin.TestSH
                     return;
                 }
 
-                // 3) 내려놓은 뒤에는 동료 반대쪽 옆으로 비켜선다.
-                if (Time.time < stepAwayUntil)
+                // 3) 방을 깼으면 열린 문으로
+                var room = Room.Current;
+                if (room != null && room.CurrentState == Room.State.Cleared)
                 {
-                    Vector2 away = Vector2.left;
-                    foreach (var p in PlayerNetwork.All)
+                    foreach (var door in room.GetComponentsInChildren<RoomDoor>())
                     {
-                        if (p.Motor == motor) continue;
-                        Vector2 d = me - (Vector2)p.transform.position;
-                        if (d.sqrMagnitude > 0.001f) away = new Vector2(-d.y, d.x).normalized;
+                        if (!door.IsOpen || door.LocalPlayerAtDoor) continue;
+                        Vector2 to = (Vector2)door.transform.position - me;
+                        AimWorld = door.transform.position;
+                        Steer(me, to.normalized);
                         break;
                     }
-                    Move = away;
-                    return;
                 }
+            }
 
-                // 4) 아이템 줍기. GiveItems면 내 몫만 줍고, 누구나 주울 수 있는 것(내려놓은 것)은 동료에게 남긴다.
-                WorldItem item = null;
-                best = float.MaxValue;
-                foreach (var w in WorldItem.All)
+            /// <summary>가려는 방향으로 움직이되, 0.4초 동안 거의 못 움직였으면 0.8초 옆으로 비켜 간다 (옆도 막히면 반대쪽).</summary>
+            void Steer(Vector2 me, Vector2 dir)
+            {
+                if (Time.time - lastMoveCheck > 0.4f)
                 {
-                    if (!w.IsForLocalPlayer) continue;
-                    if (GiveItems && w.Owner == WorldItem.Anyone) continue;
-                    float d = Vector2.Distance(w.transform.position, me);
-                    if (d < best) { best = d; item = w; }
+                    bool stuck = Vector2.Distance(me, lastPos) < 0.1f;
+                    lastPos = me;
+                    lastMoveCheck = Time.time;
+                    if (stuck)
+                    {
+                        if (Time.time < sidestepUntil) sidestepSign = -sidestepSign;
+                        sidestep = new Vector2(-dir.y, dir.x) * sidestepSign;
+                        sidestepUntil = Time.time + 0.8f;
+                    }
                 }
-                if (item != null)
-                {
-                    Vector2 to = (Vector2)item.transform.position - me;
-                    AimWorld = item.transform.position;
-                    if (to.magnitude > 0.2f) Move = to.normalized;
-                }
+                Move = Time.time < sidestepUntil ? (sidestep + dir * 0.3f).normalized : dir;
             }
         }
     }

@@ -39,11 +39,33 @@ namespace AstralKin.Rooms
             public SpawnEntry[] spawns = Array.Empty<SpawnEntry>();
         }
 
+        /// <summary>장애물 하나 (방 가운데 기준 픽셀, x·y는 왼쪽 아래 모서리).</summary>
+        [Serializable]
+        public struct ObstaclePx
+        {
+            public int x, y, width, height;
+            public ObstaclePx(int x, int y, int width, int height) { this.x = x; this.y = y; this.width = width; this.height = height; }
+            public int xMin => x;
+            public int yMin => y;
+            public int xMax => x + width;
+            public int yMax => y + height;
+        }
+
+        [Header("이름")]
+        [Tooltip("화면에 보여 줄 방 이름 (예: 전투, 상점). 비우면 보여 주지 않는다.")]
+        [SerializeField] string displayName = "";
+
         [Header("크기 (픽셀)")]
         [Tooltip("방 전체 크기. 640×360 = 한 화면.")]
         [SerializeField] Vector2Int sizePx = new Vector2Int(640, 360);
         [Tooltip("TEMP: 벽 두께는 기획서에 없음. 타일 크기가 정해지면 맞춘다.")]
         [SerializeField] int wallPx = 32;
+        [Tooltip("방 안의 장애물 (방 가운데 기준 픽셀. x, y는 왼쪽 아래 모서리). 벽처럼 막힌다. 방 배치마다 다르다.")]
+        [SerializeField] ObstaclePx[] obstaclesPx = Array.Empty<ObstaclePx>();
+
+        [Header("방 안에 놓을 것")]
+        [Tooltip("방이 생길 때 모든 PC에서 자식으로 만드는 프리팹 (예: NK의 진화의 방). 네트워크 오브젝트가 아닌 것만.")]
+        [SerializeField] GameObject[] features = Array.Empty<GameObject>();
 
         [Header("적")]
         [Tooltip("차례대로 나오는 웨이브. 앞 웨이브를 다 잡으면 다음 웨이브가 나온다.")]
@@ -88,6 +110,9 @@ namespace AstralKin.Rooms
         /// <summary>지금 플레이어가 있는 방. 카메라와 HUD가 쓴다.</summary>
         public static Room Current { get; private set; }
 
+        /// <summary>네트워크 방이 이 PC에 생겼을 때 (모든 PC). 노드 지도가 플레이어를 방 안으로 옮기는 데 쓴다.</summary>
+        public static event Action<Room> Spawned;
+
         bool IsClientCopy => IsSpawned && !IsServer;
         static bool NetActive
         {
@@ -122,6 +147,8 @@ namespace AstralKin.Rooms
         /// <summary>지금 접속한 플레이어 수 (혼자면 1).</summary>
         public static int PlayerCount => Mathf.Max(1, PlayerNetwork.All.Count);
 
+        public string DisplayName => displayName;
+        public IReadOnlyList<ObstaclePx> ObstaclesPx => obstaclesPx;
         public Vector2 SizeUnits => (Vector2)sizePx / PixelsPerUnit;
         public float WallUnits => wallPx / (float)PixelsPerUnit;
         public Vector2 Center => transform.position;
@@ -145,6 +172,8 @@ namespace AstralKin.Rooms
         void Awake()
         {
             BuildWalls();
+            foreach (var f in features)
+                if (f != null) Instantiate(f, transform);
             if (doors.Length == 0) doors = GetComponentsInChildren<RoomDoor>(true);
             foreach (var d in doors) d.Room = this;
         }
@@ -176,11 +205,14 @@ namespace AstralKin.Rooms
                 if (NetSession.Instance != null) NetSession.Instance.SpawnPoint = PlayerSpawnPoint;
                 ApplyDoors(state);
                 if (startOnPlay) Invoke(nameof(StartFight), startDelay);
-                return;
             }
-            netState.OnValueChanged += OnNetStateChanged;
-            netClearedAt.OnValueChanged += OnNetClearedAtChanged;
-            ApplyDoors(netState.Value);
+            else
+            {
+                netState.OnValueChanged += OnNetStateChanged;
+                netClearedAt.OnValueChanged += OnNetClearedAtChanged;
+                ApplyDoors(netState.Value);
+            }
+            Spawned?.Invoke(this);
         }
 
         public override void OnNetworkDespawn()
@@ -281,11 +313,24 @@ namespace AstralKin.Rooms
             for (int i = 0; i < 20; i++)
             {
                 var p = new Vector2(UnityEngine.Random.Range(r.xMin, r.xMax), UnityEngine.Random.Range(r.yMin, r.yMax));
+                if (InsideObstacle(p, 0.5f)) continue;
                 float d = DistanceToNearestPlayer(p);
                 if (d >= minSpawnDistanceFromPlayer) return Snap(p);
                 if (d > bestDist) { bestDist = d; best = p; }
             }
             return Snap(best);
+        }
+
+        /// <summary>점 p가 장애물(여유 margin 유닛 포함) 안에 있는지.</summary>
+        public bool InsideObstacle(Vector2 p, float margin = 0f)
+        {
+            Vector2 local = (p - Center) * PixelsPerUnit;
+            float m = margin * PixelsPerUnit;
+            foreach (var o in obstaclesPx)
+            {
+                if (local.x >= o.xMin - m && local.x <= o.xMax + m && local.y >= o.yMin - m && local.y <= o.yMax + m) return true;
+            }
+            return false;
         }
 
         static float DistanceToNearestPlayer(Vector2 p)
@@ -381,6 +426,8 @@ namespace AstralKin.Rooms
             AddWall(walls, new Vector2(0, -s.y / 2 + t / 2), new Vector2(s.x, t));
             AddWall(walls, new Vector2(-s.x / 2 + t / 2, 0), new Vector2(t, s.y));
             AddWall(walls, new Vector2(s.x / 2 - t / 2, 0), new Vector2(t, s.y));
+            foreach (var o in obstaclesPx)
+                AddWall(walls, new Vector2(o.x + o.width / 2f, o.y + o.height / 2f) / PixelsPerUnit, new Vector2(o.width, o.height) / PixelsPerUnit);
         }
 
         static void AddWall(GameObject go, Vector2 offset, Vector2 size)
@@ -397,6 +444,10 @@ namespace AstralKin.Rooms
             Rect r = InnerRect;
             Gizmos.color = new Color(0.5f, 0.8f, 1f, 0.3f);
             Gizmos.DrawWireCube(r.center, r.size);
+            Gizmos.color = new Color(1f, 0.6f, 0.3f, 0.8f);
+            if (obstaclesPx != null)
+                foreach (var o in obstaclesPx)
+                    Gizmos.DrawWireCube((Vector2)transform.position + new Vector2(o.x + o.width / 2f, o.y + o.height / 2f) / PixelsPerUnit, new Vector2(o.width, o.height) / PixelsPerUnit);
             Gizmos.color = new Color(0.4f, 1f, 0.5f, 0.8f);
             if (playerSpawns != null)
                 foreach (var p in playerSpawns) Gizmos.DrawWireSphere((Vector2)transform.position + p, 0.3f);

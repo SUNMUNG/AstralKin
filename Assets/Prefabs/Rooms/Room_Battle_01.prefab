@@ -47,8 +47,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 72632d76eb774ae9b2012906bd12561c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AstralKin.Rooms.Room
+  displayName: 
   sizePx: {x: 640, y: 360}
   wallPx: 32
+  obstaclesPx: []
+  features: []
   waves:
   - spawns:
     - prefab: {fileID: 6271089887665588960, guid: 6f3da4f256ba4e6f97aad9df773943ef, type: 3}

@@ -24,7 +24,8 @@ Assets/
 │  ├─ Net/              (NK) 네트워크 세션
 │  ├─ Camera/           (SH) 메인 카메라
 │  ├─ Enemies/          (SH)
-│  ├─ Rooms/            (SH)
+│  ├─ Rooms/            (SH) 전투 방 배치 10개, 특수 방
+│  ├─ Map/              (SH) 한 판 진행(RunDirector)
 │  ├─ Shop/             (SH) 재화·바닥 아이템·상점
 │  └─ UI/               (SH) HUD
 ├─ Scenes/              실제 게임 씬
@@ -34,10 +35,11 @@ Assets/
 │  ├─ Combat/           (NK)
 │  ├─ Net/              (NK) 멀티 접속
 │  ├─ Camera/           (SH) 방 고정 카메라
-│  ├─ Rooms/            (SH) 방, 방 클리어 판정, 문, 노드 지도
+│  ├─ Rooms/            (SH) 방, 방 클리어 판정, 문, 장애물
+│  ├─ Map/              (SH) 노드 지도 생성, 한 판 진행(방 이어지기, 갈림길)
 │  ├─ Enemies/          (SH) 적 AI·패턴
 │  ├─ Shop/             (SH) 판 안 재화, 바닥 아이템(줍기·내려놓기), 상점
-│  ├─ UI/               (SH) HUD·메뉴·옵션
+│  ├─ UI/               (SH) HUD·노드 지도 화면·메뉴·옵션
 │  └─ Editor/           에디터 전용 도구 (게임 빌드에 안 들어감)
 ├─ Settings/            URP 렌더러 설정 (Unity 템플릿)
 └─ _Test/               테스트 전용. 실제 게임 씬·프리팹에서 참조하지 않는다
