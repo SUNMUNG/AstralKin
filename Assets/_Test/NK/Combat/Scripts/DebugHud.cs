@@ -1,26 +1,71 @@
 using AstralKin.Combat;
+using AstralKin.Net;
 using AstralKin.Player;
 using UnityEngine;
 
 namespace AstralKin.TestNK
 {
     /// <summary>
-    /// TEMP: SH의 HUD가 나오면 교체. 체력·방어막·대시·쿨타임·궁극기 게이지를 화면 왼쪽 위에 글자로 보여 준다.
+    /// TEMP: SH의 HUD·메뉴가 나오면 교체.
+    /// 접속 전: 방 열기(혼자 하기 포함) / IP로 참가 버튼. 접속 후: 체력·방어막·대시·쿨타임·궁극기 게이지,
+    /// 접속한 플레이어 목록, 일으키기 안내를 화면 왼쪽 위에 글자로 보여 준다.
+    /// 실행 인자(시험용): -nkhost 방 열기, -nkjoin 주소 참가, -nkbot 자동 조종.
     /// </summary>
     public class DebugHud : MonoBehaviour
     {
         public StubRoom room;
         GUIStyle style;
+        string joinAddress = "127.0.0.1";
+
+        void Start()
+        {
+            var args = System.Environment.GetCommandLineArgs();
+            var session = NetSession.Instance;
+            for (int i = 0; i < args.Length; i++)
+            {
+                if (args[i] == "-nkbot" && GetComponent<NetTestBot>() == null) gameObject.AddComponent<NetTestBot>();
+                if (session == null) continue;
+                if (args[i] == "-nkhost") session.StartHost();
+                if (args[i] == "-nkjoin")
+                {
+                    if (i + 1 < args.Length) joinAddress = args[i + 1];
+                    session.StartClient(joinAddress);
+                }
+            }
+        }
 
         void OnGUI()
         {
+            if (style == null) style = new GUIStyle(GUI.skin.label) { fontSize = 16, normal = { textColor = Color.white } };
+            float y = 10f;
+            var session = NetSession.Instance;
+            if (session != null && !session.IsRunning)
+            {
+                Line(ref y, "Not connected");
+                if (GUI.Button(new Rect(12f, y, 220f, 30f), "Host (also for solo play)")) session.StartHost();
+                y += 36f;
+                joinAddress = GUI.TextField(new Rect(12f, y, 140f, 26f), joinAddress);
+                if (GUI.Button(new Rect(158f, y, 74f, 26f), "Join")) session.StartClient(joinAddress);
+                y += 32f;
+                if (!string.IsNullOrEmpty(session.LastDisconnectReason)) Line(ref y, "Disconnected: " + session.LastDisconnectReason);
+                return;
+            }
+            if (session != null)
+            {
+                Line(ref y, $"{(session.IsHost ? "HOST" : "CLIENT")}  players {session.PlayerCount}/{NetSession.MaxPlayers}  port {session.Port}");
+                if (GUI.Button(new Rect(330f, 8f, 70f, 24f), "Leave")) session.Leave();
+            }
+
             var motor = PlayerMotor.Local;
-            if (motor == null) return;
+            if (motor == null)
+            {
+                Line(ref y, "Connecting...");
+                return;
+            }
             var hp = motor.GetComponent<PlayerHealth>();
             var combat = motor.GetComponent<PlayerCombat>();
-            if (style == null) style = new GUIStyle(GUI.skin.label) { fontSize = 16, normal = { textColor = Color.white } };
+            var me = PlayerNetwork.LocalPlayer;
 
-            float y = 10f;
             Line(ref y, $"HP {hp.Health:0}/{hp.MaxHealth:0}   Shield {hp.Shield:0}/{hp.MaxShield:0}");
             Bar(ref y, hp.Health / hp.MaxHealth, new Color(0.9f, 0.3f, 0.35f));
             Bar(ref y, hp.MaxShield > 0 ? hp.Shield / hp.MaxShield : 0f, new Color(0.45f, 0.75f, 1f));
@@ -29,13 +74,37 @@ namespace AstralKin.TestNK
             Line(ref y, $"R {combat.UltGauge:0}/{combat.UltGaugeMax:0}" + (combat.UltReady ? "  READY" : ""));
             Bar(ref y, combat.UltGauge / combat.UltGaugeMax, new Color(1f, 0.85f, 0.35f));
             if (combat.Charge01 > 0f) Line(ref y, $"Charge {combat.Charge01 * 100f:0}%");
-            if (room != null)
+            if (room != null && room.Running)
             {
                 Line(ref y, room.Cleared ? $"ROOM CLEAR  {room.Elapsed:0.0}s" : $"Wave {room.WaveNumber}/{room.WaveCount}  {room.Elapsed:0.0}s  enemies {StubEnemy.Alive.Count}");
             }
-            if (hp.IsDown) Line(ref y, "DOWN (TEMP: 2s respawn)");
+            else Line(ref y, $"enemies {StubEnemy.Alive.Count}");
+
+            // 일으키기 안내
+            if (me != null)
+            {
+                if (hp.IsDown)
+                {
+                    Line(ref y, me.ReviveProgress01 > 0f ? $"DOWN - being revived {me.ReviveProgress01 * 100f:0}%" : "DOWN - a teammate can hold F next to you");
+                    Bar(ref y, me.ReviveProgress01, new Color(0.6f, 1f, 0.7f));
+                }
+                else if (me.ReviveTarget != null)
+                {
+                    Line(ref y, $"Reviving... {me.ReviveTarget.ReviveProgress01 * 100f:0}%  (keep holding F)");
+                    Bar(ref y, me.ReviveTarget.ReviveProgress01, new Color(0.6f, 1f, 0.7f));
+                }
+                else if (me.FindDownedAllyInRange() != null) Line(ref y, $"Hold F to revive ({motor.Config.reviveHoldTime:0}s)");
+            }
+
+            // 접속한 플레이어 목록
+            foreach (var p in PlayerNetwork.All)
+            {
+                if (p == me) continue;
+                Line(ref y, $"P{p.OwnerClientId}  HP {p.Health.Health:0}  Shield {p.Health.Shield:0}" + (p.IsDown ? "  DOWN" : ""));
+            }
+
             y += 6f;
-            Line(ref y, $"[F2] Hit flash {(HitFlash.Enabled ? "ON" : "OFF")}   [F3] Hit stop {(HitStop.Enabled ? "ON" : "OFF")}   [Backspace] Restart");
+            Line(ref y, $"[F2] Hit flash {(HitFlash.Enabled ? "ON" : "OFF")}   [F3] Hit stop {(HitStop.Enabled ? (HitStop.SuppressFreeze ? "OFF (multi)" : "ON") : "OFF")}   [Backspace] Restart (host)");
         }
 
         void Line(ref float y, string text)

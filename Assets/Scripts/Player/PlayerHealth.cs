@@ -7,7 +7,9 @@ namespace AstralKin.Player
 {
     /// <summary>
     /// 플레이어 체력(수치 HP)과 방어막. 맞으면 방어막이 먼저 깎이고, 남은 피해가 체력으로 간다.
-    /// 쓰러짐·일으키기는 3단계(멀티)에서 붙인다.
+    /// 체력이 0이 되면 쓰러지고, 동료가 일으켜 주면(Revive) 다시 일어난다.
+    /// 멀티: 체력은 그 플레이어를 조종하는 사람 쪽에서 계산한다 (대시 무적이 자기 화면 기준으로 통하게).
+    /// 다른 PC에 보이는 복사본에 TakeDamage를 부르면 주인에게 전달된다. 부르는 쪽은 신경 쓰지 않아도 된다.
     /// </summary>
     public class PlayerHealth : MonoBehaviour, IDamageable
     {
@@ -15,6 +17,7 @@ namespace AstralKin.Player
         [SerializeField] HitFlash hitFlash;
         [SerializeField] float hurtHitStop = 0.06f;
 
+        PlayerNetwork net;
         float hurtInvulnerableUntil;
 
         public float Health { get; private set; }
@@ -23,31 +26,47 @@ namespace AstralKin.Player
         public float MaxShield => motor.Config.maxShield;
         public bool IsDown => Health <= 0f;
 
+        /// <summary>다른 사람이 조종하는 플레이어의 복사본인지.</summary>
+        bool IsReplica => net != null && net.IsSpawned && !net.IsOwner;
+
         public Team Team => Team.Player;
-        public bool CanBeHit => !IsDown && !motor.IsInvulnerable && Time.time >= hurtInvulnerableUntil;
+        public bool CanBeHit => IsReplica ? !IsDown : !IsDown && !motor.IsInvulnerable && Time.time >= hurtInvulnerableUntil;
         public Vector2 HitPoint => (Vector2)transform.position + Vector2.up * 0.5f;
 
         /// <summary>체력이나 방어막이 바뀔 때 (HUD 연결용).</summary>
         public event Action Changed;
         /// <summary>체력이 0이 됐을 때.</summary>
         public event Action Downed;
+        /// <summary>쓰러졌다가 다시 일어났을 때.</summary>
+        public event Action Revived;
 
         void Awake()
         {
             if (motor == null) motor = GetComponent<PlayerMotor>();
             if (hitFlash == null) hitFlash = GetComponentInChildren<HitFlash>();
-            ResetFull();
-        }
-
-        public void ResetFull()
-        {
+            net = GetComponent<PlayerNetwork>();
             Health = MaxHealth;
             Shield = MaxShield;
+        }
+
+        /// <summary>체력·방어막을 가득 채우고, 쓰러져 있었다면 일으킨다.</summary>
+        public void ResetFull()
+        {
+            bool wasDown = IsDown;
+            Health = MaxHealth;
+            Shield = MaxShield;
+            motor.SetDowned(false);
             Changed?.Invoke();
+            if (wasDown) Revived?.Invoke();
         }
 
         public void TakeDamage(in DamageInfo info)
         {
+            if (IsReplica)
+            {
+                if (!IsDown) net.ForwardDamageToOwner(info);
+                return;
+            }
             if (!CanBeHit) return;
             float dmg = info.Amount;
             float absorbed = Mathf.Min(Shield, dmg);
@@ -59,23 +78,53 @@ namespace AstralKin.Player
             hitFlash?.Flash(motor.Config.hurtInvulnerable);
             motor.ApplyKnockback(info.Knockback);
             HitStop.Do(hurtHitStop);
-            Changed?.Invoke();
 
             if (IsDown)
             {
-                motor.InputEnabled = false;
-                motor.Animator.Play(PlayerAction.Down, motor.Aim, true);
+                motor.SetDowned(true);
+                Changed?.Invoke();
                 Downed?.Invoke();
             }
             else
             {
                 motor.PlayAction(PlayerAction.Hurt, 0.25f, 0.5f);
+                Changed?.Invoke();
             }
+        }
+
+        /// <summary>쓰러진 상태에서 일어난다. healthRatio는 최대 체력 대비 비율 (0.5 = 절반). 방어막은 0에서 시작한다.</summary>
+        public void Revive(float healthRatio)
+        {
+            if (!IsDown) return;
+            Health = Mathf.Max(1f, MaxHealth * Mathf.Clamp01(healthRatio));
+            Shield = 0f;
+            // TEMP: 일어난 직후 바로 다시 쓰러지지 않게, 맞은 뒤 무적과 같은 시간만큼 무적 (기획 미정)
+            hurtInvulnerableUntil = Time.time + motor.Config.hurtInvulnerable;
+            motor.SetDowned(false);
+            Changed?.Invoke();
+            Revived?.Invoke();
         }
 
         public void AddShield(float amount)
         {
             Shield = Mathf.Min(MaxShield, Shield + amount);
+            Changed?.Invoke();
+        }
+
+        /// <summary>복사본 쪽: 주인이 보낸 체력·방어막을 그대로 반영한다 (PlayerNetwork가 부른다).</summary>
+        public void ApplyNetState(float newHealth, float newShield)
+        {
+            bool wasDown = IsDown;
+            bool lost = newHealth < Health || newShield < Shield;
+            Health = newHealth;
+            Shield = newShield;
+            if (IsDown != wasDown)
+            {
+                motor.SetDowned(IsDown);
+                if (IsDown) Downed?.Invoke();
+                else Revived?.Invoke();
+            }
+            if (lost) hitFlash?.Flash(0.15f);
             Changed?.Invoke();
         }
     }

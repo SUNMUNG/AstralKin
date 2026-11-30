@@ -6,6 +6,7 @@ namespace AstralKin.Combat
 {
     /// <summary>
     /// 스킬 Q: 앞으로 날아가는 초승달 검기. 적을 뚫고 지나가며 한 적은 한 번만 때린다.
+    /// cosmetic이면 보여 주기만 하고 피해는 주지 않는다 (멀티에서 다른 사람이 쏜 검기).
     /// </summary>
     public class CrescentWave : MonoBehaviour
     {
@@ -15,10 +16,11 @@ namespace AstralKin.Combat
         float lifeLeft;
         Team team;
         System.Action<int> onHit;
+        bool cosmetic;
         readonly HashSet<IDamageable> hitOnce = new HashSet<IDamageable>();
         readonly List<IDamageable> targets = new List<IDamageable>();
 
-        public static CrescentWave Spawn(Vector2 position, Vector2 dir, float speed, float range, float radius, DamageInfo damage, float knockback, System.Action<int> onHit)
+        public static CrescentWave Spawn(Vector2 position, Vector2 dir, float speed, float range, float radius, DamageInfo damage, float knockback, System.Action<int> onHit, bool cosmetic = false)
         {
             var go = new GameObject("CrescentWave");
             go.transform.position = position;
@@ -35,6 +37,7 @@ namespace AstralKin.Combat
             damage.Knockback = dir.normalized * knockback;
             w.damage = damage;
             w.onHit = onHit;
+            w.cosmetic = cosmetic;
             return w;
         }
 
@@ -42,6 +45,11 @@ namespace AstralKin.Combat
         {
             transform.position += (Vector3)(velocity * Time.deltaTime);
             lifeLeft -= Time.deltaTime;
+            if (cosmetic)
+            {
+                if (lifeLeft <= 0f) Destroy(gameObject);
+                return;
+            }
             CombatQuery.FindTargets(transform.position, radius, velocity, 360f, team, targets);
             int hits = 0;
             foreach (var t in targets)

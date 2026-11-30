@@ -76,5 +76,13 @@ namespace AstralKin.Player
         public float ultMeteorRadius = 1.2f;
         public float ultKnockback = 1f;
         public float ultHitStop = 0.04f;
+
+        [Header("쓰러짐·일으키기 (동료 옆에서 F 길게 누르기)")]
+        [Tooltip("일으키려면 F를 누르고 있어야 하는 시간 (초)")]
+        public float reviveHoldTime = 5f;
+        [Tooltip("일으켜진 뒤 체력 (최대 체력 대비 비율)")]
+        public float reviveHealthRatio = 0.5f;
+        [Tooltip("TEMP: 일으킬 수 있는 거리 (유닛). 기획 미정")]
+        public float reviveRange = 1.5f;
     }
 }

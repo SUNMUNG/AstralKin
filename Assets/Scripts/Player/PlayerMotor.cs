@@ -6,11 +6,12 @@ namespace AstralKin.Player
     /// <summary>
     /// 플레이어 이동: WASD 8방향 이동, 마우스 쪽 바라보기, 대시(충전식), 스킬용 강제 이동, 넉백.
     /// 공격 중 이동 감속과 이동 애니메이션(대기·달리기·대시)도 여기서 맡는다.
+    /// 멀티에서는 자기 플레이어만 직접 움직이고, 다른 사람의 플레이어(IsRemote)는 PlayerNetwork가 받은 값으로 보여 주기만 한다.
     /// </summary>
     [RequireComponent(typeof(Rigidbody2D))]
     public class PlayerMotor : MonoBehaviour
     {
-        /// <summary>이 PC에서 조작하는 플레이어 (멀티 단계에서 다시 정리).</summary>
+        /// <summary>이 PC에서 조작하는 플레이어.</summary>
         public static PlayerMotor Local { get; private set; }
 
         [SerializeField] PlayerConfig config;
@@ -34,8 +35,11 @@ namespace AstralKin.Player
         float moveMultiplier = 1f;
         float moveMultiplierUntil;
 
+        bool networkControlled;
+        bool remoteMoving;
+
         public PlayerConfig Config => config;
-        public PlayerInputReader Input { get; } = new PlayerInputReader();
+        public PlayerInputReader Input { get; private set; } = new PlayerInputReader();
         public DirectionalSpriteAnimator Animator => animator;
 
         /// <summary>마우스 쪽 방향 (정규화).</summary>
@@ -48,6 +52,15 @@ namespace AstralKin.Player
         public bool IsBusy => Time.time < actionUntil || IsForcedMoving;
         public bool InputEnabled { get; set; } = true;
 
+        /// <summary>다른 사람이 조종하는 플레이어 (이 PC에서는 보여 주기만 한다).</summary>
+        public bool IsRemote { get; private set; }
+        /// <summary>쓰러져 있는 중.</summary>
+        public bool IsDowned { get; private set; }
+        public bool IsMoving => IsRemote ? remoteMoving : InputEnabled && Input.Move.sqrMagnitude > 0.01f;
+
+        /// <summary>동작(공격·대시·피격 등)을 재생했을 때: 동작, 방향, 길이. 멀티에서 다른 사람에게 보내는 데 쓴다.</summary>
+        public event Action<PlayerAction, Vector2, float> ActionPlayed;
+
         void Awake()
         {
             body = GetComponent<Rigidbody2D>();
@@ -56,7 +69,12 @@ namespace AstralKin.Player
             body.interpolation = RigidbodyInterpolation2D.Interpolate;
             if (animator == null) animator = GetComponentInChildren<DirectionalSpriteAnimator>();
             dashCharges = config.dashCharges;
-            Local = this;
+        }
+
+        void Start()
+        {
+            // 네트워크 없이 씬에 놓인 플레이어는 그대로 이 PC의 플레이어가 된다.
+            if (!networkControlled && Local == null) Local = this;
         }
 
         void OnDestroy()
@@ -64,15 +82,43 @@ namespace AstralKin.Player
             if (Local == this) Local = null;
         }
 
+        /// <summary>PlayerNetwork가 스폰될 때 부른다. 주인이면 이 PC의 플레이어, 아니면 보여 주기 전용이 된다.</summary>
+        public void SetNetworkRole(bool isOwner)
+        {
+            networkControlled = true;
+            IsRemote = !isOwner;
+            if (isOwner)
+            {
+                Local = this;
+                return;
+            }
+            if (Local == this) Local = null;
+            body.bodyType = RigidbodyType2D.Kinematic;
+            body.interpolation = RigidbodyInterpolation2D.None;
+            body.linearVelocity = Vector2.zero;
+        }
+
+        /// <summary>입력을 다른 것으로 바꾼다 (패드, 테스트용 자동 조종).</summary>
+        public void OverrideInput(PlayerInputReader custom)
+        {
+            if (custom != null) Input = custom;
+        }
+
         void Update()
         {
+            if (IsRemote)
+            {
+                UpdateLocomotionAnimation();
+                return;
+            }
             if (cam == null) cam = Camera.main;
             if (InputEnabled) Input.Read(cam);
 
+            RechargeDash();
+            if (IsDowned) return;
+
             Vector2 toMouse = Input.AimWorld - (Vector2)transform.position;
             if (toMouse.sqrMagnitude > 0.01f) Aim = toMouse.normalized;
-
-            RechargeDash();
 
             if (InputEnabled && Input.DashPressed) TryDash();
 
@@ -81,6 +127,7 @@ namespace AstralKin.Player
 
         void FixedUpdate()
         {
+            if (IsRemote) return;
             if (Time.time < knockbackUntil)
             {
                 body.linearVelocity = knockbackVelocity;
@@ -121,7 +168,9 @@ namespace AstralKin.Player
             Vector2 dir = Input.Move.sqrMagnitude > 0.01f ? Input.Move.normalized : Aim;
             actionUntil = 0f; // 대시는 공격 동작을 끊는다
             StartForcedMove(dir, config.dashDistance, config.dashDuration, config.dashInvulnerable);
-            animator.Play(PlayerAction.Dash, dir, true, config.dashDuration + 0.1f);
+            float length = config.dashDuration + 0.1f;
+            animator.Play(PlayerAction.Dash, dir, true, length);
+            ActionPlayed?.Invoke(PlayerAction.Dash, dir, length);
         }
 
         /// <summary>정해진 방향·거리·시간으로 밀어서 움직인다 (대시, 돌진 스킬).</summary>
@@ -146,6 +195,7 @@ namespace AstralKin.Player
             moveMultiplier = moveMul;
             moveMultiplierUntil = actionUntil;
             animator.Play(action, Aim, true, duration);
+            ActionPlayed?.Invoke(action, Aim, duration);
         }
 
         /// <summary>강공격을 모으는 동안처럼, 동작 없이 이동만 느리게 한다.</summary>
@@ -162,20 +212,55 @@ namespace AstralKin.Player
             knockbackUntil = Time.time + duration;
         }
 
+        /// <summary>쓰러짐 상태를 켜고 끈다. 쓰러지면 입력과 진행 중인 동작이 멈춘다.</summary>
+        public void SetDowned(bool downed)
+        {
+            if (IsDowned == downed) return;
+            IsDowned = downed;
+            actionUntil = 0f;
+            if (downed)
+            {
+                InputEnabled = false;
+                forcedUntil = 0f;
+                onForcedMoveEnd = null;
+                animator.Play(PlayerAction.Down, Aim, true);
+            }
+            else
+            {
+                InputEnabled = true;
+                animator.Play(PlayerAction.Idle, Aim, true);
+            }
+        }
+
+        // ---- 다른 사람의 플레이어를 보여 줄 때 (PlayerNetwork가 부른다) ----
+
+        public void SetRemoteState(Vector2 aim, bool moving)
+        {
+            if (aim.sqrMagnitude > 0.0001f) Aim = aim.normalized;
+            remoteMoving = moving;
+        }
+
+        public void PlayRemoteAction(PlayerAction action, Vector2 facing, float duration)
+        {
+            if (IsDowned) return;
+            actionUntil = Time.time + duration;
+            animator.Play(action, facing, true, duration);
+        }
+
         void UpdateLocomotionAnimation()
         {
-            if (IsForcedMoving)
+            if (IsDowned) return;
+            if (!IsRemote && IsForcedMoving)
             {
                 animator.SetFacing(forcedVelocity);
                 return;
             }
             if (Time.time < actionUntil)
             {
-                animator.SetFacing(Aim);
+                if (!IsRemote) animator.SetFacing(Aim);
                 return;
             }
-            var action = Input.Move.sqrMagnitude > 0.01f ? PlayerAction.Run : PlayerAction.Idle;
-            animator.Play(action, Aim);
+            animator.Play(IsMoving ? PlayerAction.Run : PlayerAction.Idle, Aim);
         }
     }
 }

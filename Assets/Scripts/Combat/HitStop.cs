@@ -11,11 +11,18 @@ namespace AstralKin.Combat
         /// <summary>옵션에서 끌 수 있게 열어 둔 값 (옵션 화면은 SH가 연결).</summary>
         public static bool Enabled = true;
 
+        /// <summary>
+        /// 켜져 있으면 시간을 멈추지 않는다. 여러 명이 같이 할 때는 한 사람의 타격으로 모두의 시간이 멈추면 안 되므로
+        /// 접속 관리(NetSession)가 2명 이상일 때 켠다.
+        /// TEMP: 멀티용 히트스톱(맞은 대상만 잠깐 멈추기)은 따로 정해서 만든다.
+        /// </summary>
+        public static bool SuppressFreeze;
+
         static Runner runner;
 
         public static void Do(float seconds)
         {
-            if (!Enabled || seconds <= 0f) return;
+            if (!Enabled || SuppressFreeze || seconds <= 0f) return;
             if (runner == null)
             {
                 var go = new GameObject("[HitStop]");
