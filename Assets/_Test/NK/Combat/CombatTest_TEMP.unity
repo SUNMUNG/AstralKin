@@ -853,6 +853,63 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fb2cdf905a7504748b301a8f3824c566, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AstralKin.TestNK.EvolutionChoiceView_TEMP
+--- !u!1001 &1869006984
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 4612403601974889294, guid: 77e2bc89e90348c4482ba1832d8958d3, type: 3}
+      propertyPath: m_Name
+      value: OrbitInventoryView
+      objectReference: {fileID: 0}
+    - target: {fileID: 6916775597153277336, guid: 77e2bc89e90348c4482ba1832d8958d3, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6916775597153277336, guid: 77e2bc89e90348c4482ba1832d8958d3, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6916775597153277336, guid: 77e2bc89e90348c4482ba1832d8958d3, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6916775597153277336, guid: 77e2bc89e90348c4482ba1832d8958d3, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 6916775597153277336, guid: 77e2bc89e90348c4482ba1832d8958d3, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6916775597153277336, guid: 77e2bc89e90348c4482ba1832d8958d3, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6916775597153277336, guid: 77e2bc89e90348c4482ba1832d8958d3, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6916775597153277336, guid: 77e2bc89e90348c4482ba1832d8958d3, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6916775597153277336, guid: 77e2bc89e90348c4482ba1832d8958d3, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6916775597153277336, guid: 77e2bc89e90348c4482ba1832d8958d3, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 77e2bc89e90348c4482ba1832d8958d3, type: 3}
 --- !u!1001 &1950598804
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -987,7 +1044,7 @@ Camera:
   far clip plane: 1000
   field of view: 60
   orthographic: 1
-  orthographic size: 8.515625
+  orthographic size: 7.640625
   m_Depth: 0
   m_CullingMask:
     serializedVersion: 2
@@ -1119,3 +1176,4 @@ SceneRoots:
   - {fileID: 1330617742}
   - {fileID: 415924045}
   - {fileID: 1950598804}
+  - {fileID: 1869006984}

@@ -1,3 +1,4 @@
+using AstralKin.Inventory;
 using AstralKin.Player;
 using UnityEngine;
 
@@ -31,6 +32,30 @@ namespace AstralKin.TestNK
             if (motor == null || motor == attached) return;
             attached = motor;
             motor.OverrideInput(new BotInput(motor));
+            var inventory = motor.GetComponent<PlayerInventory>();
+            if (inventory != null) inventory.Acquired += (item, toStash) => OnItem(inventory, item, toStash);
+        }
+
+        /// <summary>
+        /// 자동 시험용: 아이템을 받으면 기록한다. 바로 넣을 수 있으면 첫 빈 칸에 넣고,
+        /// 넣을 수 없어 보관함으로 갔으면 다른 플레이어에게 되돌려 준다 (양쪽 방향 주기 시험).
+        /// </summary>
+        static void OnItem(PlayerInventory inventory, ItemData item, bool toStash)
+        {
+            if (!toStash)
+            {
+                for (int s = 0; s < OrbitInventory.Spokes; s++)
+                    if (inventory.PlacePending(OrbitRing.Outer, s)) break;
+                Debug.Log($"[NKBOT] item placed: {item.displayName} attack% {inventory.AxisPercent(OrbitAxis.Attack)}");
+                return;
+            }
+            foreach (var other in PlayerNetwork.All)
+            {
+                if (other == PlayerNetwork.LocalPlayer) continue;
+                bool ok = inventory.GiveTo(inventory.Stash.Count - 1, other);
+                Debug.Log($"[NKBOT] item to stash: {item.displayName}, gave back to P{other.OwnerClientId}: {ok}, stash now {inventory.Stash.Count}");
+                return;
+            }
         }
 
         class BotInput : PlayerInputReader

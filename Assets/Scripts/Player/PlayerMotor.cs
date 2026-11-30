@@ -41,6 +41,8 @@ namespace AstralKin.Player
         public PlayerConfig Config => config;
         public PlayerInputReader Input { get; private set; } = new PlayerInputReader();
         public DirectionalSpriteAnimator Animator => animator;
+        /// <summary>아이템으로 받는 보너스 (궤도 인벤토리가 채운다).</summary>
+        public PlayerBonuses Bonuses { get; } = new PlayerBonuses();
 
         /// <summary>마우스 쪽 방향 (정규화).</summary>
         public Vector2 Aim { get; private set; } = Vector2.down;
@@ -153,7 +155,8 @@ namespace AstralKin.Player
                 end();
             }
             float mul = Time.time < moveMultiplierUntil ? moveMultiplier : 1f;
-            body.linearVelocity = (InputEnabled ? Input.Move : Vector2.zero) * config.moveSpeed * mul;
+            float speed = config.moveSpeed * (1f + Bonuses.MoveSpeedPercent / 100f);
+            body.linearVelocity = (InputEnabled ? Input.Move : Vector2.zero) * speed * mul;
         }
 
         void RechargeDash()
