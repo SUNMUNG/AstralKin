@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using AstralKin.Net;
 using AstralKin.Player;
 using AstralKin.Rooms;
@@ -9,19 +10,35 @@ using UnityEngine;
 
 namespace AstralKin.Map
 {
+    /// <summary>지나온 방 하나 (지도 그리기용): 격자 칸, 노드 종류, 몇 번째 칸인지.</summary>
+    public struct MapCell : INetworkSerializeByMemcpy, IEquatable<MapCell>
+    {
+        public short x, y;
+        public byte type;
+        public byte step;
+
+        public Vector2Int Cell => new Vector2Int(x, y);
+        public NodeType Type => (NodeType)type;
+        public bool Equals(MapCell other) => x == other.x && y == other.y && type == other.type && step == other.step;
+        public override bool Equals(object obj) => obj is MapCell other && Equals(other);
+        public override int GetHashCode() => (x * 397) ^ (y * 31) ^ (type << 8) ^ step;
+    }
+
     /// <summary>
-    /// 한 판의 진행: 노드 지도를 만들고, 고른 노드의 방을 차례로 띄우고, 방을 깨면 다음 방·다음 노드로 넘긴다.
+    /// 한 판의 진행: 노드 지도를 만들고, 방을 격자 위에 실제로 이어 붙여 가며 띄운다 (아이작·세피리아처럼 방이 붙어 있는 방식).
     /// 방장이 소환하는 네트워크 오브젝트다. 진행(지도 seed, 지금 칸, 고른 길, 방)은 방장이 정하고 모두에게 보낸다.
+    /// - 방은 한 화면 크기 칸으로 격자에 놓인다. 다음 방은 지금 방의 위·오른쪽·왼쪽 중 비어 있는 칸에 붙는다 (아래로는 가지 않아서 길이 막히지 않는다).
     /// - 전투 노드는 방 2개, 나머지 노드는 방 1개. 전투 방은 방 배치 10개 중에서 랜덤으로 고른다 (바로 앞 방과 겹치지 않게).
-    /// - 방을 깨면 문이 열리고, 쓰러지지 않은 플레이어가 모두 문 앞에 모이면 다음 방으로 넘어간다.
-    ///   새 방이 생기면 각자 자기 플레이어를 방의 시작 자리로 옮긴다.
-    /// - 갈림길에서는 지도를 띄우고 고른 노드로 간다. TEMP: 누가 고를지는 기획서에 없어서 지금은 방장이 고른다.
+    /// - 방을 깨면 나가는 문이 열린다. 쓰러지지 않은 플레이어가 모두 같은 문 앞에 모이면 그 문 너머 방으로 넘어간다.
+    ///   들어간 사람은 새 방의 들어온 문 안쪽에 서고, 카메라는 새 방으로 미끄러지듯 옮겨 간다.
+    /// - 갈림길에서는 문이 2개 열리고 문마다 방 종류만 보여 준다 (질답지 3-6). 모두가 모인 문이 고른 길이다.
+    ///   TEMP: 멀티에서 길을 누가 고를지 기획서에 없어서 "모두 같은 문에 모이기"로 정했다.
     /// - 보스를 깨면 층 클리어. 2층부터(5단계)는 아직 없다.
     /// </summary>
     [RequireComponent(typeof(NetworkObject))]
     public class RunDirector : NetworkBehaviour
     {
-        public enum Phase : byte { Idle, InRoom, Choosing, FloorCleared }
+        public enum Phase : byte { Idle, InRoom, FloorCleared }
 
         [Header("방 프리팹 (모두 DefaultNetworkPrefabs에 들어 있어야 한다)")]
         [Tooltip("전투 방 배치들. 전투 노드마다 여기서 랜덤으로 2개를 고른다.")]
@@ -33,10 +50,12 @@ namespace AstralKin.Map
         [SerializeField] Room bossRoom;
 
         [Header("진행")]
-        [Tooltip("새 방이 생기고 싸움을 시작할 때까지 (초)")]
+        [Tooltip("새 방이 생기고 싸움을 시작할 때까지 (초). TEMP: 기획서에 없음.")]
         [SerializeField] float fightStartDelay = 0.8f;
-        [Tooltip("방이 놓이는 자리 (한 화면이라 모든 방이 같은 자리에 놓인다)")]
-        [SerializeField] Vector2 roomPosition = Vector2.zero;
+        [Tooltip("격자 한 칸 크기 = 방 크기 (유닛). 640×360 픽셀 = 20×11.25")]
+        [SerializeField] Vector2 cellSize = new Vector2(20f, 11.25f);
+        [Tooltip("첫 방이 놓이는 자리")]
+        [SerializeField] Vector2 origin = Vector2.zero;
 
         readonly NetworkVariable<int> netSeed = new NetworkVariable<int>(0);
         readonly NetworkVariable<int> netFloor = new NetworkVariable<int>(1);
@@ -44,24 +63,42 @@ namespace AstralKin.Map
         readonly NetworkVariable<int> netRoomInNode = new NetworkVariable<int>(0);
         readonly NetworkVariable<double> netRunStartedAt = new NetworkVariable<double>(0);
         readonly NetworkVariable<double> netFloorClearedAt = new NetworkVariable<double>(0);
-        /// <summary>칸마다 고른 노드 번호 (지도에 지나온 길을 그리는 데 쓴다).</summary>
+        /// <summary>칸마다 고른 노드 번호.</summary>
         readonly NetworkList<byte> netPath = new NetworkList<byte>();
+        /// <summary>이번 층에서 지나온 방들 (지도에 그린다).</summary>
+        readonly NetworkList<MapCell> netVisited = new NetworkList<MapCell>();
         readonly NetworkVariable<Phase> netPhase = new NetworkVariable<Phase>(Phase.Idle);
+        readonly NetworkVariable<int> netAtDoor = new NetworkVariable<int>(0);
+        readonly NetworkVariable<int> netNeeded = new NetworkVariable<int>(0);
 
         public static RunDirector Instance { get; private set; }
 
         /// <summary>새 판이 시작됐을 때 (모든 PC).</summary>
         public static event Action<RunDirector> RunStarted;
 
+        /// <summary>나가는 문 너머에 무엇이 있는지 (방장만): 같은 노드의 다음 방이면 sameNode, 아니면 다음 칸과 고른 노드 번호.</summary>
+        struct ExitTarget
+        {
+            public bool sameNode;
+            public int step;
+            public int choice;
+        }
+
+        static readonly Room.Side[] Forward = { Room.Side.North, Room.Side.East, Room.Side.West };
+
         // 방장만 쓰는 값
         Room currentRoom;
+        Vector2Int currentCell;
         int lastCombatIndex = -1;
-        readonly System.Collections.Generic.HashSet<ulong> atDoor = new System.Collections.Generic.HashSet<ulong>();
+        readonly HashSet<Vector2Int> visited = new HashSet<Vector2Int>();
+        readonly Dictionary<Room.Side, ExitTarget> exitTargets = new Dictionary<Room.Side, ExitTarget>();
+        readonly Dictionary<ulong, byte> atDoor = new Dictionary<ulong, byte>();
+        readonly int[] doorCounts = new int[4];
         System.Random rng = new System.Random();
 
         // 모든 PC
         FloorMap map;
-        bool reportedAtDoor;
+        byte reportedDoor = Room.NoTag;
 
         public Phase CurrentPhase => netPhase.Value;
         public FloorMap Map => map;
@@ -72,6 +109,9 @@ namespace AstralKin.Map
         public int RoomInNode => netRoomInNode.Value;
         public int PathCount => netPath.Count;
         public int ChoiceAt(int step) => step >= 0 && step < netPath.Count ? netPath[step] : -1;
+        /// <summary>이번 층에서 지나온 방 수와 i번째 방.</summary>
+        public int VisitedCount => netVisited.Count;
+        public MapCell VisitedAt(int i) => netVisited[i];
         public NodeType? CurrentNode
         {
             get
@@ -92,12 +132,11 @@ namespace AstralKin.Map
                 return (float)(end - netRunStartedAt.Value);
             }
         }
-        /// <summary>문 앞에 모인 사람 수 / 모여야 하는 사람 수 (안내 문구용, 방장 기준 값을 모두에게 보낸다).</summary>
+        /// <summary>가장 많이 모인 문 앞의 사람 수 / 모여야 하는 사람 수 (안내 문구용, 방장 기준 값을 모두에게 보낸다).</summary>
         public int AtDoorCount => netAtDoor.Value;
         public int NeededAtDoor => netNeeded.Value;
 
-        readonly NetworkVariable<int> netAtDoor = new NetworkVariable<int>(0);
-        readonly NetworkVariable<int> netNeeded = new NetworkVariable<int>(0);
+        public Vector2 CellToWorld(Vector2Int cell) => origin + new Vector2(cell.x * cellSize.x, cell.y * cellSize.y);
 
         public override void OnNetworkSpawn()
         {
@@ -130,7 +169,7 @@ namespace AstralKin.Map
         Vector3 SpawnPointForNewPlayer(int index)
         {
             if (currentRoom != null) return currentRoom.PlayerSpawnPoint(index);
-            return (Vector3)roomPosition + new Vector3((index - 1.5f) * 1.5f, -2f, 0f);
+            return (Vector3)origin + new Vector3((index - 1.5f) * 1.5f, -2f, 0f);
         }
 
         // ---- 방장: 진행 ----
@@ -147,50 +186,92 @@ namespace AstralKin.Map
             netSeed.Value = seed;
             RebuildMap();
             netPath.Clear();
+            netVisited.Clear();
+            visited.Clear();
             netRunStartedAt.Value = NetworkManager.ServerTime.Time;
-            foreach (var item in WorldItem.All.ToArray())
-                if (item.IsSpawned) item.NetworkObject.Despawn(true);
+            DespawnCurrentRoom();
             foreach (var p in PlayerNetwork.All) p.ServerResetFull(true);
             RunStartedRpc();
-            EnterStep(0, 0);
+            EnterStep(0, 0, Vector2Int.zero, null);
         }
 
-        /// <summary>방장 전용: 갈림길에서 노드를 고른다 (0 또는 1).</summary>
-        public void Choose(int option)
-        {
-            if (!IsServer || netPhase.Value != Phase.Choosing || map == null) return;
-            int next = netStep.Value + 1;
-            if (next >= map.Steps.Count) return;
-            EnterStep(next, Mathf.Clamp(option, 0, map.Steps[next].Options.Length - 1));
-        }
-
-        void EnterStep(int step, int choice)
+        void EnterStep(int step, int choice, Vector2Int cell, Room.Side? entry)
         {
             netStep.Value = step;
             while (netPath.Count > step) netPath.RemoveAt(netPath.Count - 1);
             netPath.Add((byte)choice);
             netRoomInNode.Value = 0;
             netPhase.Value = Phase.InRoom;
-            SpawnRoom(map.Steps[step].Options[choice]);
+            SpawnRoom(map.Steps[step].Options[choice], cell, entry);
         }
 
-        void SpawnRoom(NodeType type)
+        void SpawnRoom(NodeType type, Vector2Int cell, Room.Side? entry)
         {
             DespawnCurrentRoom();
             var prefab = PrefabFor(type);
             if (prefab == null)
             {
-                Debug.LogWarning($"[RunDirector] {FloorMap.NameOf(type)} 방 프리팹이 없습니다. 건너뜁니다.");
-                Advance();
+                Debug.LogWarning($"[RunDirector] {FloorMap.NameOf(type)} 방 프리팹이 없습니다.");
                 return;
             }
-            var room = Instantiate(prefab, roomPosition, Quaternion.identity);
+
+            // 나가는 문: 같은 노드의 다음 방이 남았으면 1개, 다음 칸이 갈림길이면 노드 수만큼, 보스 방이면 없음.
+            exitTargets.Clear();
+            var exits = new List<Room.Side>();
+            var tags = new byte[] { Room.NoTag, Room.NoTag, Room.NoTag, Room.NoTag };
+            var free = FreeSides(cell, entry);
+            if (netRoomInNode.Value + 1 < FloorMap.RoomsIn(type))
+            {
+                var side = TakeRandom(free);
+                exits.Add(side);
+                exitTargets[side] = new ExitTarget { sameNode = true };
+            }
+            else if (netStep.Value + 1 < map.Steps.Count)
+            {
+                int next = netStep.Value + 1;
+                var options = map.Steps[next].Options;
+                for (int k = 0; k < options.Length && free.Count > 0; k++)
+                {
+                    var side = TakeRandom(free);
+                    exits.Add(side);
+                    tags[(int)side] = (byte)options[k];
+                    exitTargets[side] = new ExitTarget { step = next, choice = k };
+                }
+            }
+
+            var room = Instantiate(prefab, CellToWorld(cell), Quaternion.identity);
             room.name = $"{prefab.name} ({Step + 1}칸 {FloorMap.NameOf(type)})";
+            room.SetLayout(entry, exits, tags);
             room.NetworkObject.Spawn(true);
             currentRoom = room;
+            currentCell = cell;
+            visited.Add(cell);
+            netVisited.Add(new MapCell { x = (short)cell.x, y = (short)cell.y, type = (byte)type, step = (byte)Mathf.Max(0, Step) });
             room.Cleared += OnRoomCleared;
             atDoor.Clear();
             room.Invoke(nameof(Room.StartFight), fightStartDelay);
+        }
+
+        /// <summary>위·오른쪽·왼쪽 중 들어온 쪽이 아니고 아직 방이 없던 칸 쪽. 아래로 가지 않으니 위쪽은 늘 비어 있다.</summary>
+        List<Room.Side> FreeSides(Vector2Int cell, Room.Side? entry)
+        {
+            var list = new List<Room.Side>();
+            foreach (var side in Forward)
+            {
+                if (entry.HasValue && side == entry.Value) continue;
+                if (visited.Contains(cell + Room.StepOf(side))) continue;
+                list.Add(side);
+            }
+            if (list.Count == 0) list.Add(Room.Side.North);
+            return list;
+        }
+
+        Room.Side TakeRandom(List<Room.Side> list)
+        {
+            int i = rng.Next(list.Count);
+            var side = list[i];
+            list.RemoveAt(i);
+            return side;
         }
 
         Room PrefabFor(NodeType type)
@@ -234,24 +315,19 @@ namespace AstralKin.Map
             }
         }
 
-        /// <summary>지금 방을 나가 다음 방(같은 노드) 또는 다음 칸으로 간다.</summary>
-        void Advance()
+        /// <summary>지금 방의 그 쪽 문으로 나가 옆 칸의 방으로 간다.</summary>
+        void Advance(Room.Side side)
         {
+            if (!exitTargets.TryGetValue(side, out var target)) return;
+            var cell = currentCell + Room.StepOf(side);
+            var entry = Room.Opposite(side);
             var node = CurrentNode;
-            if (node != null && netRoomInNode.Value + 1 < FloorMap.RoomsIn(node.Value))
+            if (target.sameNode && node != null)
             {
                 netRoomInNode.Value++;
-                SpawnRoom(node.Value);
-                return;
+                SpawnRoom(node.Value, cell, entry);
             }
-            int next = netStep.Value + 1;
-            if (map == null || next >= map.Steps.Count)
-            {
-                netPhase.Value = Phase.FloorCleared;
-                return;
-            }
-            if (map.Steps[next].IsFork) netPhase.Value = Phase.Choosing;
-            else EnterStep(next, 0);
+            else EnterStep(target.step, target.choice, cell, entry);
         }
 
         void Update()
@@ -263,49 +339,52 @@ namespace AstralKin.Map
 
         void ServerCheckDoor()
         {
-            if (netPhase.Value != Phase.InRoom || currentRoom == null || currentRoom.CurrentState != Room.State.Cleared)
+            if (netPhase.Value != Phase.InRoom || currentRoom == null || currentRoom.CurrentState != Room.State.Cleared || exitTargets.Count == 0)
             {
                 if (netAtDoor.Value != 0) netAtDoor.Value = 0;
                 return;
             }
-            if (CurrentNode == NodeType.Boss) return;
-            int needed = 0, at = 0;
+            Array.Clear(doorCounts, 0, doorCounts.Length);
+            int needed = 0;
             foreach (var p in PlayerNetwork.All)
             {
                 if (p.IsDown) continue;
                 needed++;
-                if (atDoor.Contains(p.OwnerClientId)) at++;
+                if (atDoor.TryGetValue(p.OwnerClientId, out var side) && side < 4) doorCounts[side]++;
             }
+            int best = 0;
+            for (int i = 1; i < 4; i++) if (doorCounts[i] > doorCounts[best]) best = i;
             if (netNeeded.Value != needed) netNeeded.Value = needed;
-            if (netAtDoor.Value != at) netAtDoor.Value = at;
-            if (needed > 0 && at >= needed) Advance();
+            if (netAtDoor.Value != doorCounts[best]) netAtDoor.Value = doorCounts[best];
+            if (needed > 0 && doorCounts[best] >= needed) Advance((Room.Side)best);
         }
 
         // ---- 모든 PC ----
 
-        /// <summary>이 PC의 플레이어가 열린 문 앞에 있는지 방장에게 알린다.</summary>
+        /// <summary>이 PC의 플레이어가 어느 열린 문 앞에 있는지 방장에게 알린다.</summary>
         void ReportDoor()
         {
-            bool at = false;
+            byte at = Room.NoTag;
             var room = Room.Current;
             if (room != null && room.CurrentState == Room.State.Cleared)
             {
-                foreach (var door in room.GetComponentsInChildren<RoomDoor>())
-                    if (door.LocalPlayerAtDoor) { at = true; break; }
+                for (int i = 0; i < 4; i++)
+                {
+                    var door = room.DoorAt((Room.Side)i);
+                    if (door != null && door.isActiveAndEnabled && door.IsOpen && door.LocalPlayerAtDoor) { at = (byte)i; break; }
+                }
             }
-            if (at == reportedAtDoor || room == null || !room.IsSpawned) return;
-            reportedAtDoor = at;
+            if (at == reportedDoor || room == null || !room.IsSpawned) return;
+            reportedDoor = at;
             SetAtDoorRpc(at, room.NetworkObjectId);
         }
 
-        /// <summary>문 앞에 있는지 알림. 방 번호가 지금 방과 다르면(이미 다음 방으로 넘어갔으면) 무시한다.</summary>
+        /// <summary>어느 문 앞에 있는지 알림 (255면 문 앞이 아님). 방 번호가 지금 방과 다르면(이미 다음 방으로 넘어갔으면) 무시한다.</summary>
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
-        void SetAtDoorRpc(bool at, ulong roomId, RpcParams rpcParams = default)
+        void SetAtDoorRpc(byte side, ulong roomId, RpcParams rpcParams = default)
         {
             if (currentRoom == null || !currentRoom.IsSpawned || currentRoom.NetworkObjectId != roomId) return;
-            ulong sender = rpcParams.Receive.SenderClientId;
-            if (at) atDoor.Add(sender);
-            else atDoor.Remove(sender);
+            atDoor[rpcParams.Receive.SenderClientId] = side;
         }
 
         [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
@@ -321,10 +400,10 @@ namespace AstralKin.Map
             Debug.Log($"[RunDirector] {netFloor.Value}층 클리어! {FormatTime(RunElapsed)}");
         }
 
-        /// <summary>새 방이 생기면 이 PC의 플레이어를 그 방의 시작 자리로 옮기고, 방 안의 진화의 방에 층 번호를 넣는다.</summary>
+        /// <summary>새 방이 생기면 이 PC의 플레이어를 그 방의 들어온 문 안쪽으로 옮기고, 방 안의 진화의 방에 층 번호를 넣는다.</summary>
         void OnRoomSpawned(Room room)
         {
-            reportedAtDoor = false;
+            reportedDoor = Room.NoTag;
             foreach (var evo in room.GetComponentsInChildren<EvolutionRoom>(true)) evo.floor = netFloor.Value;
 
             var me = PlayerNetwork.LocalPlayer;

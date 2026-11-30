@@ -89,4 +89,5 @@ MonoBehaviour:
   evolutionRoom: {fileID: 2136201124844620859, guid: 69835d3023d94fad94669d921edca3b9, type: 3}
   bossRoom: {fileID: 4867547784253999197, guid: 39d8d7bf36f94e4a9560366cf6c14552, type: 3}
   fightStartDelay: 0.8
-  roomPosition: {x: 0, y: 0}
+  cellSize: {x: 20, y: 11.25}
+  origin: {x: 0, y: 0}

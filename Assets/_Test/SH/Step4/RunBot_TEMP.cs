@@ -1,21 +1,19 @@
 using AstralKin.Enemies;
-using AstralKin.Map;
 using AstralKin.Player;
 using AstralKin.Rooms;
-using Unity.Netcode;
 using UnityEngine;
 
 namespace AstralKin.TestSH
 {
     /// <summary>
     /// TEMP: SH 4단계 테스트용 자동 조종 (실행 인자 -shbot). 사람 없이 한 층을 끝까지 돌려 보는 용도.
-    /// 쓰러진 동료 일으키기 → 가장 가까운 적 공격 → 방을 깨면 문 옆 자기 자리로 걸어가기 순서로 움직인다.
-    /// 장애물에 막혀 움직이지 못하면 잠깐 옆으로 비켜 간다. 방장이면 갈림길에서 1초 뒤 아무 길이나 고른다.
+    /// 쓰러진 동료 일으키기 → 가장 가까운 적 공격 → 방을 깨면 열린 문 앞 자기 자리로 걸어가기 순서로 움직인다.
+    /// 갈림길에서는 모든 봇이 같은 문(번호가 가장 작은 쪽: 위, 오른쪽, 아래, 왼쪽 순)으로 가서 같은 길을 고른다.
+    /// 장애물에 막혀 움직이지 못하면 잠깐 옆으로 비켜 간다.
     /// </summary>
     public class RunBot_TEMP : MonoBehaviour
     {
         PlayerMotor attached;
-        float chooseAt = -1f;
 
         void Update()
         {
@@ -24,21 +22,6 @@ namespace AstralKin.TestSH
             {
                 attached = motor;
                 motor.OverrideInput(new BotInput(motor));
-            }
-
-            var run = RunDirector.Instance;
-            var nm = NetworkManager.Singleton;
-            if (run == null || nm == null || !nm.IsServer) return;
-            if (run.CurrentPhase != RunDirector.Phase.Choosing)
-            {
-                chooseAt = -1f;
-                return;
-            }
-            if (chooseAt < 0f) chooseAt = Time.time + 1f;
-            else if (Time.time >= chooseAt)
-            {
-                chooseAt = -1f;
-                run.Choose(Random.Range(0, 2));
             }
         }
 
@@ -106,16 +89,20 @@ namespace AstralKin.TestSH
                     return;
                 }
 
-                // 3) 방을 깼으면 열린 문으로. 사람마다 문 옆 다른 자리로 가서 서로 막지 않게 한다.
+                // 3) 방을 깼으면 열린 문으로. 사람마다 문 앞 다른 자리로 가서 서로 막지 않게 한다.
                 var room = Room.Current;
                 if (room != null && room.CurrentState == Room.State.Cleared)
                 {
-                    foreach (var door in room.GetComponentsInChildren<RoomDoor>())
+                    for (int i = 0; i < 4; i++)
                     {
-                        if (!door.IsOpen) continue;
+                        var side = (Room.Side)i;
+                        var door = room.DoorAt(side);
+                        if (door == null || !door.isActiveAndEnabled || !door.IsOpen) continue;
                         var mine = PlayerNetwork.LocalPlayer;
                         int slot = mine != null ? (int)(mine.OwnerClientId % 4) : 0;
-                        Vector2 target = (Vector2)door.transform.position + new Vector2((slot - 1.5f) * 0.9f, -1.0f);
+                        Vector2 inward = -(Vector2)Room.StepOf(side);
+                        Vector2 lateral = new Vector2(inward.y, -inward.x);
+                        Vector2 target = (Vector2)door.transform.position + inward * 1.0f + lateral * ((slot - 1.5f) * 0.9f);
                         Vector2 to = target - me;
                         AimWorld = door.transform.position;
                         if (to.magnitude > 0.25f) Steer(me, to.normalized);

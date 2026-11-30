@@ -19,6 +19,8 @@ namespace AstralKin.Rooms
         [SerializeField] float gatherRadius = 2.5f;
 
         public Room Room { get; set; }
+        /// <summary>방의 어느 벽에 난 문인지.</summary>
+        public Room.Side Side { get; set; }
         public bool IsOpen { get; private set; }
         /// <summary>이 PC의 플레이어가 지금 열린 문 앞(gatherRadius 안)에 있는지. 노드 지도가 "모두 문 앞에 모였나"를 셀 때 쓴다.</summary>
         public bool LocalPlayerAtDoor { get; private set; }
