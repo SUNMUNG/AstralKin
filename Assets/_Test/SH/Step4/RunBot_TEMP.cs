@@ -9,7 +9,7 @@ namespace AstralKin.TestSH
 {
     /// <summary>
     /// TEMP: SH 4단계 테스트용 자동 조종 (실행 인자 -shbot). 사람 없이 한 층을 끝까지 돌려 보는 용도.
-    /// 쓰러진 동료 일으키기 → 가장 가까운 적 공격 → 방을 깨면 문으로 걸어가기 순서로 움직인다.
+    /// 쓰러진 동료 일으키기 → 가장 가까운 적 공격 → 방을 깨면 문 옆 자기 자리로 걸어가기 순서로 움직인다.
     /// 장애물에 막혀 움직이지 못하면 잠깐 옆으로 비켜 간다. 방장이면 갈림길에서 1초 뒤 아무 길이나 고른다.
     /// </summary>
     public class RunBot_TEMP : MonoBehaviour
@@ -106,16 +106,19 @@ namespace AstralKin.TestSH
                     return;
                 }
 
-                // 3) 방을 깼으면 열린 문으로
+                // 3) 방을 깼으면 열린 문으로. 사람마다 문 옆 다른 자리로 가서 서로 막지 않게 한다.
                 var room = Room.Current;
                 if (room != null && room.CurrentState == Room.State.Cleared)
                 {
                     foreach (var door in room.GetComponentsInChildren<RoomDoor>())
                     {
-                        if (!door.IsOpen || door.LocalPlayerAtDoor) continue;
-                        Vector2 to = (Vector2)door.transform.position - me;
+                        if (!door.IsOpen) continue;
+                        var mine = PlayerNetwork.LocalPlayer;
+                        int slot = mine != null ? (int)(mine.OwnerClientId % 4) : 0;
+                        Vector2 target = (Vector2)door.transform.position + new Vector2((slot - 1.5f) * 0.9f, -1.0f);
+                        Vector2 to = target - me;
                         AimWorld = door.transform.position;
-                        Steer(me, to.normalized);
+                        if (to.magnitude > 0.25f) Steer(me, to.normalized);
                         break;
                     }
                 }

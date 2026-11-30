@@ -16,7 +16,7 @@ namespace AstralKin.Rooms
         [Tooltip("플레이어가 이 거리 안에 오면 문에 들어간 것으로 본다 (유닛)")]
         [SerializeField] float enterRadius = 0.6f;
         [Tooltip("이 거리 안이면 '문 앞에 모였다'로 센다 (유닛). 여럿이 문 앞에 나란히 설 수 있게 enterRadius보다 넓다.")]
-        [SerializeField] float gatherRadius = 1.5f;
+        [SerializeField] float gatherRadius = 2.5f;
 
         public Room Room { get; set; }
         public bool IsOpen { get; private set; }
