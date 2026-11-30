@@ -20,6 +20,15 @@ namespace AstralKin.Enemies
         [Tooltip("몸통 충돌 반지름")]
         public float bodyRadius = 0.3f;
 
+        [Header("몸 닿기: 돌진·몸통 박치기 중에 닿으면 아프다")]
+        [Tooltip("0이면 몸에 닿아도 아프지 않다")]
+        public float contactDamage = 0f;
+        [Tooltip("몸통 반지름 밖으로 이만큼까지 닿은 것으로 본다")]
+        public float contactRange = 0.3f;
+        public float contactKnockback = 0.8f;
+        [Tooltip("켜면 늘 몸에 닿으면 아프다 (끄면 돌진 같은 때만)")]
+        public bool alwaysHarmful = false;
+
         [Header("재화 드랍")]
         public int currencyMin = 1;
         public int currencyMax = 2;
@@ -40,5 +49,30 @@ namespace AstralKin.Enemies
         public float projectileSpeed = 6f;
         public float projectileDamage = 8f;
         public float projectileKnockback = 0.3f;
+
+        [Header("방어: 앞에서 맞으면 피해가 줄어든다 (등껍질)")]
+        [Tooltip("앞에서 맞았을 때 받는 피해 배율. 0이면 다 막는다.")]
+        public float frontDamageTaken = 1f;
+
+        [Header("자폭: 다가와 부풀었다가 터지고 장판을 남긴다")]
+        public float explodeRadius = 1.6f;
+        public float explodeDamage = 16f;
+        public float sporeRadius = 1.4f;
+        public float sporeDuration = 2.5f;
+        public float sporeTickDamage = 3f;
+
+        [Header("돌진: 예고 뒤 곧게 달린다")]
+        public float chargeRange = 6f;
+        public float chargeSpeed = 9f;
+        public float chargeTime = 0.6f;
+        [Tooltip("한 번에 몇 번 연달아 돌진하는지 (엘리트는 2)")]
+        public int chargeCount = 1;
+        public float chargeRecover = 0.8f;
+
+        [Header("무리: 플레이어 주위를 맴돌다 달려든다")]
+        public float orbitRadius = 1.8f;
+        public float orbitSpeed = 120f;
+        public float dashSpeed = 8f;
+        public float dashTime = 0.35f;
     }
 }

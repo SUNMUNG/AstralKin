@@ -80,7 +80,7 @@ MonoBehaviour:
   floorB: {r: 0.79607844, g: 0.8117647, b: 0.8784314, a: 1}
   wall: {r: 0.32156864, g: 0.34901962, b: 0.5803922, a: 1}
   wallEdge: {r: 0.08235294, g: 0.07450981, b: 0.25882354, a: 1}
-  sortingOrder: -1000
+  sortingOrder: -32000
 --- !u!114 &6667658423181318011
 MonoBehaviour:
   m_ObjectHideFlags: 0

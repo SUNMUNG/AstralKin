@@ -73,13 +73,23 @@ MonoBehaviour:
   features: []
   waves:
   - spawns:
-    - prefab: {fileID: 6271089887665588960, guid: 6f3da4f256ba4e6f97aad9df773943ef, type: 3}
-      count: 3
-  - spawns:
-    - prefab: {fileID: 6271089887665588960, guid: 6f3da4f256ba4e6f97aad9df773943ef, type: 3}
-      count: 2
+    - prefab: {fileID: 2318599352555331912, guid: a271b88d1c984fbb98eb19cfde865e98, type: 3}
+      count: 1
+      fixedPoint: 0
+      point: {x: 0, y: 0}
     - prefab: {fileID: 2853101515354646215, guid: 0368fda6301949ce89a315a60e9bc4b5, type: 3}
       count: 2
+      fixedPoint: 0
+      point: {x: 0, y: 0}
+  - spawns:
+    - prefab: {fileID: 4865132528877656321, guid: ec6c632a0e564d649f2761214cc796cb, type: 3}
+      count: 2
+      fixedPoint: 0
+      point: {x: 0, y: 0}
+    - prefab: {fileID: 5500311656416623048, guid: 2ac6f37dac5c4d2aa38632674c988198, type: 3}
+      count: 3
+      fixedPoint: 0
+      point: {x: 0, y: 0}
   spawnMargin: 1
   minSpawnDistanceFromPlayer: 4
   partyScaling: {fileID: 11400000, guid: 1e95ae661b4b4656b317fdd613eccfe6, type: 2}
@@ -108,7 +118,7 @@ MonoBehaviour:
   floorB: {r: 0.79607844, g: 0.8117647, b: 0.8784314, a: 1}
   wall: {r: 0.32156864, g: 0.34901962, b: 0.5803922, a: 1}
   wallEdge: {r: 0.08235294, g: 0.07450981, b: 0.25882354, a: 1}
-  sortingOrder: -1000
+  sortingOrder: -32000
 --- !u!114 &2815612544396701855
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -46,7 +46,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 72632d76eb774ae9b2012906bd12561c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AstralKin.Rooms.Room
-  displayName: 엘리트 (임시 적)
+  displayName: 엘리트
   sizePx: {x: 640, y: 360}
   wallPx: 32
   obstaclesPx:
@@ -61,15 +61,14 @@ MonoBehaviour:
   features: []
   waves:
   - spawns:
-    - prefab: {fileID: 6271089887665588960, guid: 6f3da4f256ba4e6f97aad9df773943ef, type: 3}
-      count: 4
-    - prefab: {fileID: 2853101515354646215, guid: 0368fda6301949ce89a315a60e9bc4b5, type: 3}
-      count: 2
-  - spawns:
-    - prefab: {fileID: 6271089887665588960, guid: 6f3da4f256ba4e6f97aad9df773943ef, type: 3}
-      count: 4
-    - prefab: {fileID: 2853101515354646215, guid: 0368fda6301949ce89a315a60e9bc4b5, type: 3}
+    - prefab: {fileID: 8271669442764238049, guid: c558b2b8641a449688947626786c40a3, type: 3}
+      count: 1
+      fixedPoint: 1
+      point: {x: 0, y: 1}
+    - prefab: {fileID: 5500311656416623048, guid: 2ac6f37dac5c4d2aa38632674c988198, type: 3}
       count: 3
+      fixedPoint: 0
+      point: {x: 0, y: 0}
   spawnMargin: 1
   minSpawnDistanceFromPlayer: 4
   partyScaling: {fileID: 11400000, guid: 1e95ae661b4b4656b317fdd613eccfe6, type: 2}
@@ -98,7 +97,7 @@ MonoBehaviour:
   floorB: {r: 0.79607844, g: 0.8117647, b: 0.8784314, a: 1}
   wall: {r: 0.32156864, g: 0.34901962, b: 0.5803922, a: 1}
   wallEdge: {r: 0.08235294, g: 0.07450981, b: 0.25882354, a: 1}
-  sortingOrder: -1000
+  sortingOrder: -32000
 --- !u!114 &5106085208550676060
 MonoBehaviour:
   m_ObjectHideFlags: 0

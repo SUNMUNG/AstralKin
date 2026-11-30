@@ -146,6 +146,8 @@ MonoBehaviour:
   visual: {fileID: 7086910794548252163}
   hitFlash: {fileID: 7401752295383756805}
   currencyPrefab: {fileID: 7880257128729767409, guid: d5f8d6247b2a4259bd7e180ae653de7b, type: 3}
+  removeDelay: 0.05
+  displayName: 반딧별
   projectilePrefab: {fileID: 5838256565491268173, guid: 229283230f2e4ff0b8dbfcfd825702be, type: 3}
 --- !u!1 &1619570791180975643
 GameObject:
