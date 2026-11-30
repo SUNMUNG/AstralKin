@@ -9,10 +9,11 @@ using UnityEngine;
 
 namespace AstralKin.EditorTools
 {
+    // TEMP: 테스트용 도구. 최종 아트와 스프라이트 가져오기 설정은 SH 담당이라, 이 도구는 테스트 그림을 넣을 때만 쓴다.
     /// <summary>
     /// PixelLab 캐릭터(형태 하나)를 통째로 가져온다: ZIP을 받아 풀고, 동작 폴더를 PlayerAction에 맞춰
     /// Art 폴더로 복사한 뒤, 스프라이트 설정(Point, 무압축, PPU 32)과 CharacterAnimSet을 채운다.
-    /// 메뉴: AstralKin > PixelLab 캐릭터 가져오기
+    /// 메뉴: AstralKin > TEMP > PixelLab 테스트 캐릭터 가져오기
     /// 2차 형태도 같은 동작 이름(idle, run, dash, attack, heavy, skill_q, skill_e, ult, hurt, down)으로 만들면 그대로 쓸 수 있다.
     /// </summary>
     public class PixelLabCharacterImporter : EditorWindow
@@ -37,10 +38,10 @@ namespace AstralKin.EditorTools
         };
 
         string characterId = "";
-        string artFolder = "Assets/Art/Characters/";
+        string artFolder = "Assets/_Test/NK/Art/";
         CharacterAnimSet animSet;
 
-        [MenuItem("AstralKin/PixelLab 캐릭터 가져오기")]
+        [MenuItem("AstralKin/TEMP/PixelLab 테스트 캐릭터 가져오기")]
         static void Open() => GetWindow<PixelLabCharacterImporter>("PixelLab 가져오기");
 
         void OnGUI()
