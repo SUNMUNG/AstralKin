@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 4867547784253999197}
   - component: {fileID: 8296482066150423875}
   - component: {fileID: 7027151479131093520}
+  - component: {fileID: 6329838408013477180}
   m_Layer: 0
   m_Name: Room_Boss_TEMP
   m_TagString: Untagged
@@ -113,3 +114,20 @@ MonoBehaviour:
   AutoObjectParentSync: 1
   SyncOwnerTransformWhenParented: 1
   AllowOwnerToParent: 0
+--- !u!114 &6329838408013477180
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6902877938829124927}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eebe8fe81350422f9048486b0a96623e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AstralKin.Shop.RoomReward
+  kind: 4
+  combatChestChance: 0.25
+  treasureCurrency: {x: 8, y: 14}
+  offset: {x: 0, y: 0.5}
+  chestPrefab: {fileID: 2723212377525329903, guid: 921286ce9b66425dbee30dd71c2be7ec, type: 3}

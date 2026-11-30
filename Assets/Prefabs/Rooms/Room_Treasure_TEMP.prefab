@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 8981726579389783885}
   - component: {fileID: 2549123359609925272}
   - component: {fileID: 3719160799636641555}
+  - component: {fileID: 729188912611914151}
   m_Layer: 0
   m_Name: Room_Treasure_TEMP
   m_TagString: Untagged
@@ -46,7 +47,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 72632d76eb774ae9b2012906bd12561c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AstralKin.Rooms.Room
-  displayName: 보물의 방 (준비 중)
+  displayName: 보물의 방
   sizePx: {x: 640, y: 360}
   wallPx: 32
   obstaclesPx: []
@@ -108,3 +109,20 @@ MonoBehaviour:
   AutoObjectParentSync: 1
   SyncOwnerTransformWhenParented: 1
   AllowOwnerToParent: 0
+--- !u!114 &729188912611914151
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6316740459127258180}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eebe8fe81350422f9048486b0a96623e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AstralKin.Shop.RoomReward
+  kind: 2
+  combatChestChance: 0.25
+  treasureCurrency: {x: 8, y: 14}
+  offset: {x: 0, y: 0}
+  chestPrefab: {fileID: 2723212377525329903, guid: 921286ce9b66425dbee30dd71c2be7ec, type: 3}

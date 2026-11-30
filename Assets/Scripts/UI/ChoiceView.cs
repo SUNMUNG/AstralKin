@@ -1,0 +1,317 @@
+using System;
+using System.Collections.Generic;
+using AstralKin.Shared;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.UI;
+using UnityEngine.Rendering.Universal;
+using UnityEngine.UI;
+
+namespace AstralKin.GameUI
+{
+    /// <summary>
+    /// 카드 2~3장 중 하나를 고르는 화면. 진화 갈래 고르기(NK의 진화의 방)와 아이템 보상 고르기(엘리트·보스)에 같이 쓴다.
+    /// - 진화: Shared의 IEvolutionChoiceView를 구현해서 켜질 때 EvolutionChoiceUI.View에 자신을 넣는다.
+    /// - 아이템 보상: RewardChest가 ShowCards로 띄운다.
+    /// 카드를 누르거나 숫자 키 1·2·3으로 고른다. 화면은 이 PC에만 뜬다 (각자 고른다).
+    /// HUD와 같은 방식: 그림 파일 없이 코드로 uGUI를 만들고, 640×360 기준 픽셀로 놓고 Pixel Perfect Camera와 같은 정수 배율로 키운다.
+    /// TEMP: 모양·색·글꼴은 UI 그림이 나오기 전까지 쓰는 임시 모양.
+    /// </summary>
+    public class ChoiceView : MonoBehaviour, IEvolutionChoiceView
+    {
+        const int RefWidth = 640;
+        const int RefHeight = 360;
+        const int CardWidth = 150;
+        const int CardHeight = 176;
+        const int CardGap = 14;
+        const int MaxCards = 3;
+
+        /// <summary>카드 한 장.</summary>
+        public struct Card
+        {
+            public string Title;
+            public string Description;
+            public Sprite Preview;
+            /// <summary>그림에 입힐 색 (그림이 없으면 이 색 상자).</summary>
+            public Color Tint;
+            /// <summary>카드 테두리 색 (아이템 등급 색 등).</summary>
+            public Color Frame;
+            /// <summary>제목 위의 작은 글 (예: 등급, "히든").</summary>
+            public string Badge;
+        }
+
+        /// <summary>자동 시험용: 켜면 화면이 뜨고 0.6초 뒤 무작위 카드를 고른다 (테스트 봇).</summary>
+        public static bool AutoPick;
+
+        /// <summary>지금 쓰는 화면 (없으면 null).</summary>
+        public static ChoiceView Instance { get; private set; }
+
+        [SerializeField] PixelPerfectCamera pixelCamera;
+        [SerializeField] int fontSize = 8;
+
+        static readonly Color Dim = new Color(0.004f, 0.016f, 0.03f, 0.72f);
+        static readonly Color PanelColor = Hex(0x151342);
+        static readonly Color FrameColor = Hex(0x010407);
+        static readonly Color DefaultFrame = Hex(0x7073C7);
+        static readonly Color TitleColor = Hex(0xF6FDFD);
+        static readonly Color TextColor = Hex(0xC0C1DB);
+        static readonly Color BadgeColor = Hex(0xF0BE55);
+
+        CanvasScaler scaler;
+        Font font;
+        Sprite white;
+        GameObject root;
+        Text headerText;
+        readonly CardWidget[] cards = new CardWidget[MaxCards];
+
+        Action<int> onChosen;
+        readonly string[] titles = new string[MaxCards];
+        int count;
+        float shownAt;
+        float autoPickAt;
+
+        class CardWidget
+        {
+            public RectTransform Rect;
+            public Image Frame;
+            public Image Preview;
+            public Text Badge, Title, Description, Key;
+        }
+
+        public bool IsOpen => root != null && root.activeSelf;
+
+        void Awake()
+        {
+            font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            white = Sprite.Create(Texture2D.whiteTexture, new Rect(0, 0, 4, 4), new Vector2(0.5f, 0.5f), 4);
+            white.name = "ChoiceWhite";
+            Build();
+            root.SetActive(false);
+        }
+
+        void OnEnable()
+        {
+            Instance = this;
+            EvolutionChoiceUI.View = this;
+        }
+
+        void OnDisable()
+        {
+            if (Instance == this) Instance = null;
+            if (ReferenceEquals(EvolutionChoiceUI.View, this)) EvolutionChoiceUI.View = null;
+        }
+
+        // ---- 진화 (IEvolutionChoiceView) ----
+
+        public void Show(string header, IReadOnlyList<EvolutionOption> options, Action<int> chosen)
+        {
+            var list = new List<Card>();
+            if (options != null)
+            {
+                foreach (var o in options)
+                {
+                    list.Add(new Card
+                    {
+                        Title = o.Title,
+                        Description = o.Description,
+                        Preview = o.Preview,
+                        Tint = o.Tint.a > 0f ? o.Tint : Color.white,
+                        Frame = o.IsHidden ? Hex(0xC683ED) : DefaultFrame,
+                        Badge = o.IsHidden ? "히든 진화" : ""
+                    });
+                }
+            }
+            ShowCards(header == "Hidden Evolution" ? "히든 진화" : header == "Evolution" ? "진화" : header, list, chosen);
+        }
+
+        // ---- 공통 ----
+
+        /// <summary>카드를 보여 주고, 고르면 chosen(번호, 0부터)을 한 번 부른다. 카드는 최대 3장.</summary>
+        public void ShowCards(string header, IReadOnlyList<Card> list, Action<int> chosen)
+        {
+            count = Mathf.Min(MaxCards, list != null ? list.Count : 0);
+            if (count == 0) { chosen?.Invoke(-1); return; }
+            onChosen = chosen;
+            headerText.text = header;
+            float total = count * CardWidth + (count - 1) * CardGap;
+            float x0 = Mathf.Round((RefWidth - total) / 2f);
+            for (int i = 0; i < MaxCards; i++)
+            {
+                var w = cards[i];
+                bool on = i < count;
+                w.Rect.gameObject.SetActive(on);
+                if (!on) continue;
+                var c = list[i];
+                w.Rect.anchoredPosition = new Vector2(x0 + i * (CardWidth + CardGap), RefHeight / 2 - CardHeight / 2 - 8);
+                w.Frame.color = c.Frame.a > 0f ? c.Frame : DefaultFrame;
+                w.Preview.sprite = c.Preview != null ? c.Preview : white;
+                w.Preview.color = c.Preview != null ? (c.Tint.a > 0f ? c.Tint : Color.white) : (c.Tint.a > 0f ? c.Tint : w.Frame.color);
+                w.Preview.preserveAspect = true;
+                w.Badge.text = c.Badge ?? "";
+                w.Title.text = c.Title ?? "";
+                titles[i] = c.Title ?? "";
+                w.Description.text = c.Description ?? "";
+                w.Key.text = $"[{i + 1}]";
+            }
+            EnsureEventSystem();
+            root.SetActive(true);
+            shownAt = Time.unscaledTime;
+            autoPickAt = shownAt + 0.6f;
+        }
+
+        public void Hide()
+        {
+            onChosen = null;
+            if (root != null) root.SetActive(false);
+        }
+
+        /// <summary>카드를 고른다 (누르기, 숫자 키, 자동 시험).</summary>
+        public void Choose(int index)
+        {
+            if (!IsOpen || index < 0 || index >= count) return;
+            // 화면이 뜬 바로 그 순간의 클릭(공격 등)으로 골라지지 않게 잠깐 막는다.
+            if (Time.unscaledTime - shownAt < 0.2f) return;
+            var callback = onChosen;
+            Debug.Log($"[ChoiceView] {headerText.text}: {index + 1}번 고름 ({titles[index]})");
+            Hide();
+            callback?.Invoke(index);
+        }
+
+        void Update()
+        {
+            if (!IsOpen) return;
+            if (AutoPick && Time.unscaledTime >= autoPickAt)
+            {
+                Choose(UnityEngine.Random.Range(0, count));
+                return;
+            }
+            var kb = Keyboard.current;
+            if (kb == null) return;
+            if (kb.digit1Key.wasPressedThisFrame) Choose(0);
+            else if (kb.digit2Key.wasPressedThisFrame) Choose(1);
+            else if (kb.digit3Key.wasPressedThisFrame) Choose(2);
+        }
+
+        void LateUpdate()
+        {
+            if (pixelCamera == null) pixelCamera = FindAnyObjectByType<PixelPerfectCamera>();
+            int scale = pixelCamera != null ? Mathf.Max(1, pixelCamera.pixelRatio) : 1;
+            if (!Mathf.Approximately(scaler.scaleFactor, scale)) scaler.scaleFactor = scale;
+        }
+
+        // ---- 만들기 ----
+
+        void Build()
+        {
+            var go = new GameObject("ChoiceCanvas", typeof(RectTransform));
+            go.transform.SetParent(transform, false);
+            var canvas = go.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.pixelPerfect = true;
+            canvas.sortingOrder = 150; // HUD(100)·지도(110) 위, 인벤토리(200) 아래
+            scaler = go.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ConstantPixelSize;
+            go.AddComponent<GraphicRaycaster>();
+
+            var rootRect = NewRect("Root", go.transform);
+            rootRect.anchorMin = rootRect.anchorMax = new Vector2(0.5f, 0.5f);
+            rootRect.sizeDelta = new Vector2(RefWidth, RefHeight);
+            root = rootRect.gameObject;
+
+            var dim = Box(rootRect, "Dim", new Vector2(-RefWidth, -RefHeight), new Vector2(RefWidth * 3, RefHeight * 3), Dim);
+            dim.raycastTarget = true; // 뒤의 화면이 눌리지 않게
+
+            headerText = Label(rootRect, "Header", new Vector2(0, RefHeight / 2 + CardHeight / 2 + 2), new Vector2(RefWidth, 16), TextAnchor.MiddleCenter, fontSize + 4, TitleColor);
+            var hint = Label(rootRect, "Hint", new Vector2(0, RefHeight / 2 - CardHeight / 2 - 30), new Vector2(RefWidth, 12), TextAnchor.MiddleCenter, fontSize, TextColor);
+            hint.text = "카드를 누르거나 숫자 키로 고르세요";
+
+            for (int i = 0; i < MaxCards; i++) cards[i] = BuildCard(rootRect, i);
+        }
+
+        CardWidget BuildCard(RectTransform parent, int index)
+        {
+            var w = new CardWidget();
+            w.Rect = NewRect("Card" + index, parent);
+            w.Rect.anchorMin = w.Rect.anchorMax = Vector2.zero;
+            w.Rect.pivot = Vector2.zero;
+            w.Rect.sizeDelta = new Vector2(CardWidth, CardHeight);
+
+            w.Frame = Box(w.Rect, "Frame", new Vector2(-2, -2), new Vector2(CardWidth + 4, CardHeight + 4), DefaultFrame);
+            Box(w.Rect, "Outline", new Vector2(-1, -1), new Vector2(CardWidth + 2, CardHeight + 2), FrameColor);
+            var back = Box(w.Rect, "Back", Vector2.zero, new Vector2(CardWidth, CardHeight), PanelColor);
+            back.raycastTarget = true;
+            var button = w.Rect.gameObject.AddComponent<Button>();
+            button.targetGraphic = back;
+            var colors = button.colors;
+            colors.highlightedColor = new Color(1.25f, 1.25f, 1.4f, 1f);
+            colors.pressedColor = new Color(0.8f, 0.8f, 0.9f, 1f);
+            button.colors = colors;
+            int captured = index;
+            button.onClick.AddListener(() => Choose(captured));
+
+            w.Preview = Box(w.Rect, "Preview", new Vector2((CardWidth - 64) / 2, CardHeight - 74), new Vector2(64, 64), Color.white);
+            w.Badge = Label(w.Rect, "Badge", new Vector2(0, CardHeight - 88), new Vector2(CardWidth, 12), TextAnchor.MiddleCenter, fontSize, BadgeColor);
+            w.Title = Label(w.Rect, "Title", new Vector2(4, CardHeight - 104), new Vector2(CardWidth - 8, 14), TextAnchor.MiddleCenter, fontSize + 2, TitleColor);
+            w.Description = Label(w.Rect, "Description", new Vector2(8, 20), new Vector2(CardWidth - 16, CardHeight - 128), TextAnchor.UpperLeft, fontSize, TextColor);
+            w.Description.horizontalOverflow = HorizontalWrapMode.Wrap;
+            w.Key = Label(w.Rect, "Key", new Vector2(0, 4), new Vector2(CardWidth, 12), TextAnchor.MiddleCenter, fontSize, BadgeColor);
+            return w;
+        }
+
+        RectTransform NewRect(string name, Transform parent)
+        {
+            var go = new GameObject(name, typeof(RectTransform));
+            go.transform.SetParent(parent, false);
+            return (RectTransform)go.transform;
+        }
+
+        Image Box(RectTransform parent, string name, Vector2 pos, Vector2 size, Color color)
+        {
+            var rt = NewRect(name, parent);
+            rt.anchorMin = rt.anchorMax = Vector2.zero;
+            rt.pivot = Vector2.zero;
+            rt.anchoredPosition = pos;
+            rt.sizeDelta = size;
+            var img = rt.gameObject.AddComponent<Image>();
+            img.sprite = white;
+            img.color = color;
+            img.raycastTarget = false;
+            return img;
+        }
+
+        Text Label(RectTransform parent, string name, Vector2 pos, Vector2 size, TextAnchor anchor, int size_, Color color)
+        {
+            var rt = NewRect(name, parent);
+            rt.anchorMin = rt.anchorMax = Vector2.zero;
+            rt.pivot = Vector2.zero;
+            rt.anchoredPosition = pos;
+            rt.sizeDelta = size;
+            var t = rt.gameObject.AddComponent<Text>();
+            t.font = font;
+            t.fontSize = size_;
+            t.color = color;
+            t.alignment = anchor;
+            t.horizontalOverflow = HorizontalWrapMode.Overflow;
+            t.verticalOverflow = VerticalWrapMode.Overflow;
+            t.raycastTarget = false;
+            var shadow = rt.gameObject.AddComponent<Shadow>();
+            shadow.effectColor = FrameColor;
+            shadow.effectDistance = new Vector2(1, -1);
+            return t;
+        }
+
+        static void EnsureEventSystem()
+        {
+            // 카드를 누르려면 씬에 EventSystem이 하나 있어야 한다. 없으면 만든다 (NK의 인벤토리 화면과 같은 방식).
+            var es = EventSystem.current != null ? EventSystem.current : FindAnyObjectByType<EventSystem>();
+            if (es == null) es = new GameObject("EventSystem").AddComponent<EventSystem>();
+            var module = es.GetComponent<InputSystemUIInputModule>();
+            if (module == null) module = es.gameObject.AddComponent<InputSystemUIInputModule>();
+            if (module.actionsAsset == null) module.AssignDefaultActions();
+        }
+
+        public static Color Hex(int rgb) =>
+            new Color32((byte)(rgb >> 16), (byte)(rgb >> 8 & 0xFF), (byte)(rgb & 0xFF), 255);
+    }
+}
