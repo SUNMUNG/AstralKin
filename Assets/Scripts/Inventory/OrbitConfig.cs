@@ -5,6 +5,7 @@ namespace AstralKin.Inventory
     /// <summary>
     /// 궤도 인벤토리의 수치 모음. 밸런스는 코드를 열지 않고 이 파일에서 고친다.
     /// TEMP: 여기 있는 숫자는 기획서에 없어서 넣은 임시값이다 (축 효과의 뜻은 NK가 11/30에 정함).
+    /// 빙고 배율(1.2, 1.44, 1.5)은 기획서 7단계에 있는 값이다 (11단계에서 확정).
     /// </summary>
     [CreateAssetMenu(menuName = "AstralKin/Orbit Config", fileName = "OrbitConfig")]
     public class OrbitConfig : ScriptableObject
@@ -15,6 +16,18 @@ namespace AstralKin.Inventory
         public float critMultiplier = 1.5f;
         [Tooltip("방어로 줄일 수 있는 피해의 최대 %")]
         public float maxDefensePercent = 60f;
+
+        [Header("빙고 (기획서 7단계)")]
+        [Tooltip("바퀴살 빙고: 같은 바퀴살의 세 고리 칸이 같은 태그면 그 축에 곱한다")]
+        public float spokeBingoMultiplier = 1.2f;
+        [Tooltip("바퀴살 빙고에 핵 칸 태그까지 같으면 대신 곱한다")]
+        public float coreBingoMultiplier = 1.44f;
+        [Tooltip("궤도 빙고: 한 고리 6칸이 같은 태그면 그 고리 아이템 수치에 곱한다")]
+        public float ringBingoMultiplier = 1.5f;
+
+        [Header("소모품")]
+        [Tooltip("TEMP: 소모품 칸 하나에 같은 소모품을 몇 개까지 쌓는지")]
+        public int consumableStack = 5;
 
         [Header("분해하면 받는 재화 (순서: 일반, 희귀, 전설, 신화)")]
         public int[] dismantleValue = { 5, 15, 40, 100 };

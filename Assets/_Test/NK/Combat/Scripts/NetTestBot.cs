@@ -43,6 +43,11 @@ namespace AstralKin.TestNK
         /// </summary>
         static void OnItem(PlayerInventory inventory, ItemData item)
         {
+            if (item.kind != ItemKind.Passive)
+            {
+                Debug.Log($"[NKBOT] got {item.KindName}: {item.displayName}, consumable slot1 x{inventory.ConsumableCount(0)}, stones {inventory.EvolutionStones}");
+                return;
+            }
             int index = inventory.Stash.Count - 1;
             for (int s = 0; s < OrbitInventory.Spokes; s++)
             {

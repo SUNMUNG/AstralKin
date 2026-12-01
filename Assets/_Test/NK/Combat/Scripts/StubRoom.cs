@@ -12,7 +12,7 @@ namespace AstralKin.TestNK
     /// TEMP: SH의 방·방 클리어 판정이 나오면 교체.
     /// 방이 열리면(호스트 시작) 적을 두 차례 소환하고, 모두 쓰러뜨리면 "방 클리어"와 걸린 시간을 보여 준다.
     /// 적 소환과 판정은 방장 쪽에서만 한다.
-    /// Backspace(방장만): 처음부터 다시 (형태도 1단으로). F2: 피격 점멸 켜기/끄기. F3: 히트스톱 켜기/끄기. F5: 상자 아이템 받기. F6: 보스 아이템 받기.
+    /// Backspace(방장만): 처음부터 다시 (형태도 1단으로). F2: 피격 점멸 켜기/끄기. F3: 히트스톱 켜기/끄기. F5: 상자 아이템 받기. F6: 보스 아이템 받기. F7: 인장·소모품·진화의 돌 하나씩 받기.
     /// TEMP 규칙: 모두 쓰러지면 2초 뒤 전원이 체력 가득으로 일어난다 (전멸 뒤 흐름은 기획 미정).
     /// </summary>
     public class StubRoom : MonoBehaviour
@@ -100,6 +100,7 @@ namespace AstralKin.TestNK
                 // TEMP: 상자·보스 보상이 나오기 전까지 쓰는 시험용 아이템 받기
                 if (kb.f5Key.wasPressedThisFrame) ItemDrops.GiveToLocalPlayer(DropSource.Chest);
                 if (kb.f6Key.wasPressedThisFrame) ItemDrops.GiveToLocalPlayer(DropSource.Boss);
+                if (kb.f7Key.wasPressedThisFrame) GiveTestKinds();
             }
             if (!IsServer || !running) return;
 
@@ -110,6 +111,22 @@ namespace AstralKin.TestNK
             }
             if (Cleared || !spawnEnemies) return;
             if (StubEnemy.Alive.Count == 0 && Time.time >= nextWaveAt) NextWave();
+        }
+
+        /// <summary>
+        /// TEMP 시험용 (F7): 새 아이템 종류를 하나씩 받는다 — 직업 전용(인장), 소모품, 진화의 돌.
+        /// 패시브는 F5·F6으로 받는다.
+        /// </summary>
+        static void GiveTestKinds()
+        {
+            var inventory = PlayerInventory.Local;
+            var db = ItemDrops.Database;
+            if (inventory == null || db == null) return;
+            foreach (var id in new[] { "Item_S01_StarChildSeal", "Item_P01_StarlightPotion", "Item_E01_EvolutionStone" })
+            {
+                var item = db.Find(id);
+                if (item != null) inventory.Acquire(item);
+            }
         }
 
         /// <summary>방장 전용: 적을 지우고 전원을 일으킨 뒤 처음부터 다시.</summary>

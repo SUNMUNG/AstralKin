@@ -22,6 +22,8 @@ namespace AstralKin.Player
         public bool UltPressed { get; protected set; }
         /// <summary>F: 쓰러진 동료 옆에서 누르고 있으면 일으킨다.</summary>
         public bool ReviveHeld { get; protected set; }
+        /// <summary>숫자 키 1·2·3·4: 그 소모품 칸(0~3)을 쓴다. 누르지 않았으면 -1.</summary>
+        public int ConsumableSlotPressed { get; protected set; } = -1;
 
         public virtual void Read(Camera cam)
         {
@@ -39,6 +41,10 @@ namespace AstralKin.Player
                 SkillEPressed = kb.eKey.wasPressedThisFrame;
                 UltPressed = kb.rKey.wasPressedThisFrame;
                 ReviveHeld = kb.fKey.isPressed;
+                ConsumableSlotPressed = kb.digit1Key.wasPressedThisFrame ? 0
+                    : kb.digit2Key.wasPressedThisFrame ? 1
+                    : kb.digit3Key.wasPressedThisFrame ? 2
+                    : kb.digit4Key.wasPressedThisFrame ? 3 : -1;
             }
             Move = move.sqrMagnitude > 1f ? move.normalized : move;
 

@@ -21,6 +21,10 @@ MonoBehaviour:
   - 1
   critMultiplier: 1.5
   maxDefensePercent: 60
+  spokeBingoMultiplier: 1.2
+  coreBingoMultiplier: 1.44
+  ringBingoMultiplier: 1.5
+  consumableStack: 5
   dismantleValue: 050000000f0000002800000064000000i
   chestWeights:
   - 70

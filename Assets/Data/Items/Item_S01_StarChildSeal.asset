@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ea7118850ce82fb45a88107b330676cd, type: 3}
+  m_Name: Item_S01_StarChildSeal
+  m_EditorClassIdentifier: Assembly-CSharp::AstralKin.Inventory.ItemData
+  displayName: "\uBCC4\uC758 \uC544\uC774 \uC778\uC7A5"
+  description: 
+  kind: 0
+  grade: 1
+  tag: 0
+  value: 8
+  icon: {fileID: 0}
+  classOnly: 1
+  requiredCharacter: {fileID: 11400000, guid: f84d2caf8362a6b439b579c7db18b908, type: 2}
+  consumableEffect: 0
