@@ -147,7 +147,7 @@ namespace AstralKin.TestSH
             foreach (var r in scratch) { DestroySkin(skins[r]); skins.Remove(r); }
 
             if (Themes[themeIndex].key == null) return;
-            foreach (var room in FindObjectsByType<Room>(FindObjectsSortMode.None))
+            foreach (var room in FindObjectsByType<Room>())
                 if (!skins.ContainsKey(room)) skins[room] = Build(room);
         }
 
@@ -170,8 +170,9 @@ namespace AstralKin.TestSH
 
         void OnGUI()
         {
-            style ??= new GUIStyle(GUI.skin.label) { fontSize = 13, alignment = TextAnchor.UpperRight, normal = { textColor = Color.white } };
-            GUI.Label(new Rect(Screen.width - 412f, 8f, 400f, 22f),
+            style ??= new GUIStyle(GUI.skin.label) { fontSize = 13, alignment = TextAnchor.UpperCenter, normal = { textColor = Color.white } };
+            // 오른쪽 위는 미니맵, 가운데 위는 층 정보가 있어서 그 아래에 둔다.
+            GUI.Label(new Rect(Screen.width / 2f - 260f, 40f, 520f, 22f),
                 $"맵 테마 {themeIndex}/{Themes.Length - 1}: {Themes[themeIndex].title}   [F7/F8] 바꾸기 (TEMP 타일셋)", style);
         }
 
