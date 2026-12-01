@@ -77,6 +77,16 @@ namespace AstralKin.Player
         public float ultKnockback = 1f;
         public float ultHitStop = 0.04f;
 
+        [Header("스타더스트 (Q·E가 쓰는 자원, NK 12/1)")]
+        [Tooltip("TEMP: 스타더스트 최대치 (미정이라 임시값)")]
+        public float stardustMax = 100f;
+        [Tooltip("TEMP: 초당 차는 양 (미정이라 임시값)")]
+        public float stardustRegen = 5f;
+        [Tooltip("TEMP: Q 한 번에 드는 양 (미정이라 임시값). 모자라면 Q가 나가지 않는다")]
+        public float qStardustCost = 20f;
+        [Tooltip("TEMP: E 한 번에 드는 양 (미정이라 임시값). 모자라면 E가 나가지 않는다")]
+        public float eStardustCost = 25f;
+
         [Header("쓰러짐·일으키기 (동료 옆에서 F 길게 누르기)")]
         [Tooltip("일으키려면 F를 누르고 있어야 하는 시간 (초)")]
         public float reviveHoldTime = 5f;

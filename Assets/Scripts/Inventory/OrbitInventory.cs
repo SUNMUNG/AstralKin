@@ -234,11 +234,20 @@ namespace AstralKin.Inventory
         {
             if (character != null) Character = character;
             int spoke = (int)axis;
+            // 별자리 지도(SpokeBoost): 같은 바퀴살에 있는 다른 아이템 수치 +%
+            float boost = 0f;
+            for (int r = 0; r < Rings; r++)
+            {
+                var item = slots[r][spoke];
+                if (item != null && item.special == ItemSpecial.SpokeBoost && item.WorksFor(Character)) boost += item.specialValue;
+            }
             float sum = 0f;
             for (int r = 0; r < Rings; r++)
             {
                 var item = slots[r][spoke];
-                if (item != null && item.WorksFor(Character)) sum += item.value * RingMultiplier((OrbitRing)r);
+                if (item == null || !item.WorksFor(Character)) continue;
+                float own = item.special == ItemSpecial.SpokeBoost ? boost - item.specialValue : boost;
+                sum += item.value * RingMultiplier((OrbitRing)r) * (1f + own / 100f);
             }
             sum *= SpokeMultiplier(spoke);
 

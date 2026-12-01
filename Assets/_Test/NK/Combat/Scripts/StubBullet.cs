@@ -31,6 +31,10 @@ namespace AstralKin.TestNK
             b.authoritative = authoritative;
         }
 
+        // 아이템 효과(성운 등불, 태양풍 망토)가 지울 수 있게 등록한다
+        void OnEnable() => ClearableBullets.Register(this);
+        void OnDisable() => ClearableBullets.Unregister(this);
+
         void Update()
         {
             transform.position += (Vector3)(velocity * Time.deltaTime);

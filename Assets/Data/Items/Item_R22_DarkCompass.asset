@@ -21,7 +21,10 @@ MonoBehaviour:
   icon: {fileID: 8043305083941752135, guid: d6d2d0356ee7f9444a06735b8a10ec8c, type: 3}
   classOnly: 0
   requiredCharacter: {fileID: 0}
+  stats: []
   consumableEffect: 0
-  special: 0
-  specialValue: 0
-  specialCount: 1
+  consumableSeconds: 0
+  special: 36
+  specialValue: 1
+  specialValue2: 10
+  specialCount: 10

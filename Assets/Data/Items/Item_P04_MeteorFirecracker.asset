@@ -17,11 +17,14 @@ MonoBehaviour:
   kind: 1
   grade: 1
   tag: 0
-  value: 5
+  value: 150
   icon: {fileID: -4210773566268152995, guid: 7cb98fee7722dcc4dac3cfaa1f6b1ddb, type: 3}
   classOnly: 0
   requiredCharacter: {fileID: 0}
-  consumableEffect: 0
+  stats: []
+  consumableEffect: 3
+  consumableSeconds: 0
   special: 0
   specialValue: 0
+  specialValue2: 0
   specialCount: 1

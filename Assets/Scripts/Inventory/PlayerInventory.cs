@@ -16,7 +16,8 @@ namespace AstralKin.Inventory
     /// - 보관함 아이템은 분해(재화)하거나, 발밑에 내려놓아 동료에게 줄 수 있다 (바닥 아이템은 SH의 WorldItem).
     /// - 바닥 아이템을 주우면(WorldItem.LocalPickedUp) 위와 같이 들어온다.
     /// - 궤도에서 빼는 것은 상점에서만: 상점(SH)이 TryRemoveToStash를 부른다 (값과 횟수 제한은 상점 쪽). 잠긴 줄기의 아이템은 뺄 수 없다.
-    /// - 6축 효과(빙고 배율 포함)는 바뀔 때마다 PlayerMotor.Bonuses에 넣는다.
+    /// - 6축 효과(빙고 배율 포함)와 아이템 능력치(ItemStat)는 바뀔 때마다 PlayerMotor.Bonuses에 넣는다.
+    /// - 특수 효과(ItemSpecial)는 ItemEffects가 낸다 (프리팹을 고치지 않으려고 여기서 붙인다).
     /// 인벤토리는 그 플레이어를 조종하는 PC에만 있다 (다른 사람의 인벤토리는 보이지 않는다).
     /// </summary>
     public class PlayerInventory : MonoBehaviour
@@ -33,6 +34,7 @@ namespace AstralKin.Inventory
         [SerializeField] PlayerNetwork network;
         [SerializeField] PlayerHealth health;
         [SerializeField] PlayerCombat combat;
+        ItemEffects effects;
 
         readonly List<ItemData> stash = new List<ItemData>();
         readonly ItemData[] consumables = new ItemData[ConsumableSlots];
@@ -73,6 +75,8 @@ namespace AstralKin.Inventory
             if (network == null) network = GetComponent<PlayerNetwork>();
             if (health == null) health = GetComponent<PlayerHealth>();
             if (combat == null) combat = GetComponent<PlayerCombat>();
+            effects = GetComponent<ItemEffects>();
+            if (effects == null) effects = gameObject.AddComponent<ItemEffects>();
             if (database != null) ItemDrops.Database = database;
             Orbit.Config = Config;
             Orbit.Changed += OnOrbitChanged;
@@ -225,6 +229,19 @@ namespace AstralKin.Inventory
                         return false;
                     }
                     break;
+                case ConsumableEffect.DamageGuard:
+                    effects.StartGuard(item.value, item.consumableSeconds);
+                    break;
+                case ConsumableEffect.ScreenBlast:
+                    if (!effects.ScreenBlast(item.value))
+                    {
+                        ConsumableRefused?.Invoke(item, "화면 안에 적이 없다");
+                        return false;
+                    }
+                    break;
+                case ConsumableEffect.Stealth:
+                    effects.StartStealthConsumable(item.consumableSeconds, item.value);
+                    break;
             }
             consumableCounts[slot]--;
             if (consumableCounts[slot] <= 0) { consumables[slot] = null; consumableCounts[slot] = 0; }
@@ -309,6 +326,7 @@ namespace AstralKin.Inventory
             Array.Clear(consumableCounts, 0, ConsumableSlots);
             Orbit.Clear();
             if (form != null) Orbit.SetUnlocked(form.UnlockedOrbit);
+            if (effects != null) effects.ResetRun();
             Changed?.Invoke();
         }
 
@@ -333,15 +351,62 @@ namespace AstralKin.Inventory
             b.Luck = AxisPercent(OrbitAxis.Luck);
             b.CritMultiplier = Config != null ? Config.critMultiplier : 1.5f;
 
+            // 아이템 능력치 (축과 상관없이 그대로 더한다)
+            if (form != null) Orbit.Character = form.Character;
+            b.PhysicalAttack = b.MagicAttack = PlayerBonuses.BaseAttack;
+            b.CritDamagePercent = b.DamageAmpPercent = b.AttackSpeedPercent = b.HealthRegenPer5s = 0f;
+            b.StardustMaxBonus = b.StardustRegenPercent = b.MaxHealthBonus = 0f;
+            float defense = 0f;
+            foreach (var item in Orbit.ActiveItems())
+            {
+                if (item.stats == null) continue;
+                foreach (var st in item.stats)
+                {
+                    switch (st.stat)
+                    {
+                        case ItemStat.MaxHealth: b.MaxHealthBonus += st.amount; break;
+                        case ItemStat.Defense: defense += st.amount; break;
+                        case ItemStat.PhysicalAttack: b.PhysicalAttack += st.amount; break;
+                        case ItemStat.MagicAttack: b.MagicAttack += st.amount; break;
+                        case ItemStat.CritChance: b.CritChancePercent += st.amount; break;
+                        case ItemStat.CritDamage: b.CritDamagePercent += st.amount; break;
+                        case ItemStat.DamageAmp: b.DamageAmpPercent += st.amount; break;
+                        case ItemStat.Luck: b.Luck += st.amount; break;
+                        case ItemStat.MoveSpeed: b.MoveSpeedPercent += st.amount; break;
+                        case ItemStat.Stardust: b.StardustMaxBonus += st.amount; break;
+                        case ItemStat.AttackSpeed: b.AttackSpeedPercent += st.amount; break;
+                        case ItemStat.Lifesteal: b.LifestealPercent += st.amount; break;
+                        case ItemStat.HealthRegen: b.HealthRegenPer5s += st.amount; break;
+                        case ItemStat.StardustRegen: b.StardustRegenPercent += st.amount; break;
+                    }
+                }
+            }
+            // TEMP: 방어력 1 = 받는 피해 -1% (미정이라 임시값). 방어 축과 합쳐 상한을 넘지 않는다
+            b.DamageReductionPercent = Mathf.Min(b.DamageReductionPercent + defense, Config != null ? Config.maxDefensePercent : 60f);
+
             // 궤도 아이템의 특수 효과 (같은 효과는 더한다)
             b.BasicAttackWavePercent = 0f;
             b.HeavyIceShardCount = 0;
             b.HeavyIceShardPercent = 0f;
-            if (form != null) Orbit.Character = form.Character;
+            b.SkillCooldownReductionPercent = b.HeavyRangePercent = b.ExtraHurtInvulnerable = b.DashPiercePercent = 0f;
+            b.ExtraDashCharges = 0;
             foreach (var item in Orbit.ActiveItems())
             {
                 switch (item.special)
                 {
+                    case ItemSpecial.SkillCooldown:
+                        b.SkillCooldownReductionPercent += item.specialValue;
+                        break;
+                    case ItemSpecial.HeavyRange:
+                        b.HeavyRangePercent += item.specialValue;
+                        break;
+                    case ItemSpecial.HurtInvulnerable:
+                        b.ExtraHurtInvulnerable += item.specialValue;
+                        break;
+                    case ItemSpecial.DashPierce:
+                        b.ExtraDashCharges = Mathf.Max(b.ExtraDashCharges, Mathf.Max(1, item.specialCount));
+                        b.DashPiercePercent += item.specialValue;
+                        break;
                     case ItemSpecial.BasicAttackWave:
                         b.BasicAttackWavePercent += item.specialValue;
                         break;
@@ -351,6 +416,7 @@ namespace AstralKin.Inventory
                         break;
                 }
             }
+            if (effects != null) effects.Rebuild(Orbit.ActiveItems());
         }
     }
 }
