@@ -17,7 +17,7 @@ MonoBehaviour:
   tier: 2
   isHidden: 0
   config: {fileID: 11400000, guid: 10d3b0ae0da422742875d12a5e4ef7bc, type: 2}
-  animSet: {fileID: 11400000, guid: 60a666d87cb71904380ae7b0683d0a47, type: 2}
+  animSet: {fileID: 11400000, guid: 3362e0b6c6124ff18f3adc99d5262f81, type: 2}
   tint: {r: 0.68, g: 0.9, b: 1, a: 1}
   next:
   - {fileID: 11400000, guid: fd82997a2d6b35b44b9b3ddfabaa4f48, type: 2}
