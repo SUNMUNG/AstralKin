@@ -46,7 +46,7 @@ namespace AstralKin.EditorTools
 
         void OnGUI()
         {
-            EditorGUILayout.HelpBox("PixelLab 캐릭터 ID(형태 하나)를 넣고 가져오기를 누르면, 동작 그림을 Art 폴더에 복사하고 AnimSet을 채웁니다.", MessageType.Info);
+            EditorGUILayout.HelpBox("PixelLab 캐릭터 ID(형태 하나)를 넣고 가져오기를 누르면, 동작 그림을 Art 폴더에 복사하고 AnimSet을 채운다.", MessageType.Info);
             characterId = EditorGUILayout.TextField("캐릭터 ID", characterId);
             artFolder = EditorGUILayout.TextField("Art 폴더", artFolder);
             animSet = (CharacterAnimSet)EditorGUILayout.ObjectField("AnimSet", animSet, typeof(CharacterAnimSet), false);
@@ -135,7 +135,7 @@ namespace AstralKin.EditorTools
                 .Where(d => Directory.Exists(Path.Combine(d, "rotations")) || Directory.Exists(Path.Combine(d, "animations")))
                 .ToList();
             if (candidates.Count == 1) return candidates[0];
-            throw new Exception("형태 폴더가 1개가 아닙니다: " + string.Join(", ", candidates.Select(Path.GetFileName)));
+            throw new Exception("형태 폴더가 1개가 아니다: " + string.Join(", ", candidates.Select(Path.GetFileName)));
         }
 
         static Sprite CopySprite(string srcFile, string assetPath, string projectRoot)

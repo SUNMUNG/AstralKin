@@ -297,7 +297,7 @@ namespace AstralKin.Inventory
             {
                 // 아이템은 바로 옮겨지고, 화면의 칸은 한 칸 전 자리에서 출발해 제자리로 돌아온다.
                 ringSpin[(int)ring] -= direction;
-                message = $"{RingNames[(int)ring]} 고리를 돌렸어요";
+                message = $"{RingNames[(int)ring]} 고리를 돌렸다";
             }
             hasOrbitSelection = false;
             dirty = true;
@@ -321,10 +321,10 @@ namespace AstralKin.Inventory
             string name = inventory.Stash[selectedStash].displayName;
             if (inventory.DropForTeammate(selectedStash))
             {
-                message = $"{name}: 발밑에 내려놓았어요. 동료가 주우면 받아요";
+                message = $"{name}: 발밑에 내려놓았다. 동료가 주우면 받는다";
                 ClearSelection();
             }
-            else message = "지금은 내려놓을 수 없어요 (방에 접속해 있어야 해요)";
+            else message = "지금은 내려놓을 수 없다 (방에 접속해 있어야 한다)";
             dirty = true;
         }
 
@@ -342,7 +342,7 @@ namespace AstralKin.Inventory
             ghost.Label.text = TagShort[(int)item.tag];
             ghost.Frame.gameObject.SetActive(true);
             MoveDrag(screenPosition);
-            message = inventory.Orbit.HasRoomFor(item) ? "금색 칸에 놓으면 들어가요" : "지금은 넣을 수 있는 칸이 없어요";
+            message = inventory.Orbit.HasRoomFor(item) ? "금색 칸에 놓으면 들어간다" : "지금은 넣을 수 있는 칸이 없다";
             dirty = true;
         }
 
@@ -368,7 +368,7 @@ namespace AstralKin.Inventory
                 message = $"{item.displayName} → {RingNames[(int)ring]}" + (ring == OrbitRing.Core ? "" : $" {AxisNames[spoke]} 칸");
                 ClearSelection();
             }
-            else message = ring == OrbitRing.Core ? "핵 칸에는 넣을 수 없어요 (신화 등급만, 히든 4단에 열려요)" : "그 칸은 이미 차 있어요";
+            else message = ring == OrbitRing.Core ? "핵 칸에는 넣을 수 없다 (신화 등급만 들어가고, 히든 4단에 열린다)" : "그 칸은 이미 차 있다";
             dragIndex = -1; // 이어서 오는 EndDrag가 안내 글을 지우지 않게
             ghost.Frame.gameObject.SetActive(false);
             dirty = true;
@@ -423,7 +423,7 @@ namespace AstralKin.Inventory
                 axisLabels[a].text = $"{AxisNames[a]}\n+{inventory.AxisPercent((OrbitAxis)a):0.#}%";
 
             // 보관함
-            stashTitle.text = $"보관함 ({inventory.Stash.Count})" + (inventory.Stash.Count > stashSlots.Length ? $"  앞의 {stashSlots.Length}개만 보임" : "");
+            stashTitle.text = $"보관함 ({inventory.Stash.Count})" + (inventory.Stash.Count > stashSlots.Length ? $"  앞의 {stashSlots.Length}개만 보인다" : "");
             for (int i = 0; i < stashSlots.Length; i++)
             {
                 var w = stashSlots[i];
@@ -442,17 +442,17 @@ namespace AstralKin.Inventory
             if (selectedStash >= 0)
             {
                 shown = inventory.Stash[selectedStash];
-                extra = orbit.HasRoomFor(shown) ? "\n끌어다 궤도의 칸에 놓으면 들어가요" : "\n지금은 넣을 수 있는 칸이 없어요";
+                extra = orbit.HasRoomFor(shown) ? "\n끌어다 궤도의 칸에 놓으면 들어간다" : "\n지금은 넣을 수 있는 칸이 없다";
             }
             else if (hasOrbitSelection)
             {
                 shown = orbit.Get(selectedRing, selectedSpoke);
                 if (shown != null)
                     extra = selectedRing == OrbitRing.Core
-                        ? "\n핵 칸 (효과는 아직 정해지지 않음)"
-                        : $"\n{RingNames[(int)selectedRing]} 고리, {AxisNames[selectedSpoke]} 칸\n궤도에서는 상점에서만 뺄 수 있어요";
+                        ? "\n핵 칸 (효과는 아직 정해지지 않았다)"
+                        : $"\n{RingNames[(int)selectedRing]} 고리, {AxisNames[selectedSpoke]} 칸\n궤도에서는 상점에서만 뺄 수 있다";
             }
-            detailText.text = shown != null ? Describe(shown) + (string.IsNullOrEmpty(shown.description) ? "" : "\n" + shown.description) + extra : "아이템을 누르면 설명이 나와요";
+            detailText.text = shown != null ? Describe(shown) + (string.IsNullOrEmpty(shown.description) ? "" : "\n" + shown.description) + extra : "아이템을 누르면 설명이 나온다";
 
             // 보관함 아이템 버튼
             bool stashSelected = selectedStash >= 0;
@@ -576,7 +576,7 @@ namespace AstralKin.Inventory
                     Button(parent, "RotateCW" + r, new Vector2(94, y), new Vector2(26, 12), ">", () => ClickRotate(ring, 1)),
                 };
             }
-            Label(parent, "RotateHint", new Vector2(126, 30), new Vector2(200, 40), TextAnchor.MiddleLeft).text = "아이템은 넣은 뒤에는\n고리를 돌려서만 옮겨요";
+            Label(parent, "RotateHint", new Vector2(126, 30), new Vector2(200, 40), TextAnchor.MiddleLeft).text = "아이템은 넣은 뒤에는\n고리를 돌려서만 옮긴다";
         }
 
         void BuildStash(RectTransform parent)
@@ -604,7 +604,7 @@ namespace AstralKin.Inventory
             dropButton = Button(parent, "Drop", new Vector2(x0 + 88, 118), new Vector2(172, 14), "내려놓기 (동료에게 주기)", ClickDrop);
 
             Label(parent, "StashHint", new Vector2(x0, 62), new Vector2(260, 48), TextAnchor.UpperLeft).text =
-                "얻은 아이템은 보관함으로 와요 (보관함에서는 효과 없음).\n보관함에서 끌어다 궤도의 빈 칸 어디에나 놓을 수 있어요.\n등급 색: 흰색 일반, 파랑 희귀, 금색 전설, 분홍 신화\n칸 글자: 별, 달, 유(유성), 성(성운)";
+                "얻은 아이템은 보관함으로 온다 (보관함에서는 효과가 없다).\n보관함에서 끌어다 궤도의 빈 칸 어디에나 놓을 수 있다.\n등급 색: 흰색 일반, 파랑 희귀, 금색 전설, 분홍 신화\n칸 글자: 별, 달, 유(유성), 성(성운)";
         }
 
         /// <summary>바퀴살 번호(0이 위쪽, 시계 방향. 돌아가는 중에는 소수)와 반지름으로 위치를 구한다.</summary>

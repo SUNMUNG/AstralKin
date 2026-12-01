@@ -69,7 +69,7 @@ namespace AstralKin.Inventory
             var item = database != null ? database.Find(itemId) : null;
             if (item == null)
             {
-                Debug.LogWarning($"[PlayerInventory] 아이템 목록에 없는 id라 받지 못했습니다: {itemId}");
+                Debug.LogWarning($"[PlayerInventory] 아이템 목록에 없는 id라 받지 못했다: {itemId}");
                 return;
             }
             Acquire(item);

@@ -71,7 +71,7 @@ namespace AstralKin.Player
             var view = EvolutionChoiceUI.View;
             if (view == null)
             {
-                if (!warnedNoView) Debug.LogWarning("EvolutionRoom: 진화 선택 화면(EvolutionChoiceUI.View)이 없습니다.", this);
+                if (!warnedNoView) Debug.LogWarning("EvolutionRoom: 진화 선택 화면(EvolutionChoiceUI.View)이 없다.", this);
                 warnedNoView = true;
                 return;
             }
