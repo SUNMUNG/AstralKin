@@ -84,8 +84,28 @@ namespace AstralKin.TestSH
             autoStarted = false;
         }
 
+        // TEMP: 플레이어 프리팹은 시작할 때 NK의 48px TEMP 그림 묶음을 쓰고, 형태의 그림은 진화할 때만 적용된다.
+        // 이 테스트 씬에서만 새로 생긴 플레이어에 현재 형태(1단)의 그림 묶음을 한 번 적용해 64px 그림을 바로 본다.
+        // NK가 시작 시 형태 그림을 적용하게 바꾸면 지운다.
+        readonly System.Collections.Generic.HashSet<PlayerNetwork> formArtApplied = new System.Collections.Generic.HashSet<PlayerNetwork>();
+
+        void ApplyFormArt_TEMP()
+        {
+            foreach (var p in PlayerNetwork.All)
+            {
+                if (p == null || formArtApplied.Contains(p)) continue;
+                var form = p.Form != null ? p.Form.Current : null;
+                var animator = p.GetComponentInChildren<DirectionalSpriteAnimator>();
+                if (form == null || form.animSet == null || animator == null) continue;
+                if (animator.AnimSet != form.animSet) animator.AnimSet = form.animSet;
+                formArtApplied.Add(p);
+            }
+            formArtApplied.RemoveWhere(x => x == null);
+        }
+
         void Update()
         {
+            ApplyFormArt_TEMP();
             var run = RunDirector.Instance;
             var kb = Keyboard.current;
             if (IsServer && run != null && kb != null && kb.enterKey.wasPressedThisFrame) run.StartRun();
