@@ -12,14 +12,14 @@ namespace AstralKin.Vfx
     {
         [Header("잔상 (지금 재생 중인 대시 프레임을 복사)")]
         public Shader ghostShader;
-        [Tooltip("잔상 사이 간격 (유닛). 대시 3유닛이면 약 5개.")]
-        public float ghostSpacing = 0.6f;
+        [Tooltip("잔상 사이 간격 (유닛). 대시 3유닛이면 약 4~5개.")]
+        public float ghostSpacing = 0.75f;
         [Tooltip("잔상 하나가 사라지기까지 시간 (초).")]
         public float ghostLife = 0.32f;
         [Tooltip("대시 시작부터 이 비율만큼 간 뒤에 잔상을 남긴다 (출발 자세가 겹쳐 뭉치는 것 방지).")]
         [Range(0f, 1f)] public float ghostStartAt = 0.2f;
         [Tooltip("한 번 대시에 남기는 잔상 최대 수.")]
-        public int maxGhostsPerDash = 6;
+        public int maxGhostsPerDash = 5;
 
         [Header("발밑 별가루 터짐 (대시 시작)")]
         public Sprite[] burst = new Sprite[0];

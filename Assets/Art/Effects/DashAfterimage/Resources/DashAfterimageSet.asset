@@ -13,10 +13,10 @@ MonoBehaviour:
   m_Name: DashAfterimageSet
   m_EditorClassIdentifier: Assembly-CSharp::AstralKin.Vfx.DashAfterimageSet
   ghostShader: {fileID: 4800000, guid: 610628f17d95413fbafd2cbf7abec0f6, type: 3}
-  ghostSpacing: 0.6
+  ghostSpacing: 0.75
   ghostLife: 0.32
   ghostStartAt: 0.2
-  maxGhostsPerDash: 6
+  maxGhostsPerDash: 5
   burst:
   - {fileID: 21300000, guid: 18d551f1aa4c421d9f54be099fe48144, type: 3}
   - {fileID: 21300000, guid: 1a874e9186f2412ca0c8bd963e7f7111, type: 3}

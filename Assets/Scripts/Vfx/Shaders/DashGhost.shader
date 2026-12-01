@@ -1,5 +1,5 @@
 // 대시 잔상: 지금 재생 중인 대시 프레임을 그대로 받아 별빛 잔상으로 칠한다.
-// - 몸: 원래 픽셀의 밝기를 5단계 팔레트(남색 → 보라 → 하늘색)로 바꾼다. 오래된 잔상일수록(_Heat가 낮을수록) 어두운 보라 쪽으로 내려간다.
+// - 몸: 원래 픽셀의 밝기를 5단계 팔레트(남색 → 보라 → 하늘색)로 바꾼다. 가장 밝은 단계는 빼서 몸은 보라 위주, 오래된 잔상일수록(_Heat가 낮을수록) 더 어두운 남색 쪽으로 내려간다.
 // - 외곽 1px: 투명 픽셀과 맞닿은 픽셀은 테두리 색 (갓 생긴 잔상은 하늘색, 식으면 연보라).
 // - 사라질 때: 반투명 대신 그림 픽셀 단위 4x4 디더로 구멍이 늘어나며 사라진다 (1-3 반투명 픽셀 없음). 테두리가 조금 더 오래 남는다.
 // _Fade, _Heat는 DashAfterimage가 MaterialPropertyBlock으로 잔상마다 넣는다. 모든 색은 Docs/ArtStyle 팔레트에서 골랐다.
@@ -112,7 +112,7 @@ Shader "AstralKin/Vfx/DashGhost"
                 half lum = dot(srgb, half3(0.299, 0.587, 0.114));
                 half t = saturate((lum - 0.03) / 0.85);
                 int idx = (int)floor(t * 4.999);
-                idx = clamp(idx - (int)round((1.0 - _Heat) * 2.0), 0, 4);
+                idx = clamp(idx - 1 - (int)round((1.0 - _Heat) * 2.0), 0, 4); // 가장 밝은 단계는 쓰지 않아 몸은 보라, 하늘색은 테두리 위주
 
                 half3 col = idx == 0 ? _Ramp0.rgb : idx == 1 ? _Ramp1.rgb : idx == 2 ? _Ramp2.rgb : idx == 3 ? _Ramp3.rgb : _Ramp4.rgb;
                 if (edge) col = _Heat > 0.5 ? _RimHot.rgb : _RimCool.rgb;
