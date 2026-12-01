@@ -35,6 +35,7 @@ namespace AstralKin.Vfx
         {
             public SpriteRenderer sr;
             public float born;
+            public int order;
         }
 
         readonly List<Ghost> ghosts = new List<Ghost>();
@@ -162,8 +163,9 @@ namespace AstralKin.Vfx
             g.sr.flipX = body.flipX;
             g.sr.flipY = body.flipY;
             g.sr.sortingLayerID = body.sortingLayerID;
-            // 잔상은 그 자리에 멈춰 있으니, 생길 때의 Y 정렬 값에서 하나 뒤로 둔다 (플레이어가 지나간 뒤에는 Y 정렬대로 앞뒤가 맞는다).
-            g.sr.sortingOrder = body.sortingOrder - 1;
+            // 잔상은 그 자리에 멈춰 있으니 생길 때의 Y 정렬 값을 쓰되, 주인 플레이어보다는 늘 뒤에 둔다 (UpdateGhosts).
+            g.order = body.sortingOrder - 1;
+            g.sr.sortingOrder = g.order;
             g.sr.transform.position = Snap(pos);
             g.sr.transform.localScale = body.transform.lossyScale;
             g.sr.enabled = true;
@@ -181,6 +183,8 @@ namespace AstralKin.Vfx
                     g.sr.enabled = false;
                     continue;
                 }
+                // 위로 대시하면 플레이어의 Y 정렬 값이 잔상보다 작아져 잔상이 몸을 덮으므로, 몸보다 한 칸 뒤로 내린다.
+                g.sr.sortingOrder = body != null ? Mathf.Min(g.order, body.sortingOrder - 1) : g.order;
                 ApplyGhost(g, age);
             }
         }
