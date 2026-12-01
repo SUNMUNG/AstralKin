@@ -13,6 +13,7 @@ namespace AstralKin.Player
     /// - 공격·대시·스킬: 조종하는 사람이 "이 동작을 했다"를 보내면 나머지 화면에서 같은 동작과 이펙트를 보여 준다 (피해 계산은 조종하는 사람 쪽에서만)
     /// - 쓰러짐·일으키기: 동료가 옆에서 F를 누르고 있으면 방장이 시간을 재고, 다 차면 일으킨다
     /// - 형태(진화): 조종하는 사람이 형태 번호를 올리고 나머지가 같은 형태로 바꾼다
+    /// - 자리 번호(P1~P4): 방장이 들어온 순서대로 정한다
     /// </summary>
     [RequireComponent(typeof(NetworkObject))]
     public class PlayerNetwork : NetworkBehaviour
@@ -41,6 +42,8 @@ namespace AstralKin.Player
         readonly NetworkVariable<int> netForm = new NetworkVariable<int>(-1, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
         // 방장이 쓰는 값: 이 플레이어를 일으키는 진행도 0~1
         readonly NetworkVariable<float> reviveProgress = new NetworkVariable<float>(0f);
+        // 방장이 정하는 값: 플레이어 자리 번호 0~3 (P1~P4). 들어온 순서대로 비어 있는 가장 앞 자리를 준다. -1은 "아직 받은 적 없음".
+        readonly NetworkVariable<int> netSlot = new NetworkVariable<int>(-1);
 
         // 방장만 쓰는 값
         bool hasReviver;
@@ -59,6 +62,10 @@ namespace AstralKin.Player
         public float ReviveProgress01 => reviveProgress.Value;
         /// <summary>내가 지금 일으키고 있는 동료 (없으면 null).</summary>
         public PlayerNetwork ReviveTarget => reviveTarget;
+        /// <summary>플레이어 자리 번호 0~3 (P1~P4). 실루엣·쓰러짐 표시 색이 이 번호를 따른다.</summary>
+        public int Slot => netSlot.Value >= 0 ? netSlot.Value : 0;
+        /// <summary>이 플레이어의 자리 색이다.</summary>
+        public Color SlotColor => PlayerColors.Get(Slot);
 
         void Awake()
         {
@@ -66,11 +73,14 @@ namespace AstralKin.Player
             if (health == null) health = GetComponent<PlayerHealth>();
             if (combat == null) combat = GetComponent<PlayerCombat>();
             if (form == null) form = GetComponent<PlayerForm>();
+            // 실루엣·림라이트·쓰러짐 표시 (프리팹을 고치지 않으려고 여기서 붙인다)
+            if (GetComponent<PlayerVisibility>() == null) gameObject.AddComponent<PlayerVisibility>();
         }
 
         public override void OnNetworkSpawn()
         {
             All.Add(this);
+            if (IsServer) netSlot.Value = FreeSlot();
             motor.SetNetworkRole(IsOwner);
             if (IsOwner)
             {
@@ -280,6 +290,18 @@ namespace AstralKin.Player
             }
 
             if (All.Count > 0 && All[0] == this) CheckAllDown();
+        }
+
+        /// <summary>방장 전용: 다른 플레이어가 쓰지 않는 가장 앞 자리 번호.</summary>
+        int FreeSlot()
+        {
+            for (int slot = 0; slot < PlayerColors.MaxPlayers; slot++)
+            {
+                bool used = false;
+                foreach (var p in All) if (p != this && p.netSlot.Value == slot) { used = true; break; }
+                if (!used) return slot;
+            }
+            return (All.Count - 1) % PlayerColors.MaxPlayers;
         }
 
         static PlayerNetwork FindByClient(ulong clientId)

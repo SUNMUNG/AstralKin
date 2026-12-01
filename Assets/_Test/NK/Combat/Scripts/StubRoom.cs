@@ -14,6 +14,7 @@ namespace AstralKin.TestNK
     /// 적 소환과 판정은 방장 쪽에서만 한다.
     /// Backspace(방장만): 처음부터 다시 (형태도 1단으로). F2: 피격 점멸 켜기/끄기. F3: 히트스톱 켜기/끄기. F5: 상자 아이템 받기. F6: 보스 아이템 받기. F7: 인장·소모품·진화의 돌 하나씩 받기.
     /// TEMP 규칙: 모두 쓰러지면 2초 뒤 전원이 체력 가득으로 일어난다 (전멸 뒤 흐름은 기획 미정).
+    /// F9: 실루엣 시험용 기둥 보이기/숨기기. F10: 림라이트 켜기/끄기.
     /// </summary>
     public class StubRoom : MonoBehaviour
     {
@@ -33,7 +34,11 @@ namespace AstralKin.TestNK
         [Tooltip("자동 시험용: 꺼 두면 적을 소환하지 않는다")]
         public bool spawnEnemies = true;
 
+        [Tooltip("TEMP: 실루엣(가려질 때) 시험용 기둥 자리. 기둥 아래 가운데 기준이다.")]
+        public Vector2[] pillarSpots = { new Vector2(-1.5f, -0.6f), new Vector2(3.5f, 1.2f) };
+
         int waveIndex = -1;
+        GameObject pillarRoot;
         float startTime;
         float clearTime = -1f;
         float nextWaveAt;
@@ -58,6 +63,35 @@ namespace AstralKin.TestNK
             if (NetSession.Instance != null)
                 NetSession.Instance.SpawnPoint = i => playerSpawns[i % playerSpawns.Length];
             PlayerNetwork.AllPlayersDown += OnAllPlayersDown;
+            BuildPillars();
+        }
+
+        /// <summary>TEMP: 캐릭터를 가리는 큰 물체 대신 쓰는 기둥 (임시 도트, 충돌 없음). 뒤로 걸어 들어가면 실루엣이 보인다.</summary>
+        void BuildPillars()
+        {
+            pillarRoot = new GameObject("_실루엣 시험 기둥 (TEMP)");
+            const int w = 24, h = 56;
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, name = "pillar_TEMP" };
+            var wall = new Color32(0x52, 0x59, 0x94, 255);
+            var edge = new Color32(0x15, 0x13, 0x42, 255);
+            var cap = new Color32(0xC0, 0xC1, 0xDB, 255);
+            for (int y = 0; y < h; y++)
+            for (int x = 0; x < w; x++)
+            {
+                bool border = x == 0 || y == 0 || x == w - 1 || y == h - 1;
+                tex.SetPixel(x, y, border ? edge : y >= h - 9 ? cap : wall);
+            }
+            tex.Apply();
+            var sprite = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0f), 32f);
+            foreach (var spot in pillarSpots)
+            {
+                var go = new GameObject("기둥 (TEMP)");
+                go.transform.SetParent(pillarRoot.transform, false);
+                go.transform.position = spot;
+                go.AddComponent<SpriteRenderer>().sprite = sprite;
+                go.AddComponent<YSort>();
+                go.AddComponent<SilhouetteOccluder>();
+            }
         }
 
         void OnDestroy()
@@ -97,6 +131,8 @@ namespace AstralKin.TestNK
                 if (kb.backspaceKey.wasPressedThisFrame && IsServer) RestartRun();
                 if (kb.f2Key.wasPressedThisFrame) HitFlash.Enabled = !HitFlash.Enabled;
                 if (kb.f3Key.wasPressedThisFrame) HitStop.Enabled = !HitStop.Enabled;
+                if (kb.f9Key.wasPressedThisFrame && pillarRoot != null) pillarRoot.SetActive(!pillarRoot.activeSelf);
+                if (kb.f10Key.wasPressedThisFrame) PlayerVisibility.RimLightOption = !PlayerVisibility.RimLightOption;
                 // TEMP: 상자·보스 보상이 나오기 전까지 쓰는 시험용 아이템 받기
                 if (kb.f5Key.wasPressedThisFrame) ItemDrops.GiveToLocalPlayer(DropSource.Chest);
                 if (kb.f6Key.wasPressedThisFrame) ItemDrops.GiveToLocalPlayer(DropSource.Boss);
