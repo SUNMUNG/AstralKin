@@ -70,7 +70,7 @@ namespace AstralKin.TestNK
         void BuildPillars()
         {
             pillarRoot = new GameObject("_실루엣 시험 기둥 (TEMP)");
-            const int w = 24, h = 56;
+            const int w = 32, h = 80; // 64px 캐릭터(키 약 54px)를 다 가릴 수 있는 크기다
             var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, name = "pillar_TEMP" };
             var wall = new Color32(0x52, 0x59, 0x94, 255);
             var edge = new Color32(0x15, 0x13, 0x42, 255);
@@ -79,7 +79,7 @@ namespace AstralKin.TestNK
             for (int x = 0; x < w; x++)
             {
                 bool border = x == 0 || y == 0 || x == w - 1 || y == h - 1;
-                tex.SetPixel(x, y, border ? edge : y >= h - 9 ? cap : wall);
+                tex.SetPixel(x, y, border ? edge : y >= h - 12 ? cap : wall);
             }
             tex.Apply();
             var sprite = Sprite.Create(tex, new Rect(0, 0, w, h), new Vector2(0.5f, 0f), 32f);
