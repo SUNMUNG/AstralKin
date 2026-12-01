@@ -17,8 +17,8 @@ MonoBehaviour:
   kind: 0
   grade: 1
   tag: 3
-  value: 0
-  icon: {fileID: 0}
+  value: 9
+  icon: {fileID: -4484890245524982763, guid: 319f338268b37da4ea7be7d03d332c4a, type: 3}
   classOnly: 0
   requiredCharacter: {fileID: 0}
   consumableEffect: 0
