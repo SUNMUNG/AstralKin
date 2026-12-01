@@ -43,7 +43,7 @@ namespace AstralKin.Inventory
             for (int g = 0; g < 4; g++)
             {
                 bool any = false;
-                foreach (var it in items) if (it != null && (int)it.grade == g) { any = true; break; }
+                foreach (var it in items) if (Droppable(it) && (int)it.grade == g) { any = true; break; }
                 gradeWeight[g] = any ? (weights != null && g < weights.Length ? Mathf.Max(0f, weights[g]) : 1f) : 0f;
                 total += gradeWeight[g];
             }
@@ -61,10 +61,16 @@ namespace AstralKin.Inventory
 
             // 2) 그 등급 안에서 고르게 뽑는다
             var pool = new List<ItemData>();
-            foreach (var it in items) if (it != null && (int)it.grade == grade) pool.Add(it);
-            if (pool.Count == 0) foreach (var it in items) if (it != null) pool.Add(it);
+            foreach (var it in items) if (Droppable(it) && (int)it.grade == grade) pool.Add(it);
+            if (pool.Count == 0) foreach (var it in items) if (Droppable(it)) pool.Add(it);
             return pool.Count > 0 ? pool[Random.Range(0, pool.Count)] : null;
         }
+
+        /// <summary>
+        /// 무작위 드랍(상자, 보스, 상점 진열)에 나올 수 있는 아이템인지.
+        /// TEMP: 진화의 돌은 거점에서 히든 진화를 해금해야 나오기 시작한다 (기획서 9단계). 해금이 아직 없어서 무작위 드랍에서는 뺀다.
+        /// </summary>
+        public static bool Droppable(ItemData it) => it != null && it.kind != ItemKind.EvolutionStone;
 
         static int LastNonZero(float[] w)
         {

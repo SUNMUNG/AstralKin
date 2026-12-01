@@ -7,16 +7,23 @@ using UnityEngine;
 namespace AstralKin.Inventory
 {
     /// <summary>
-    /// 플레이어 한 명의 인벤토리: 궤도(효과가 적용됨)와 보관함(효과 없음).
-    /// - 아이템을 얻으면(Acquire) 먼저 보관함으로 간다. 보관함에서 궤도의 칸으로 옮겨 넣는다 (화면에서는 끌어다 놓기).
+    /// 플레이어 한 명의 인벤토리: 궤도(효과가 적용됨), 보관함(효과 없음), 소모품 칸 4개, 진화의 돌 개수.
+    /// - 아이템을 얻으면(Acquire) 종류에 따라 들어간다:
+    ///   패시브·직업 전용 → 보관함 (보관함에서 궤도의 칸으로 끌어다 넣는다),
+    ///   소모품 → 소모품 칸 (같은 소모품이 있는 칸에 쌓고, 칸이 다 차면 보관함),
+    ///   진화의 돌 → 개수만 센다.
+    /// - 소모품은 숫자 키 1·2·3·4로 그 칸을 쓴다 (NK 12/1 결정). 다른 화면이 열려 플레이어 입력이 꺼져 있으면 쓰지 않는다.
     /// - 보관함 아이템은 분해(재화)하거나, 발밑에 내려놓아 동료에게 줄 수 있다 (바닥 아이템은 SH의 WorldItem).
-    /// - 바닥 아이템을 주우면(WorldItem.LocalPickedUp) 보관함으로 들어온다.
-    /// - 궤도에서 빼는 것은 상점에서만: 상점(SH)이 TryRemoveToStash를 부른다 (값과 횟수 제한은 상점 쪽).
-    /// - 6축 효과는 바뀔 때마다 PlayerMotor.Bonuses에 넣는다.
+    /// - 바닥 아이템을 주우면(WorldItem.LocalPickedUp) 위와 같이 들어온다.
+    /// - 궤도에서 빼는 것은 상점에서만: 상점(SH)이 TryRemoveToStash를 부른다 (값과 횟수 제한은 상점 쪽). 잠긴 줄기의 아이템은 뺄 수 없다.
+    /// - 6축 효과(빙고 배율 포함)는 바뀔 때마다 PlayerMotor.Bonuses에 넣는다.
     /// 인벤토리는 그 플레이어를 조종하는 PC에만 있다 (다른 사람의 인벤토리는 보이지 않는다).
     /// </summary>
     public class PlayerInventory : MonoBehaviour
     {
+        /// <summary>소모품 칸 수 (숫자 키 1~4).</summary>
+        public const int ConsumableSlots = 4;
+
         /// <summary>이 PC에서 조종하는 플레이어의 인벤토리.</summary>
         public static PlayerInventory Local => PlayerMotor.Local != null ? PlayerMotor.Local.GetComponent<PlayerInventory>() : null;
 
@@ -24,34 +31,68 @@ namespace AstralKin.Inventory
         [SerializeField] PlayerMotor motor;
         [SerializeField] PlayerForm form;
         [SerializeField] PlayerNetwork network;
+        [SerializeField] PlayerHealth health;
 
         readonly List<ItemData> stash = new List<ItemData>();
+        readonly ItemData[] consumables = new ItemData[ConsumableSlots];
+        readonly int[] consumableCounts = new int[ConsumableSlots];
 
         public ItemDatabase Database => database;
         public OrbitConfig Config => database != null ? database.config : null;
         public OrbitInventory Orbit { get; } = new OrbitInventory();
         public IReadOnlyList<ItemData> Stash => stash;
 
-        /// <summary>궤도·보관함이 바뀌었을 때.</summary>
+        /// <summary>가지고 있는 진화의 돌 수.</summary>
+        public int EvolutionStones { get; private set; }
+
+        /// <summary>소모품 칸 하나에 쌓을 수 있는 수.</summary>
+        public int ConsumableStack => Config != null ? Mathf.Max(1, Config.consumableStack) : 5;
+
+        /// <summary>궤도·보관함·소모품·진화의 돌이 바뀌었을 때.</summary>
         public event Action Changed;
         /// <summary>아이템을 얻었을 때.</summary>
         public event Action<ItemData> Acquired;
+        /// <summary>소모품을 썼을 때 (아이템, 칸 번호).</summary>
+        public event Action<ItemData, int> ConsumableUsed;
+        /// <summary>소모품을 쓰려 했지만 쓰지 않았을 때 (아이템, 이유).</summary>
+        public event Action<ItemData, string> ConsumableRefused;
 
         void Awake()
         {
             if (motor == null) motor = GetComponent<PlayerMotor>();
             if (form == null) form = GetComponent<PlayerForm>();
             if (network == null) network = GetComponent<PlayerNetwork>();
+            if (health == null) health = GetComponent<PlayerHealth>();
             if (database != null) ItemDrops.Database = database;
+            Orbit.Config = Config;
             Orbit.Changed += OnOrbitChanged;
             if (form != null) form.FormChanged += OnFormChanged;
             if (network != null) network.RunReset += ResetRun;
             WorldItem.LocalPickedUp += OnWorldItemPickedUp;
+
+            // 진화의 돌을 진화 규칙(4단계에서 만든 연결 지점)에 연결한다.
+            EvolutionRules.HasEvolutionStone = f => StonesOf(f) > 0;
+            EvolutionRules.ConsumeEvolutionStone = f =>
+            {
+                var inv = f != null ? f.GetComponent<PlayerInventory>() : null;
+                if (inv != null) inv.UseEvolutionStone();
+            };
+        }
+
+        static int StonesOf(PlayerForm f)
+        {
+            var inv = f != null ? f.GetComponent<PlayerInventory>() : null;
+            return inv != null ? inv.EvolutionStones : 0;
         }
 
         void Start()
         {
-            if (form != null) Orbit.SetUnlocked(form.UnlockedOrbit);
+            if (form != null)
+            {
+                Orbit.Character = form.Character;
+                Orbit.SetUnlocked(form.UnlockedOrbit);
+            }
+            Orbit.Refresh();
             Recalculate();
         }
 
@@ -60,6 +101,15 @@ namespace AstralKin.Inventory
             if (form != null) form.FormChanged -= OnFormChanged;
             if (network != null) network.RunReset -= ResetRun;
             WorldItem.LocalPickedUp -= OnWorldItemPickedUp;
+        }
+
+        void Update()
+        {
+            // 소모품 키 (이 PC가 조종하는 플레이어만, 다른 화면이 열려 입력이 꺼져 있으면 쓰지 않는다)
+            if (motor == null || motor.IsRemote || !motor.InputEnabled || motor.IsDowned) return;
+            if (Local != this) return;
+            int slot = motor.Input.ConsumableSlotPressed;
+            if (slot >= 0) UseConsumable(slot);
         }
 
         /// <summary>이 PC의 플레이어가 바닥 아이템을 주웠을 때 (SH의 WorldItem이 알려 준다).</summary>
@@ -89,13 +139,95 @@ namespace AstralKin.Inventory
 
         // ---- 얻기 ----
 
-        /// <summary>아이템을 얻는다. 보관함으로 들어간다.</summary>
+        /// <summary>아이템을 얻는다. 종류에 따라 보관함, 소모품 칸, 진화의 돌 개수로 들어간다.</summary>
         public void Acquire(ItemData item)
         {
             if (item == null) return;
-            stash.Add(item);
+            switch (item.kind)
+            {
+                case ItemKind.EvolutionStone:
+                    EvolutionStones++;
+                    break;
+                case ItemKind.Consumable:
+                    if (!AddConsumable(item)) stash.Add(item); // 소모품 칸이 다 차면 보관함으로
+                    break;
+                default:
+                    stash.Add(item);
+                    break;
+            }
             Acquired?.Invoke(item);
             Changed?.Invoke();
+        }
+
+        // ---- 소모품 ----
+
+        public ItemData ConsumableAt(int slot) => slot >= 0 && slot < ConsumableSlots ? consumables[slot] : null;
+        public int ConsumableCount(int slot) => slot >= 0 && slot < ConsumableSlots ? consumableCounts[slot] : 0;
+
+        /// <summary>이 소모품을 이 칸에 넣을 수 있는지 (빈 칸이거나, 같은 소모품이 있고 덜 쌓였을 때).</summary>
+        public bool CanPutConsumable(ItemData item, int slot)
+        {
+            if (item == null || item.kind != ItemKind.Consumable || slot < 0 || slot >= ConsumableSlots) return false;
+            if (consumables[slot] == null) return true;
+            return consumables[slot] == item && consumableCounts[slot] < ConsumableStack;
+        }
+
+        /// <summary>같은 소모품이 있는 칸에 먼저 쌓고, 없으면 빈 칸에 넣는다. 들어갈 칸이 없으면 false.</summary>
+        bool AddConsumable(ItemData item)
+        {
+            for (int i = 0; i < ConsumableSlots; i++)
+                if (consumables[i] == item && consumableCounts[i] < ConsumableStack) { consumableCounts[i]++; return true; }
+            for (int i = 0; i < ConsumableSlots; i++)
+                if (consumables[i] == null) { consumables[i] = item; consumableCounts[i] = 1; return true; }
+            return false;
+        }
+
+        /// <summary>보관함의 소모품을 소모품 칸으로 옮긴다 (화면에서 끌어다 놓기).</summary>
+        public bool MoveStashToConsumable(int stashIndex, int slot)
+        {
+            if (stashIndex < 0 || stashIndex >= stash.Count) return false;
+            var item = stash[stashIndex];
+            if (!CanPutConsumable(item, slot)) return false;
+            stash.RemoveAt(stashIndex);
+            if (consumables[slot] == null) { consumables[slot] = item; consumableCounts[slot] = 1; }
+            else consumableCounts[slot]++;
+            Changed?.Invoke();
+            return true;
+        }
+
+        /// <summary>소모품 칸 하나를 쓴다 (숫자 키 1~4 = 칸 0~3). 쓰지 못하면 false.</summary>
+        public bool UseConsumable(int slot)
+        {
+            var item = ConsumableAt(slot);
+            if (item == null) return false;
+            if (health == null || health.IsDown) return false;
+            switch (item.consumableEffect)
+            {
+                case ConsumableEffect.HealPercent:
+                    if (health.Health >= health.MaxHealth)
+                    {
+                        ConsumableRefused?.Invoke(item, "체력이 가득 차 있다");
+                        return false;
+                    }
+                    health.Heal(health.MaxHealth * item.value / 100f);
+                    break;
+            }
+            consumableCounts[slot]--;
+            if (consumableCounts[slot] <= 0) { consumables[slot] = null; consumableCounts[slot] = 0; }
+            ConsumableUsed?.Invoke(item, slot);
+            Changed?.Invoke();
+            return true;
+        }
+
+        // ---- 진화의 돌 ----
+
+        /// <summary>진화의 돌을 하나 쓴다 (히든 진화를 할 때 진화 규칙이 부른다).</summary>
+        public bool UseEvolutionStone()
+        {
+            if (EvolutionStones <= 0) return false;
+            EvolutionStones--;
+            Changed?.Invoke();
+            return true;
         }
 
         // ---- 보관함 ----
@@ -141,6 +273,7 @@ namespace AstralKin.Inventory
 
         /// <summary>
         /// 상점 전용: 궤도의 아이템을 빼서 보관함으로 옮긴다. 값을 받는 것과 횟수 제한은 상점(SH)이 한다.
+        /// 잠긴 줄기의 아이템은 뺄 수 없다 (false).
         /// </summary>
         public bool TryRemoveToStash(OrbitRing ring, int spoke)
         {
@@ -157,6 +290,9 @@ namespace AstralKin.Inventory
         public void ResetRun()
         {
             stash.Clear();
+            Array.Clear(consumables, 0, ConsumableSlots);
+            Array.Clear(consumableCounts, 0, ConsumableSlots);
+            EvolutionStones = 0;
             Orbit.Clear();
             if (form != null) Orbit.SetUnlocked(form.UnlockedOrbit);
             Changed?.Invoke();
@@ -164,7 +300,7 @@ namespace AstralKin.Inventory
 
         // ---- 6축 효과 ----
 
-        /// <summary>한 축의 현재 효과 (%).</summary>
+        /// <summary>한 축의 현재 효과 (%), 빙고 배율 포함.</summary>
         public float AxisPercent(OrbitAxis axis)
         {
             float sum = Orbit.AxisValueSum(axis, form != null ? form.Character : null);
