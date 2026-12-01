@@ -14,6 +14,7 @@ namespace AstralKin.TestNK
     /// 적 소환과 판정은 방장 쪽에서만 한다.
     /// Backspace(방장만): 처음부터 다시 (형태도 1단으로). F2: 피격 점멸 켜기/끄기. F3: 히트스톱 켜기/끄기. F5: 상자 아이템 받기. F6: 보스 아이템 받기. F7: 인장·소모품·진화의 돌 하나씩 받기.
     /// TEMP 규칙: 모두 쓰러지면 2초 뒤 전원이 체력 가득으로 일어난다 (전멸 뒤 흐름은 기획 미정).
+    /// TEMP: 시작할 때마다 검술교본·고드름·에너지드링크·별의 힘·진화의 돌을 하나씩 넣어 둔다.
     /// F9: 실루엣 시험용 기둥 보이기/숨기기. F10: 림라이트 켜기/끄기.
     /// </summary>
     public class StubRoom : MonoBehaviour
@@ -96,6 +97,7 @@ namespace AstralKin.TestNK
 
         void OnDestroy()
         {
+            if (kitHooked != null) kitHooked.RunReset -= GiveStartKit;
             if (manager != null)
             {
                 manager.OnServerStarted -= BeginRun;
@@ -125,6 +127,7 @@ namespace AstralKin.TestNK
 
         void Update()
         {
+            GiveStartKitOnce();
             var kb = Keyboard.current;
             if (kb != null)
             {
@@ -159,6 +162,36 @@ namespace AstralKin.TestNK
             var db = ItemDrops.Database;
             if (inventory == null || db == null) return;
             foreach (var id in new[] { "Item_S01_StarChildSeal", "Item_P01_StarlightPotion", "Item_E01_EvolutionStone" })
+            {
+                var item = db.Find(id);
+                if (item != null) inventory.Acquire(item);
+            }
+        }
+
+        // TEMP 시험용: 시작할 때(그리고 처음부터 다시 할 때마다) 이 PC의 플레이어에게 넣어 두는 아이템 (NK 12/1 요청)
+        static readonly string[] StartKit =
+        {
+            "Item_R09_SwordManual", "Item_R10_Icicle", "Item_P02_EnergyDrink", "Item_S02_PowerOfStars", "Item_E01_EvolutionStone"
+        };
+        PlayerNetwork kitHooked;
+
+        /// <summary>이 PC의 플레이어가 생기면 시작 아이템을 한 번 넣고, 새 판(RunReset)마다 다시 넣는다.</summary>
+        void GiveStartKitOnce()
+        {
+            var me = PlayerNetwork.LocalPlayer;
+            if (me == null || me == kitHooked || PlayerInventory.Local == null) return;
+            if (kitHooked != null) kitHooked.RunReset -= GiveStartKit;
+            kitHooked = me;
+            me.RunReset += GiveStartKit; // 인벤토리가 먼저 비운 뒤에 불린다 (인벤토리는 Awake에서 먼저 등록함)
+            GiveStartKit();
+        }
+
+        static void GiveStartKit()
+        {
+            var inventory = PlayerInventory.Local;
+            var db = ItemDrops.Database;
+            if (inventory == null || db == null) return;
+            foreach (var id in StartKit)
             {
                 var item = db.Find(id);
                 if (item != null) inventory.Acquire(item);

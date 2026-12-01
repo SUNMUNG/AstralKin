@@ -240,7 +240,27 @@ namespace AstralKin.Inventory
                 var item = slots[r][spoke];
                 if (item != null && item.WorksFor(Character)) sum += item.value * RingMultiplier((OrbitRing)r);
             }
-            return sum * SpokeMultiplier(spoke);
+            sum *= SpokeMultiplier(spoke);
+
+            // 모든 축이 오르는 아이템(예: 별의 힘): 다른 바퀴살에 넣어도 이 축에 specialValue만큼 더한다 (배율 없음)
+            for (int s = 0; s < Spokes; s++)
+            {
+                if (s == spoke) continue;
+                for (int r = 0; r < Rings; r++)
+                {
+                    var item = slots[r][s];
+                    if (item != null && item.special == ItemSpecial.AllAxes && item.WorksFor(Character)) sum += item.specialValue;
+                }
+            }
+            return sum;
+        }
+
+        /// <summary>궤도에 들어 있고 지금 캐릭터에게 효과가 있는 아이템 (특수 효과를 모을 때 쓴다).</summary>
+        public IEnumerable<ItemData> ActiveItems()
+        {
+            for (int r = 0; r < slots.Length; r++)
+                foreach (var item in slots[r])
+                    if (item != null && item.WorksFor(Character)) yield return item;
         }
 
         /// <summary>모두 비운다 (새 판 시작).</summary>

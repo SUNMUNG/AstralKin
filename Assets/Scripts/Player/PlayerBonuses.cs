@@ -21,10 +21,20 @@ namespace AstralKin.Player
         /// <summary>행운: 값만 저장 (효과는 나중에)</summary>
         public float Luck;
 
+        // ---- 아이템 특수 효과 (궤도에 넣은 아이템) ----
+        /// <summary>기본 공격 때 추가 검기의 피해 (기본 공격 피해의 %). 0이면 검기가 없다</summary>
+        public float BasicAttackWavePercent;
+        /// <summary>강공격 때 쏘는 얼음 개수. 0이면 없다</summary>
+        public int HeavyIceShardCount;
+        /// <summary>얼음 하나의 피해 (강공격 피해의 %)</summary>
+        public float HeavyIceShardPercent;
+
         public void Clear()
         {
             DamagePercent = CritChancePercent = MoveSpeedPercent = DamageReductionPercent = LifestealPercent = Luck = 0f;
             CritMultiplier = 1.5f;
+            BasicAttackWavePercent = HeavyIceShardPercent = 0f;
+            HeavyIceShardCount = 0;
         }
     }
 }

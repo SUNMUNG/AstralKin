@@ -7,11 +7,11 @@ using UnityEngine;
 namespace AstralKin.Inventory
 {
     /// <summary>
-    /// 플레이어 한 명의 인벤토리: 궤도(효과가 적용됨), 보관함(효과 없음), 소모품 칸 4개, 진화의 돌 개수.
+    /// 플레이어 한 명의 인벤토리: 궤도(효과가 적용됨), 보관함(효과 없음), 소모품 칸 4개.
     /// - 아이템을 얻으면(Acquire) 종류에 따라 들어간다:
     ///   패시브·직업 전용 → 보관함 (보관함에서 궤도의 칸으로 끌어다 넣는다),
     ///   소모품 → 소모품 칸 (같은 소모품이 있는 칸에 쌓고, 칸이 다 차면 보관함),
-    ///   진화의 돌 → 개수만 센다.
+    ///   진화의 돌 → 보관함 (히든 진화를 열 때 보관함에서 하나 빠진다).
     /// - 소모품은 숫자 키 1·2·3·4로 그 칸을 쓴다 (NK 12/1 결정). 다른 화면이 열려 플레이어 입력이 꺼져 있으면 쓰지 않는다.
     /// - 보관함 아이템은 분해(재화)하거나, 발밑에 내려놓아 동료에게 줄 수 있다 (바닥 아이템은 SH의 WorldItem).
     /// - 바닥 아이템을 주우면(WorldItem.LocalPickedUp) 위와 같이 들어온다.
@@ -32,6 +32,7 @@ namespace AstralKin.Inventory
         [SerializeField] PlayerForm form;
         [SerializeField] PlayerNetwork network;
         [SerializeField] PlayerHealth health;
+        [SerializeField] PlayerCombat combat;
 
         readonly List<ItemData> stash = new List<ItemData>();
         readonly ItemData[] consumables = new ItemData[ConsumableSlots];
@@ -42,8 +43,16 @@ namespace AstralKin.Inventory
         public OrbitInventory Orbit { get; } = new OrbitInventory();
         public IReadOnlyList<ItemData> Stash => stash;
 
-        /// <summary>가지고 있는 진화의 돌 수.</summary>
-        public int EvolutionStones { get; private set; }
+        /// <summary>가지고 있는 진화의 돌 수 (보관함에 있는 것).</summary>
+        public int EvolutionStones
+        {
+            get
+            {
+                int count = 0;
+                foreach (var it in stash) if (it != null && it.kind == ItemKind.EvolutionStone) count++;
+                return count;
+            }
+        }
 
         /// <summary>소모품 칸 하나에 쌓을 수 있는 수.</summary>
         public int ConsumableStack => Config != null ? Mathf.Max(1, Config.consumableStack) : 5;
@@ -63,6 +72,7 @@ namespace AstralKin.Inventory
             if (form == null) form = GetComponent<PlayerForm>();
             if (network == null) network = GetComponent<PlayerNetwork>();
             if (health == null) health = GetComponent<PlayerHealth>();
+            if (combat == null) combat = GetComponent<PlayerCombat>();
             if (database != null) ItemDrops.Database = database;
             Orbit.Config = Config;
             Orbit.Changed += OnOrbitChanged;
@@ -139,15 +149,12 @@ namespace AstralKin.Inventory
 
         // ---- 얻기 ----
 
-        /// <summary>아이템을 얻는다. 종류에 따라 보관함, 소모품 칸, 진화의 돌 개수로 들어간다.</summary>
+        /// <summary>아이템을 얻는다. 종류에 따라 보관함이나 소모품 칸으로 들어간다.</summary>
         public void Acquire(ItemData item)
         {
             if (item == null) return;
             switch (item.kind)
             {
-                case ItemKind.EvolutionStone:
-                    EvolutionStones++;
-                    break;
                 case ItemKind.Consumable:
                     if (!AddConsumable(item)) stash.Add(item); // 소모품 칸이 다 차면 보관함으로
                     break;
@@ -211,6 +218,13 @@ namespace AstralKin.Inventory
                     }
                     health.Heal(health.MaxHealth * item.value / 100f);
                     break;
+                case ConsumableEffect.UltGaugePercent:
+                    if (combat == null || !combat.AddUltGaugePercent(item.value))
+                    {
+                        ConsumableRefused?.Invoke(item, "R 게이지가 가득 차 있다");
+                        return false;
+                    }
+                    break;
             }
             consumableCounts[slot]--;
             if (consumableCounts[slot] <= 0) { consumables[slot] = null; consumableCounts[slot] = 0; }
@@ -221,11 +235,12 @@ namespace AstralKin.Inventory
 
         // ---- 진화의 돌 ----
 
-        /// <summary>진화의 돌을 하나 쓴다 (히든 진화를 할 때 진화 규칙이 부른다).</summary>
+        /// <summary>보관함의 진화의 돌을 하나 쓴다 (히든 진화를 할 때 진화 규칙이 부른다).</summary>
         public bool UseEvolutionStone()
         {
-            if (EvolutionStones <= 0) return false;
-            EvolutionStones--;
+            int index = stash.FindIndex(it => it != null && it.kind == ItemKind.EvolutionStone);
+            if (index < 0) return false;
+            stash.RemoveAt(index);
             Changed?.Invoke();
             return true;
         }
@@ -292,7 +307,6 @@ namespace AstralKin.Inventory
             stash.Clear();
             Array.Clear(consumables, 0, ConsumableSlots);
             Array.Clear(consumableCounts, 0, ConsumableSlots);
-            EvolutionStones = 0;
             Orbit.Clear();
             if (form != null) Orbit.SetUnlocked(form.UnlockedOrbit);
             Changed?.Invoke();
@@ -318,6 +332,25 @@ namespace AstralKin.Inventory
             b.LifestealPercent = AxisPercent(OrbitAxis.Lifesteal);
             b.Luck = AxisPercent(OrbitAxis.Luck);
             b.CritMultiplier = Config != null ? Config.critMultiplier : 1.5f;
+
+            // 궤도 아이템의 특수 효과 (같은 효과는 더한다)
+            b.BasicAttackWavePercent = 0f;
+            b.HeavyIceShardCount = 0;
+            b.HeavyIceShardPercent = 0f;
+            if (form != null) Orbit.Character = form.Character;
+            foreach (var item in Orbit.ActiveItems())
+            {
+                switch (item.special)
+                {
+                    case ItemSpecial.BasicAttackWave:
+                        b.BasicAttackWavePercent += item.specialValue;
+                        break;
+                    case ItemSpecial.HeavyIceShards:
+                        b.HeavyIceShardCount = Mathf.Max(b.HeavyIceShardCount, Mathf.Max(1, item.specialCount));
+                        b.HeavyIceShardPercent += item.specialValue;
+                        break;
+                }
+            }
         }
     }
 }
