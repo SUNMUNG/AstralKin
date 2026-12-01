@@ -40,8 +40,15 @@ namespace AstralKin.Player
             if (animator == null) animator = GetComponentInChildren<DirectionalSpriteAnimator>();
             if (hitFlash == null) hitFlash = GetComponentInChildren<HitFlash>();
             if (sprite == null) sprite = GetComponentInChildren<SpriteRenderer>();
-            // 프리팹은 1단 형태 기준으로 만들어져 있으므로 여기서는 기록만 한다.
             Current = character != null ? character.baseForm : null;
+        }
+
+        void Start()
+        {
+            // 플레이어가 생길 때 지금 형태의 그림과 색을 입힌다.
+            // 프리팹의 그림 묶음이 형태의 그림 묶음과 달라도(예: 형태 그림만 64px로 바뀐 경우) 시작부터 형태의 그림이 보인다.
+            // 수치(PlayerConfig)는 프리팹이 1단 형태와 같은 것을 쓰므로 여기서는 바꾸지 않는다.
+            if (Current != null) ApplyLook(Current);
         }
 
         /// <summary>다음 갈래 중 하나로 진화한다. 지금 형태의 next에 없는 형태면 false.</summary>
@@ -76,9 +83,7 @@ namespace AstralKin.Player
 
             if (form.config != null) motor.SetConfig(form.config);
             if (!motor.IsRemote) health.RescaleForNewMax(oldMaxHealth, oldMaxShield);
-            if (form.animSet != null && animator != null) animator.AnimSet = form.animSet;
-            if (hitFlash != null) hitFlash.SetBaseColor(form.tint);
-            if (sprite != null) sprite.color = form.tint;
+            ApplyLook(form);
 
             if (showEffect)
             {
@@ -89,6 +94,14 @@ namespace AstralKin.Player
 
             FormChanged?.Invoke(previous, form);
             if (UnlockedOrbit > previousOrbit) OrbitUnlocked?.Invoke(UnlockedOrbit);
+        }
+
+        /// <summary>형태의 겉모습(그림 묶음, 색)을 입힌다.</summary>
+        void ApplyLook(CharacterForm form)
+        {
+            if (form.animSet != null && animator != null && animator.AnimSet != form.animSet) animator.AnimSet = form.animSet;
+            if (hitFlash != null) hitFlash.SetBaseColor(form.tint);
+            if (sprite != null) sprite.color = form.tint;
         }
     }
 }
