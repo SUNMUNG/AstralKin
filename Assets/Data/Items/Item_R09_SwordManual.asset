@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ea7118850ce82fb45a88107b330676cd, type: 3}
+  m_Name: Item_R09_SwordManual
+  m_EditorClassIdentifier: Assembly-CSharp::AstralKin.Inventory.ItemData
+  displayName: "\uAC80\uC220\uAD50\uBCF8"
+  description: 
+  kind: 0
+  grade: 1
+  tag: 3
+  value: 9
+  icon: {fileID: -4484890245524982763, guid: 319f338268b37da4ea7be7d03d332c4a, type: 3}
+  classOnly: 0
+  requiredCharacter: {fileID: 0}
+  stats: []
+  consumableEffect: 0
+  consumableSeconds: 0
+  special: 1
+  specialValue: 50
+  specialValue2: 0
+  specialCount: 1

@@ -46,3 +46,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::AstralKin.Inventory.OrbitInventoryView
   pixelCamera: {fileID: 0}
   fontSize: 8
+  rotateSeconds: 0.2
+  windowSprite: {fileID: 21300000, guid: c89a569adbd88774a9cd535a3ceaa56d, type: 3}
+  slotSprite: {fileID: 21300000, guid: 3e9510afa54427b4b91f856d9412953b, type: 3}
+  buttonSprite: {fileID: 21300000, guid: 4b72f2ef11dcf9f40a94e97c09f05764, type: 3}
+  detailSprite: {fileID: 21300000, guid: d637021d7a1d1344a934e71bc49d6d79, type: 3}
+  ringSprites:
+  - {fileID: 21300000, guid: 3e2938f3b831da3438fd7c3df132492d, type: 3}
+  - {fileID: 21300000, guid: 273450b8a6f63684580766b8edc2c3a2, type: 3}
+  - {fileID: 21300000, guid: 577700410b7b9bc49bca9a91e59bf81c, type: 3}
+  - {fileID: 21300000, guid: 0d6e3f5b29341ae4996e927592eecb0f, type: 3}

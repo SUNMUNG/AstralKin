@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ea7118850ce82fb45a88107b330676cd, type: 3}
+  m_Name: Item_R10_Icicle
+  m_EditorClassIdentifier: Assembly-CSharp::AstralKin.Inventory.ItemData
+  displayName: "\uACE0\uB4DC\uB984"
+  description: 
+  kind: 0
+  grade: 1
+  tag: 2
+  value: 9
+  icon: {fileID: -2915945331474308825, guid: e96a2bd4c29dd6a42a8f33db8fc1dd13, type: 3}
+  classOnly: 0
+  requiredCharacter: {fileID: 0}
+  stats: []
+  consumableEffect: 0
+  consumableSeconds: 0
+  special: 2
+  specialValue: 30
+  specialValue2: 0
+  specialCount: 3

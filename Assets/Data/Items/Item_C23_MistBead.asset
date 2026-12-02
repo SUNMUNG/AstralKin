@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ea7118850ce82fb45a88107b330676cd, type: 3}
+  m_Name: Item_C23_MistBead
+  m_EditorClassIdentifier: Assembly-CSharp::AstralKin.Inventory.ItemData
+  displayName: "\uC548\uAC1C \uAD6C\uC2AC"
+  description: 
+  kind: 0
+  grade: 0
+  tag: 4
+  value: 5
+  icon: {fileID: -4371776028289934777, guid: 970f24f1aab08794ab2312d7b2845bf4, type: 3}
+  classOnly: 0
+  requiredCharacter: {fileID: 0}
+  stats: []
+  consumableEffect: 0
+  consumableSeconds: 0
+  special: 21
+  specialValue: 0.3
+  specialValue2: 0
+  specialCount: 1

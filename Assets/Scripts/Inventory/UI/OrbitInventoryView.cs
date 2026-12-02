@@ -40,8 +40,8 @@ namespace AstralKin.Inventory
         static readonly string[] RingNames = { "바깥", "중간", "안쪽", "핵" };
         static readonly string[] AxisNames = { "공격", "치명", "속도", "방어", "흡혈", "행운" };
         static readonly string[] GradeNames = { "일반", "희귀", "전설", "신화" };
-        static readonly string[] TagNames = { "-", "별", "달", "유성", "성운" };
-        static readonly string[] TagShort = { "", "별", "달", "유", "성" }; // 칸 안에 들어가는 한 글자
+        static readonly string[] TagNames = { "-", "별", "달", "유성", "성운", "태양", "공허" };
+        static readonly string[] TagShort = { "", "별", "달", "유", "성", "해", "공" }; // 칸 안에 들어가는 한 글자
 
         static readonly Color Dim = new Color(0.004f, 0.016f, 0.03f, 0.7f);
         static readonly Color PanelColor = Hex(0x151342);
@@ -63,17 +63,39 @@ namespace AstralKin.Inventory
         [Tooltip("TEMP: 고리가 한 칸 돌아가는 데 걸리는 시간 (초)")]
         [SerializeField] float rotateSeconds = 0.2f;
 
+        [Header("TEMP: 픽셀랩 UI 그림 (Art/UI/Inventory). 비어 있으면 예전처럼 코드 도형으로 그린다")]
+        [Tooltip("바깥 창 (9-slice)")]
+        [SerializeField] Sprite windowSprite;
+        [Tooltip("보관함·소모품·퀵바 칸 (9-slice)")]
+        [SerializeField] Sprite slotSprite;
+        [Tooltip("분해·내려놓기 버튼 (9-slice)")]
+        [SerializeField] Sprite buttonSprite;
+        [Tooltip("설명 칸 (9-slice, 가운데는 반복)")]
+        [SerializeField] Sprite detailSprite;
+        [Tooltip("궤도 고리판 (바깥, 중간, 안쪽, 핵). 원래 크기 그대로 가운데에 겹쳐 그린다")]
+        [SerializeField] Sprite[] ringSprites = new Sprite[4];
+
+        static readonly Color RingLockedTint = new Color(0.35f, 0.35f, 0.45f, 1f);
+        static readonly Color RingBingoTint = new Color(1f, 0.88f, 0.6f, 1f);
+        static readonly Color OrbitLockedFill = new Color(0f, 0f, 0f, 0.55f);
+
+        static readonly Color ButtonArtOff = new Color(0.45f, 0.45f, 0.55f, 1f);
+
         class SlotWidget
         {
+            public bool Art;         // 픽셀랩 칸 그림을 쓰는 칸 (색을 그림 위에 곱한다)
             public UI.Image Frame;
             public UI.Image Fill;
             public UI.Text Label;
             public UI.Text Corner;   // 소모품 칸: 키 번호
             public UI.Text Count;    // 소모품 칸: 쌓인 수
+            public UI.Image Icon;    // 아이템 그림 (ItemData.icon). 없으면 글자로 대신한다
+            public UI.Text Tag;      // 그림이 있을 때 패시브 태그 한 글자 (오른쪽 아래)
         }
 
         class ButtonWidget
         {
+            public bool Art;         // 픽셀랩 버튼 그림을 쓰는 버튼
             public GameObject Root;
             public UI.Button Button;
             public UI.Image Image;
@@ -136,6 +158,7 @@ namespace AstralKin.Inventory
         /// <summary>칸마다 아직 덜 돌아간 양 (바퀴살 단위). 0이면 제자리.</summary>
         readonly float[][] slotSpin = { new float[OrbitInventory.Spokes], new float[OrbitInventory.Spokes], new float[OrbitInventory.Spokes] };
         UI.Text stashTitle, detailText, messageText, stoneText, quickStoneText;
+        UI.Image detailIcon;
         ButtonWidget dismantleButton, dropButton;
         SlotWidget ghost;
 
@@ -227,8 +250,7 @@ namespace AstralKin.Inventory
 
         void OnAcquired(ItemData item)
         {
-            string where = item.kind == ItemKind.EvolutionStone ? "진화의 돌"
-                : item.kind == ItemKind.Consumable && IsInConsumableSlots(item) ? "소모품 칸" : "보관함";
+            string where = item.kind == ItemKind.Consumable && IsInConsumableSlots(item) ? "소모품 칸" : "보관함";
             Toast($"획득: {item.displayName} ({where}) - [Tab]");
         }
 
@@ -439,8 +461,8 @@ namespace AstralKin.Inventory
             dragIndex = stashIndex;
             selectedStash = stashIndex;
             var item = inventory.Stash[stashIndex];
-            ghost.Fill.color = GradeColors[(int)item.grade];
-            ghost.Label.text = ShortName(item);
+            ghost.Fill.color = FillTint(ghost, GradeColors[(int)item.grade], false);
+            ShowItem(ghost, item);
             ghost.Frame.gameObject.SetActive(true);
             MoveDrag(screenPosition);
             message = HasAnyPlace(item) ? "금색 칸에 놓으면 들어간다" : "지금은 넣을 수 있는 칸이 없다";
@@ -533,8 +555,16 @@ namespace AstralKin.Inventory
                 var ring = (OrbitRing)r;
                 bool unlocked = orbit.IsUnlocked(ring);
                 bool ringBingo = r < 3 && orbit.IsRingBingo(ring);
-                ringDiscs[r].color = unlocked ? RingColors[r] : LockedColor;
-                ringEdges[r].color = ringBingo ? Highlight : FrameColor;
+                if (RingArt(r))
+                {
+                    // 그림 고리판: 잠긴 고리는 어둡게, 빙고 고리는 금빛을 곱한다 (테두리 원은 쓰지 않는다)
+                    ringDiscs[r].color = !unlocked ? RingLockedTint : ringBingo ? RingBingoTint : Color.white;
+                }
+                else
+                {
+                    ringDiscs[r].color = unlocked ? RingColors[r] : LockedColor;
+                    ringEdges[r].color = ringBingo ? Highlight : FrameColor;
+                }
                 for (int s = 0; s < orbitSlots[r].Length; s++)
                 {
                     var w = orbitSlots[r][s];
@@ -542,17 +572,20 @@ namespace AstralKin.Inventory
                     bool canPlace = dragging != null && orbit.CanPlace(dragging, ring, s);
                     bool isSelected = hasOrbitSelection && selectedRing == ring && selectedSpoke == s;
                     bool cellLocked = orbit.IsCellLocked(ring, s);
-                    w.Frame.color = canPlace ? Highlight : isSelected ? Selected : cellLocked ? LockColor : FrameColor;
-                    w.Fill.color = item != null ? GradeColors[(int)item.grade] : unlocked ? SlotEmpty : LockedColor;
-                    w.Label.text = item != null ? ShortName(item) : "";
-                    w.Label.color = FrameColor;
+                    w.Frame.color = FrameTint(w, canPlace ? Highlight : isSelected ? Selected : cellLocked ? LockColor : FrameColor);
+                    if (w.Art)
+                        w.Fill.color = item != null ? FillTint(w, GradeColors[(int)item.grade], false) : unlocked ? Color.clear : OrbitLockedFill;
+                    else
+                        w.Fill.color = item != null ? GradeColors[(int)item.grade] : unlocked ? SlotEmpty : LockedColor;
+                    ShowItem(w, item);
+                    w.Label.color = LabelTint(w);
                 }
                 if (r < 3)
                 {
                     foreach (var b in rotateButtons[r])
                     {
                         b.Button.interactable = unlocked;
-                        b.Image.color = unlocked ? ButtonColor : ButtonOff;
+                        b.Image.color = b.Art ? (unlocked ? Color.white : ButtonArtOff) : (unlocked ? ButtonColor : ButtonOff);
                     }
                     ringLabels[r].text = RingNames[r] + " 고리" + (ringBingo ? $" ×{orbit.RingMultiplier(ring):0.##}" : "");
                     ringLabels[r].color = ringBingo ? Highlight : TextColor;
@@ -576,12 +609,12 @@ namespace AstralKin.Inventory
             {
                 var w = stashSlots[i];
                 var item = i < inventory.Stash.Count ? inventory.Stash[i] : null;
-                w.Frame.color = i == selectedStash ? Selected : FrameColor;
+                w.Frame.color = FrameTint(w, i == selectedStash ? Selected : FrameColor);
                 var fill = item != null ? GradeColors[(int)item.grade] : SlotEmpty;
                 if (i == dragIndex) fill = Color.Lerp(SlotEmpty, fill, 0.35f); // 끌려 나간 칸은 흐리게
-                w.Fill.color = fill;
-                w.Label.text = item != null && i != dragIndex ? ShortName(item) : "";
-                w.Label.color = FrameColor;
+                w.Fill.color = FillTint(w, fill, item == null);
+                ShowItem(w, item, i == dragIndex);
+                w.Label.color = LabelTint(w);
             }
 
             // 소모품 칸, 진화의 돌
@@ -590,13 +623,13 @@ namespace AstralKin.Inventory
                 var w = consumableSlots[i];
                 var item = inventory.ConsumableAt(i);
                 bool canPut = dragging != null && inventory.CanPutConsumable(dragging, i);
-                w.Frame.color = canPut ? Highlight : i == selectedConsumable ? Selected : FrameColor;
-                w.Fill.color = item != null ? GradeColors[(int)item.grade] : SlotEmpty;
-                w.Label.text = item != null ? ShortName(item) : "";
-                w.Label.color = FrameColor;
+                w.Frame.color = FrameTint(w, canPut ? Highlight : i == selectedConsumable ? Selected : FrameColor);
+                w.Fill.color = FillTint(w, item != null ? GradeColors[(int)item.grade] : SlotEmpty, item == null);
+                ShowItem(w, item);
+                w.Label.color = LabelTint(w);
                 w.Count.text = item != null && inventory.ConsumableCount(i) > 1 ? inventory.ConsumableCount(i).ToString() : "";
-                w.Count.color = FrameColor;
-                w.Corner.color = item != null ? FrameColor : TextColor;
+                w.Count.color = TextColor;
+                w.Corner.color = TextColor;
             }
             stoneText.text = $"진화의 돌 ×{inventory.EvolutionStones}";
 
@@ -625,6 +658,10 @@ namespace AstralKin.Inventory
                           (orbit.IsCellLocked(selectedRing, selectedSpoke) ? "\n잠긴 줄기라 상점에서도 뺄 수 없다" : "\n궤도에서는 상점에서만 뺄 수 있다");
             }
             detailText.text = shown != null ? Describe(shown) + extra : "아이템을 누르면 설명이 나온다";
+            bool showIcon = shown != null && shown.icon != null;
+            detailIcon.sprite = showIcon ? shown.icon : null;
+            detailIcon.enabled = showIcon;
+            detailText.rectTransform.sizeDelta = new Vector2(showIcon ? 214 : 250, detailSprite != null ? 60 : 64);
 
             // 보관함 아이템 버튼
             bool stashSelected = selectedStash >= 0;
@@ -642,12 +679,12 @@ namespace AstralKin.Inventory
             {
                 var w = quickSlots[i];
                 var item = inventory.ConsumableAt(i);
-                w.Fill.color = item != null ? GradeColors[(int)item.grade] : SlotEmpty;
-                w.Label.text = item != null ? ShortName(item) : "";
-                w.Label.color = FrameColor;
+                w.Fill.color = FillTint(w, item != null ? GradeColors[(int)item.grade] : SlotEmpty, item == null);
+                ShowItem(w, item);
+                w.Label.color = LabelTint(w);
                 w.Count.text = item != null && inventory.ConsumableCount(i) > 1 ? inventory.ConsumableCount(i).ToString() : "";
-                w.Count.color = FrameColor;
-                w.Corner.color = item != null ? FrameColor : TextColor;
+                w.Count.color = TextColor;
+                w.Corner.color = TextColor;
             }
             quickStoneText.text = inventory.EvolutionStones > 0 ? $"진화의 돌 ×{inventory.EvolutionStones}" : "";
         }
@@ -667,6 +704,10 @@ namespace AstralKin.Inventory
             switch (item.consumableEffect)
             {
                 case ConsumableEffect.HealPercent: return $"체력 {item.value:0.#}% 회복";
+                case ConsumableEffect.UltGaugePercent: return $"R 게이지 {item.value:0.#}% 회복";
+                case ConsumableEffect.DamageGuard: return $"{item.consumableSeconds:0.#}초 동안 받는 피해 -{item.value:0.#}%";
+                case ConsumableEffect.ScreenBlast: return $"화면 안의 모든 적에게 물리공격력 {item.value:0.#}% 피해";
+                case ConsumableEffect.Stealth: return $"{item.consumableSeconds:0.#}초 동안 투명, 이동속도 +{item.value:0.#}%";
                 default: return "";
             }
         }
@@ -690,6 +731,8 @@ namespace AstralKin.Inventory
                 var current = PlayerMotor.Local != null ? PlayerMotor.Local.GetComponent<PlayerForm>() : null;
                 if (current != null && !item.WorksFor(current.Character)) text += "\n지금 캐릭터에게는 효과가 없다";
             }
+            if (!string.IsNullOrEmpty(item.StatText)) text += "\n" + item.StatText;
+            if (!string.IsNullOrEmpty(item.SpecialText)) text += "\n" + item.SpecialText;
             if (!string.IsNullOrEmpty(item.description)) text += "\n" + item.description;
             return text;
         }
@@ -697,7 +740,7 @@ namespace AstralKin.Inventory
         void SetButton(ButtonWidget b, bool enabled, string label)
         {
             b.Button.interactable = enabled;
-            b.Image.color = enabled ? ButtonColor : ButtonOff;
+            b.Image.color = b.Art ? (enabled ? Color.white : ButtonArtOff) : (enabled ? ButtonColor : ButtonOff);
             b.Label.text = label;
         }
 
@@ -730,20 +773,38 @@ namespace AstralKin.Inventory
 
             var dim = Box(panelRect, "Dim", Vector2.zero, new Vector2(RefWidth, RefHeight), Dim);
             dim.raycastTarget = true; // 뒤쪽이 눌리지 않게
-            Box(panelRect, "Frame", new Vector2(15, 9), new Vector2(610, 342), FrameColor);
-            Box(panelRect, "Back", new Vector2(16, 10), new Vector2(608, 340), PanelColor);
-            Label(panelRect, "Title", new Vector2(24, 334), new Vector2(300, 12), TextAnchor.MiddleLeft).text = "궤도 인벤토리   [Tab] 닫기";
+            bool windowArt = windowSprite != null;
+            if (windowArt)
+            {
+                // 픽셀랩 창: 테두리 띠가 창 밖으로 조금 나가게 키워서, 안쪽 배치(궤도·보관함)는 그대로 둔다
+                Skinned(panelRect, "Window", new Vector2(8, 2), new Vector2(624, 356), windowSprite, Color.white);
+            }
+            else
+            {
+                Box(panelRect, "Frame", new Vector2(15, 9), new Vector2(610, 342), FrameColor);
+                Box(panelRect, "Back", new Vector2(16, 10), new Vector2(608, 340), PanelColor);
+            }
+            Label(panelRect, "Title", windowArt ? new Vector2(36, 332) : new Vector2(24, 334), new Vector2(300, 12), TextAnchor.MiddleLeft).text = "궤도 인벤토리   [Tab] 닫기";
 
             BuildOrbit(panelRect);
             BuildStash(panelRect);
 
-            messageText = Label(panelRect, "Message", new Vector2(24, 14), new Vector2(590, 12), TextAnchor.MiddleLeft);
+            messageText = Label(panelRect, "Message", windowArt ? new Vector2(24, 16) : new Vector2(24, 14), new Vector2(590, 12), TextAnchor.MiddleLeft);
             messageText.color = Highlight;
 
             // 끄는 동안 마우스를 따라다니는 아이템 그림 (맨 위에 그려지게 마지막에 만든다. 눌리지 않는다)
-            ghost = new SlotWidget();
-            ghost.Frame = Box(panelRect, "DragGhost", Vector2.zero, new Vector2(StashCell, StashCell), Highlight);
-            ghost.Fill = Box(ghost.Frame.rectTransform, "Fill", new Vector2(1, 1), new Vector2(StashCell - 2, StashCell - 2), SlotEmpty);
+            ghost = new SlotWidget { Art = slotSprite != null };
+            if (ghost.Art)
+            {
+                ghost.Frame = Skinned(panelRect, "DragGhost", Vector2.zero, new Vector2(StashCell, StashCell), slotSprite, Highlight);
+                ghost.Fill = Box(ghost.Frame.rectTransform, "Fill", new Vector2(ArtInset, ArtInset), Vector2.one * (StashCell - ArtInset * 2), Color.clear);
+            }
+            else
+            {
+                ghost.Frame = Box(panelRect, "DragGhost", Vector2.zero, new Vector2(StashCell, StashCell), Highlight);
+                ghost.Fill = Box(ghost.Frame.rectTransform, "Fill", new Vector2(1, 1), new Vector2(StashCell - 2, StashCell - 2), SlotEmpty);
+            }
+            AddIcon(ghost, StashCell);
             ghost.Label = Label(ghost.Frame.rectTransform, "Label", Vector2.zero, new Vector2(StashCell, StashCell), TextAnchor.MiddleCenter);
             ghost.Label.color = FrameColor;
             ghost.Frame.gameObject.SetActive(false);
@@ -771,8 +832,20 @@ namespace AstralKin.Inventory
                 float rad = RingDiscRadius[r];
                 ringEdges[r] = Box(parent, RingNames[r] + "Edge", Center - Vector2.one * (rad + 1), Vector2.one * (rad + 1) * 2, FrameColor);
                 ringEdges[r].sprite = disc;
-                ringDiscs[r] = Box(parent, RingNames[r] + "Disc", Center - Vector2.one * rad, Vector2.one * rad * 2, RingColors[r]);
-                ringDiscs[r].sprite = disc;
+                if (RingArt(r))
+                {
+                    // 픽셀랩 고리판: 그림 원래 크기(1픽셀 = 게임 1픽셀)로 궤도 가운데에 둔다
+                    ringEdges[r].enabled = false;
+                    var sprite = ringSprites[r];
+                    Vector2 size = sprite.rect.size;
+                    ringDiscs[r] = Box(parent, RingNames[r] + "Disc", Center - size * 0.5f, size, Color.white);
+                    ringDiscs[r].sprite = sprite;
+                }
+                else
+                {
+                    ringDiscs[r] = Box(parent, RingNames[r] + "Disc", Center - Vector2.one * rad, Vector2.one * rad * 2, RingColors[r]);
+                    ringDiscs[r].sprite = disc;
+                }
             }
             // 바퀴살 선 (빙고면 금색)
             for (int s = 0; s < OrbitInventory.Spokes; s++)
@@ -793,7 +866,7 @@ namespace AstralKin.Inventory
                 {
                     int spoke = s;
                     Vector2 pos = r == 3 ? Center : Polar(RingSlotRadius[r], s);
-                    var w = Slot(parent, $"Slot_{RingNames[r]}_{s}", pos - Vector2.one * (SlotSize * 0.5f), SlotSize, () => ClickOrbitSlot(ring, spoke));
+                    var w = Slot(parent, $"Slot_{RingNames[r]}_{s}", pos - Vector2.one * (SlotSize * 0.5f), SlotSize, () => ClickOrbitSlot(ring, spoke), true);
                     var target = w.Frame.gameObject.AddComponent<OrbitDropTarget>();
                     target.View = this;
                     target.Ring = ring;
@@ -822,8 +895,8 @@ namespace AstralKin.Inventory
                 ringLabels[r].text = RingNames[r] + " 고리";
                 rotateButtons[r] = new[]
                 {
-                    Button(parent, "RotateCCW" + r, new Vector2(86, y), new Vector2(26, 12), "<", () => ClickRotate(ring, -1)),
-                    Button(parent, "RotateCW" + r, new Vector2(114, y), new Vector2(26, 12), ">", () => ClickRotate(ring, 1)),
+                    Button(parent, "RotateCCW" + r, new Vector2(86, y), new Vector2(26, 12), "<", () => ClickRotate(ring, -1), true),
+                    Button(parent, "RotateCW" + r, new Vector2(114, y), new Vector2(26, 12), ">", () => ClickRotate(ring, 1), true),
                 };
             }
             Label(parent, "RotateHint", new Vector2(228, 26), new Vector2(118, 36), TextAnchor.MiddleLeft).text = "아이템은 넣은 뒤에는\n고리를 돌려서만 옮긴다\n(잠긴 칸은 그대로 있다)";
@@ -838,7 +911,7 @@ namespace AstralKin.Inventory
                 int index = i;
                 int col = i % StashColumns, row = i / StashColumns;
                 var pos = new Vector2(x0 + col * StashPitch, 296 - row * StashPitch);
-                var w = Slot(parent, "Stash" + i, pos, StashCell, () => ClickStashSlot(index));
+                var w = Slot(parent, "Stash" + i, pos, StashCell, () => ClickStashSlot(index), true);
                 var source = w.Frame.gameObject.AddComponent<StashDragSource>();
                 source.View = this;
                 source.Index = index;
@@ -857,13 +930,24 @@ namespace AstralKin.Inventory
             }
             stoneText = Label(parent, "Stones", new Vector2(x0 + 130, 168), new Vector2(120, StashCell), TextAnchor.MiddleLeft);
 
-            Box(parent, "DetailFrame", new Vector2(x0 - 1, 91), new Vector2(262, 70), FrameColor);
-            Box(parent, "DetailBack", new Vector2(x0, 92), new Vector2(260, 68), SlotEmpty);
-            detailText = Label(parent, "Detail", new Vector2(x0 + 4, 94), new Vector2(252, 64), TextAnchor.UpperLeft);
+            if (detailSprite != null)
+                Skinned(parent, "DetailBox", new Vector2(x0 - 3, 89), new Vector2(266, 74), detailSprite, Color.white, true);
+            else
+            {
+                Box(parent, "DetailFrame", new Vector2(x0 - 1, 91), new Vector2(262, 70), FrameColor);
+                Box(parent, "DetailBack", new Vector2(x0, 92), new Vector2(260, 68), SlotEmpty);
+            }
+            // 그림 설명 칸은 테두리가 두꺼워서 글자를 조금 안쪽으로 넣는다
+            detailText = detailSprite != null
+                ? Label(parent, "Detail", new Vector2(x0 + 6, 94), new Vector2(250, 60), TextAnchor.UpperLeft)
+                : Label(parent, "Detail", new Vector2(x0 + 4, 94), new Vector2(252, 64), TextAnchor.UpperLeft);
             detailText.horizontalOverflow = HorizontalWrapMode.Wrap;
+            // 아이템 그림은 원래 크기(32픽셀) 그대로 보여 준다
+            detailIcon = Box(parent, "DetailIcon", new Vector2(x0 + 222, 122), new Vector2(32, 32), Color.white);
+            detailIcon.enabled = false;
 
-            dismantleButton = Button(parent, "Dismantle", new Vector2(x0, 72), new Vector2(84, 14), "분해", ClickDismantle);
-            dropButton = Button(parent, "Drop", new Vector2(x0 + 88, 72), new Vector2(172, 14), "내려놓기 (동료에게 주기)", ClickDrop);
+            dismantleButton = Button(parent, "Dismantle", new Vector2(x0, 72), new Vector2(84, 14), "분해", ClickDismantle, true);
+            dropButton = Button(parent, "Drop", new Vector2(x0 + 88, 72), new Vector2(172, 14), "내려놓기 (동료에게 주기)", ClickDrop, true);
 
             Label(parent, "StashHint", new Vector2(x0, 28), new Vector2(260, 38), TextAnchor.UpperLeft).text =
                 "패시브는 보관함, 소모품은 소모품 칸으로 온다.\n끌어다 궤도 빈 칸이나 소모품 칸에 놓는다.\n바퀴살 세 칸이 같은 태그면 빙고, 줄기가 잠긴다.\n축 이름을 누르면 잠금을 풀거나 다시 잠근다.";
@@ -872,10 +956,13 @@ namespace AstralKin.Inventory
         /// <summary>소모품 칸 하나: 칸 + 키 번호(왼쪽 위) + 쌓인 수(오른쪽 아래).</summary>
         SlotWidget ConsumableWidget(RectTransform parent, string name, Vector2 pos, float size, int slot, UnityEngine.Events.UnityAction onClick)
         {
-            var w = Slot(parent, name, pos, size, onClick);
+            var w = Slot(parent, name, pos, size, onClick, true);
             w.Corner = Label(w.Frame.rectTransform, "Key", new Vector2(2, size - 10), new Vector2(8, 9), TextAnchor.MiddleLeft);
             w.Corner.text = (slot + 1).ToString();
             w.Count = Label(w.Frame.rectTransform, "Count", new Vector2(size - 10, 1), new Vector2(9, 9), TextAnchor.MiddleRight);
+            // 그림 위에서도 읽히게 글자에 테두리를 두른다
+            w.Corner.gameObject.AddComponent<UI.Outline>().effectColor = FrameColor;
+            w.Count.gameObject.AddComponent<UI.Outline>().effectColor = FrameColor;
             return w;
         }
 
@@ -926,11 +1013,16 @@ namespace AstralKin.Inventory
             return t;
         }
 
-        /// <summary>누를 수 있는 칸: 테두리 + 안쪽 색 + 글자. onClick이 없으면 눌리지 않는다.</summary>
-        SlotWidget Slot(RectTransform parent, string name, Vector2 pos, float size, UnityEngine.Events.UnityAction onClick)
+        /// <summary>
+        /// 누를 수 있는 칸: 테두리 + 안쪽 색 + 글자. onClick이 없으면 눌리지 않는다.
+        /// art면 픽셀랩 칸 그림을 쓴다. 등급색은 칸 안쪽에 반투명으로 깐다.
+        /// </summary>
+        SlotWidget Slot(RectTransform parent, string name, Vector2 pos, float size, UnityEngine.Events.UnityAction onClick, bool art = false)
         {
-            var w = new SlotWidget();
-            w.Frame = Box(parent, name, pos, new Vector2(size, size), FrameColor);
+            var w = new SlotWidget { Art = art && slotSprite != null };
+            w.Frame = w.Art
+                ? Skinned(parent, name, pos, new Vector2(size, size), slotSprite, Color.white)
+                : Box(parent, name, pos, new Vector2(size, size), FrameColor);
             if (onClick != null)
             {
                 w.Frame.raycastTarget = true;
@@ -938,25 +1030,106 @@ namespace AstralKin.Inventory
                 button.transition = UI.Selectable.Transition.None;
                 button.onClick.AddListener(onClick);
             }
-            w.Fill = Box(w.Frame.rectTransform, "Fill", new Vector2(1, 1), new Vector2(size - 2, size - 2), SlotEmpty);
+            w.Fill = w.Art
+                ? Box(w.Frame.rectTransform, "Fill", new Vector2(ArtInset, ArtInset), Vector2.one * (size - ArtInset * 2), Color.clear)
+                : Box(w.Frame.rectTransform, "Fill", new Vector2(1, 1), new Vector2(size - 2, size - 2), SlotEmpty);
+            AddIcon(w, size);
             w.Label = Label(w.Frame.rectTransform, "Label", Vector2.zero, new Vector2(size, size), TextAnchor.MiddleCenter);
+            w.Tag = Label(w.Frame.rectTransform, "Tag", new Vector2(size - 9, 0), new Vector2(9, 9), TextAnchor.LowerRight);
+            w.Tag.gameObject.AddComponent<UI.Outline>().effectColor = FrameColor;
             return w;
         }
 
-        ButtonWidget Button(RectTransform parent, string name, Vector2 pos, Vector2 size, string text, UnityEngine.Events.UnityAction onClick)
+        /// <summary>칸 안쪽(테두리 안)에 아이템 그림 자리를 만든다. 처음에는 꺼 둔다.</summary>
+        void AddIcon(SlotWidget w, float size)
         {
-            var b = new ButtonWidget();
-            var frame = Box(parent, name, pos - Vector2.one, size + Vector2.one * 2, FrameColor);
-            b.Root = frame.gameObject;
-            b.Image = Box(frame.rectTransform, "Face", Vector2.one, size, ButtonColor);
+            float inset = w.Art ? 2f : 1f;
+            w.Icon = Box(w.Frame.rectTransform, "Icon", new Vector2(inset, inset), Vector2.one * (size - inset * 2), Color.white);
+            w.Icon.preserveAspect = true;
+            w.Icon.enabled = false;
+        }
+
+        /// <summary>칸에 아이템을 보여 준다. 그림이 있으면 그림 + 태그 글자, 없으면 지금처럼 글자 하나.</summary>
+        static void ShowItem(SlotWidget w, ItemData item, bool faded = false)
+        {
+            bool hasIcon = item != null && item.icon != null;
+            if (w.Icon != null)
+            {
+                w.Icon.sprite = hasIcon ? item.icon : null;
+                w.Icon.enabled = hasIcon;
+                w.Icon.color = faded ? new Color(1f, 1f, 1f, 0.35f) : Color.white;
+            }
+            w.Label.text = item != null && !hasIcon && !faded ? ShortName(item) : "";
+            if (w.Tag != null)
+            {
+                w.Tag.text = hasIcon && !faded && item.kind == ItemKind.Passive ? (item.classOnly ? "인" : TagShort[(int)item.tag]) : "";
+                w.Tag.color = TextColor;
+            }
+        }
+
+        /// <summary>버튼. art면 픽셀랩 버튼 그림을 쓴다.</summary>
+        ButtonWidget Button(RectTransform parent, string name, Vector2 pos, Vector2 size, string text, UnityEngine.Events.UnityAction onClick, bool art = false)
+        {
+            var b = new ButtonWidget { Art = art && buttonSprite != null };
+            if (b.Art)
+            {
+                b.Image = Skinned(parent, name, pos - Vector2.one, size + Vector2.one * 2, buttonSprite, Color.white);
+                b.Root = b.Image.gameObject;
+            }
+            else
+            {
+                var frame = Box(parent, name, pos - Vector2.one, size + Vector2.one * 2, FrameColor);
+                b.Root = frame.gameObject;
+                b.Image = Box(frame.rectTransform, "Face", Vector2.one, size, ButtonColor);
+            }
             b.Image.raycastTarget = true;
             b.Button = b.Image.gameObject.AddComponent<UI.Button>();
             b.Button.transition = UI.Selectable.Transition.None;
             b.Button.onClick.AddListener(onClick);
-            b.Label = Label(b.Image.rectTransform, "Label", Vector2.zero, size, TextAnchor.MiddleCenter);
+            b.Label = Label(b.Image.rectTransform, "Label", b.Art ? Vector2.one : Vector2.zero, size, TextAnchor.MiddleCenter);
             b.Label.text = text;
+            if (b.Art) b.Label.gameObject.AddComponent<UI.Outline>().effectColor = FrameColor;
             return b;
         }
+
+        // ---- 픽셀랩 UI 그림 ----
+
+        /// <summary>이 고리를 픽셀랩 고리판 그림으로 그리는지.</summary>
+        bool RingArt(int r) => ringSprites != null && r < ringSprites.Length && ringSprites[r] != null;
+
+        /// <summary>픽셀랩 칸 그림 안쪽 여백 (등급색을 까는 곳).</summary>
+        const float ArtInset = 3f;
+
+        /// <summary>
+        /// 9-slice 그림 상자. 그림의 테두리 픽셀이 게임 화면 1픽셀과 같게 맞춘다 (캔버스 1유닛 = 게임 1픽셀).
+        /// tiled면 가운데를 늘리지 않고 반복한다 (무늬가 있는 안쪽).
+        /// </summary>
+        UI.Image Skinned(RectTransform parent, string name, Vector2 pos, Vector2 size, Sprite sprite, Color color, bool tiled = false)
+        {
+            var img = Box(parent, name, pos, size, color);
+            img.sprite = sprite;
+            img.type = tiled ? UI.Image.Type.Tiled : UI.Image.Type.Sliced;
+            float reference = scaler != null ? scaler.referencePixelsPerUnit : 100f;
+            img.pixelsPerUnitMultiplier = reference / Mathf.Max(1f, sprite.pixelsPerUnit);
+            return img;
+        }
+
+        /// <summary>칸 테두리 색: 그림 칸은 평소 흰색(그림 그대로), 선택·놓을 곳은 그 색을 곱한다.</summary>
+        static Color FrameTint(SlotWidget w, Color c)
+        {
+            if (!w.Art) return c;
+            if (c == FrameColor) return Color.white;
+            if (c == Selected) return SelectedArtTint; // 은빛 그림 위에서도 눈에 띄게 진한 하늘색
+            return c;
+        }
+
+        static readonly Color SelectedArtTint = new Color(0.25f, 1f, 1f, 1f);
+
+        /// <summary>칸 안쪽 색: 그림 칸은 빈 칸이면 투명(그림의 안쪽이 보인다), 아이템이 있으면 등급색을 반투명으로.</summary>
+        static Color FillTint(SlotWidget w, Color c, bool empty) => !w.Art ? c : empty ? Color.clear : new Color(c.r, c.g, c.b, 0.55f);
+
+        /// <summary>칸 글자 색: 그림 칸은 바탕이 어두워서 밝은 글자.</summary>
+        static Color LabelTint(SlotWidget w) => w.Art ? TextColor : FrameColor;
 
         /// <summary>TEMP: 고리를 그릴 단색 원 그림을 코드로 만든다.</summary>
         static Sprite MakeDisc(int size)

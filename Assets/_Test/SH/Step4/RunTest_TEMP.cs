@@ -17,6 +17,7 @@ namespace AstralKin.TestSH
     /// - TEMP 규칙: 모두 쓰러지면 2초 뒤 전원이 체력 가득으로 일어난다 (전멸 뒤 흐름은 기획 미정, 3단계 테스트와 같음).
     /// 실행 인자(빌드 시험용): -shhost 방 열기, -shjoin 주소 참가, -shbot 자동 조종,
     /// -shstart N 방장이 N명이 모이면 자동으로 판 시작, -shlog 2초마다 상태와 방이 바뀔 때마다 로그.
+    /// -shdashtest 8방향 대시를 하며 잔상 프레임을 PNG로 저장 (DashFxTest_TEMP), -shquit 다 찍으면 끄기.
     /// </summary>
     public class RunTest_TEMP : MonoBehaviour
     {
@@ -58,6 +59,14 @@ namespace AstralKin.TestSH
                         break;
                     case "-shhost":
                         session?.StartHost();
+                        break;
+                    case "-shdashtest":
+                        if (GetComponent<DashFxTest_TEMP>() == null) gameObject.AddComponent<DashFxTest_TEMP>();
+                        break;
+                    case "-shquit":
+                        var dashTest = GetComponent<DashFxTest_TEMP>();
+                        if (dashTest == null) dashTest = gameObject.AddComponent<DashFxTest_TEMP>();
+                        dashTest.QuitWhenDone = true;
                         break;
                     case "-shjoin":
                         if (i + 1 < args.Length) joinAddress = args[i + 1];
@@ -103,9 +112,22 @@ namespace AstralKin.TestSH
             formArtApplied.RemoveWhere(x => x == null);
         }
 
+        // TEMP: 대시 잔상(SH 이펙트)을 플레이어에 붙인다. NK가 플레이어 프리팹에 DashAfterimage를 붙이면 지운다.
+        void AttachDashAfterimage_TEMP()
+        {
+            foreach (var p in PlayerNetwork.All)
+            {
+                if (p == null) continue;
+                var motor = p.GetComponent<PlayerMotor>();
+                if (motor != null && motor.GetComponent<AstralKin.Vfx.DashAfterimage>() == null)
+                    motor.gameObject.AddComponent<AstralKin.Vfx.DashAfterimage>();
+            }
+        }
+
         void Update()
         {
             ApplyFormArt_TEMP();
+            AttachDashAfterimage_TEMP();
             var run = RunDirector.Instance;
             var kb = Keyboard.current;
             if (IsServer && run != null && kb != null && kb.enterKey.wasPressedThisFrame) run.StartRun();

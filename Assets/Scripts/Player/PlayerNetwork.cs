@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using AstralKin.Combat;
 using AstralKin.Shared;
 using Unity.Netcode;
 using UnityEngine;
@@ -14,6 +15,7 @@ namespace AstralKin.Player
     /// - 쓰러짐·일으키기: 동료가 옆에서 F를 누르고 있으면 방장이 시간을 재고, 다 차면 일으킨다
     /// - 형태(진화): 조종하는 사람이 형태 번호를 올리고 나머지가 같은 형태로 바꾼다
     /// - 자리 번호(P1~P4): 방장이 들어온 순서대로 정한다
+    /// - 적 상태 이상(아이템 효과의 느리게·기절·끌어당기기): 참가자가 걸면 방장에게 보낸다 (적은 방장이 움직인다)
     /// </summary>
     [RequireComponent(typeof(NetworkObject))]
     public class PlayerNetwork : NetworkBehaviour
@@ -85,6 +87,7 @@ namespace AstralKin.Player
             if (IsOwner)
             {
                 LocalPlayer = this;
+                EnemyStatus.SendToServer = SendEnemyStatus;
                 health.Changed += PushHealth;
                 motor.ActionPlayed += OnActionPlayed;
                 combat.CastStarted += OnCastStarted;
@@ -109,6 +112,7 @@ namespace AstralKin.Player
         {
             All.Remove(this);
             if (LocalPlayer == this) LocalPlayer = null;
+            if (IsOwner && EnemyStatus.SendToServer == (Action<NetworkObject, EnemyStatus.Kind, float, float, Vector2>)SendEnemyStatus) EnemyStatus.SendToServer = null;
             health.Changed -= PushHealth;
             motor.ActionPlayed -= OnActionPlayed;
             combat.CastStarted -= OnCastStarted;
@@ -229,6 +233,23 @@ namespace AstralKin.Player
         void DamageOwnerRpc(float amount, Vector2 knockback, Team sourceTeam)
         {
             health.TakeDamage(new DamageInfo { Amount = amount, Knockback = knockback, SourceTeam = sourceTeam });
+        }
+
+        // ---- 적 상태 이상 (아이템 효과): 참가자 → 방장 ----
+
+        void SendEnemyStatus(NetworkObject enemy, EnemyStatus.Kind kind, float duration, float strength, Vector2 point)
+        {
+            if (enemy == null || !enemy.IsSpawned || !IsSpawned) return;
+            EnemyStatusRpc(enemy, (byte)kind, duration, strength, point);
+        }
+
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
+        void EnemyStatusRpc(NetworkObjectReference target, byte kind, float duration, float strength, Vector2 point)
+        {
+            if (!target.TryGet(out var obj)) return;
+            var victim = obj.GetComponentInChildren<IDamageable>();
+            if (victim == null || victim.Team != Team.Enemy || !victim.CanBeHit) return;
+            EnemyStatus.ApplyLocal(obj.gameObject, (EnemyStatus.Kind)kind, Mathf.Min(duration, 10f), Mathf.Clamp(strength, -20f, 20f), point);
         }
 
         // ---- 아이템 주기: 받는 사람의 PC로 아이템 번호를 보낸다 ----

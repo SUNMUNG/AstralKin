@@ -59,6 +59,15 @@ namespace AstralKin.Inventory
                 }
             }
 
+            // 1-2) 아이템(토끼 방울): 확률로 한 등급 위. 이 보상에서 나올 수 있는 등급(가중치 > 0)으로만 올린다
+            //      (예: 상자는 신화가 안 나오므로 전설에서는 더 오르지 않는다)
+            float up = ItemDrops.GradeUpChance != null ? ItemDrops.GradeUpChance() : 0f;
+            if (up > 0f && Random.value * 100f < up)
+            {
+                for (int g = grade + 1; g < 4; g++)
+                    if (gradeWeight[g] > 0f) { grade = g; break; }
+            }
+
             // 2) 그 등급 안에서 고르게 뽑는다
             var pool = new List<ItemData>();
             foreach (var it in items) if (Droppable(it) && (int)it.grade == grade) pool.Add(it);
@@ -89,6 +98,12 @@ namespace AstralKin.Inventory
     {
         /// <summary>지금 쓰는 아이템 목록 (플레이어가 생길 때 들어온다).</summary>
         public static ItemDatabase Database;
+
+        /// <summary>
+        /// 뽑을 때 한 등급 위로 올릴 확률 (%)을 알려 주는 곳 (아이템 토끼 방울, ItemEffects가 채운다).
+        /// TEMP: 이 PC 플레이어의 값을 쓴다. 방장이 뽑아 모두에게 주는 보상은 방장 값이 쓰인다.
+        /// </summary>
+        public static System.Func<float> GradeUpChance;
 
         /// <summary>아이템 하나를 뽑는다 (주지는 않는다).</summary>
         public static ItemData Roll(DropSource source) => Database != null ? Database.Roll(source) : null;

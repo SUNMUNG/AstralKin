@@ -22,7 +22,8 @@ namespace AstralKin.Player
 
         public float Health { get; private set; }
         public float Shield { get; private set; }
-        public float MaxHealth => motor.Config.maxHealth;
+        /// <summary>최대 체력 (형태 수치 + 아이템).</summary>
+        public float MaxHealth => motor.Config.maxHealth + motor.Bonuses.MaxHealthBonus;
         public float MaxShield => motor.Config.maxShield;
         public bool IsDown => Health <= 0f;
 
@@ -39,6 +40,14 @@ namespace AstralKin.Player
         public event Action Downed;
         /// <summary>쓰러졌다가 다시 일어났을 때.</summary>
         public event Action Revived;
+        /// <summary>피해를 받았을 때 (방어막을 빼고 체력에서 빠진 양 포함, 받은 전체 양). 아이템 효과(반사 등)가 듣는다.</summary>
+        public event Action<float> Hurt;
+
+        /// <summary>
+        /// 맞기 직전에 물어보는 곳: true를 돌려주면 그 피해를 완전히 막는다 (아이템 보호막 등).
+        /// 이 PC가 조종하는 플레이어에서만 불린다.
+        /// </summary>
+        public Func<bool> BlockHit;
 
         void Awake()
         {
@@ -68,15 +77,26 @@ namespace AstralKin.Player
                 return;
             }
             if (!CanBeHit) return;
-            // 방어 보너스(아이템)만큼 받는 피해가 줄어든다
-            float dmg = info.Amount * (1f - Mathf.Clamp(motor.Bonuses.DamageReductionPercent, 0f, 100f) / 100f);
+            var bonus = motor.Bonuses;
+            if (BlockHit != null && BlockHit())
+            {
+                // 아이템 보호막이 막았다: 피해 없이 맞은 뒤 무적만 준다
+                hurtInvulnerableUntil = Time.time + motor.Config.hurtInvulnerable + bonus.ExtraHurtInvulnerable;
+                hitFlash?.Flash(0.1f);
+                return;
+            }
+            // 방어 보너스(아이템)만큼 받는 피해가 줄어든다. TEMP: 합쳐서 최대 80%까지 (미정이라 임시값)
+            float reduction = Mathf.Clamp(bonus.DamageReductionPercent + bonus.TempDamageTakenReductionPercent, 0f, MaxTotalReduction);
+            float dmg = info.Amount * (1f - reduction / 100f);
+            float taken = dmg;
             float absorbed = Mathf.Min(Shield, dmg);
             Shield -= absorbed;
             dmg -= absorbed;
             Health = Mathf.Max(0f, Health - dmg);
-            hurtInvulnerableUntil = Time.time + motor.Config.hurtInvulnerable;
+            float invulnerable = motor.Config.hurtInvulnerable + bonus.ExtraHurtInvulnerable;
+            hurtInvulnerableUntil = Time.time + invulnerable;
 
-            hitFlash?.Flash(motor.Config.hurtInvulnerable);
+            hitFlash?.Flash(invulnerable);
             motor.ApplyKnockback(info.Knockback);
             HitStop.Do(hurtHitStop);
 
@@ -91,7 +111,11 @@ namespace AstralKin.Player
                 motor.PlayAction(PlayerAction.Hurt, 0.25f, 0.5f);
                 Changed?.Invoke();
             }
+            Hurt?.Invoke(taken);
         }
+
+        /// <summary>TEMP: 받는 피해 감소의 합 상한 (%). 미정이라 임시값.</summary>
+        const float MaxTotalReduction = 80f;
 
         /// <summary>쓰러진 상태에서 일어난다. healthRatio는 최대 체력 대비 비율 (0.5 = 절반). 방어막은 0에서 시작한다.</summary>
         public void Revive(float healthRatio)
