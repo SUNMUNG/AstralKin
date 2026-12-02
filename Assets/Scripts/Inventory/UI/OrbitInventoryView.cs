@@ -63,7 +63,7 @@ namespace AstralKin.Inventory
         [Tooltip("TEMP: 고리가 한 칸 돌아가는 데 걸리는 시간 (초)")]
         [SerializeField] float rotateSeconds = 0.2f;
 
-        [Header("TEMP: 픽셀랩 UI 그림 (Art/UI/Inventory). 비어 있으면 예전처럼 코드 도형으로 그린다. 궤도 쪽은 아직 코드 도형")]
+        [Header("TEMP: 픽셀랩 UI 그림 (Art/UI/Inventory). 비어 있으면 예전처럼 코드 도형으로 그린다")]
         [Tooltip("바깥 창 (9-slice)")]
         [SerializeField] Sprite windowSprite;
         [Tooltip("보관함·소모품·퀵바 칸 (9-slice)")]
@@ -72,6 +72,12 @@ namespace AstralKin.Inventory
         [SerializeField] Sprite buttonSprite;
         [Tooltip("설명 칸 (9-slice, 가운데는 반복)")]
         [SerializeField] Sprite detailSprite;
+        [Tooltip("궤도 고리판 (바깥, 중간, 안쪽, 핵). 원래 크기 그대로 가운데에 겹쳐 그린다")]
+        [SerializeField] Sprite[] ringSprites = new Sprite[4];
+
+        static readonly Color RingLockedTint = new Color(0.35f, 0.35f, 0.45f, 1f);
+        static readonly Color RingBingoTint = new Color(1f, 0.88f, 0.6f, 1f);
+        static readonly Color OrbitLockedFill = new Color(0f, 0f, 0f, 0.55f);
 
         static readonly Color ButtonArtOff = new Color(0.45f, 0.45f, 0.55f, 1f);
 
@@ -549,8 +555,16 @@ namespace AstralKin.Inventory
                 var ring = (OrbitRing)r;
                 bool unlocked = orbit.IsUnlocked(ring);
                 bool ringBingo = r < 3 && orbit.IsRingBingo(ring);
-                ringDiscs[r].color = unlocked ? RingColors[r] : LockedColor;
-                ringEdges[r].color = ringBingo ? Highlight : FrameColor;
+                if (RingArt(r))
+                {
+                    // 그림 고리판: 잠긴 고리는 어둡게, 빙고 고리는 금빛을 곱한다 (테두리 원은 쓰지 않는다)
+                    ringDiscs[r].color = !unlocked ? RingLockedTint : ringBingo ? RingBingoTint : Color.white;
+                }
+                else
+                {
+                    ringDiscs[r].color = unlocked ? RingColors[r] : LockedColor;
+                    ringEdges[r].color = ringBingo ? Highlight : FrameColor;
+                }
                 for (int s = 0; s < orbitSlots[r].Length; s++)
                 {
                     var w = orbitSlots[r][s];
@@ -558,17 +572,20 @@ namespace AstralKin.Inventory
                     bool canPlace = dragging != null && orbit.CanPlace(dragging, ring, s);
                     bool isSelected = hasOrbitSelection && selectedRing == ring && selectedSpoke == s;
                     bool cellLocked = orbit.IsCellLocked(ring, s);
-                    w.Frame.color = canPlace ? Highlight : isSelected ? Selected : cellLocked ? LockColor : FrameColor;
-                    w.Fill.color = item != null ? GradeColors[(int)item.grade] : unlocked ? SlotEmpty : LockedColor;
+                    w.Frame.color = FrameTint(w, canPlace ? Highlight : isSelected ? Selected : cellLocked ? LockColor : FrameColor);
+                    if (w.Art)
+                        w.Fill.color = item != null ? FillTint(w, GradeColors[(int)item.grade], false) : unlocked ? Color.clear : OrbitLockedFill;
+                    else
+                        w.Fill.color = item != null ? GradeColors[(int)item.grade] : unlocked ? SlotEmpty : LockedColor;
                     ShowItem(w, item);
-                    w.Label.color = FrameColor;
+                    w.Label.color = LabelTint(w);
                 }
                 if (r < 3)
                 {
                     foreach (var b in rotateButtons[r])
                     {
                         b.Button.interactable = unlocked;
-                        b.Image.color = unlocked ? ButtonColor : ButtonOff;
+                        b.Image.color = b.Art ? (unlocked ? Color.white : ButtonArtOff) : (unlocked ? ButtonColor : ButtonOff);
                     }
                     ringLabels[r].text = RingNames[r] + " 고리" + (ringBingo ? $" ×{orbit.RingMultiplier(ring):0.##}" : "");
                     ringLabels[r].color = ringBingo ? Highlight : TextColor;
@@ -815,8 +832,20 @@ namespace AstralKin.Inventory
                 float rad = RingDiscRadius[r];
                 ringEdges[r] = Box(parent, RingNames[r] + "Edge", Center - Vector2.one * (rad + 1), Vector2.one * (rad + 1) * 2, FrameColor);
                 ringEdges[r].sprite = disc;
-                ringDiscs[r] = Box(parent, RingNames[r] + "Disc", Center - Vector2.one * rad, Vector2.one * rad * 2, RingColors[r]);
-                ringDiscs[r].sprite = disc;
+                if (RingArt(r))
+                {
+                    // 픽셀랩 고리판: 그림 원래 크기(1픽셀 = 게임 1픽셀)로 궤도 가운데에 둔다
+                    ringEdges[r].enabled = false;
+                    var sprite = ringSprites[r];
+                    Vector2 size = sprite.rect.size;
+                    ringDiscs[r] = Box(parent, RingNames[r] + "Disc", Center - size * 0.5f, size, Color.white);
+                    ringDiscs[r].sprite = sprite;
+                }
+                else
+                {
+                    ringDiscs[r] = Box(parent, RingNames[r] + "Disc", Center - Vector2.one * rad, Vector2.one * rad * 2, RingColors[r]);
+                    ringDiscs[r].sprite = disc;
+                }
             }
             // 바퀴살 선 (빙고면 금색)
             for (int s = 0; s < OrbitInventory.Spokes; s++)
@@ -837,7 +866,7 @@ namespace AstralKin.Inventory
                 {
                     int spoke = s;
                     Vector2 pos = r == 3 ? Center : Polar(RingSlotRadius[r], s);
-                    var w = Slot(parent, $"Slot_{RingNames[r]}_{s}", pos - Vector2.one * (SlotSize * 0.5f), SlotSize, () => ClickOrbitSlot(ring, spoke));
+                    var w = Slot(parent, $"Slot_{RingNames[r]}_{s}", pos - Vector2.one * (SlotSize * 0.5f), SlotSize, () => ClickOrbitSlot(ring, spoke), true);
                     var target = w.Frame.gameObject.AddComponent<OrbitDropTarget>();
                     target.View = this;
                     target.Ring = ring;
@@ -866,8 +895,8 @@ namespace AstralKin.Inventory
                 ringLabels[r].text = RingNames[r] + " 고리";
                 rotateButtons[r] = new[]
                 {
-                    Button(parent, "RotateCCW" + r, new Vector2(86, y), new Vector2(26, 12), "<", () => ClickRotate(ring, -1)),
-                    Button(parent, "RotateCW" + r, new Vector2(114, y), new Vector2(26, 12), ">", () => ClickRotate(ring, 1)),
+                    Button(parent, "RotateCCW" + r, new Vector2(86, y), new Vector2(26, 12), "<", () => ClickRotate(ring, -1), true),
+                    Button(parent, "RotateCW" + r, new Vector2(114, y), new Vector2(26, 12), ">", () => ClickRotate(ring, 1), true),
                 };
             }
             Label(parent, "RotateHint", new Vector2(228, 26), new Vector2(118, 36), TextAnchor.MiddleLeft).text = "아이템은 넣은 뒤에는\n고리를 돌려서만 옮긴다\n(잠긴 칸은 그대로 있다)";
@@ -986,7 +1015,7 @@ namespace AstralKin.Inventory
 
         /// <summary>
         /// 누를 수 있는 칸: 테두리 + 안쪽 색 + 글자. onClick이 없으면 눌리지 않는다.
-        /// art면 픽셀랩 칸 그림을 쓴다 (궤도 칸은 art가 아니다). 등급색은 칸 안쪽에 반투명으로 깐다.
+        /// art면 픽셀랩 칸 그림을 쓴다. 등급색은 칸 안쪽에 반투명으로 깐다.
         /// </summary>
         SlotWidget Slot(RectTransform parent, string name, Vector2 pos, float size, UnityEngine.Events.UnityAction onClick, bool art = false)
         {
@@ -1038,7 +1067,7 @@ namespace AstralKin.Inventory
             }
         }
 
-        /// <summary>버튼. art면 픽셀랩 버튼 그림을 쓴다 (고리 돌리기 버튼은 art가 아니다).</summary>
+        /// <summary>버튼. art면 픽셀랩 버튼 그림을 쓴다.</summary>
         ButtonWidget Button(RectTransform parent, string name, Vector2 pos, Vector2 size, string text, UnityEngine.Events.UnityAction onClick, bool art = false)
         {
             var b = new ButtonWidget { Art = art && buttonSprite != null };
@@ -1064,6 +1093,9 @@ namespace AstralKin.Inventory
         }
 
         // ---- 픽셀랩 UI 그림 ----
+
+        /// <summary>이 고리를 픽셀랩 고리판 그림으로 그리는지.</summary>
+        bool RingArt(int r) => ringSprites != null && r < ringSprites.Length && ringSprites[r] != null;
 
         /// <summary>픽셀랩 칸 그림 안쪽 여백 (등급색을 까는 곳).</summary>
         const float ArtInset = 3f;
