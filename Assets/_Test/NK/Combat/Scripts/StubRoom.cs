@@ -12,9 +12,10 @@ namespace AstralKin.TestNK
     /// TEMP: SH의 방·방 클리어 판정이 나오면 교체.
     /// 방이 열리면(호스트 시작) 적을 두 차례 소환하고, 모두 쓰러뜨리면 "방 클리어"와 걸린 시간을 보여 준다.
     /// 적 소환과 판정은 방장 쪽에서만 한다.
-    /// Backspace(방장만): 처음부터 다시 (형태도 1단으로). F2: 피격 점멸 켜기/끄기. F3: 히트스톱 켜기/끄기. F5: 상자 아이템 받기. F6: 보스 아이템 받기. F7: 인장·소모품·진화의 돌 하나씩 받기.
+    /// Backspace(방장만): 처음부터 다시 (형태도 1단으로). F2: 피격 점멸 켜기/끄기. F3: 히트스톱 켜기/끄기. F5: 상자 아이템 받기. F6: 보스 아이템 받기. F4: 인장·소모품·진화의 돌 하나씩 받기.
     /// TEMP 규칙: 모두 쓰러지면 2초 뒤 전원이 체력 가득으로 일어난다 (전멸 뒤 흐름은 기획 미정).
     /// F9: 실루엣 시험용 기둥 보이기/숨기기. F10: 림라이트 켜기/끄기.
+    /// F7/F8: SH 1차 맵 타일셋 테마 바꾸기 (TestMapTheme_TEMP, 방을 연 뒤부터). 그래서 아이템 받기 키는 F7에서 F4로 옮겼다.
     /// </summary>
     public class StubRoom : MonoBehaviour
     {
@@ -64,6 +65,7 @@ namespace AstralKin.TestNK
                 NetSession.Instance.SpawnPoint = i => playerSpawns[i % playerSpawns.Length];
             PlayerNetwork.AllPlayersDown += OnAllPlayersDown;
             BuildPillars();
+            if (GetComponent<TestMapTheme_TEMP>() == null) gameObject.AddComponent<TestMapTheme_TEMP>();
         }
 
         /// <summary>TEMP: 캐릭터를 가리는 큰 물체 대신 쓰는 기둥 (임시 도트, 충돌 없음). 뒤로 걸어 들어가면 실루엣이 보인다.</summary>
@@ -136,7 +138,7 @@ namespace AstralKin.TestNK
                 // TEMP: 상자·보스 보상이 나오기 전까지 쓰는 시험용 아이템 받기
                 if (kb.f5Key.wasPressedThisFrame) ItemDrops.GiveToLocalPlayer(DropSource.Chest);
                 if (kb.f6Key.wasPressedThisFrame) ItemDrops.GiveToLocalPlayer(DropSource.Boss);
-                if (kb.f7Key.wasPressedThisFrame) GiveTestKinds();
+                if (kb.f4Key.wasPressedThisFrame) GiveTestKinds();
             }
             if (!IsServer || !running) return;
 
@@ -150,7 +152,7 @@ namespace AstralKin.TestNK
         }
 
         /// <summary>
-        /// TEMP 시험용 (F7): 새 아이템 종류를 하나씩 받는다 — 직업 전용(인장), 소모품, 진화의 돌.
+        /// TEMP 시험용 (F4): 새 아이템 종류를 하나씩 받는다 — 직업 전용(인장), 소모품, 진화의 돌.
         /// 패시브는 F5·F6으로 받는다.
         /// </summary>
         static void GiveTestKinds()
