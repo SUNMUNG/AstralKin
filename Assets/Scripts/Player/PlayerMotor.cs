@@ -50,8 +50,14 @@ namespace AstralKin.Player
 
         public int DashCharges => dashCharges;
         /// <summary>대시 최대 횟수 (형태 수치 + 아이템).</summary>
-        public int MaxDashCharges => Mathf.Max(1, config.dashCharges + Bonuses.ExtraDashCharges);
-        public float DashRechargeProgress => config.dashCooldown <= 0f ? 1f : 1f - dashRechargeTimer / config.dashCooldown;
+        public int MaxDashCharges => Mathf.Max(1, Mathf.Max(config.dashCharges + Bonuses.ExtraDashCharges, Bonuses.MinDashCharges));
+        /// <summary>대시 재사용 대기시간 (시너지 오로라로 줄어든다).</summary>
+        float DashCooldown => config.dashCooldown * (1f - Mathf.Clamp(Bonuses.DashCooldownReductionPercent, 0f, 80f) / 100f);
+        /// <summary>대시 거리 (시너지 오로라로 늘어난다).</summary>
+        float DashDistance => config.dashDistance * (1f + Mathf.Max(-50f, Bonuses.DashDistancePercent) / 100f);
+        /// <summary>적이 이 플레이어를 노리지 않는다 (시너지 달 은신). 멀티에서는 PlayerNetwork가 다른 PC에 보낸다.</summary>
+        public bool HiddenFromEnemies { get; set; }
+        public float DashRechargeProgress => DashCooldown <= 0f ? 1f : 1f - dashRechargeTimer / DashCooldown;
         public bool IsForcedMoving => Time.time < forcedUntil;
         /// <summary>대시(Space)로 움직이는 중.</summary>
         public bool IsDashing => Time.time < dashUntil;
@@ -162,7 +168,7 @@ namespace AstralKin.Player
                 end();
             }
             float mul = Time.time < moveMultiplierUntil ? moveMultiplier : 1f;
-            float speed = config.moveSpeed * Mathf.Max(0.2f, 1f + (Bonuses.MoveSpeedPercent + Bonuses.TempMoveSpeedPercent) / 100f);
+            float speed = config.moveSpeed * Mathf.Max(0.2f, 1f + (Bonuses.MoveSpeedPercent + Bonuses.TempMoveSpeedPercent + Bonuses.SynergyMoveSpeedPercent) / 100f);
             body.linearVelocity = (InputEnabled ? Input.Move : Vector2.zero) * speed * mul;
         }
 
@@ -173,24 +179,24 @@ namespace AstralKin.Player
                 dashCharges = MaxDashCharges; // 아이템이 빠져 최대치가 줄었을 때
                 return;
             }
-            if (dashRechargeTimer <= 0f) dashRechargeTimer = config.dashCooldown; // 아이템으로 최대치가 늘었을 때
+            if (dashRechargeTimer <= 0f) dashRechargeTimer = DashCooldown; // 아이템으로 최대치가 늘었을 때
             dashRechargeTimer -= Time.deltaTime;
             if (dashRechargeTimer <= 0f)
             {
                 dashCharges++;
-                dashRechargeTimer = dashCharges < MaxDashCharges ? config.dashCooldown : 0f;
+                dashRechargeTimer = dashCharges < MaxDashCharges ? DashCooldown : 0f;
             }
         }
 
         void TryDash()
         {
             if (dashCharges <= 0 || IsForcedMoving) return;
-            if (dashCharges >= MaxDashCharges) dashRechargeTimer = config.dashCooldown;
+            if (dashCharges >= MaxDashCharges) dashRechargeTimer = DashCooldown;
             dashCharges--;
             // 움직이는 방향으로, 서 있으면 마우스 쪽으로
             Vector2 dir = Input.Move.sqrMagnitude > 0.01f ? Input.Move.normalized : Aim;
             actionUntil = 0f; // 대시는 공격 동작을 끊는다
-            StartForcedMove(dir, config.dashDistance, config.dashDuration, config.dashInvulnerable);
+            StartForcedMove(dir, DashDistance, config.dashDuration, config.dashInvulnerable);
             dashUntil = Time.time + config.dashDuration;
             Dashed?.Invoke(dir);
             float length = config.dashDuration + 0.1f;

@@ -49,6 +49,12 @@ namespace AstralKin.Player
         /// </summary>
         public Func<bool> BlockHit;
 
+        /// <summary>
+        /// 받는 피해 감소를 넣은 뒤, 기본 방어막보다 먼저 피해를 흡수하는 곳 (시너지 태양 보호막). 남은 피해를 돌려준다.
+        /// 이 PC가 조종하는 플레이어에서만 불린다.
+        /// </summary>
+        public Func<float, float> Absorb;
+
         void Awake()
         {
             if (motor == null) motor = GetComponent<PlayerMotor>();
@@ -86,9 +92,10 @@ namespace AstralKin.Player
                 return;
             }
             // 방어 보너스(아이템)만큼 받는 피해가 줄어든다. TEMP: 합쳐서 최대 80%까지 (미정이라 임시값)
-            float reduction = Mathf.Clamp(bonus.DamageReductionPercent + bonus.TempDamageTakenReductionPercent, 0f, MaxTotalReduction);
+            float reduction = Mathf.Clamp(bonus.DamageReductionPercent + bonus.TempDamageTakenReductionPercent + bonus.SynergyDamageTakenReductionPercent, 0f, MaxTotalReduction);
             float dmg = info.Amount * (1f - reduction / 100f);
             float taken = dmg;
+            if (Absorb != null) dmg = Mathf.Max(0f, Absorb(dmg));
             float absorbed = Mathf.Min(Shield, dmg);
             Shield -= absorbed;
             dmg -= absorbed;
@@ -98,7 +105,7 @@ namespace AstralKin.Player
 
             hitFlash?.Flash(invulnerable);
             motor.ApplyKnockback(info.Knockback);
-            HitStop.Do(hurtHitStop);
+            if (!bonus.NoHurtStagger) HitStop.Do(hurtHitStop); // 시너지(오로라): 맞아도 히트스톱이 없다
 
             if (IsDown)
             {
@@ -108,7 +115,7 @@ namespace AstralKin.Player
             }
             else
             {
-                motor.PlayAction(PlayerAction.Hurt, 0.25f, 0.5f);
+                if (!bonus.NoHurtStagger) motor.PlayAction(PlayerAction.Hurt, 0.25f, 0.5f); // 시너지(오로라): 경직 없음
                 Changed?.Invoke();
             }
             Hurt?.Invoke(taken);
@@ -148,6 +155,20 @@ namespace AstralKin.Player
             if (IsDown || amount <= 0f || Health >= MaxHealth) return;
             Health = Mathf.Min(MaxHealth, Health + amount);
             Changed?.Invoke();
+        }
+
+        /// <summary>
+        /// 체력을 대가로 쓴다 (시너지 공허). 맞은 것이 아니라서 경직·무적·피격 효과가 없고, 1 아래로는 내려가지 않는다.
+        /// 실제로 쓴 양을 돌려준다.
+        /// </summary>
+        public float Spend(float amount)
+        {
+            if (IsDown || amount <= 0f) return 0f;
+            float spent = Mathf.Min(amount, Mathf.Max(0f, Health - 1f));
+            if (spent <= 0f) return 0f;
+            Health -= spent;
+            Changed?.Invoke();
+            return spent;
         }
 
         public void AddShield(float amount)

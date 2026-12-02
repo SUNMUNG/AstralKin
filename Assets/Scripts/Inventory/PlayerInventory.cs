@@ -37,6 +37,7 @@ namespace AstralKin.Inventory
         [Tooltip("인벤토리 화면 프리팹. 씬에 화면이 없으면 내 플레이어가 생길 때 이것을 만든다 (마을·던전 등 실제 게임 씬용)")]
         [SerializeField] OrbitInventoryView viewPrefab;
         ItemEffects effects;
+        SynergyEffects synergy;
 
         readonly List<ItemData> stash = new List<ItemData>();
         readonly ItemData[] consumables = new ItemData[ConsumableSlots];
@@ -79,6 +80,8 @@ namespace AstralKin.Inventory
             if (combat == null) combat = GetComponent<PlayerCombat>();
             effects = GetComponent<ItemEffects>();
             if (effects == null) effects = gameObject.AddComponent<ItemEffects>();
+            synergy = GetComponent<SynergyEffects>();
+            if (synergy == null) synergy = gameObject.AddComponent<SynergyEffects>();
             if (database != null) ItemDrops.Database = database;
             Orbit.Config = Config;
             Orbit.Changed += OnOrbitChanged;
@@ -341,28 +344,21 @@ namespace AstralKin.Inventory
             Orbit.Clear();
             if (form != null) Orbit.SetUnlocked(form.UnlockedOrbit);
             if (effects != null) effects.ResetRun();
+            if (synergy != null) synergy.ResetRun();
             Changed?.Invoke();
         }
 
-        // ---- 6축 효과 ----
+        // ---- 능력치·시너지 ----
 
-        /// <summary>한 축의 현재 효과 (%), 빙고 배율 포함.</summary>
-        public float AxisPercent(OrbitAxis axis)
-        {
-            float sum = Orbit.AxisValueSum(axis, form != null ? form.Character : null);
-            return Config != null ? Config.AxisPercent(axis, sum) : sum;
-        }
+        /// <summary>그 줄기 시너지의 지금 단계 (0 = 없음, 2~5).</summary>
+        public int SynergyTier(int spoke) => Orbit.SynergyTier(spoke);
 
         void Recalculate()
         {
             if (motor == null) return;
             var b = motor.Bonuses;
-            b.DamagePercent = AxisPercent(OrbitAxis.Attack);
-            b.CritChancePercent = AxisPercent(OrbitAxis.Crit);
-            b.MoveSpeedPercent = AxisPercent(OrbitAxis.Speed);
-            b.DamageReductionPercent = Mathf.Min(AxisPercent(OrbitAxis.Defense), Config != null ? Config.maxDefensePercent : 60f);
-            b.LifestealPercent = AxisPercent(OrbitAxis.Lifesteal);
-            b.Luck = AxisPercent(OrbitAxis.Luck);
+            // 12/2 NK: 줄기 축 수치(공격·치명·속도·방어·흡혈·행운 +%)는 없앴다. 줄기는 시너지가 됐다 (SynergyEffects).
+            b.DamagePercent = b.CritChancePercent = b.MoveSpeedPercent = b.DamageReductionPercent = b.LifestealPercent = b.Luck = 0f;
             b.CritMultiplier = Config != null ? Config.critMultiplier : 1.5f;
 
             // 아이템 능력치 (축과 상관없이 그대로 더한다)
@@ -431,6 +427,7 @@ namespace AstralKin.Inventory
                 }
             }
             if (effects != null) effects.Rebuild(Orbit.ActiveItems());
+            if (synergy != null) synergy.Rebuild(Orbit);
         }
     }
 }

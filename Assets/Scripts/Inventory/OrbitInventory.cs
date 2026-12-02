@@ -10,13 +10,16 @@ namespace AstralKin.Inventory
     /// - 패시브 아이템(직업 전용 포함)은 등급과 상관없이 네 고리의 빈 칸 어디에나 넣을 수 있고, 네 고리는 처음(1단)부터 모두 쓸 수 있다.
     /// - 가운데 핵 1칸: 신화 등급만 들어가고, 히든 4단으로 진화해야 열린다.
     /// - 넣은 아이템은 뺄 수 없고(상점에서만), 위치는 고리를 돌려서만 바꾼다. 고리는 하나씩 따로 돈다.
-    /// - 바퀴살 번호(0~5)가 곧 축이다: 0 공격, 1 치명, 2 속도, 3 방어, 4 흡혈, 5 행운.
     ///
-    /// 빙고 (기획서 7단계, 처음부터 적용 — NK 12/1 결정):
-    /// - 바퀴살 빙고: 같은 바퀴살의 네 고리 칸이 모두 같은 태그면 그 축 ×1.2. 핵 칸 태그까지 같으면 ×1.44.
-    ///   TEMP: 고리가 4겹이 되면서 줄기 빙고에 필요한 칸도 3 → 4로 늘었다 (기획 확인 필요).
-    /// - 궤도 빙고: 한 고리 6칸이 모두 같은 태그면 그 고리 아이템 수치 ×1.5.
-    /// - 인장(그 캐릭터에게 효과가 있는 직업 전용 아이템)은 어느 태그로도 인정된다 (와일드).
+    /// 시너지 (12/2 NK, 네이밍 시안 2절):
+    /// - 바퀴살(줄기) 번호(0~5)가 곧 시너지다: 0 별, 1 달, 2 오로라, 3 성운, 4 태양, 5 공허.
+    /// - 그 줄기의 네 고리 칸과 가운데 핵에 그 시너지 아이템이 몇 개 있는지로 단계가 정해진다: 2개 2단 … 5개 5단 (1개 이하는 없음).
+    ///   핵은 모든 줄기에 함께 센다. 다른 줄기에 넣은 같은 시너지 아이템은 세지 않는다.
+    /// - 인장(그 캐릭터에게 효과가 있는 직업 전용 아이템)은 어느 시너지로도 센다 (와일드).
+    /// - 별자리 지도(SpokeBoost)는 넣은 줄기의 개수를 하나 더 센다 (TEMP).
+    /// - 예전 축 수치(공격·치명·속도·방어·흡혈·행운 +%)와 빙고 배율은 12/2에 없앴다 (NK 결정).
+    ///
+    /// 빙고: 같은 바퀴살의 네 고리 칸이 모두 같은 태그(와일드 포함)면 빙고다. 배율은 없고 줄기 고정에만 쓴다.
     ///
     /// 줄기 고정:
     /// - 바퀴살 빙고가 완성되면 그 줄기(네 고리 칸)가 잠긴다. 잠긴 칸은 고리를 돌려도 움직이지 않고, 나머지 칸이 건너뛰며 돈다.
@@ -58,9 +61,6 @@ namespace AstralKin.Inventory
 
         public static int SlotCount(OrbitRing ring) => ring == OrbitRing.Core ? 1 : Spokes;
 
-        float SpokeMul => Config != null ? Config.spokeBingoMultiplier : 1.2f;
-        float CoreMul => Config != null ? Config.coreBingoMultiplier : 1.44f;
-        float RingMul => Config != null ? Config.ringBingoMultiplier : 1.5f;
 
         /// <summary>그 고리(또는 핵)를 쓸 수 있는지. 네 고리는 항상 쓸 수 있고, 핵만 진화로 열린다.</summary>
         public bool IsUnlocked(OrbitRing ring) => ring != OrbitRing.Core || Unlocked == OrbitRing.Core;
@@ -202,71 +202,56 @@ namespace AstralKin.Inventory
         /// <summary>바퀴살 빙고인지 (네 고리 칸이 같은 태그).</summary>
         public bool IsSpokeBingo(int spoke) => spoke >= 0 && spoke < Spokes && SameTag(SpokeCells(spoke), out _);
 
-        /// <summary>바퀴살 빙고에 핵 칸까지 같은 태그인지 (핵이 열려 있어야 한다).</summary>
-        public bool IsCoreBingo(int spoke)
-        {
-            if (!IsUnlocked(OrbitRing.Core)) return false;
-            var core = slots[Rings][0];
-            if (core == null || !SameTag(SpokeCells(spoke), out var tag)) return false;
-            if (!core.WorksFor(Character)) return false;
-            return core.IsWildFor(Character) || tag == ItemTag.None || core.tag == tag;
-        }
-
-        /// <summary>그 축에 곱하는 바퀴살 빙고 배율 (빙고가 아니면 1).</summary>
-        public float SpokeMultiplier(int spoke)
-        {
-            if (!IsSpokeBingo(spoke)) return 1f;
-            return IsCoreBingo(spoke) ? CoreMul : SpokeMul;
-        }
-
-        /// <summary>궤도 빙고인지 (한 고리 6칸이 같은 태그). 핵은 해당 없다.</summary>
+        /// <summary>궤도 빙고인지 (한 고리 6칸이 같은 태그). 12/2부터 효과는 없다 (화면에도 쓰지 않는다).</summary>
         public bool IsRingBingo(OrbitRing ring)
         {
             if (ring == OrbitRing.Core) return false;
             return SameTag(slots[(int)ring], out _);
         }
 
-        /// <summary>그 고리 아이템 수치에 곱하는 궤도 빙고 배율 (빙고가 아니면 1).</summary>
-        public float RingMultiplier(OrbitRing ring) => IsRingBingo(ring) ? RingMul : 1f;
+        // ---- 시너지 ----
 
-        /// <summary>
-        /// 한 축에 들어간 아이템 수치의 합 (네 고리의 같은 바퀴살 칸), 빙고 배율까지 넣은 값.
-        /// 이 캐릭터에게 효과가 없는 전용 아이템은 세지 않는다.
-        /// TEMP: 핵 아이템의 수치는 기획 미정이라 어느 축에도 더하지 않는다 (핵은 빙고 배율에만 관여한다).
-        /// </summary>
-        public float AxisValueSum(OrbitAxis axis, CharacterDefinition character)
+        /// <summary>시너지 종류 수 (= 바퀴살 수).</summary>
+        public const int SynergyCount = Spokes;
+        /// <summary>시너지가 몇 개부터 생기는지 (2개 = 2단).</summary>
+        public const int MinSynergyTier = 2;
+        /// <summary>가장 높은 단계 (네 고리 + 핵).</summary>
+        public const int MaxSynergyTier = Rings + 1;
+
+        /// <summary>줄기 번호에 붙은 시너지 (0 별, 1 달, 2 오로라, 3 성운, 4 태양, 5 공허).</summary>
+        public static ItemTag SynergyOf(int spoke) => (ItemTag)(spoke + 1);
+
+        /// <summary>시너지가 붙은 줄기 번호 (태그가 없으면 -1).</summary>
+        public static int SpokeOf(ItemTag tag) => tag == ItemTag.None ? -1 : (int)tag - 1;
+
+        /// <summary>그 줄기에 그 줄기 시너지로 세는 아이템 수 (네 고리 + 핵 + 별자리 지도). 효과가 없는 전용 아이템은 세지 않는다.</summary>
+        public int SynergyItemCount(int spoke)
         {
-            if (character != null) Character = character;
-            int spoke = (int)axis;
-            // 별자리 지도(SpokeBoost): 같은 바퀴살에 있는 다른 아이템 수치 +%
-            float boost = 0f;
-            for (int r = 0; r < Rings; r++)
-            {
-                var item = slots[r][spoke];
-                if (item != null && item.special == ItemSpecial.SpokeBoost && item.WorksFor(Character)) boost += item.specialValue;
-            }
-            float sum = 0f;
-            for (int r = 0; r < Rings; r++)
-            {
-                var item = slots[r][spoke];
-                if (item == null || !item.WorksFor(Character)) continue;
-                float own = item.special == ItemSpecial.SpokeBoost ? boost - item.specialValue : boost;
-                sum += item.value * RingMultiplier((OrbitRing)r) * (1f + own / 100f);
-            }
-            sum *= SpokeMultiplier(spoke);
-
-            // 모든 축이 오르는 아이템(예: 별의 힘): 다른 바퀴살에 넣어도 이 축에 specialValue만큼 더한다 (배율 없음)
-            for (int s = 0; s < Spokes; s++)
-            {
-                if (s == spoke) continue;
-                for (int r = 0; r < Rings; r++)
-                {
-                    var item = slots[r][s];
-                    if (item != null && item.special == ItemSpecial.AllAxes && item.WorksFor(Character)) sum += item.specialValue;
-                }
-            }
-            return sum;
+            if (spoke < 0 || spoke >= Spokes) return 0;
+            var tag = SynergyOf(spoke);
+            int n = 0;
+            for (int r = 0; r < Rings; r++) n += CountsAs(slots[r][spoke], tag);
+            if (IsUnlocked(OrbitRing.Core)) n += CountsAs(slots[Rings][0], tag);
+            return n;
         }
+
+        int CountsAs(ItemData item, ItemTag tag)
+        {
+            if (item == null || !item.WorksFor(Character)) return 0;
+            int n = item.IsWildFor(Character) || item.tag == tag ? 1 : 0;
+            if (item.special == ItemSpecial.SpokeBoost) n++; // 별자리 지도 (TEMP)
+            return n;
+        }
+
+        /// <summary>그 줄기 시너지의 단계 (0 = 없음, 2~5).</summary>
+        public int SynergyTier(int spoke)
+        {
+            int n = SynergyItemCount(spoke);
+            return n >= MinSynergyTier ? Math.Min(n, MaxSynergyTier) : 0;
+        }
+
+        /// <summary>그 시너지의 단계 (0 = 없음, 2~5).</summary>
+        public int SynergyTier(ItemTag tag) => SynergyTier(SpokeOf(tag));
 
         /// <summary>궤도에 들어 있고 지금 캐릭터에게 효과가 있는 아이템 (특수 효과를 모을 때 쓴다).</summary>
         public IEnumerable<ItemData> ActiveItems()

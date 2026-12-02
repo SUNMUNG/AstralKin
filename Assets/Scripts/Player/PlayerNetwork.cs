@@ -40,6 +40,8 @@ namespace AstralKin.Player
         readonly NetworkVariable<float> netShield = new NetworkVariable<float>(0f, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
         readonly NetworkVariable<Vector2> netAim = new NetworkVariable<Vector2>(Vector2.down, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
         readonly NetworkVariable<bool> netMoving = new NetworkVariable<bool>(false, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
+        // 적이 노리지 않는 상태 (시너지 달 은신). 방장의 적이 다른 사람의 은신을 알아야 해서 보낸다.
+        readonly NetworkVariable<bool> netHidden = new NetworkVariable<bool>(false, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
         // 형태 번호 (CharacterDefinition.forms의 순서). -1은 "아직 받은 적 없음".
         readonly NetworkVariable<int> netForm = new NetworkVariable<int>(-1, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
         // 방장이 쓰는 값: 이 플레이어를 일으키는 진행도 0~1
@@ -60,6 +62,8 @@ namespace AstralKin.Player
         public PlayerCombat Combat => combat;
         public PlayerForm Form => form;
         public bool IsDown => health.IsDown;
+        /// <summary>적이 이 플레이어를 노리지 않는지 (시너지 달 은신). 내 플레이어는 바로, 다른 사람은 받은 값으로.</summary>
+        public bool HiddenFromEnemies => IsSpawned && !IsOwner ? netHidden.Value : motor.HiddenFromEnemies;
         /// <summary>이 플레이어가 일으켜지고 있는 진행도 0~1 (HUD용).</summary>
         public float ReviveProgress01 => reviveProgress.Value;
         /// <summary>내가 지금 일으키고 있는 동료 (없으면 null).</summary>
@@ -126,8 +130,29 @@ namespace AstralKin.Player
         {
             if (!IsSpawned) return;
             if (IsOwner) OwnerTick();
-            else motor.SetRemoteState(netAim.Value, netMoving.Value);
+            else
+            {
+                motor.SetRemoteState(netAim.Value, netMoving.Value);
+                ShowRemoteHidden(netHidden.Value);
+            }
             if (IsServer) ServerTick();
+        }
+
+        /// <summary>다른 사람이 은신 중이면 내 화면에서도 반투명하게 보인다.</summary>
+        void ShowRemoteHidden(bool hidden)
+        {
+            var sr = motor.Animator != null ? motor.Animator.GetComponent<SpriteRenderer>() : null;
+            if (sr == null) return;
+            float want = hidden ? 0.35f : 1f;
+            var c = sr.color;
+            if (!Mathf.Approximately(c.a, want))
+            {
+                c.a = want;
+                sr.color = c;
+                // HitFlash가 매 프레임 원래 색으로 되돌리므로 그쪽 기준색도 같이 바꾼다
+                var flash = GetComponent<AstralKin.Combat.HitFlash>();
+                if (flash != null) flash.SetBaseColor(c);
+            }
         }
 
         // ---- 조종하는 사람 쪽 ----
@@ -155,6 +180,7 @@ namespace AstralKin.Player
             if (Vector2.Angle(motor.Aim, netAim.Value) > 3f) netAim.Value = motor.Aim;
             bool moving = motor.IsMoving;
             if (moving != netMoving.Value) netMoving.Value = moving;
+            if (motor.HiddenFromEnemies != netHidden.Value) netHidden.Value = motor.HiddenFromEnemies;
 
             // F를 누르고 있는 동안 가까운 쓰러진 동료를 일으킨다
             PlayerNetwork want = null;
