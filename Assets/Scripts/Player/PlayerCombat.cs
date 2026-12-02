@@ -14,6 +14,8 @@ namespace AstralKin.Player
     /// 수치는 모두 PlayerConfig에서 읽는다. 형태(진화)마다 PlayerConfig가 달라서 아래 변화도 형태에 따라 달라진다:
     /// 이펙트 색, 검기 개수, 돌진 끝 폭발, 한 바퀴 회전 베기, 기본 공격 검기, E 연속 사용, 대시 피해.
     /// 아이템 보너스(PlayerMotor.Bonuses): 공격 %, 치명타 확률, 흡혈이 여기서 적용된다.
+    /// 아이템 특수 효과도 여기서 낸다: 검술교본(기본 공격 때 검기 하나 더), 고드름(강공격 때 얼음 부채꼴).
+    /// 소모품(에너지드링크)은 AddUltGaugePercent로 R 게이지를 채운다.
     /// 멀티: 피해 계산은 조종하는 사람 쪽에서만 한다. 다른 PC에서는 PlayCastVisual로 이펙트만 보여 준다.
     /// </summary>
     public class PlayerCombat : MonoBehaviour
@@ -30,7 +32,11 @@ namespace AstralKin.Player
             /// <summary>한 바퀴 회전 베기 (고리 모양)</summary>
             SpinSlash,
             /// <summary>기본 공격에서 나가는 작은 검기</summary>
-            AttackWave
+            AttackWave,
+            /// <summary>아이템(검술교본)으로 기본 공격 때 더 나가는 검기</summary>
+            ItemWave,
+            /// <summary>아이템(고드름)으로 강공격 때 쏘는 얼음 (scale = 개수)</summary>
+            IceShards
         }
 
         /// <summary>모아 베기 각도가 이 값 이상이면 "한 바퀴 회전 베기"로 본다 (몸 중심에서 둥글게 때리고 이펙트가 고리).</summary>
@@ -173,6 +179,31 @@ namespace AstralKin.Player
                 CastStarted?.Invoke(CastKind.AttackWave, center, aim, AttackWaveScale, 0);
             }
 
+            if (basic && motor.Bonuses.BasicAttackWavePercent > 0f)
+            {
+                // 아이템(검술교본): 기본 공격 피해의 %만큼 검기가 하나 더 나간다
+                float itemWave = Outgoing(Cfg.attackDamage * motor.Bonuses.BasicAttackWavePercent / 100f);
+                CrescentWave.Spawn(center, aim, Cfg.qSpeed, ItemWaveRange, ItemWaveRadius,
+                    new DamageInfo { Amount = itemWave, SourceTeam = Team.Player, Source = gameObject },
+                    0.2f, hits => Lifesteal(itemWave * hits), false, Cfg.slashColor, ItemWaveScale);
+                CastStarted?.Invoke(CastKind.ItemWave, center, aim, ItemWaveScale, 0);
+            }
+
+            if (!basic && motor.Bonuses.HeavyIceShardCount > 0)
+            {
+                // 아이템(고드름): 강공격 피해의 %만큼 얼음을 부채꼴로 쏜다
+                int shards = motor.Bonuses.HeavyIceShardCount;
+                float iceAmount = damage * motor.Bonuses.HeavyIceShardPercent / 100f;
+                for (int i = 0; i < shards; i++)
+                {
+                    float amount = Outgoing(iceAmount);
+                    IceShard.Spawn(Body, FanDirection(aim, i, shards, IceFanAngle), IceSpeed, IceRange, IceRadius,
+                        new DamageInfo { Amount = amount, SourceTeam = Team.Player, Source = gameObject },
+                        0.5f, hits => { GainUlt(hits); Lifesteal(amount * hits); });
+                }
+                CastStarted?.Invoke(CastKind.IceShards, Body, aim, shards, 0);
+            }
+
             CombatQuery.FindTargets(center, range, aim, arc, Team.Player, targets);
             float dealt = 0f;
             foreach (var t in targets)
@@ -198,6 +229,23 @@ namespace AstralKin.Player
 
         /// <summary>기본 공격 검기의 그림 크기 (Q 검기 대비).</summary>
         const float AttackWaveScale = 0.6f;
+
+        // TEMP: 아이템 특수 효과의 날아가는 거리·속도·크기 (기획에 값 없음)
+        const float ItemWaveRange = 5f;
+        const float ItemWaveRadius = 0.45f;
+        const float ItemWaveScale = 0.6f;
+        const float IceFanAngle = 30f;
+        const float IceSpeed = 9f;
+        const float IceRange = 6f;
+        const float IceRadius = 0.35f;
+
+        /// <summary>count개를 aim을 가운데로 전체 angle도 안에 고르게 펼친 i번째 방향.</summary>
+        static Vector2 FanDirection(Vector2 aim, int i, int count, float angle)
+        {
+            if (count <= 1) return aim;
+            float a = -angle * 0.5f + angle * i / (count - 1);
+            return (Vector2)(Quaternion.Euler(0, 0, a) * aim);
+        }
 
         // ---- Q: 초승달 검기 ----
         void TryQ()
@@ -395,6 +443,16 @@ namespace AstralKin.Player
                     CrescentWave.Spawn(position, aim, Cfg.qSpeed, Cfg.attackWaveRange, Cfg.attackWaveRadius,
                         new DamageInfo { SourceTeam = Team.Player }, 0f, null, true, Cfg.slashColor, scale);
                     break;
+                case CastKind.ItemWave:
+                    CrescentWave.Spawn(position, aim, Cfg.qSpeed, ItemWaveRange, ItemWaveRadius,
+                        new DamageInfo { SourceTeam = Team.Player }, 0f, null, true, Cfg.slashColor, scale);
+                    break;
+                case CastKind.IceShards:
+                    int shards = Mathf.Max(1, Mathf.RoundToInt(scale));
+                    for (int i = 0; i < shards; i++)
+                        IceShard.Spawn(position, FanDirection(aim, i, shards, IceFanAngle), IceSpeed, IceRange, IceRadius,
+                            new DamageInfo { SourceTeam = Team.Player }, 0f, null, true);
+                    break;
             }
         }
 
@@ -412,6 +470,14 @@ namespace AstralKin.Player
         {
             float percent = motor.Bonuses.LifestealPercent;
             if (percent > 0f && health != null) health.Heal(dealt * percent / 100f);
+        }
+
+        /// <summary>R 게이지를 최대치의 percent%만큼 채운다 (소모품). 이미 가득 차 있으면 false.</summary>
+        public bool AddUltGaugePercent(float percent)
+        {
+            if (UltGauge >= Cfg.ultGaugeMax) return false;
+            UltGauge = Mathf.Min(Cfg.ultGaugeMax, UltGauge + Cfg.ultGaugeMax * percent / 100f);
+            return true;
         }
 
         void GainUlt(int hits)

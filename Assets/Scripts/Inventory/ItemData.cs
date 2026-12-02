@@ -43,7 +43,7 @@ namespace AstralKin.Inventory
         Passive = 0,
         /// <summary>소모품: 소모품 칸에 들어가고, 숫자 키로 쓴다</summary>
         Consumable = 1,
-        /// <summary>진화의 돌: 개수만 센다. 3·4층 진화의 방에서 히든 진화를 열 때 쓴다 (9단계)</summary>
+        /// <summary>진화의 돌: 보관함에 들어간다 (궤도·소모품 칸에는 못 넣는다). 3·4층 진화의 방에서 히든 진화를 열 때 쓴다 (9단계)</summary>
         EvolutionStone = 2
     }
 
@@ -51,7 +51,24 @@ namespace AstralKin.Inventory
     public enum ConsumableEffect
     {
         /// <summary>최대 체력의 value%만큼 회복한다</summary>
-        HealPercent = 0
+        HealPercent = 0,
+        /// <summary>R 스킬 게이지를 최대치의 value%만큼 채운다</summary>
+        UltGaugePercent = 1
+    }
+
+    /// <summary>
+    /// 궤도에 넣었을 때 축 수치 말고 따로 생기는 효과. 저장된 번호가 바뀌지 않게 새 효과는 끝에 더한다.
+    /// 궤도의 어느 칸(고리·바퀴살)에 있든 효과는 같다. 같은 효과 아이템을 여러 개 넣으면 수치가 더해진다.
+    /// </summary>
+    public enum ItemSpecial
+    {
+        None = 0,
+        /// <summary>기본 공격 때 검기가 하나 더 나간다. specialValue = 검기 피해 (기본 공격 피해의 %)</summary>
+        BasicAttackWave = 1,
+        /// <summary>강공격(모아 베기) 때 얼음을 부채꼴로 쏜다. specialCount = 개수, specialValue = 개당 피해 (강공격 피해의 %)</summary>
+        HeavyIceShards = 2,
+        /// <summary>모든 축이 오른다. 넣은 바퀴살 축은 value만큼(빙고 배율 적용), 나머지 다섯 축은 specialValue만큼(배율 없음)</summary>
+        AllAxes = 3
     }
 
     /// <summary>바퀴살 6축. 바퀴살 칸에 넣은 아이템의 수치가 그 축으로 들어간다. (이름은 임시)</summary>
@@ -96,6 +113,13 @@ namespace AstralKin.Inventory
         [Header("소모품")]
         public ConsumableEffect consumableEffect = ConsumableEffect.HealPercent;
 
+        [Header("특수 효과 (궤도에 넣었을 때)")]
+        public ItemSpecial special = ItemSpecial.None;
+        [Tooltip("효과의 크기. 뜻은 효과마다 다르다 (ItemSpecial 설명 참고)")]
+        public float specialValue;
+        [Tooltip("개수가 있는 효과의 개수 (예: 얼음 개수)")]
+        public int specialCount = 1;
+
         /// <summary>
         /// 아이템 id (에셋 파일 이름). 바닥 아이템(SH의 WorldItem)과 네트워크로 주고받을 때 쓴다.
         /// 출시 뒤에는 에셋 파일 이름을 바꾸지 않는다.
@@ -110,6 +134,21 @@ namespace AstralKin.Inventory
 
         /// <summary>빙고에서 어느 태그로도 인정되는지 (그 캐릭터에게 효과가 있는 인장).</summary>
         public bool IsWildFor(CharacterDefinition character) => classOnly && WorksFor(character);
+
+        /// <summary>특수 효과 설명 (없으면 빈 문자열).</summary>
+        public string SpecialText
+        {
+            get
+            {
+                switch (special)
+                {
+                    case ItemSpecial.BasicAttackWave: return $"기본 공격 때 검기가 하나 더 나간다 (피해 {specialValue:0.#}%)";
+                    case ItemSpecial.HeavyIceShards: return $"강공격 때 얼음 {Mathf.Max(1, specialCount)}개를 부채꼴로 쏜다 (개당 피해 {specialValue:0.#}%)";
+                    case ItemSpecial.AllAxes: return $"모든 축이 오른다 (넣은 축 +{value:0.#}, 나머지 축 +{specialValue:0.#})";
+                    default: return "";
+                }
+            }
+        }
 
         /// <summary>화면에 보일 종류 이름.</summary>
         public string KindName

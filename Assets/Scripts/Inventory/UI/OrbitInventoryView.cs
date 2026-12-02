@@ -227,8 +227,7 @@ namespace AstralKin.Inventory
 
         void OnAcquired(ItemData item)
         {
-            string where = item.kind == ItemKind.EvolutionStone ? "진화의 돌"
-                : item.kind == ItemKind.Consumable && IsInConsumableSlots(item) ? "소모품 칸" : "보관함";
+            string where = item.kind == ItemKind.Consumable && IsInConsumableSlots(item) ? "소모품 칸" : "보관함";
             Toast($"획득: {item.displayName} ({where}) - [Tab]");
         }
 
@@ -667,6 +666,7 @@ namespace AstralKin.Inventory
             switch (item.consumableEffect)
             {
                 case ConsumableEffect.HealPercent: return $"체력 {item.value:0.#}% 회복";
+                case ConsumableEffect.UltGaugePercent: return $"R 게이지 {item.value:0.#}% 회복";
                 default: return "";
             }
         }
@@ -690,6 +690,7 @@ namespace AstralKin.Inventory
                 var current = PlayerMotor.Local != null ? PlayerMotor.Local.GetComponent<PlayerForm>() : null;
                 if (current != null && !item.WorksFor(current.Character)) text += "\n지금 캐릭터에게는 효과가 없다";
             }
+            if (!string.IsNullOrEmpty(item.SpecialText)) text += "\n" + item.SpecialText;
             if (!string.IsNullOrEmpty(item.description)) text += "\n" + item.description;
             return text;
         }

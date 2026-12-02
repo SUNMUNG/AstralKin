@@ -48,6 +48,22 @@ namespace AstralKin.Combat
             return Finish(key, tex, new Vector2(0.25f, 0.5f));
         }
 
+        /// <summary>오른쪽(+x)을 향한 마름모 (얼음 조각). width×height 픽셀, 가장자리 1픽셀은 조금 어둡게.</summary>
+        public static Sprite Diamond(int width, int height)
+        {
+            string key = "diamond" + width + "x" + height;
+            if (cache.TryGetValue(key, out var s) && s != null) return s;
+            var tex = NewTex(width, height);
+            float cx = width * 0.5f, cy = height * 0.5f;
+            for (int y = 0; y < height; y++)
+            for (int x = 0; x < width; x++)
+            {
+                float d = Mathf.Abs(x + 0.5f - cx) / cx + Mathf.Abs(y + 0.5f - cy) / cy;
+                tex.SetPixel(x, y, d > 1f ? Color.clear : d > 0.7f ? new Color(0.75f, 0.85f, 1f, 1f) : Color.white);
+            }
+            return Finish(key, tex, new Vector2(0.5f, 0.5f));
+        }
+
         static Texture2D NewTex(int w, int h)
         {
             var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
