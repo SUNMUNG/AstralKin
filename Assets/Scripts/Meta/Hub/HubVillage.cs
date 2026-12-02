@@ -1,6 +1,8 @@
 using AstralKin.GameUI;
+using AstralKin.Map;
 using AstralKin.Net;
 using AstralKin.Player;
+using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
@@ -13,7 +15,9 @@ namespace AstralKin.Meta
     ///   에디터에서 이 씬을 바로 재생하면 혼자 방을 연다.
     /// - 플레이어는 분수 광장 둘레에서 시작한다.
     /// - 가까이 간 장소(HubSpot)의 안내를 화면 아래에 띄우고, F를 누르면 그 장소의 일을 한다.
-    /// TEMP (NK 12/2): 출발 포털·해금·상점은 자리만 있다. 기능은 성현님 쪽(런 진행, 해금 화면, 영구 강화)이 생기면 HubSpot.Used에 연결한다.
+    /// - 출발 포털: 방장이 F를 누르면 판(RunDirector)을 시작한다. 갈래 지도가 뜨고, 고른 던전은 마을에서 떨어진 자리(dungeonOrigin)에 생긴다.
+    ///   층을 깨거나 모두 쓰러지면 잠시 뒤 판을 끝내고 모두 마을로 돌아온다 (체력은 가득 찬다).
+    /// TEMP (NK 12/2): 해금·상점은 자리만 있다. 출발은 방장만 정한다, 돌아오는 시간 5초·2초, 전멸하면 마을로 돌아오는 규칙,
     /// 조작 키 F는 기획에 없어서 임시로 정했다 (동료 일으키기와 같은 키지만 마을에서는 쓰러질 일이 없다).
     /// </summary>
     public class HubVillage : MonoBehaviour
@@ -24,6 +28,16 @@ namespace AstralKin.Meta
         [SerializeField] Transform[] spawnPoints = new Transform[0];
         [Tooltip("카메라가 보여 줄 마을 범위 (월드 좌표)")]
         [SerializeField] Rect bounds = new Rect(-18, -10, 36, 20);
+
+        [Header("던전")]
+        [Tooltip("판 진행 (네트워크 프리팹)")]
+        [SerializeField] RunDirector runDirectorPrefab;
+        [Tooltip("던전이 생기는 자리 (마을과 겹치지 않게 멀리)")]
+        [SerializeField] Vector2 dungeonOrigin = new Vector2(0f, 200f);
+        [Tooltip("층을 깬 뒤 마을로 돌아올 때까지 (초). TEMP")]
+        [SerializeField] float returnAfterClear = 5f;
+        [Tooltip("모두 쓰러진 뒤 마을로 돌아올 때까지 (초). TEMP")]
+        [SerializeField] float returnAfterWipe = 2f;
 
         public Rect Bounds => bounds;
 
@@ -39,6 +53,22 @@ namespace AstralKin.Meta
         {
             Instance = this;
             BuildUi();
+        }
+
+        void OnEnable()
+        {
+            HubSpot.Used += OnSpotUsed;
+            RunDirector.FloorCleared += OnFloorCleared;
+            RunDirector.RunEnded += OnRunEnded;
+            PlayerNetwork.AllPlayersDown += OnAllDown;
+        }
+
+        void OnDisable()
+        {
+            HubSpot.Used -= OnSpotUsed;
+            RunDirector.FloorCleared -= OnFloorCleared;
+            RunDirector.RunEnded -= OnRunEnded;
+            PlayerNetwork.AllPlayersDown -= OnAllDown;
         }
 
         void Start()
@@ -67,6 +97,74 @@ namespace AstralKin.Meta
         }
 
         public Vector3 FirstSpawn => SpawnPoint(0);
+
+        static bool IsServer => NetworkManager.Singleton != null && NetworkManager.Singleton.IsServer;
+
+        // ---- 던전 ----
+
+        void OnSpotUsed(HubSpot spot)
+        {
+            if (spot.SpotKind == HubSpot.Kind.Portal) StartDungeons();
+            else if (!string.IsNullOrEmpty(spot.NotReadyMessage)) Say(spot.NotReadyMessage);
+        }
+
+        void StartDungeons()
+        {
+            if (!IsServer)
+            {
+                Say("출발은 방장이 정한다.");
+                return;
+            }
+            var run = RunDirector.Instance;
+            if (run == null)
+            {
+                if (runDirectorPrefab == null)
+                {
+                    Say("판 진행 프리팹이 연결되지 않았다.");
+                    return;
+                }
+                run = Instantiate(runDirectorPrefab);
+                run.NetworkObject.Spawn(true);
+            }
+            if (run.CurrentPhase != RunDirector.Phase.Idle) return;
+            run.SetOrigin(dungeonOrigin);
+            run.StartRun();
+        }
+
+        void OnFloorCleared(RunDirector run)
+        {
+            if (IsServer) Invoke(nameof(EndRun), returnAfterClear);
+        }
+
+        void OnAllDown()
+        {
+            var run = RunDirector.Instance;
+            if (IsServer && run != null && run.CurrentPhase != RunDirector.Phase.Idle) Invoke(nameof(EndRun), returnAfterWipe);
+        }
+
+        void EndRun()
+        {
+            var run = RunDirector.Instance;
+            if (run != null && run.CurrentPhase != RunDirector.Phase.Idle) run.EndRun();
+        }
+
+        /// <summary>판이 끝나면 (모든 PC) 내 캐릭터를 마을 시작 자리로 옮긴다. 방장은 모두의 체력을 채운다.</summary>
+        void OnRunEnded(RunDirector run)
+        {
+            var me = PlayerNetwork.LocalPlayer;
+            if (me != null)
+            {
+                int index = 0;
+                foreach (var p in PlayerNetwork.All)
+                    if (p != me && p.OwnerClientId < me.OwnerClientId) index++;
+                RunDirector.TeleportLocal(SpawnPoint(index));
+            }
+            if (!IsServer) return;
+            var session = NetSession.Instance;
+            if (session != null) session.SpawnPoint = SpawnPoint;
+            foreach (var p in PlayerNetwork.All) p.ServerResetFull();
+            Say("마을로 돌아왔다.");
+        }
 
         // ---- 안내 글 ----
 
@@ -97,7 +195,7 @@ namespace AstralKin.Meta
             if (messageBack.gameObject.activeSelf && Time.unscaledTime > messageUntil) messageBack.gameObject.SetActive(false);
 
             var motor = PlayerMotor.Local;
-            current = motor != null ? HubSpot.Nearest(motor.transform.position) : null;
+            current = motor != null && Rooms.Room.Current == null ? HubSpot.Nearest(motor.transform.position) : null;
             bool canUse = current != null && motor.InputEnabled && !PauseMenu.IsOpen;
             prompt.text = canUse ? $"[F] {current.Title}" : "";
 

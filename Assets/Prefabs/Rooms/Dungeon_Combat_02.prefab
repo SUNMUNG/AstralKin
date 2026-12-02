@@ -1,0 +1,207 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &1387855061396182200
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4522258742560364161}
+  - component: {fileID: 1384810415133636926}
+  - component: {fileID: 1214374961094442130}
+  - component: {fileID: 185426213368035330}
+  - component: {fileID: 3411288241752622244}
+  m_Layer: 0
+  m_Name: Dungeon_Combat_02
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &4522258742560364161
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1387855061396182200}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1384810415133636926
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1387855061396182200}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 72632d76eb774ae9b2012906bd12561c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AstralKin.Rooms.Room
+  ShowTopMostFoldoutHeaderGroup: 1
+  displayName: 
+  sizePx: {x: 1920, y: 1088}
+  wallPx: 32
+  obstaclesPx:
+  - x: -736
+    y: -352
+    width: 192
+    height: 128
+  - x: -448
+    y: -416
+    width: 64
+    height: 128
+  - x: -256
+    y: -384
+    width: 128
+    height: 96
+  - x: 736
+    y: -448
+    width: 128
+    height: 64
+  - x: 672
+    y: -320
+    width: 96
+    height: 96
+  - x: -544
+    y: -96
+    width: 160
+    height: 96
+  - x: -800
+    y: 32
+    width: 128
+    height: 96
+  - x: 32
+    y: 32
+    width: 128
+    height: 96
+  - x: -256
+    y: -32
+    width: 96
+    height: 128
+  - x: 480
+    y: 0
+    width: 64
+    height: 128
+  - x: -736
+    y: 352
+    width: 160
+    height: 96
+  - x: -512
+    y: 256
+    width: 64
+    height: 64
+  - x: -256
+    y: 288
+    width: 96
+    height: 64
+  - x: 448
+    y: 320
+    width: 160
+    height: 64
+  features: []
+  waves:
+  - spawns:
+    - prefab: {fileID: 6271089887665588960, guid: 6f3da4f256ba4e6f97aad9df773943ef, type: 3}
+      count: 4
+      fixedPoint: 0
+      point: {x: 0, y: 0}
+    - prefab: {fileID: 5500311656416623048, guid: 2ac6f37dac5c4d2aa38632674c988198, type: 3}
+      count: 6
+      fixedPoint: 0
+      point: {x: 0, y: 0}
+  - spawns:
+    - prefab: {fileID: 6271089887665588960, guid: 6f3da4f256ba4e6f97aad9df773943ef, type: 3}
+      count: 2
+      fixedPoint: 0
+      point: {x: 0, y: 0}
+    - prefab: {fileID: 2853101515354646215, guid: 0368fda6301949ce89a315a60e9bc4b5, type: 3}
+      count: 2
+      fixedPoint: 0
+      point: {x: 0, y: 0}
+    - prefab: {fileID: 5500311656416623048, guid: 2ac6f37dac5c4d2aa38632674c988198, type: 3}
+      count: 6
+      fixedPoint: 0
+      point: {x: 0, y: 0}
+  spawnMargin: 1
+  minSpawnDistanceFromPlayer: 12
+  partyScaling: {fileID: 11400000, guid: 1e95ae661b4b4656b317fdd613eccfe6, type: 2}
+  startOnPlay: 0
+  startDelay: 0.5
+  playerSpawns:
+  - {x: -1.5, y: -2}
+  - {x: 1.5, y: -2}
+  - {x: -1.5, y: -3.5}
+  - {x: 1.5, y: -3.5}
+  doorPrefab: {fileID: 5232629961625904932, guid: 6ffb99db49d94387aae26a323ead1871, type: 3}
+--- !u!114 &1214374961094442130
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1387855061396182200}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9b03383d90ac4733be21772845a5c631, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AstralKin.Rooms.RoomVisual_TEMP
+  checkerPx: 32
+  floorA: {r: 0.7529412, g: 0.75686276, b: 0.85882354, a: 1}
+  floorB: {r: 0.79607844, g: 0.8117647, b: 0.8784314, a: 1}
+  wall: {r: 0.32156864, g: 0.34901962, b: 0.5803922, a: 1}
+  wallEdge: {r: 0.08235294, g: 0.07450981, b: 0.25882354, a: 1}
+  sortingOrder: -32000
+--- !u!114 &185426213368035330
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1387855061396182200}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
+  GlobalObjectIdHash: 0
+  InScenePlacedSourceGlobalObjectIdHash: 0
+  m_InScenePlacedDisabledByDefault: 0
+  DeferredDespawnTick: 0
+  Ownership: 1
+  AlwaysReplicateAsRoot: 0
+  SynchronizeTransform: 1
+  m_InScenePlaced: 0
+  ActiveSceneSynchronization: 0
+  SceneMigrationSynchronization: 1
+  SpawnWithObservers: 1
+  DontDestroyWithOwner: 0
+  AutoObjectParentSync: 1
+  SyncOwnerTransformWhenParented: 1
+  AllowOwnerToParent: 0
+--- !u!114 &3411288241752622244
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1387855061396182200}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: eebe8fe81350422f9048486b0a96623e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AstralKin.Shop.RoomReward
+  kind: 1
+  combatChestChance: 0.25
+  treasureCurrency: {x: 8, y: 14}
+  offset: {x: 0, y: 0}
+  chestPrefab: {fileID: 2723212377525329903, guid: 921286ce9b66425dbee30dd71c2be7ec, type: 3}

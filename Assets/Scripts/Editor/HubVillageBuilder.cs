@@ -51,8 +51,8 @@ namespace AstralKin.EditorTools
 
         static readonly Prop[] Props =
         {
-            S("Hub_Portal", 31f, 10.3f, 96, 14, HubSpot.Kind.Portal, "출발 포털",
-                "판 시작은 아직 연결 전이다. 런 씬이 생기면 여기서 함께 출발한다.", new Vector2(0, -0.9f), 1.6f),
+            S("Hub_Portal", 31f, 10.3f, 96, 14, HubSpot.Kind.Portal, "출발 포털 (던전 지도)",
+                "", new Vector2(0, -0.9f), 1.6f),
             S("Hub_Observatory", 17.5f, 13.2f, 150, 44, HubSpot.Kind.Unlock, "별 관측소 (해금)",
                 "히든 진화 해금은 아직 준비 중이다.", new Vector2(0.8f, -0.7f), 1.7f),
             P("Hub_NPC_Sage", 20.6f, 12.9f, 18, 8),
@@ -109,6 +109,11 @@ namespace AstralKin.EditorTools
 
             new GameObject("EventSystem", typeof(EventSystem), typeof(InputSystemUIInputModule));
 
+            // 던전에서 쓰는 화면: HUD(체력·스킬, 고르기·상점 화면)와 던전 안내 (SH)
+            var hudPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/UI/Hud.prefab");
+            if (hudPrefab != null) PrefabUtility.InstantiatePrefab(hudPrefab);
+            new GameObject("MapView").AddComponent<AstralKin.GameUI.MapView>();
+
             var grid = new GameObject("Grid").AddComponent<Grid>();
             var ground = new GameObject("Ground").AddComponent<Tilemap>();
             ground.transform.SetParent(grid.transform, false);
@@ -142,6 +147,8 @@ namespace AstralKin.EditorTools
             sp.arraySize = spawnList.Count;
             for (int i = 0; i < spawnList.Count; i++) sp.GetArrayElementAtIndex(i).objectReferenceValue = spawnList[i];
             so.FindProperty("bounds").rectValue = new Rect(Origin.x, Origin.y, MapW, MapH);
+            var director = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/Map/RunDirector.prefab");
+            if (director != null) so.FindProperty("runDirectorPrefab").objectReferenceValue = director.GetComponent<AstralKin.Map.RunDirector>();
             so.ApplyModifiedPropertiesWithoutUndo();
 
             PlaceProps();

@@ -45,7 +45,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
-  GlobalObjectIdHash: 0
+  GlobalObjectIdHash: 3672865305
   InScenePlacedSourceGlobalObjectIdHash: 0
   m_InScenePlacedDisabledByDefault: 0
   DeferredDespawnTick: 0
@@ -72,6 +72,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3ade09c28fd546ffa96df3aa95681565, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AstralKin.Map.RunDirector
+  ShowTopMostFoldoutHeaderGroup: 1
+  combatDungeons:
+  - {fileID: 5553298881966063020, guid: f1171810ccbe55f428a3bc42d70e317f, type: 3}
+  - {fileID: 1384810415133636926, guid: 5fb3d5ed40d151e48817b1579495f27c, type: 3}
+  - {fileID: 6436521863652805725, guid: a497dbb2c38ad24429b5ef1e10a5e5f0, type: 3}
   combatRooms:
   - {fileID: 5553298881966063020, guid: 855392eedaa044589f26f1953c698446, type: 3}
   - {fileID: 1384810415133636926, guid: 9b1180c7654248338d974e82f7c78e92, type: 3}
@@ -89,5 +94,4 @@ MonoBehaviour:
   evolutionRoom: {fileID: 2136201124844620859, guid: 69835d3023d94fad94669d921edca3b9, type: 3}
   bossRoom: {fileID: 4867547784253999197, guid: 39d8d7bf36f94e4a9560366cf6c14552, type: 3}
   fightStartDelay: 0.8
-  cellSize: {x: 20, y: 11.25}
   origin: {x: 0, y: 0}

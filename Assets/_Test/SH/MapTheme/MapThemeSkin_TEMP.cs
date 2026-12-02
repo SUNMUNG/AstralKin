@@ -74,7 +74,7 @@ namespace AstralKin.TestSH
             public RoomVisual_TEMP hiddenVisual;
         }
 
-        static int themeIndex = 2; // 처음엔 1맵
+        static int themeIndex = 0; // 처음엔 원래 그림 (NK 12/2: 던전 테마 그림(DungeonSkin)과 겹치지 않게)
         readonly Dictionary<string, Sheet> sheets = new Dictionary<string, Sheet>();
         readonly Dictionary<Room, Skin> skins = new Dictionary<Room, Skin>();
         readonly List<Room> scratch = new List<Room>();

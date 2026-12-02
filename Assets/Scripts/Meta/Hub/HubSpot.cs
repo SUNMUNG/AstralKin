@@ -22,6 +22,7 @@ namespace AstralKin.Meta
 
         public Kind SpotKind => kind;
         public string Title => title;
+        public string NotReadyMessage => notReadyMessage;
 
         /// <summary>F로 썼을 때. 기능을 붙일 쪽(런 시작, 해금 화면, 상점)이 듣는다. 듣는 쪽이 없으면 안내 글을 띄운다.</summary>
         public static event Action<HubSpot> Used;
