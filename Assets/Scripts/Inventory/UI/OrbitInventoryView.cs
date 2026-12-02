@@ -12,7 +12,7 @@ namespace AstralKin.Inventory
 {
     /// <summary>
     /// 궤도 인벤토리 화면 (I 또는 Tab으로 열고 닫는다. 열려 있을 때 ESC로도 닫는다).
-    /// 왼쪽: 과녁 모양 궤도 (고리 3겹 × 바퀴살 6칸 + 가운데 핵), 고리별 회전 버튼, 6축 효과와 빙고·잠김 표시.
+    /// 왼쪽: 과녁 모양 궤도 (고리 4겹 × 바퀴살 6칸 + 가운데 핵 = 25칸), 고리별 회전 버튼, 6축 효과와 빙고·잠김 표시.
     /// 오른쪽: 보관함, 소모품 칸 4개(숫자 키 1~4), 진화의 돌 개수, 고른 아이템 설명, 분해 / 내려놓기(동료에게 주기).
     /// 보관함 아이템을 끌어다 궤도의 칸(패시브)이나 소모품 칸(소모품)에 놓으면 들어간다 (끄는 동안 넣을 수 있는 칸이 금색).
     /// 고리를 돌리면 그 고리의 칸들이 돌아가는 움직임이 나온다. 잠긴 줄기의 칸은 움직이지 않는다.
@@ -34,10 +34,12 @@ namespace AstralKin.Inventory
         const float StashPitch = 28f;
         const float QuickCell = 18f;     // 화면이 닫혀 있을 때 보이는 소모품 칸
 
-        static readonly Vector2 Center = new Vector2(190f, 190f);
-        static readonly float[] RingSlotRadius = { 88f, 60f, 32f, 0f };   // 바깥, 중간, 안쪽, 핵
-        static readonly float[] RingDiscRadius = { 102f, 74f, 46f, 18f };
-        static readonly string[] RingNames = { "바깥", "중간", "안쪽", "핵" };
+        // 12/2: 고리 4겹 (바깥 고리를 새로 더했다). 둘째~안쪽 고리 칸은 기존 고리판 그림(지름 204/152/96) 안에 들어가게 놓았다.
+        static readonly Vector2 Center = new Vector2(194f, 184f);
+        static readonly float[] RingSlotRadius = { 112f, 86f, 60f, 32f, 0f };   // 바깥, 둘째, 셋째, 안쪽, 핵
+        static readonly float[] RingDiscRadius = { 124f, 98f, 72f, 44f, 18f };
+        static readonly string[] RingNames = { "바깥", "둘째", "셋째", "안쪽", "핵" };
+        const int CoreIndex = OrbitInventory.Rings; // 핵의 고리 번호
         static readonly string[] AxisNames = { "공격", "치명", "속도", "방어", "흡혈", "행운" };
         static readonly string[] GradeNames = { "일반", "희귀", "전설", "신화" };
         static readonly string[] TagNames = { "-", "별", "달", "유성", "성운", "태양", "공허" };
@@ -55,7 +57,7 @@ namespace AstralKin.Inventory
         static readonly Color ButtonColor = Hex(0x652B96);
         static readonly Color ButtonOff = Hex(0x2A2848);
         static readonly Color SpokeLine = new Color(0f, 0f, 0f, 0.35f);
-        static readonly Color[] RingColors = { Hex(0x24226A), Hex(0x302E84), Hex(0x3C3A9E), Hex(0x4A48B8) };
+        static readonly Color[] RingColors = { Hex(0x1B1A55), Hex(0x24226A), Hex(0x302E84), Hex(0x3C3A9E), Hex(0x4A48B8) };
         static readonly Color[] GradeColors = { Hex(0xE6ECF7), Hex(0x7BBDF2), Hex(0xF0BE55), Hex(0xE58AD8) };
 
         [SerializeField] PixelPerfectCamera pixelCamera;
@@ -72,8 +74,10 @@ namespace AstralKin.Inventory
         [SerializeField] Sprite buttonSprite;
         [Tooltip("설명 칸 (9-slice, 가운데는 반복)")]
         [SerializeField] Sprite detailSprite;
-        [Tooltip("궤도 고리판 (바깥, 중간, 안쪽, 핵). 원래 크기 그대로 가운데에 겹쳐 그린다")]
+        [Tooltip("궤도 고리판 (둘째, 셋째, 안쪽, 핵 고리). 원래 크기 그대로 가운데에 겹쳐 그린다. 12/2 전의 바깥·중간·안쪽 그림이 그대로 한 칸씩 안으로 들어갔다")]
         [SerializeField] Sprite[] ringSprites = new Sprite[4];
+        [Tooltip("TEMP: 가장 바깥 고리판 (12/2 새로 생긴 고리). 비어 있으면 코드로 그린 원판을 쓴다")]
+        [SerializeField] Sprite outerRingSprite;
 
         static readonly Color RingLockedTint = new Color(0.35f, 0.35f, 0.45f, 1f);
         static readonly Color RingBingoTint = new Color(1f, 0.88f, 0.6f, 1f);
@@ -145,18 +149,25 @@ namespace AstralKin.Inventory
         GameObject quickBar;
         UI.Text toast;
 
-        readonly SlotWidget[][] orbitSlots = new SlotWidget[4][];
-        readonly UI.Image[] ringDiscs = new UI.Image[4];
-        readonly UI.Image[] ringEdges = new UI.Image[4];
+        readonly SlotWidget[][] orbitSlots = new SlotWidget[OrbitInventory.Rings + 1][];
+        readonly UI.Image[] ringDiscs = new UI.Image[OrbitInventory.Rings + 1];
+        readonly UI.Image[] ringEdges = new UI.Image[OrbitInventory.Rings + 1];
         readonly UI.Image[] spokeLines = new UI.Image[OrbitInventory.Spokes];
         readonly UI.Text[] axisLabels = new UI.Text[OrbitInventory.Spokes];
-        readonly UI.Text[] ringLabels = new UI.Text[3];
-        readonly ButtonWidget[][] rotateButtons = new ButtonWidget[3][];
+        readonly UI.Text[] ringLabels = new UI.Text[OrbitInventory.Rings];
+        readonly ButtonWidget[][] rotateButtons = new ButtonWidget[OrbitInventory.Rings][];
         readonly SlotWidget[] stashSlots = new SlotWidget[StashColumns * StashRows];
         readonly SlotWidget[] consumableSlots = new SlotWidget[PlayerInventory.ConsumableSlots];
         readonly SlotWidget[] quickSlots = new SlotWidget[PlayerInventory.ConsumableSlots];
         /// <summary>칸마다 아직 덜 돌아간 양 (바퀴살 단위). 0이면 제자리.</summary>
-        readonly float[][] slotSpin = { new float[OrbitInventory.Spokes], new float[OrbitInventory.Spokes], new float[OrbitInventory.Spokes] };
+        readonly float[][] slotSpin = MakeSpin();
+
+        static float[][] MakeSpin()
+        {
+            var spin = new float[OrbitInventory.Rings][];
+            for (int r = 0; r < spin.Length; r++) spin[r] = new float[OrbitInventory.Spokes];
+            return spin;
+        }
         UI.Text stashTitle, detailText, messageText, stoneText, quickStoneText;
         UI.Image detailIcon;
         ButtonWidget dismantleButton, dropButton;
@@ -290,7 +301,7 @@ namespace AstralKin.Inventory
             {
                 ClearSelection();
                 EndDrag();
-                for (int r = 0; r < 3; r++)
+                for (int r = 0; r < OrbitInventory.Rings; r++)
                 {
                     System.Array.Clear(slotSpin[r], 0, OrbitInventory.Spokes);
                     LayoutRing(r);
@@ -322,7 +333,7 @@ namespace AstralKin.Inventory
         {
             float rate = 4f / Mathf.Max(0.01f, rotateSeconds);
             float k = 1f - Mathf.Exp(-Time.unscaledDeltaTime * rate);
-            for (int r = 0; r < 3; r++)
+            for (int r = 0; r < OrbitInventory.Rings; r++)
             {
                 bool any = false;
                 for (int s = 0; s < OrbitInventory.Spokes; s++)
@@ -559,11 +570,11 @@ namespace AstralKin.Inventory
             var dragging = dragIndex >= 0 ? inventory.Stash[dragIndex] : null;
 
             // 궤도
-            for (int r = 0; r < 4; r++)
+            for (int r = 0; r <= CoreIndex; r++)
             {
                 var ring = (OrbitRing)r;
                 bool unlocked = orbit.IsUnlocked(ring);
-                bool ringBingo = r < 3 && orbit.IsRingBingo(ring);
+                bool ringBingo = r < CoreIndex && orbit.IsRingBingo(ring);
                 if (RingArt(r))
                 {
                     // 그림 고리판: 잠긴 고리는 어둡게, 빙고 고리는 금빛을 곱한다 (테두리 원은 쓰지 않는다)
@@ -589,14 +600,14 @@ namespace AstralKin.Inventory
                     ShowItem(w, item);
                     w.Label.color = LabelTint(w);
                 }
-                if (r < 3)
+                if (r < CoreIndex)
                 {
                     foreach (var b in rotateButtons[r])
                     {
                         b.Button.interactable = unlocked;
                         b.Image.color = b.Art ? (unlocked ? Color.white : ButtonArtOff) : (unlocked ? ButtonColor : ButtonOff);
                     }
-                    ringLabels[r].text = RingNames[r] + " 고리" + (ringBingo ? $" ×{orbit.RingMultiplier(ring):0.##}" : "");
+                    ringLabels[r].text = RingNames[r] + (ringBingo ? $" ×{orbit.RingMultiplier(ring):0.##}" : " 고리");
                     ringLabels[r].color = ringBingo ? Highlight : TextColor;
                 }
             }
@@ -836,7 +847,7 @@ namespace AstralKin.Inventory
         void BuildOrbit(RectTransform parent)
         {
             // 고리: 큰 원부터 겹쳐 그린다
-            for (int r = 0; r < 4; r++)
+            for (int r = 0; r <= CoreIndex; r++)
             {
                 float rad = RingDiscRadius[r];
                 ringEdges[r] = Box(parent, RingNames[r] + "Edge", Center - Vector2.one * (rad + 1), Vector2.one * (rad + 1) * 2, FrameColor);
@@ -845,7 +856,7 @@ namespace AstralKin.Inventory
                 {
                     // 픽셀랩 고리판: 그림 원래 크기(1픽셀 = 게임 1픽셀)로 궤도 가운데에 둔다
                     ringEdges[r].enabled = false;
-                    var sprite = ringSprites[r];
+                    var sprite = RingSprite(r);
                     Vector2 size = sprite.rect.size;
                     ringDiscs[r] = Box(parent, RingNames[r] + "Disc", Center - size * 0.5f, size, Color.white);
                     ringDiscs[r].sprite = sprite;
@@ -866,7 +877,7 @@ namespace AstralKin.Inventory
                 spokeLines[s] = line;
             }
             // 칸
-            for (int r = 0; r < 4; r++)
+            for (int r = 0; r <= CoreIndex; r++)
             {
                 var ring = (OrbitRing)r;
                 int count = OrbitInventory.SlotCount(ring);
@@ -874,7 +885,7 @@ namespace AstralKin.Inventory
                 for (int s = 0; s < count; s++)
                 {
                     int spoke = s;
-                    Vector2 pos = r == 3 ? Center : Polar(RingSlotRadius[r], s);
+                    Vector2 pos = r == CoreIndex ? Center : Polar(RingSlotRadius[r], s);
                     var w = Slot(parent, $"Slot_{RingNames[r]}_{s}", pos - Vector2.one * (SlotSize * 0.5f), SlotSize, () => ClickOrbitSlot(ring, spoke), true);
                     var target = w.Frame.gameObject.AddComponent<OrbitDropTarget>();
                     target.View = this;
@@ -887,7 +898,7 @@ namespace AstralKin.Inventory
             for (int s = 0; s < OrbitInventory.Spokes; s++)
             {
                 int spoke = s;
-                Vector2 pos = Polar(RingDiscRadius[0] + 20f, s);
+                Vector2 pos = Polar(RingDiscRadius[0] + 18f, s);
                 var hit = Box(parent, "AxisButton" + s, pos - new Vector2(26, 15), new Vector2(52, 30), new Color(0, 0, 0, 0));
                 hit.raycastTarget = true;
                 var button = hit.gameObject.AddComponent<UI.Button>();
@@ -896,16 +907,16 @@ namespace AstralKin.Inventory
                 axisLabels[s] = Label(hit.rectTransform, "Axis" + s, Vector2.zero, new Vector2(52, 30), TextAnchor.MiddleCenter);
             }
             // 고리별 회전 버튼 (궤도 왼쪽 아래)
-            for (int r = 0; r < 3; r++)
+            for (int r = 0; r < OrbitInventory.Rings; r++)
             {
                 var ring = (OrbitRing)r;
-                float y = 58 - r * 14;
-                ringLabels[r] = Label(parent, "RotateLabel" + r, new Vector2(24, y), new Vector2(60, 12), TextAnchor.MiddleLeft);
+                float y = 64 - r * 14;
+                ringLabels[r] = Label(parent, "RotateLabel" + r, new Vector2(22, y), new Vector2(48, 12), TextAnchor.MiddleLeft);
                 ringLabels[r].text = RingNames[r] + " 고리";
                 rotateButtons[r] = new[]
                 {
-                    Button(parent, "RotateCCW" + r, new Vector2(86, y), new Vector2(26, 12), "<", () => ClickRotate(ring, -1), true),
-                    Button(parent, "RotateCW" + r, new Vector2(114, y), new Vector2(26, 12), ">", () => ClickRotate(ring, 1), true),
+                    Button(parent, "RotateCCW" + r, new Vector2(70, y), new Vector2(22, 12), "<", () => ClickRotate(ring, -1), true),
+                    Button(parent, "RotateCW" + r, new Vector2(94, y), new Vector2(22, 12), ">", () => ClickRotate(ring, 1), true),
                 };
             }
             Label(parent, "RotateHint", new Vector2(228, 26), new Vector2(118, 36), TextAnchor.MiddleLeft).text = "아이템은 넣은 뒤에는\n고리를 돌려서만 옮긴다\n(잠긴 칸은 그대로 있다)";
@@ -959,7 +970,7 @@ namespace AstralKin.Inventory
             dropButton = Button(parent, "Drop", new Vector2(x0 + 88, 72), new Vector2(172, 14), "내려놓기 (동료에게 주기)", ClickDrop, true);
 
             Label(parent, "StashHint", new Vector2(x0, 28), new Vector2(260, 38), TextAnchor.UpperLeft).text =
-                "패시브는 보관함, 소모품은 소모품 칸으로 온다.\n끌어다 궤도 빈 칸이나 소모품 칸에 놓는다.\n바퀴살 세 칸이 같은 태그면 빙고, 줄기가 잠긴다.\n축 이름을 누르면 잠금을 풀거나 다시 잠근다.";
+                "패시브는 보관함, 소모품은 소모품 칸으로 온다.\n끌어다 궤도 빈 칸이나 소모품 칸에 놓는다.\n바퀴살 네 칸이 같은 태그면 빙고, 줄기가 잠긴다.\n축 이름을 누르면 잠금을 풀거나 다시 잠근다.";
         }
 
         /// <summary>소모품 칸 하나: 칸 + 키 번호(왼쪽 위) + 쌓인 수(오른쪽 아래).</summary>
@@ -1104,7 +1115,15 @@ namespace AstralKin.Inventory
         // ---- 픽셀랩 UI 그림 ----
 
         /// <summary>이 고리를 픽셀랩 고리판 그림으로 그리는지.</summary>
-        bool RingArt(int r) => ringSprites != null && r < ringSprites.Length && ringSprites[r] != null;
+        bool RingArt(int r) => RingSprite(r) != null;
+
+        /// <summary>고리 번호에 맞는 고리판 그림. 0(바깥)은 새 고리라 outerRingSprite, 나머지는 ringSprites를 한 칸씩 안쪽으로 쓴다.</summary>
+        Sprite RingSprite(int r)
+        {
+            if (r == 0) return outerRingSprite;
+            int i = r - 1;
+            return ringSprites != null && i < ringSprites.Length ? ringSprites[i] : null;
+        }
 
         /// <summary>픽셀랩 칸 그림 안쪽 여백 (등급색을 까는 곳).</summary>
         const float ArtInset = 3f;
