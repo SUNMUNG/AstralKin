@@ -34,6 +34,8 @@ namespace AstralKin.Inventory
         [SerializeField] PlayerNetwork network;
         [SerializeField] PlayerHealth health;
         [SerializeField] PlayerCombat combat;
+        [Tooltip("인벤토리 화면 프리팹. 씬에 화면이 없으면 내 플레이어가 생길 때 이것을 만든다 (마을·던전 등 실제 게임 씬용)")]
+        [SerializeField] OrbitInventoryView viewPrefab;
         ItemEffects effects;
 
         readonly List<ItemData> stash = new List<ItemData>();
@@ -119,11 +121,23 @@ namespace AstralKin.Inventory
 
         void Update()
         {
+            EnsureView();
+
             // 소모품 키 (이 PC가 조종하는 플레이어만, 다른 화면이 열려 입력이 꺼져 있으면 쓰지 않는다)
             if (motor == null || motor.IsRemote || !motor.InputEnabled || motor.IsDowned) return;
             if (Local != this) return;
             int slot = motor.Input.ConsumableSlotPressed;
             if (slot >= 0) UseConsumable(slot);
+        }
+
+        /// <summary>내 플레이어인데 씬에 인벤토리 화면이 없으면 만든다. 시험 씬처럼 이미 놓여 있으면 그것을 쓴다.</summary>
+        void EnsureView()
+        {
+            if (viewPrefab == null || OrbitInventoryView.Instance != null) return;
+            if (motor == null || motor.IsRemote || Local != this) return;
+            if (FindAnyObjectByType<OrbitInventoryView>() != null) return;
+            var view = Instantiate(viewPrefab);
+            view.name = viewPrefab.name;
         }
 
         /// <summary>이 PC의 플레이어가 바닥 아이템을 주웠을 때 (SH의 WorldItem이 알려 준다).</summary>
