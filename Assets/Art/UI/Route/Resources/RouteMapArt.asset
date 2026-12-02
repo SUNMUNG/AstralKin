@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b5b6ea734fd72554398775e7a274bbd5, type: 3}
+  m_Name: RouteMapArt
+  m_EditorClassIdentifier: Assembly-CSharp::AstralKin.GameUI.RouteMapArt
+  nodeIcons:
+  - {fileID: 21300000, guid: 3f2588784b7e26e4faff4c74a8e82f9d, type: 3}
+  - {fileID: 21300000, guid: 6f48a6aa2dc628e4e92877a1aecbbb74, type: 3}
+  - {fileID: 21300000, guid: 1bc27381dca7786498898043207f7883, type: 3}
+  - {fileID: 21300000, guid: 7ce6c2caabeba8445b24efe3cbde2139, type: 3}
+  - {fileID: 21300000, guid: 23f562fa6ae16d949a650aadcd2ceaf4, type: 3}
+  - {fileID: 21300000, guid: 82a48cf2f9b3a4c42a9ce19c05981469, type: 3}

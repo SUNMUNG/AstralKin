@@ -50,6 +50,7 @@ namespace AstralKin.TestSH
                         if (GetComponent<RunBot_TEMP>() == null) gameObject.AddComponent<RunBot_TEMP>();
                         AstralKin.GameUI.ChoiceView.AutoPick = true; // 진화·보상 고르기를 자동으로
                         AstralKin.GameUI.ShopView.AutoBot = true; // 상점에서 하나 사고 닫기
+                        AstralKin.GameUI.RouteMapView.AutoPick = true; // 갈래 지도에서 첫 노드 고르기 (NK 12/2)
                         break;
                     case "-shlog":
                         logStatus = true;

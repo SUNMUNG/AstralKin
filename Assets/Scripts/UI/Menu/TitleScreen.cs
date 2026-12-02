@@ -7,8 +7,9 @@ using UnityEngine.UI;
 namespace AstralKin.GameUI
 {
     /// <summary>
-    /// 타이틀 화면: 시작하기 / 옵션 / 게임 종료.
-    /// 시작하기 → 혼자 하기·방 열기 또는 IP로 참가하기를 고르면 마을(거점) 씬으로 가서 접속을 시작한다 (SessionLaunch).
+    /// 타이틀 화면: 시작하기 / 참가하기 / 옵션 / 게임 종료.
+    /// 시작하기 → 바로 마을(거점) 씬으로 가서 혼자 방을 연다 (동료는 나중에 들어올 수 있다).
+    /// 참가하기 → 방장 IP 주소를 적고 그 방의 마을로 들어간다 (SessionLaunch).
     /// Title 씬의 빈 오브젝트에 붙어 있고, 화면은 코드로 만든다. 그림은 MenuArt에서 읽는다.
     /// TEMP (NK 12/2): 게임 이름 글자는 가제다. 스팀 초대가 생기면 참가 칸을 바꾼다.
     /// </summary>
@@ -42,9 +43,10 @@ namespace AstralKin.GameUI
 
             mainButtons = kit.Stretch(root, "MainButtons");
             float x = (MenuKit.RefWidth - 120) / 2f;
-            kit.Button(mainButtons, "Start", new Vector2(x, 132), new Vector2(120, 22), "시작하기", ShowStart);
-            kit.Button(mainButtons, "Options", new Vector2(x, 104), new Vector2(120, 22), "옵션", OpenOptions);
-            kit.Button(mainButtons, "Quit", new Vector2(x, 76), new Vector2(120, 22), "게임 종료", Quit);
+            kit.Button(mainButtons, "Start", new Vector2(x, 140), new Vector2(120, 22), "시작하기", StartHost);
+            kit.Button(mainButtons, "Join", new Vector2(x, 114), new Vector2(120, 22), "참가하기", ShowJoin);
+            kit.Button(mainButtons, "Options", new Vector2(x, 88), new Vector2(120, 22), "옵션", OpenOptions);
+            kit.Button(mainButtons, "Quit", new Vector2(x, 62), new Vector2(120, 22), "게임 종료", Quit);
 
             message = kit.Label(root, "Message", new Vector2(0, 50), new Vector2(MenuKit.RefWidth, 12), "", TextAnchor.MiddleCenter, 8, MenuKit.Gold);
         }
@@ -60,19 +62,19 @@ namespace AstralKin.GameUI
             }
         }
 
-        void ShowStart()
+        /// <summary>참가하기: 방장 IP 주소를 적고 참가한다.</summary>
+        void ShowJoin()
         {
             if (startPanel != null) return;
             message.text = "";
             mainButtons.gameObject.SetActive(false);
-            startPanel = kit.Stretch(root, "StartPanel");
-            const float w = 200, h = 132;
-            var window = kit.Rect(startPanel, "Window", new Vector2((MenuKit.RefWidth - w) / 2f, 64), new Vector2(w, h));
+            startPanel = kit.Stretch(root, "JoinPanel");
+            const float w = 200, h = 108;
+            var window = kit.Rect(startPanel, "Window", new Vector2((MenuKit.RefWidth - w) / 2f, 70), new Vector2(w, h));
             kit.Skin(window, "Frame", Vector2.zero, new Vector2(w, h), kit.Art.window, MenuKit.Back, true);
-            kit.Button(window, "Host", new Vector2(24, h - 44), new Vector2(w - 48, 20), "혼자 하기 · 방 열기", StartHost);
-            kit.Label(window, "JoinLabel", new Vector2(24, h - 66), new Vector2(w - 48, 12), "방장 IP 주소로 참가", TextAnchor.MiddleLeft, 8, MenuKit.DimText);
-            address = kit.Input(window, "Address", new Vector2(24, h - 86), new Vector2(w - 98, 16), SessionLaunch.Address);
-            kit.Button(window, "Join", new Vector2(w - 70, h - 88), new Vector2(46, 20), "참가", Join);
+            kit.Label(window, "JoinLabel", new Vector2(24, h - 40), new Vector2(w - 48, 12), "방장 IP 주소로 참가", TextAnchor.MiddleLeft, 8, MenuKit.DimText);
+            address = kit.Input(window, "Address", new Vector2(24, h - 60), new Vector2(w - 98, 16), SessionLaunch.Address);
+            kit.Button(window, "Join", new Vector2(w - 70, h - 62), new Vector2(46, 20), "참가", Join);
             kit.Button(window, "Back", new Vector2((w - 64) / 2f, 14), new Vector2(64, 18), "뒤로", HideStart);
         }
 

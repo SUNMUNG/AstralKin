@@ -6,7 +6,8 @@ namespace AstralKin.Meta
 {
     /// <summary>
     /// 마을 카메라: 내 캐릭터를 따라가되 마을 범위 밖은 보여 주지 않는다. 픽셀 격자에 맞춰 떨림을 막는다.
-    /// 마을에는 방(Room)이 없어서 방 고정 카메라(RoomCamera)는 아무것도 하지 않는다. 이 컴포넌트를 같은 카메라에 붙여 쓴다.
+    /// 마을에는 방(Room)이 없어서 방 카메라(RoomCamera)는 아무것도 하지 않는다. 이 컴포넌트를 같은 카메라에 붙여 쓴다.
+    /// 던전(Room.Current가 있을 때)에서는 아무것도 하지 않는다.
     /// TEMP: 따라가는 속도는 기획서에 없어서 임시로 정했다.
     /// </summary>
     [DefaultExecutionOrder(100)]
@@ -32,6 +33,12 @@ namespace AstralKin.Meta
         {
             var village = HubVillage.Instance;
             if (village == null) return;
+            // 던전 안에서는 방 카메라(RoomCamera)가 따라간다. 마을로 돌아오면 다시 바로 붙는다.
+            if (Rooms.Room.Current != null)
+            {
+                placed = false;
+                return;
+            }
 
             var motor = PlayerMotor.Local;
             Vector2 target = motor != null ? (Vector2)motor.transform.position : (Vector2)village.FirstSpawn;
