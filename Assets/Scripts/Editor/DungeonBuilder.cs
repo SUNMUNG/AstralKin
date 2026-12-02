@@ -44,8 +44,8 @@ namespace AstralKin.EditorTools
         static readonly ThemeDef[] Themes =
         {
             new ThemeDef { key = "StardustForest", name = "별가루 숲", shortName = "별가루 숲", color = 0x92E8FA, tint = 1f },
-            new ThemeDef { key = "MoonFarSide", name = "달의 뒷면", shortName = "달의 뒷면", color = 0xD2E0EC, tint = 0.8f },
-            new ThemeDef { key = "NebulaSea", name = "성운 바다", shortName = "성운 바다", color = 0xC683ED, tint = 0.95f },
+            new ThemeDef { key = "MoonFarSide", name = "달의 뒷면", shortName = "달의 뒷면", color = 0xD2E0EC, tint = 1f },
+            new ThemeDef { key = "NebulaSea", name = "성운 바다", shortName = "성운 바다", color = 0xC683ED, tint = 1f },
             new ThemeDef { key = "RingDebris", name = "고리 잔해 지대", shortName = "고리 잔해", color = 0xB1ACD1, tint = 1f },
             new ThemeDef { key = "DyingStar", name = "스러지는 별", shortName = "스러지는 별", color = 0xF0BE55, tint = 1f },
             new ThemeDef { key = "BlackHole", name = "블랙홀 · 사건의 지평선", shortName = "블랙홀", color = 0xA08AE2, tint = 1f },

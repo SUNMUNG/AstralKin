@@ -15,7 +15,7 @@ MonoBehaviour:
   displayName: "\uB2EC\uC758 \uB4B7\uBA74"
   shortName: "\uB2EC\uC758 \uB4B7\uBA74"
   mapColor: {r: 0.8235294, g: 0.8784314, b: 0.9254902, a: 1}
-  groundTint: {r: 0.8, g: 0.8, b: 0.8, a: 1}
+  groundTint: {r: 1, g: 1, b: 1, a: 1}
   tiles:
   - corners: llll
     pattern: ff000000ff000000ff000000ff000000ff0000000000000000000000ff000000ff0000000000000000000000ff000000ff000000ff000000ff000000ff000000i
