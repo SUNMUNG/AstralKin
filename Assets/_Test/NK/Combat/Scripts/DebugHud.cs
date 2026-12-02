@@ -77,8 +77,13 @@ namespace AstralKin.TestNK
             Line(ref y, $"HP {hp.Health:0}/{hp.MaxHealth:0}   Shield {hp.Shield:0}/{hp.MaxShield:0}");
             Bar(ref y, hp.Health / hp.MaxHealth, new Color(0.9f, 0.3f, 0.35f));
             Bar(ref y, hp.MaxShield > 0 ? hp.Shield / hp.MaxShield : 0f, new Color(0.45f, 0.75f, 1f));
-            Line(ref y, $"Dash {motor.DashCharges}/{motor.Config.dashCharges}" + (motor.DashCharges < motor.Config.dashCharges ? $"  ({motor.DashRechargeProgress * 100f:0}%)" : ""));
+            Line(ref y, $"Dash {motor.DashCharges}/{motor.MaxDashCharges}" + (motor.DashCharges < motor.MaxDashCharges ? $"  ({motor.DashRechargeProgress * 100f:0}%)" : ""));
             Line(ref y, $"Q {(combat.QCooldownLeft > 0 ? combat.QCooldownLeft.ToString("0.0") + "s" : "READY")}   E {(combat.ECooldownLeft > 0 ? combat.ECooldownLeft.ToString("0.0") + "s" : "READY")}");
+            // TEMP: 스타더스트 게이지는 NK 시험 HUD에만 보인다 (NK 12/1)
+            Line(ref y, $"Stardust {combat.Stardust:0}/{combat.StardustMax:0}   (Q {motor.Config.qStardustCost:0} / E {motor.Config.eStardustCost:0})");
+            Bar(ref y, combat.Stardust / combat.StardustMax, new Color(0.75f, 0.6f, 1f));
+            var bonus = motor.Bonuses;
+            Line(ref y, $"PhysAtk {bonus.PhysicalAttack:0}  MagAtk {bonus.MagicAttack:0}  Crit {bonus.CritChancePercent:0}% x{bonus.TotalCritMultiplier:0.##}  Amp {bonus.DamageAmpPercent + bonus.TempDamageAmpPercent:0}%  AtkSpd {bonus.AttackSpeedPercent + bonus.TempAttackSpeedPercent:0}%  Def {bonus.DamageReductionPercent:0}%");
             Line(ref y, $"R {combat.UltGauge:0}/{combat.UltGaugeMax:0}" + (combat.UltReady ? "  READY" : ""));
             Bar(ref y, combat.UltGauge / combat.UltGaugeMax, new Color(1f, 0.85f, 0.35f));
             if (combat.Charge01 > 0f) Line(ref y, $"Charge {combat.Charge01 * 100f:0}%");

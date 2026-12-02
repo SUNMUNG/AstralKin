@@ -674,6 +674,9 @@ namespace AstralKin.Inventory
             {
                 case ConsumableEffect.HealPercent: return $"체력 {item.value:0.#}% 회복";
                 case ConsumableEffect.UltGaugePercent: return $"R 게이지 {item.value:0.#}% 회복";
+                case ConsumableEffect.DamageGuard: return $"{item.consumableSeconds:0.#}초 동안 받는 피해 -{item.value:0.#}%";
+                case ConsumableEffect.ScreenBlast: return $"화면 안의 모든 적에게 물리공격력 {item.value:0.#}% 피해";
+                case ConsumableEffect.Stealth: return $"{item.consumableSeconds:0.#}초 동안 투명, 이동속도 +{item.value:0.#}%";
                 default: return "";
             }
         }
@@ -697,6 +700,7 @@ namespace AstralKin.Inventory
                 var current = PlayerMotor.Local != null ? PlayerMotor.Local.GetComponent<PlayerForm>() : null;
                 if (current != null && !item.WorksFor(current.Character)) text += "\n지금 캐릭터에게는 효과가 없다";
             }
+            if (!string.IsNullOrEmpty(item.StatText)) text += "\n" + item.StatText;
             if (!string.IsNullOrEmpty(item.SpecialText)) text += "\n" + item.SpecialText;
             if (!string.IsNullOrEmpty(item.description)) text += "\n" + item.description;
             return text;

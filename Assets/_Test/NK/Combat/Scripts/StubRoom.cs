@@ -118,6 +118,7 @@ namespace AstralKin.TestNK
             allDownAt = -1f;
             startTime = Time.time;
             nextWaveAt = Time.time + 1f;
+            ItemEffects.NotifyFightStarted(); // TEMP: 아이템 효과(싸움 시작)를 시험 방에서도 보게
         }
 
         void OnServerStopped(bool wasHost) => running = false;
@@ -216,6 +217,7 @@ namespace AstralKin.TestNK
             if (waveIndex >= waves.Length)
             {
                 clearTime = Time.time;
+                ItemEffects.NotifyRoomCleared(); // TEMP: 아이템 효과(방 클리어)를 시험 방에서도 보게
                 return;
             }
             var w = waves[waveIndex];

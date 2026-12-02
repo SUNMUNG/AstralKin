@@ -7,6 +7,7 @@ namespace AstralKin.Combat
     /// <summary>
     /// 스킬 Q: 앞으로 날아가는 초승달 검기. 적을 뚫고 지나가며 한 적은 한 번만 때린다.
     /// cosmetic이면 보여 주기만 하고 피해는 주지 않는다 (멀티에서 다른 사람이 쏜 검기).
+    /// Homing이 0보다 크면 가까운 적 쪽으로 초당 Homing도씩 꺾인다 (아이템 공허의 눈).
     /// </summary>
     public class CrescentWave : MonoBehaviour
     {
@@ -19,6 +20,11 @@ namespace AstralKin.Combat
         bool cosmetic;
         readonly HashSet<IDamageable> hitOnce = new HashSet<IDamageable>();
         readonly List<IDamageable> targets = new List<IDamageable>();
+
+        /// <summary>대상 하나를 맞힐 때마다 (대상, 피해량). 아이템 효과가 듣는다.</summary>
+        public System.Action<IDamageable, float> TargetHit;
+        /// <summary>적을 따라가는 세기 (초당 도). 0이면 곧게 간다.</summary>
+        public float Homing;
 
         public static CrescentWave Spawn(Vector2 position, Vector2 dir, float speed, float range, float radius, DamageInfo damage, float knockback, System.Action<int> onHit, bool cosmetic = false, Color? color = null, float scale = 1f)
         {
@@ -44,6 +50,8 @@ namespace AstralKin.Combat
 
         void Update()
         {
+            if (!cosmetic && Homing > 0f) velocity = HomingSteer.Steer(transform.position, velocity, Homing, team, hitOnce);
+            transform.rotation = Quaternion.Euler(0, 0, Mathf.Atan2(velocity.y, velocity.x) * Mathf.Rad2Deg);
             transform.position += (Vector3)(velocity * Time.deltaTime);
             lifeLeft -= Time.deltaTime;
             if (cosmetic)
@@ -57,6 +65,7 @@ namespace AstralKin.Combat
             {
                 if (!hitOnce.Add(t)) continue;
                 t.TakeDamage(damage);
+                TargetHit?.Invoke(t, damage.Amount);
                 hits++;
             }
             if (hits > 0) onHit?.Invoke(hits);
