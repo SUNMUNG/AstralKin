@@ -52,7 +52,7 @@ namespace AstralKin.TestNK
             for (int s = 0; s < OrbitInventory.Spokes; s++)
             {
                 if (!inventory.PlaceFromStash(index, OrbitRing.Outer, s)) continue;
-                Debug.Log($"[NKBOT] item placed: {item.displayName} spoke {s} synergy tier {inventory.SynergyTier(s)}");
+                Debug.Log($"[NKBOT] item placed: {item.displayName} spoke {s} synergy tier {inventory.SynergyTier(OrbitInventory.SynergyIndex(item.tag))}");
                 return;
             }
             bool ok = inventory.DropForTeammate(index);
