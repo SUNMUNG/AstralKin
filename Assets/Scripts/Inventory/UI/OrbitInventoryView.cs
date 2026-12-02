@@ -11,7 +11,7 @@ using UI = UnityEngine.UI;
 namespace AstralKin.Inventory
 {
     /// <summary>
-    /// 궤도 인벤토리 화면 (Tab으로 열고 닫는다).
+    /// 궤도 인벤토리 화면 (I 또는 Tab으로 열고 닫는다. 열려 있을 때 ESC로도 닫는다).
     /// 왼쪽: 과녁 모양 궤도 (고리 3겹 × 바퀴살 6칸 + 가운데 핵), 고리별 회전 버튼, 6축 효과와 빙고·잠김 표시.
     /// 오른쪽: 보관함, 소모품 칸 4개(숫자 키 1~4), 진화의 돌 개수, 고른 아이템 설명, 분해 / 내려놓기(동료에게 주기).
     /// 보관함 아이템을 끌어다 궤도의 칸(패시브)이나 소모품 칸(소모품)에 놓으면 들어간다 (끄는 동안 넣을 수 있는 칸이 금색).
@@ -175,6 +175,9 @@ namespace AstralKin.Inventory
         string toastText = "";
         float toastUntil;
 
+        /// <summary>지금 씬에 있는 인벤토리 화면. 없으면 PlayerInventory가 내 플레이어가 생길 때 만든다.</summary>
+        public static OrbitInventoryView Instance { get; private set; }
+
         /// <summary>화면이 열려 있는지.</summary>
         public bool IsOpen => open;
         /// <summary>보관함 아이템을 끌고 있는지.</summary>
@@ -182,6 +185,7 @@ namespace AstralKin.Inventory
 
         void Awake()
         {
+            if (Instance == null) Instance = this;
             font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             white = Sprite.Create(Texture2D.whiteTexture, new Rect(0, 0, 4, 4), new Vector2(0.5f, 0.5f), 4);
             white.name = "InventoryWhite";
@@ -192,6 +196,7 @@ namespace AstralKin.Inventory
 
         void OnDestroy()
         {
+            if (Instance == this) Instance = null;
             Bind(null);
         }
 
@@ -207,7 +212,11 @@ namespace AstralKin.Inventory
             if (local != inventory) Bind(local);
 
             var kb = Keyboard.current;
-            if (kb != null && kb.tabKey.wasPressedThisFrame && inventory != null) SetOpen(!open);
+            if (kb != null && inventory != null)
+            {
+                if (kb.iKey.wasPressedThisFrame || kb.tabKey.wasPressedThisFrame) SetOpen(!open);
+                else if (open && kb.escapeKey.wasPressedThisFrame) SetOpen(false);
+            }
             if (open && inventory == null) SetOpen(false);
 
             if (open) UpdateSpin();
@@ -251,7 +260,7 @@ namespace AstralKin.Inventory
         void OnAcquired(ItemData item)
         {
             string where = item.kind == ItemKind.Consumable && IsInConsumableSlots(item) ? "소모품 칸" : "보관함";
-            Toast($"획득: {item.displayName} ({where}) - [Tab]");
+            Toast($"획득: {item.displayName} ({where}) - [I]");
         }
 
         bool IsInConsumableSlots(ItemData item)
@@ -784,7 +793,7 @@ namespace AstralKin.Inventory
                 Box(panelRect, "Frame", new Vector2(15, 9), new Vector2(610, 342), FrameColor);
                 Box(panelRect, "Back", new Vector2(16, 10), new Vector2(608, 340), PanelColor);
             }
-            Label(panelRect, "Title", windowArt ? new Vector2(36, 332) : new Vector2(24, 334), new Vector2(300, 12), TextAnchor.MiddleLeft).text = "궤도 인벤토리   [Tab] 닫기";
+            Label(panelRect, "Title", windowArt ? new Vector2(36, 332) : new Vector2(24, 334), new Vector2(300, 12), TextAnchor.MiddleLeft).text = "궤도 인벤토리   [I] 닫기";
 
             BuildOrbit(panelRect);
             BuildStash(panelRect);

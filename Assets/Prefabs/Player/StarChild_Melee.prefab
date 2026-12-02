@@ -305,6 +305,9 @@ MonoBehaviour:
   motor: {fileID: 2378925323082322410}
   form: {fileID: 3162666825981548600}
   network: {fileID: 7084163034211359546}
+  health: {fileID: 0}
+  combat: {fileID: 0}
+  viewPrefab: {fileID: 2295340209989152524, guid: 77e2bc89e90348c4482ba1832d8958d3, type: 3}
 --- !u!1 &8253702981682104346
 GameObject:
   m_ObjectHideFlags: 0
