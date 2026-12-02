@@ -335,6 +335,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AstralKin.TestSH.RunTest_TEMP
   directorPrefab: {fileID: 2293806908545214332, guid: 1f16cc806d77495793fea31e5fd79eee, type: 3}
+  comboHit2_TEMP: {fileID: 11400000, guid: 333102ca5197401383a094cf376c5f14, type: 2}
+  comboHit3_TEMP: {fileID: 11400000, guid: 4c7281adc9ee45d39ae15532428eab75, type: 2}
 --- !u!1 &4522599454175340465
 GameObject:
   m_ObjectHideFlags: 0

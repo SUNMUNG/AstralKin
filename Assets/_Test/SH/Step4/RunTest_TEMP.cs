@@ -21,6 +21,9 @@ namespace AstralKin.TestSH
     public class RunTest_TEMP : MonoBehaviour
     {
         [SerializeField] RunDirector directorPrefab;
+        [Tooltip("TEMP: 별의 아이 기본 공격 2타·3타 그림 묶음 (StarChildCombo_TEMP가 쓴다).")]
+        [SerializeField] CharacterAnimSet comboHit2_TEMP;
+        [SerializeField] CharacterAnimSet comboHit3_TEMP;
 
         string joinAddress = "127.0.0.1";
         int autoStartPlayers;
@@ -98,6 +101,9 @@ namespace AstralKin.TestSH
                 var animator = p.GetComponentInChildren<DirectionalSpriteAnimator>();
                 if (form == null || form.animSet == null || animator == null) continue;
                 if (animator.AnimSet != form.animSet) animator.AnimSet = form.animSet;
+                // TEMP: 내 플레이어에 1~3타 콤보 그림 연결 (Combo_TEMP 폴더 참고).
+                if (p.IsOwner && comboHit2_TEMP != null && p.GetComponent<StarChildCombo_TEMP>() == null)
+                    p.gameObject.AddComponent<StarChildCombo_TEMP>().Init(p.Motor, animator, form.animSet, comboHit2_TEMP, comboHit3_TEMP);
                 formArtApplied.Add(p);
             }
             formArtApplied.RemoveWhere(x => x == null);
