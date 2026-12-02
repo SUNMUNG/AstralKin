@@ -18,7 +18,10 @@ MonoBehaviour:
   grade: 1
   tag: 0
   value: 0
-  icon: {fileID: 0}
+  icon: {fileID: 8510587102610769776, guid: 7c8d99ef6a061a94cb7e013bdf04d908, type: 3}
   classOnly: 0
   requiredCharacter: {fileID: 0}
   consumableEffect: 0
+  special: 0
+  specialValue: 0
+  specialCount: 1

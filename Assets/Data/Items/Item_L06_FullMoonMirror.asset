@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ea7118850ce82fb45a88107b330676cd, type: 3}
+  m_Name: Item_L06_FullMoonMirror
+  m_EditorClassIdentifier: Assembly-CSharp::AstralKin.Inventory.ItemData
+  displayName: "\uB9CC\uC6D4\uC758 \uAC70\uC6B8"
+  description: 
+  kind: 0
+  grade: 2
+  tag: 2
+  value: 15
+  icon: {fileID: -6646694650583471828, guid: bb51cf9250054f941a8472abf689fd73, type: 3}
+  classOnly: 0
+  requiredCharacter: {fileID: 0}
+  consumableEffect: 0
+  special: 0
+  specialValue: 0
+  specialCount: 1

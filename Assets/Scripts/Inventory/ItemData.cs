@@ -18,7 +18,7 @@ namespace AstralKin.Inventory
 
     /// <summary>
     /// 아이템 태그. 같은 태그를 줄 세우면 빙고가 된다 (7단계).
-    /// TEMP: 임시 태그 4개. 최종 6~8개는 2027-09-01까지 정한다. 저장된 번호가 바뀌지 않게 새 태그는 끝에 더한다.
+    /// TEMP: 임시 태그 6개 (별·달·유성·성운·태양·공허). 최종 6~8개는 2027-09-01까지 정한다. 저장된 번호가 바뀌지 않게 새 태그는 끝에 더한다.
     /// </summary>
     public enum ItemTag
     {
@@ -30,7 +30,11 @@ namespace AstralKin.Inventory
         /// <summary>유성</summary>
         Comet = 3,
         /// <summary>성운</summary>
-        Nebula = 4
+        Nebula = 4,
+        /// <summary>태양 (12/1 아이템 50종에서 더함)</summary>
+        Sun = 5,
+        /// <summary>공허 (12/1 아이템 50종에서 더함)</summary>
+        Void = 6
     }
 
     /// <summary>

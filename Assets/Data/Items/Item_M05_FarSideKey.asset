@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ea7118850ce82fb45a88107b330676cd, type: 3}
+  m_Name: Item_M05_FarSideKey
+  m_EditorClassIdentifier: Assembly-CSharp::AstralKin.Inventory.ItemData
+  displayName: "\uB2EC\uC758 \uB4B7\uBA74 \uC5F4\uC1E0"
+  description: 
+  kind: 0
+  grade: 3
+  tag: 2
+  value: 25
+  icon: {fileID: 4105280490370454479, guid: 99829d41cf1388c4b82d78bebab28733, type: 3}
+  classOnly: 0
+  requiredCharacter: {fileID: 0}
+  consumableEffect: 0
+  special: 0
+  specialValue: 0
+  specialCount: 1
