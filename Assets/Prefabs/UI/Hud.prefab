@@ -66,6 +66,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::AstralKin.GameUI.ChoiceView
   pixelCamera: {fileID: 0}
   fontSize: 8
+  cardSprite: {fileID: 21300000, guid: bceede02a3330204c90695bf77d3df8f, type: 3}
+  hiddenCardSprite: {fileID: 21300000, guid: 01e6e2856aa7500459e68bdddfbf2d96, type: 3}
+  bannerSprite: {fileID: 21300000, guid: 840759d31d3ed78459f1d9fab67354ec, type: 3}
 --- !u!114 &4168324577872929830
 MonoBehaviour:
   m_ObjectHideFlags: 0

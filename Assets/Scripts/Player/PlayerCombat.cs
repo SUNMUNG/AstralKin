@@ -14,10 +14,24 @@ namespace AstralKin.Player
     /// 수치는 모두 PlayerConfig에서 읽는다. 형태(진화)마다 PlayerConfig가 달라서 아래 변화도 형태에 따라 달라진다:
     /// 이펙트 색, 검기 개수, 돌진 끝 폭발, 한 바퀴 회전 베기, 기본 공격 검기, E 연속 사용, 대시 피해.
     /// 아이템 보너스(PlayerMotor.Bonuses): 공격 %, 치명타 확률, 흡혈이 여기서 적용된다.
+    /// 아이템 특수 효과도 여기서 낸다: 검술교본(기본 공격 때 검기 하나 더), 고드름(강공격 때 얼음 부채꼴).
+    /// 소모품(에너지드링크)은 AddUltGaugePercent로 R 게이지를 채운다.
+    /// 피해 종류 (NK 12/1): 기본 공격·강공격·대시는 물리공격력, Q·E·R과 아이템 발동 피해는 마법공격력에 비례한다.
+    /// 스타더스트 (NK 12/1): Q·E가 쓰는 자원. 시간이 지나면 차고, 모자라면 Q·E가 나가지 않는다.
+    /// 나머지 아이템 효과(50종)는 Hooks(ItemEffects)가 끼어들어 낸다.
     /// 멀티: 피해 계산은 조종하는 사람 쪽에서만 한다. 다른 PC에서는 PlayCastVisual로 이펙트만 보여 준다.
     /// </summary>
     public class PlayerCombat : MonoBehaviour
     {
+        /// <summary>피해 종류. 어느 공격력에 비례하는지 정한다.</summary>
+        public enum DamageKind
+        {
+            /// <summary>물리공격력 (기본 공격, 강공격, 대시)</summary>
+            Physical,
+            /// <summary>마법공격력 (Q, E, R, 아이템 발동)</summary>
+            Magic
+        }
+
         /// <summary>다른 PC에 보여 줄 이펙트 종류. 네트워크로 번호를 보내므로 새 종류는 끝에 더한다.</summary>
         public enum CastKind : byte
         {
@@ -30,8 +44,70 @@ namespace AstralKin.Player
             /// <summary>한 바퀴 회전 베기 (고리 모양)</summary>
             SpinSlash,
             /// <summary>기본 공격에서 나가는 작은 검기</summary>
-            AttackWave
+            AttackWave,
+            /// <summary>아이템(검술교본)으로 기본 공격 때 더 나가는 검기</summary>
+            ItemWave,
+            /// <summary>아이템(고드름)으로 강공격 때 쏘는 얼음 (scale = 개수)</summary>
+            IceShards,
+            // ---- 12/1 아이템 50종 효과 (보여 주기만) ----
+            /// <summary>사방으로 퍼지는 별 (scale = 개수)</summary>
+            StarBurst,
+            /// <summary>꿰뚫는 광선 (scale = 길이)</summary>
+            Beam,
+            /// <summary>유성 하나 (scale = 반지름, seed = 예고 시간 ms)</summary>
+            ItemMeteor,
+            /// <summary>잠깐 머무는 둥근 영역 (scale = 반지름, seed = 색 번호 * 100000 + 지속 ms)</summary>
+            Area,
+            /// <summary>퍼지는 고리 (scale = 지름, seed = 색 번호)</summary>
+            ItemRing
         }
+
+        /// <summary>아이템 이펙트 색 번호 (네트워크로 번호만 보낸다).</summary>
+        public enum FxColor { Star, Fire, Void, Nebula, Sun, Moon }
+
+        public static Color FxColorOf(FxColor c)
+        {
+            switch (c)
+            {
+                case FxColor.Fire: return new Color(1f, 0.55f, 0.2f, 0.85f);
+                case FxColor.Void: return new Color(0.45f, 0.2f, 0.75f, 0.85f);
+                case FxColor.Nebula: return new Color(0.95f, 0.5f, 0.9f, 0.85f);
+                case FxColor.Sun: return new Color(1f, 0.85f, 0.35f, 0.85f);
+                case FxColor.Moon: return new Color(0.75f, 0.9f, 1f, 0.85f);
+                default: return new Color(1f, 0.95f, 0.6f, 0.95f);
+            }
+        }
+
+        /// <summary>
+        /// 아이템 효과가 전투에 끼어드는 곳 (ItemEffects가 채운다). 이 PC가 조종하는 플레이어에서만 불린다.
+        /// </summary>
+        public interface ICombatHooks
+        {
+            /// <summary>이번 공격이 반드시 치명타인지 (투명 중 첫 공격). 물어보면 소모된다.</summary>
+            bool ConsumeForcedCrit();
+            /// <summary>치명타가 났을 때.</summary>
+            void OnCrit();
+            /// <summary>기본 공격 피해 배율 (대시 뒤 강화는 물어보면 소모된다).</summary>
+            float BasicDamageMultiplier();
+            /// <summary>기본 공격이 한 번 더 나갈지.</summary>
+            bool RollBasicRepeat();
+            /// <summary>기본 공격이 광선인지와 사거리 배율.</summary>
+            bool BeamActive { get; }
+            float BeamRangeMultiplier { get; }
+            /// <summary>기본 공격을 휘둘렀을 때 (별 퍼지기 세기 등).</summary>
+            void OnBasicAttack(Vector2 center, Vector2 aim);
+            /// <summary>강공격이 적을 맞혔을 때 (끌어당기기).</summary>
+            void OnHeavyHit(IReadOnlyList<IDamageable> hit, Vector2 from);
+            /// <summary>내 공격이 대상을 맞혔을 때 (처치 확인, 화상, 느리게). basic이면 기본 공격.</summary>
+            void OnDealtHit(IDamageable target, float amount, bool basic);
+            /// <summary>R을 썼을 때.</summary>
+            void OnUlt(Vector2 center, Vector2 aim);
+            /// <summary>검기·투사체가 적을 따라가는 세기 (초당 도). 0이면 곧게 간다.</summary>
+            float Homing { get; }
+        }
+
+        /// <summary>아이템 효과 (없으면 null).</summary>
+        public ICombatHooks Hooks { get; set; }
 
         /// <summary>모아 베기 각도가 이 값 이상이면 "한 바퀴 회전 베기"로 본다 (몸 중심에서 둥글게 때리고 이펙트가 고리).</summary>
         const float SpinArc = 300f;
@@ -49,6 +125,7 @@ namespace AstralKin.Player
 
         float nextAttack;
         float qReadyAt;
+        float stardust = -1f; // -1: 아직 채우지 않음 (처음 Update에서 가득 채운다)
         int eUsed;            // 지금 쓰고 없는 E 횟수
         float eRechargeLeft;  // 다음 E 하나가 다시 찰 때까지 남은 시간
         bool charging;
@@ -62,6 +139,13 @@ namespace AstralKin.Player
         public float UltGaugeMax => Cfg.ultGaugeMax;
         public bool UltReady => UltGauge >= Cfg.ultGaugeMax;
         public float QCooldownLeft => Mathf.Max(0f, qReadyAt - Time.time);
+
+        /// <summary>지금 스타더스트.</summary>
+        public float Stardust => Mathf.Max(0f, stardust);
+        /// <summary>스타더스트 최대치 (형태 수치 + 아이템).</summary>
+        public float StardustMax => Mathf.Max(1f, Cfg.stardustMax + motor.Bonuses.StardustMaxBonus);
+        /// <summary>Q·E 재사용 대기시간 배율 (아이템).</summary>
+        float CooldownMultiplier => 1f - Mathf.Clamp(motor.Bonuses.SkillCooldownReductionPercent, 0f, 60f) / 100f;
         /// <summary>E를 쓸 수 있을 때까지 남은 시간. 남은 횟수가 있으면 0.</summary>
         public float ECooldownLeft => EChargesLeft > 0 ? 0f : Mathf.Max(0f, eRechargeLeft);
         /// <summary>E를 연속으로 쓸 수 있는 최대 횟수 (형태마다 다름).</summary>
@@ -89,6 +173,7 @@ namespace AstralKin.Player
         {
             if (motor.IsRemote) return;
             RechargeE();
+            RegenStardust();
             if (!motor.InputEnabled || (health != null && health.IsDown))
             {
                 charging = false;
@@ -108,11 +193,21 @@ namespace AstralKin.Player
         void TryAttack()
         {
             if (Time.time < nextAttack || motor.IsForcedMoving) return;
-            nextAttack = Time.time + Cfg.attackInterval;
+            float interval = Cfg.attackInterval * motor.Bonuses.AttackIntervalMultiplier;
+            nextAttack = Time.time + interval;
             Vector2 aim = motor.Aim;
-            motor.PlayAction(PlayerAction.Attack, Cfg.attackInterval * 0.9f, Cfg.attackMoveMultiplier);
-            StartCoroutine(HitAfter(Cfg.attackHitDelay, aim, Cfg.attackRange, Cfg.attackArc, Cfg.attackDamage, Cfg.attackKnockback, Cfg.attackHitStop, 1f, true));
+            motor.PlayAction(PlayerAction.Attack, interval * 0.9f, Cfg.attackMoveMultiplier);
+            float damage = Cfg.attackDamage * (Hooks != null ? Hooks.BasicDamageMultiplier() : 1f);
+            StartCoroutine(HitAfter(Cfg.attackHitDelay, aim, Cfg.attackRange, Cfg.attackArc, damage, Cfg.attackKnockback, Cfg.attackHitStop, 1f, true));
+            // 아이템(쌍둥이별 펜던트): 확률로 한 번 더
+            if (Hooks != null && Hooks.RollBasicRepeat())
+                StartCoroutine(HitAfter(Cfg.attackHitDelay + RepeatDelay, aim, Cfg.attackRange, Cfg.attackArc, Cfg.attackDamage, Cfg.attackKnockback, Cfg.attackHitStop, 0.85f, true));
         }
+
+        /// <summary>TEMP: 기본 공격이 한 번 더 나갈 때의 간격 (초).</summary>
+        const float RepeatDelay = 0.12f;
+        /// <summary>TEMP: 광선 기본 공격의 반폭 (유닛).</summary>
+        const float BeamHalfWidth = 0.45f;
 
         // ---- 강공격: 모아 베기 ----
         void UpdateHeavy(PlayerInputReader input)
@@ -132,7 +227,7 @@ namespace AstralKin.Player
                 nextAttack = Time.time + Cfg.heavyRecovery;
                 Vector2 aim = motor.Aim;
                 float dmg = Mathf.Lerp(Cfg.heavyMinDamage, Cfg.heavyMaxDamage, c);
-                float range = Mathf.Lerp(Cfg.attackRange, Cfg.heavyRange, c);
+                float range = Mathf.Lerp(Cfg.attackRange, Cfg.heavyRange, c) * (1f + motor.Bonuses.HeavyRangePercent / 100f);
                 motor.PlayAction(PlayerAction.Heavy, Cfg.heavyRecovery, Cfg.attackMoveMultiplier);
                 StartCoroutine(HitAfter(0.06f, aim, range, Cfg.heavyArc, dmg, Cfg.heavyKnockback * Mathf.Lerp(0.5f, 1f, c), Cfg.heavyHitStop, Mathf.Lerp(1.1f, 1.6f, c), false));
             }
@@ -149,6 +244,18 @@ namespace AstralKin.Player
 
             bool spin = arc >= SpinArc;
             Vector2 center = spin ? Body : Body + aim * reachOffset;
+            bool beam = basic && Hooks != null && Hooks.BeamActive;
+            if (beam)
+            {
+                // 아이템(백색왜성 등잔): 기본 공격이 앞으로 곧게 꿰뚫는 광선
+                float length = range * Hooks.BeamRangeMultiplier;
+                LineVfx.Spawn(Body, aim, length, BeamHalfWidth * 2f, Cfg.slashColor, 0.15f);
+                CastStarted?.Invoke(CastKind.Beam, Body, aim, length, 0);
+                Hooks.OnBasicAttack(center, aim);
+                FindBeamTargets(Body, aim, length, targets);
+                DealToTargets(targets, damage, DamageKind.Physical, knockback, aim, hitStop, true);
+                yield break;
+            }
             if (spin)
             {
                 // 한 바퀴 회전 베기: 몸 중심에서 둥글게. 이펙트는 고리.
@@ -163,57 +270,152 @@ namespace AstralKin.Player
                 CastStarted?.Invoke(CastKind.Slash, center, aim, vfxScale, 0);
             }
 
+            if (basic) Hooks?.OnBasicAttack(center, aim);
+
             if (basic && Cfg.attackWaveDamage > 0f)
             {
                 // 기본 공격 검기: 작은 검기 하나가 앞으로 나간다
-                float waveAmount = Outgoing(Cfg.attackWaveDamage);
-                CrescentWave.Spawn(center, aim, Cfg.qSpeed, Cfg.attackWaveRange, Cfg.attackWaveRadius,
+                float waveAmount = Outgoing(Cfg.attackWaveDamage, DamageKind.Physical);
+                var wave = CrescentWave.Spawn(center, aim, Cfg.qSpeed, Cfg.attackWaveRange, Cfg.attackWaveRadius,
                     new DamageInfo { Amount = waveAmount, SourceTeam = Team.Player, Source = gameObject },
                     0.2f, hits => Lifesteal(waveAmount * hits), false, Cfg.slashColor, AttackWaveScale);
+                Attach(wave, false);
                 CastStarted?.Invoke(CastKind.AttackWave, center, aim, AttackWaveScale, 0);
             }
 
+            if (basic && motor.Bonuses.BasicAttackWavePercent > 0f)
+            {
+                // 아이템(검술교본): 기본 공격 피해의 %만큼 검기가 하나 더 나간다
+                float itemWave = Outgoing(Cfg.attackDamage * motor.Bonuses.BasicAttackWavePercent / 100f, DamageKind.Physical);
+                var wave = CrescentWave.Spawn(center, aim, Cfg.qSpeed, ItemWaveRange, ItemWaveRadius,
+                    new DamageInfo { Amount = itemWave, SourceTeam = Team.Player, Source = gameObject },
+                    0.2f, hits => Lifesteal(itemWave * hits), false, Cfg.slashColor, ItemWaveScale);
+                Attach(wave, false);
+                CastStarted?.Invoke(CastKind.ItemWave, center, aim, ItemWaveScale, 0);
+            }
+
+            if (!basic && motor.Bonuses.HeavyIceShardCount > 0)
+            {
+                // 아이템(고드름): 강공격 피해의 %만큼 얼음을 부채꼴로 쏜다
+                int shards = motor.Bonuses.HeavyIceShardCount;
+                float iceAmount = damage * motor.Bonuses.HeavyIceShardPercent / 100f;
+                for (int i = 0; i < shards; i++)
+                {
+                    float amount = Outgoing(iceAmount, DamageKind.Physical);
+                    var shard = IceShard.Spawn(Body, FanDirection(aim, i, shards, IceFanAngle), IceSpeed, IceRange, IceRadius,
+                        new DamageInfo { Amount = amount, SourceTeam = Team.Player, Source = gameObject },
+                        0.5f, hits => { GainUlt(hits); Lifesteal(amount * hits); });
+                    Attach(shard);
+                }
+                CastStarted?.Invoke(CastKind.IceShards, Body, aim, shards, 0);
+            }
+
             CombatQuery.FindTargets(center, range, aim, arc, Team.Player, targets);
+            DealToTargets(targets, damage, DamageKind.Physical, knockback, aim, hitStop, basic);
+            if (!basic && targets.Count > 0) Hooks?.OnHeavyHit(targets, Body);
+        }
+
+        /// <summary>찾은 대상들을 한 번씩 때린다 (넉백은 몸에서 바깥쪽). R 게이지·흡혈·역경직까지.</summary>
+        void DealToTargets(List<IDamageable> list, float damage, DamageKind kind, float knockback, Vector2 aim, float hitStop, bool basic)
+        {
             float dealt = 0f;
-            foreach (var t in targets)
+            foreach (var t in list)
             {
                 Vector2 dir = t.HitPoint - Body;
-                float amount = Outgoing(damage);
+                float amount = Outgoing(damage, kind);
                 dealt += amount;
-                t.TakeDamage(new DamageInfo
+                Deal(t, new DamageInfo
                 {
                     Amount = amount,
                     Knockback = (dir.sqrMagnitude > 0.001f ? dir.normalized : aim) * knockback,
                     SourceTeam = Team.Player,
                     Source = gameObject
-                });
+                }, basic);
             }
-            if (targets.Count > 0)
+            if (list.Count > 0)
             {
-                GainUlt(targets.Count);
+                GainUlt(list.Count);
                 Lifesteal(dealt);
                 HitStop.Do(hitStop);
             }
         }
 
+        /// <summary>
+        /// 내 공격으로 대상 하나를 때린다. 아이템 효과(처치 확인, 화상, 느리게)가 여기서 알게 된다.
+        /// 아이템 효과(ItemEffects)의 피해도 여기로 보낸다.
+        /// </summary>
+        public void Deal(IDamageable target, in DamageInfo info, bool basic = false)
+        {
+            if (target == null) return;
+            target.TakeDamage(info);
+            Hooks?.OnDealtHit(target, info.Amount, basic);
+        }
+
+        /// <summary>광선: from에서 dir로 length만큼, 반폭 BeamHalfWidth 안의 대상.</summary>
+        void FindBeamTargets(Vector2 from, Vector2 dir, float length, List<IDamageable> results)
+        {
+            CombatQuery.FindTargets(from + dir * (length * 0.5f), length * 0.5f + BeamHalfWidth, dir, 360f, Team.Player, results);
+            for (int i = results.Count - 1; i >= 0; i--)
+            {
+                Vector2 to = results[i].HitPoint - from;
+                float along = Vector2.Dot(to, dir);
+                float side = Mathf.Abs(to.x * dir.y - to.y * dir.x);
+                if (along < -BeamHalfWidth || along > length || side > BeamHalfWidth + 0.2f) results.RemoveAt(i);
+            }
+        }
+
+        /// <summary>검기에 아이템 효과를 붙인다 (맞힌 대상 알림, 따라가기).</summary>
+        void Attach(CrescentWave wave, bool homing = true)
+        {
+            if (wave == null) return;
+            wave.TargetHit = (t, amount) => Hooks?.OnDealtHit(t, amount, false);
+            if (homing && Hooks != null) wave.Homing = Hooks.Homing;
+        }
+
+        void Attach(IceShard shard)
+        {
+            if (shard == null) return;
+            shard.TargetHit = (t, amount) => Hooks?.OnDealtHit(t, amount, false);
+            if (Hooks != null) shard.Homing = Hooks.Homing;
+        }
+
         /// <summary>기본 공격 검기의 그림 크기 (Q 검기 대비).</summary>
         const float AttackWaveScale = 0.6f;
+
+        // TEMP: 아이템 특수 효과의 날아가는 거리·속도·크기 (기획에 값 없음)
+        const float ItemWaveRange = 5f;
+        const float ItemWaveRadius = 0.45f;
+        const float ItemWaveScale = 0.6f;
+        const float IceFanAngle = 30f;
+        const float IceSpeed = 9f;
+        const float IceRange = 6f;
+        const float IceRadius = 0.35f;
+
+        /// <summary>count개를 aim을 가운데로 전체 angle도 안에 고르게 펼친 i번째 방향.</summary>
+        static Vector2 FanDirection(Vector2 aim, int i, int count, float angle)
+        {
+            if (count <= 1) return aim;
+            float a = -angle * 0.5f + angle * i / (count - 1);
+            return (Vector2)(Quaternion.Euler(0, 0, a) * aim);
+        }
 
         // ---- Q: 초승달 검기 ----
         void TryQ()
         {
             if (Time.time < qReadyAt || motor.IsForcedMoving) return;
-            qReadyAt = Time.time + Cfg.qCooldown;
+            if (!SpendStardust(Cfg.qStardustCost)) return;
+            qReadyAt = Time.time + Cfg.qCooldown * CooldownMultiplier;
             Vector2 aim = motor.Aim;
             Vector2 from = Body + aim * reachOffset;
             motor.PlayAction(PlayerAction.SkillQ, 0.3f, 0.3f);
-            float qAmount = Outgoing(Cfg.qDamage);
+            float qAmount = Outgoing(Cfg.qDamage, DamageKind.Magic);
             int count = Mathf.Max(1, Cfg.qWaveCount);
             for (int i = 0; i < count; i++)
             {
-                CrescentWave.Spawn(from, WaveDirection(aim, i, count), Cfg.qSpeed, Cfg.qRange, Cfg.qRadius,
+                var wave = CrescentWave.Spawn(from, WaveDirection(aim, i, count), Cfg.qSpeed, Cfg.qRange, Cfg.qRadius,
                     new DamageInfo { Amount = qAmount, SourceTeam = Team.Player, Source = gameObject },
                     Cfg.qKnockback, hits => { GainUlt(hits); Lifesteal(qAmount * hits); }, false, Cfg.skillColor);
+                Attach(wave);
             }
             CastStarted?.Invoke(CastKind.CrescentWave, from, aim, 1f, 0);
         }
@@ -229,7 +431,8 @@ namespace AstralKin.Player
         void TryE()
         {
             if (EChargesLeft <= 0 || motor.IsForcedMoving) return;
-            if (eUsed == 0) eRechargeLeft = Cfg.eCooldown;
+            if (!SpendStardust(Cfg.eStardustCost)) return;
+            if (eUsed == 0) eRechargeLeft = Cfg.eCooldown * CooldownMultiplier;
             eUsed++;
             Vector2 aim = motor.Aim;
             Vector2 mid = Body + aim * (Cfg.eDistance * 0.5f);
@@ -248,7 +451,7 @@ namespace AstralKin.Player
             eRechargeLeft -= Time.deltaTime;
             if (eRechargeLeft > 0f) return;
             eUsed--;
-            eRechargeLeft = eUsed > 0 ? Cfg.eCooldown : 0f;
+            eRechargeLeft = eUsed > 0 ? Cfg.eCooldown * CooldownMultiplier : 0f;
         }
 
         /// <summary>돌진이 끝났을 때. 폭발이 있는 형태(eBurstRadius &gt; 0)는 멈춘 자리에서 주변을 한 번 더 때린다.</summary>
@@ -265,9 +468,9 @@ namespace AstralKin.Player
             foreach (var t in targets)
             {
                 Vector2 away = t.HitPoint - at;
-                float amount = Outgoing(Cfg.eBurstDamage);
+                float amount = Outgoing(Cfg.eBurstDamage, DamageKind.Magic);
                 dealt += amount;
-                t.TakeDamage(new DamageInfo
+                Deal(t, new DamageInfo
                 {
                     Amount = amount,
                     Knockback = (away.sqrMagnitude > 0.001f ? away.normalized : motor.Aim) * Cfg.eBurstKnockback,
@@ -286,7 +489,7 @@ namespace AstralKin.Player
         // ---- 대시(Space) 피해: 대시로 지나간 적을 때리는 형태 ----
         void OnDashed(Vector2 dir)
         {
-            if (motor.IsRemote || Cfg.dashDamage <= 0f) return;
+            if (motor.IsRemote || DashDamage <= 0f) return;
             dashHitOnce.Clear();
             Vector2 mid = Body + dir * (Cfg.dashDistance * 0.5f);
             SlashVfx.Spawn(mid, dir, DashSlashScale, Cfg.skillColor, 0.18f);
@@ -299,12 +502,15 @@ namespace AstralKin.Player
         void FixedUpdate()
         {
             if (motor.IsRemote) return;
-            if (eActive) Sweep(Cfg.eRadius, Cfg.eDamage, Cfg.eKnockback, eHitOnce);
-            else if (Cfg.dashDamage > 0f && motor.IsDashing) Sweep(Cfg.dashHitRadius, Cfg.dashDamage, Cfg.dashKnockback, dashHitOnce);
+            if (eActive) Sweep(Cfg.eRadius, Cfg.eDamage, DamageKind.Magic, Cfg.eKnockback, eHitOnce);
+            else if (DashDamage > 0f && motor.IsDashing) Sweep(Cfg.dashHitRadius, DashDamage, DamageKind.Physical, Cfg.dashKnockback, dashHitOnce);
         }
 
+        /// <summary>대시 피해: 형태 수치 + 아이템(혜성의 심장, 물리공격력 기본값의 %).</summary>
+        float DashDamage => Cfg.dashDamage + PlayerBonuses.BaseAttack * motor.Bonuses.DashPiercePercent / 100f;
+
         /// <summary>움직이는 동안 몸 주변의 적을 때린다. 한 번 움직일 때 같은 적은 한 번만 맞는다.</summary>
-        void Sweep(float radius, float damage, float knockback, HashSet<IDamageable> hitOnce)
+        void Sweep(float radius, float damage, DamageKind kind, float knockback, HashSet<IDamageable> hitOnce)
         {
             CombatQuery.FindTargets(Body, radius, motor.Aim, 360f, Team.Player, targets);
             int hits = 0;
@@ -313,9 +519,9 @@ namespace AstralKin.Player
             {
                 if (!hitOnce.Add(t)) continue;
                 Vector2 side = t.HitPoint - Body;
-                float amount = Outgoing(damage);
+                float amount = Outgoing(damage, kind);
                 dealt += amount;
-                t.TakeDamage(new DamageInfo
+                Deal(t, new DamageInfo
                 {
                     Amount = amount,
                     Knockback = (side.sqrMagnitude > 0.001f ? side.normalized : motor.Aim) * knockback,
@@ -343,13 +549,14 @@ namespace AstralKin.Player
             Vector2 center = transform.position;
             SpawnMeteors(center, seed, false);
             CastStarted?.Invoke(CastKind.Meteors, center, motor.Aim, 1f, seed);
+            Hooks?.OnUlt(center, motor.Aim);
         }
 
         /// <summary>같은 씨앗이면 모든 PC에서 같은 자리에 유성이 떨어진다.</summary>
         void SpawnMeteors(Vector2 center, int seed, bool cosmetic)
         {
             var rng = new System.Random(seed);
-            float amount = cosmetic ? 0f : Outgoing(Cfg.ultDamage);
+            float amount = cosmetic ? 0f : Outgoing(Cfg.ultDamage, DamageKind.Magic);
             var dmg = new DamageInfo { Amount = amount, SourceTeam = Team.Player, Source = gameObject };
             System.Action<int> onHit = null;
             if (!cosmetic) onHit = hits => Lifesteal(amount * hits);
@@ -359,7 +566,8 @@ namespace AstralKin.Player
                 float dist = Mathf.Sqrt((float)rng.NextDouble()) * Cfg.ultArea;
                 Vector2 p = center + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * dist;
                 float delay = Cfg.ultDuration * i / Mathf.Max(1, Cfg.ultMeteorCount);
-                MeteorStrike.Spawn(p, delay, Cfg.ultTelegraph, Cfg.ultMeteorRadius, dmg, Cfg.ultKnockback, Cfg.ultHitStop, cosmetic, onHit);
+                var meteor = MeteorStrike.Spawn(p, delay, Cfg.ultTelegraph, Cfg.ultMeteorRadius, dmg, Cfg.ultKnockback, Cfg.ultHitStop, cosmetic, onHit);
+                if (!cosmetic) meteor.TargetHit = (t, a) => Hooks?.OnDealtHit(t, a, false);
             }
         }
 
@@ -395,23 +603,125 @@ namespace AstralKin.Player
                     CrescentWave.Spawn(position, aim, Cfg.qSpeed, Cfg.attackWaveRange, Cfg.attackWaveRadius,
                         new DamageInfo { SourceTeam = Team.Player }, 0f, null, true, Cfg.slashColor, scale);
                     break;
+                case CastKind.ItemWave:
+                    CrescentWave.Spawn(position, aim, Cfg.qSpeed, ItemWaveRange, ItemWaveRadius,
+                        new DamageInfo { SourceTeam = Team.Player }, 0f, null, true, Cfg.slashColor, scale);
+                    break;
+                case CastKind.IceShards:
+                    int shards = Mathf.Max(1, Mathf.RoundToInt(scale));
+                    for (int i = 0; i < shards; i++)
+                        IceShard.Spawn(position, FanDirection(aim, i, shards, IceFanAngle), IceSpeed, IceRange, IceRadius,
+                            new DamageInfo { SourceTeam = Team.Player }, 0f, null, true);
+                    break;
+                case CastKind.StarBurst:
+                    SpawnStarBurst(position, Mathf.Max(1, Mathf.RoundToInt(scale)), 0f, null);
+                    break;
+                case CastKind.Beam:
+                    LineVfx.Spawn(position, aim, scale, BeamHalfWidth * 2f, Cfg.slashColor, 0.15f);
+                    break;
+                case CastKind.ItemMeteor:
+                    MeteorStrike.Spawn(position, 0f, Mathf.Max(0.05f, seed / 1000f), scale, new DamageInfo { SourceTeam = Team.Player }, 0f, 0f, true);
+                    break;
+                case CastKind.Area:
+                    AreaVfx.Spawn(position, scale, FxColorOf((FxColor)(seed / 100000)), (seed % 100000) / 1000f);
+                    break;
+                case CastKind.ItemRing:
+                    RingBurstVfx.Spawn(position, scale, FxColorOf((FxColor)seed), 0.25f);
+                    break;
             }
         }
 
-        /// <summary>아이템 보너스를 넣은 피해: 공격 %를 더하고, 치명타 확률로 치명타 배율을 곱한다.</summary>
-        float Outgoing(float baseDamage)
+        /// <summary>
+        /// 별 count개를 사방으로 고르게 쏜다 (아이템 북두칠성 검집). amount가 0이면 보여 주기만 한다.
+        /// </summary>
+        public void SpawnStarBurst(Vector2 from, int count, float amount, System.Action<IDamageable, float> onTarget)
+        {
+            bool cosmetic = amount <= 0f;
+            for (int i = 0; i < count; i++)
+            {
+                float a = 90f + 360f * i / count;
+                Vector2 dir = new Vector2(Mathf.Cos(a * Mathf.Deg2Rad), Mathf.Sin(a * Mathf.Deg2Rad));
+                var star = IceShard.Spawn(from, dir, StarSpeed, StarRange, IceRadius,
+                    new DamageInfo { Amount = amount, SourceTeam = Team.Player, Source = gameObject }, 0.3f, null, cosmetic);
+                star.SetLook(ProceduralSprites.Star(11), FxColorOf(FxColor.Star));
+                if (!cosmetic)
+                {
+                    star.TargetHit = onTarget;
+                    if (Hooks != null) star.Homing = Hooks.Homing;
+                }
+            }
+        }
+
+        // TEMP: 아이템 별의 속도·거리 (기획에 값 없음)
+        const float StarSpeed = 8f;
+        const float StarRange = 4.5f;
+
+        /// <summary>아이템 효과의 이펙트를 다른 PC에도 보낸다 (ItemEffects가 부른다).</summary>
+        public void Broadcast(CastKind kind, Vector2 position, Vector2 aim, float scale, int seed) => CastStarted?.Invoke(kind, position, aim, scale, seed);
+
+        /// <summary>
+        /// 아이템 보너스를 넣은 피해: 공격력(물리·마법) 배율, 공격 축 %, 피해증폭을 곱하고, 치명타 확률로 치명타 배율을 곱한다.
+        /// </summary>
+        public float Outgoing(float baseDamage, DamageKind kind)
         {
             var b = motor.Bonuses;
-            float amount = baseDamage * (1f + b.DamagePercent / 100f);
-            if (b.CritChancePercent > 0f && Random.value * 100f < b.CritChancePercent) amount *= b.CritMultiplier;
-            return amount;
+            float amount = baseDamage * (kind == DamageKind.Magic ? b.MagicMultiplier : b.PhysicalMultiplier);
+            amount *= 1f + b.DamagePercent / 100f;
+            amount *= 1f + (b.DamageAmpPercent + b.TempDamageAmpPercent) / 100f;
+            bool crit = Hooks != null && Hooks.ConsumeForcedCrit();
+            if (!crit && b.CritChancePercent > 0f && Random.value * 100f < b.CritChancePercent) crit = true;
+            if (crit)
+            {
+                amount *= b.TotalCritMultiplier;
+                Hooks?.OnCrit();
+            }
+            return Mathf.Max(0f, amount);
         }
+
+        /// <summary>아이템 발동 피해: 공격력의 percent%. (예: 마법공격력 40%)</summary>
+        public float ProcAmount(float percent, DamageKind kind) => Outgoing(PlayerBonuses.BaseAttack * percent / 100f, kind);
 
         /// <summary>흡혈: 준 피해의 일부만큼 체력을 회복한다.</summary>
         void Lifesteal(float dealt)
         {
-            float percent = motor.Bonuses.LifestealPercent;
+            float percent = motor.Bonuses.LifestealPercent + motor.Bonuses.TempLifestealPercent;
             if (percent > 0f && health != null) health.Heal(dealt * percent / 100f);
+        }
+
+        // ---- 스타더스트 ----
+
+        void RegenStardust()
+        {
+            if (stardust < 0f) stardust = StardustMax;
+            float regen = Cfg.stardustRegen * (1f + motor.Bonuses.StardustRegenPercent / 100f);
+            stardust = Mathf.Min(StardustMax, stardust + regen * Time.deltaTime);
+        }
+
+        /// <summary>스타더스트를 쓴다. 모자라면 쓰지 않고 false.</summary>
+        bool SpendStardust(float cost)
+        {
+            if (stardust < 0f) stardust = StardustMax;
+            if (stardust < cost) return false;
+            stardust -= cost;
+            return true;
+        }
+
+        /// <summary>스타더스트를 더한다 (아이템 효과).</summary>
+        public void AddStardust(float amount)
+        {
+            if (stardust < 0f) stardust = StardustMax;
+            stardust = Mathf.Clamp(stardust + amount, 0f, StardustMax);
+        }
+
+        /// <summary>스타더스트를 가득 채운다 (아이템 효과, 새 판).</summary>
+        public void FillStardust() => stardust = StardustMax;
+
+        /// <summary>R 게이지를 최대치의 percent%만큼 채운다 (소모품). 이미 가득 차 있으면 false.</summary>
+        public bool AddUltGaugePercent(float percent)
+        {
+            if (UltGauge >= Cfg.ultGaugeMax) return false;
+            UltGauge = Mathf.Min(Cfg.ultGaugeMax, UltGauge + Cfg.ultGaugeMax * percent / 100f);
+            return true;
         }
 
         void GainUlt(int hits)

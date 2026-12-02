@@ -49,6 +49,8 @@ namespace AstralKin.Player
         public Vector2 Aim { get; private set; } = Vector2.down;
 
         public int DashCharges => dashCharges;
+        /// <summary>대시 최대 횟수 (형태 수치 + 아이템).</summary>
+        public int MaxDashCharges => Mathf.Max(1, config.dashCharges + Bonuses.ExtraDashCharges);
         public float DashRechargeProgress => config.dashCooldown <= 0f ? 1f : 1f - dashRechargeTimer / config.dashCooldown;
         public bool IsForcedMoving => Time.time < forcedUntil;
         /// <summary>대시(Space)로 움직이는 중.</summary>
@@ -110,7 +112,7 @@ namespace AstralKin.Player
         {
             if (newConfig == null) return;
             config = newConfig;
-            dashCharges = Mathf.Min(dashCharges, config.dashCharges);
+            dashCharges = Mathf.Min(dashCharges, MaxDashCharges);
         }
 
         /// <summary>입력을 다른 것으로 바꾼다 (패드, 테스트용 자동 조종).</summary>
@@ -160,25 +162,30 @@ namespace AstralKin.Player
                 end();
             }
             float mul = Time.time < moveMultiplierUntil ? moveMultiplier : 1f;
-            float speed = config.moveSpeed * (1f + Bonuses.MoveSpeedPercent / 100f);
+            float speed = config.moveSpeed * Mathf.Max(0.2f, 1f + (Bonuses.MoveSpeedPercent + Bonuses.TempMoveSpeedPercent) / 100f);
             body.linearVelocity = (InputEnabled ? Input.Move : Vector2.zero) * speed * mul;
         }
 
         void RechargeDash()
         {
-            if (dashCharges >= config.dashCharges) return;
+            if (dashCharges >= MaxDashCharges)
+            {
+                dashCharges = MaxDashCharges; // 아이템이 빠져 최대치가 줄었을 때
+                return;
+            }
+            if (dashRechargeTimer <= 0f) dashRechargeTimer = config.dashCooldown; // 아이템으로 최대치가 늘었을 때
             dashRechargeTimer -= Time.deltaTime;
             if (dashRechargeTimer <= 0f)
             {
                 dashCharges++;
-                dashRechargeTimer = dashCharges < config.dashCharges ? config.dashCooldown : 0f;
+                dashRechargeTimer = dashCharges < MaxDashCharges ? config.dashCooldown : 0f;
             }
         }
 
         void TryDash()
         {
             if (dashCharges <= 0 || IsForcedMoving) return;
-            if (dashCharges == config.dashCharges) dashRechargeTimer = config.dashCooldown;
+            if (dashCharges >= MaxDashCharges) dashRechargeTimer = config.dashCooldown;
             dashCharges--;
             // 움직이는 방향으로, 서 있으면 마우스 쪽으로
             Vector2 dir = Input.Move.sqrMagnitude > 0.01f ? Input.Move.normalized : Aim;

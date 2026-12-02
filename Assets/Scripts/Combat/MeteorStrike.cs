@@ -22,6 +22,9 @@ namespace AstralKin.Combat
         SpriteRenderer sr;
         readonly List<IDamageable> targets = new List<IDamageable>();
 
+        /// <summary>대상 하나를 맞힐 때마다 (대상, 피해량). 아이템 효과(기절 등)가 듣는다.</summary>
+        public System.Action<IDamageable, float> TargetHit;
+
         public static MeteorStrike Spawn(Vector2 position, float delay, float telegraph, float radius, DamageInfo damage, float knockback, float hitStop, bool cosmetic = false, System.Action<int> onHit = null)
         {
             var go = new GameObject("MeteorStrike");
@@ -70,6 +73,7 @@ namespace AstralKin.Combat
                 Vector2 away = t.HitPoint - (Vector2)transform.position;
                 info.Knockback = (away.sqrMagnitude > 0.001f ? away.normalized : Vector2.up) * knockback;
                 t.TakeDamage(info);
+                TargetHit?.Invoke(t, info.Amount);
             }
             if (targets.Count > 0)
             {
