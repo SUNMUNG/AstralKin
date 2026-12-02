@@ -335,6 +335,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AstralKin.TestSH.RunTest_TEMP
   directorPrefab: {fileID: 2293806908545214332, guid: 1f16cc806d77495793fea31e5fd79eee, type: 3}
+  comboHit2_TEMP: {fileID: 11400000, guid: 333102ca5197401383a094cf376c5f14, type: 2}
+  comboHit3_TEMP: {fileID: 11400000, guid: 4c7281adc9ee45d39ae15532428eab75, type: 2}
 --- !u!1 &4522599454175340465
 GameObject:
   m_ObjectHideFlags: 0
@@ -381,6 +383,63 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::AstralKin.GameUI.MapView
   pixelCamera: {fileID: 0}
   fontSize: 8
+--- !u!1001 &5523710984460117713
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 6916775597153277336, guid: 77e2bc89e90348c4482ba1832d8958d3, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6916775597153277336, guid: 77e2bc89e90348c4482ba1832d8958d3, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6916775597153277336, guid: 77e2bc89e90348c4482ba1832d8958d3, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6916775597153277336, guid: 77e2bc89e90348c4482ba1832d8958d3, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 6916775597153277336, guid: 77e2bc89e90348c4482ba1832d8958d3, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6916775597153277336, guid: 77e2bc89e90348c4482ba1832d8958d3, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6916775597153277336, guid: 77e2bc89e90348c4482ba1832d8958d3, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6916775597153277336, guid: 77e2bc89e90348c4482ba1832d8958d3, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6916775597153277336, guid: 77e2bc89e90348c4482ba1832d8958d3, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6916775597153277336, guid: 77e2bc89e90348c4482ba1832d8958d3, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4612403601974889294, guid: 77e2bc89e90348c4482ba1832d8958d3, type: 3}
+      propertyPath: m_Name
+      value: OrbitInventoryView
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 77e2bc89e90348c4482ba1832d8958d3, type: 3}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
@@ -390,3 +449,4 @@ SceneRoots:
   - {fileID: 8683393237858158136}
   - {fileID: 6718158421597893618}
   - {fileID: 998859978599442936}
+  - {fileID: 5523710984460117713}

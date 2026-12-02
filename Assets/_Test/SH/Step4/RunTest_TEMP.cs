@@ -22,6 +22,11 @@ namespace AstralKin.TestSH
     public class RunTest_TEMP : MonoBehaviour
     {
         [SerializeField] RunDirector directorPrefab;
+        [Tooltip("TEMP: 별의 아이 기본 공격 2타·3타 그림 묶음 (StarChildCombo_TEMP가 쓴다).")]
+        [SerializeField] CharacterAnimSet comboHit2_TEMP;
+        [SerializeField] CharacterAnimSet comboHit3_TEMP;
+        [Tooltip("TEMP: 이 테스트 씬에서만 쓰는 기본 공격 간격(초). 0이면 NK 설정 그대로. 모션을 보기 쉽게 늦춘 임시값.")]
+        [SerializeField] float attackIntervalOverride_TEMP = 0.5f;
 
         string joinAddress = "127.0.0.1";
         int autoStartPlayers;
@@ -108,6 +113,16 @@ namespace AstralKin.TestSH
                 var animator = p.GetComponentInChildren<DirectionalSpriteAnimator>();
                 if (form == null || form.animSet == null || animator == null) continue;
                 if (animator.AnimSet != form.animSet) animator.AnimSet = form.animSet;
+                // TEMP: 내 플레이어에 1~3타 콤보 그림 연결 (Combo_TEMP 폴더 참고).
+                if (p.IsOwner && comboHit2_TEMP != null && p.GetComponent<StarChildCombo_TEMP>() == null)
+                    p.gameObject.AddComponent<StarChildCombo_TEMP>().Init(p.Motor, animator, form.animSet, comboHit2_TEMP, comboHit3_TEMP);
+                // TEMP: 공격 간격을 늦춰 모션을 보기 쉽게 한다. NK 설정 에셋은 건드리지 않고 복사본만 바꾼다 (진화하면 원래 수치로 돌아간다).
+                if (p.IsOwner && attackIntervalOverride_TEMP > 0f && p.Motor != null && p.Motor.Config != null)
+                {
+                    var cfg = Instantiate(p.Motor.Config);
+                    cfg.attackInterval = attackIntervalOverride_TEMP;
+                    p.Motor.SetConfig(cfg);
+                }
                 formArtApplied.Add(p);
             }
             formArtApplied.RemoveWhere(x => x == null);
@@ -125,6 +140,18 @@ namespace AstralKin.TestSH
             }
         }
 
+        // TEMP: NK 인벤토리를 바로 시험하려고 F7로 상자 아이템 3개를 내 플레이어에게 준다 (NK의 공개 API만 쓴다).
+        void GiveTestItems_TEMP()
+        {
+            var inv = AstralKin.Inventory.PlayerInventory.Local;
+            if (inv == null || inv.Database == null) return;
+            for (int i = 0; i < 3; i++)
+            {
+                var item = inv.Database.Roll(AstralKin.Inventory.DropSource.Chest);
+                if (item != null) inv.Acquire(item);
+            }
+        }
+
         void Update()
         {
             ApplyFormArt_TEMP();
@@ -132,6 +159,7 @@ namespace AstralKin.TestSH
             var run = RunDirector.Instance;
             var kb = Keyboard.current;
             if (IsServer && run != null && kb != null && kb.enterKey.wasPressedThisFrame) run.StartRun();
+            if (kb != null && kb.f7Key.wasPressedThisFrame) GiveTestItems_TEMP();
 
             if (IsServer && run != null && autoStartPlayers > 0 && !autoStarted && PlayerNetwork.All.Count >= autoStartPlayers)
             {
@@ -215,7 +243,7 @@ namespace AstralKin.TestSH
             }
             y = Screen.height - 48f;
             Line(ref y, StatusLine());
-            Line(ref y, IsServer ? "[Enter] 판 시작 / 처음부터   [M] 큰 지도   갈림길: 모두 같은 문으로" : "[M] 큰 지도   판 시작은 방장이 합니다   갈림길: 모두 같은 문으로");
+            Line(ref y, IsServer ? "[Enter] 판 시작 / 처음부터   [M] 큰 지도   [Tab] 인벤토리   [F7] 아이템 3개 (TEMP)   갈림길: 모두 같은 문으로" : "[M] 큰 지도   [Tab] 인벤토리   [F7] 아이템 3개 (TEMP)   판 시작은 방장이 합니다   갈림길: 모두 같은 문으로");
             if (session != null && GUI.Button(new Rect(Screen.width - 90f, Screen.height - 32f, 80f, 24f), "나가기")) session.Leave();
         }
 
