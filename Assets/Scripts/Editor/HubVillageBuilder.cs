@@ -114,7 +114,7 @@ namespace AstralKin.EditorTools
             ground.transform.SetParent(grid.transform, false);
             var gr = ground.gameObject.AddComponent<TilemapRenderer>();
             gr.sortingOrder = -32000;
-            ground.color = new Color(0.8f, 0.8f, 0.9f); // TEMP: 밤 느낌이 나게 땅을 조금 어둡게 (그림은 그대로)
+            ground.color = Color.white; // 바닥 그림 자체를 맵별 색 표(Docs/ArtStyle README 4-3)로 어둡게 칠했다
             var blocking = new GameObject("Blocking (우주·절벽)").AddComponent<Tilemap>();
             blocking.transform.SetParent(grid.transform, false);
             var body = blocking.gameObject.AddComponent<Rigidbody2D>();
