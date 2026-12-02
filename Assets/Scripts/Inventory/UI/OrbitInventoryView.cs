@@ -12,11 +12,11 @@ namespace AstralKin.Inventory
 {
     /// <summary>
     /// 궤도 인벤토리 화면 (I 또는 Tab으로 열고 닫는다. 열려 있을 때 ESC로도 닫는다).
-    /// 왼쪽: 과녁 모양 궤도 (고리 4겹 × 바퀴살 6칸 + 가운데 핵 = 25칸), 고리별 회전 버튼, 6축 효과와 빙고·잠김 표시.
+    /// 왼쪽: 과녁 모양 궤도 (고리 4겹 × 바퀴살 6칸 + 가운데 핵 = 25칸), 고리별 회전 버튼, 줄기마다 시너지 이름·단계와 빙고·잠김 표시.
     /// 오른쪽: 보관함, 소모품 칸 4개(숫자 키 1~4), 진화의 돌 개수, 고른 아이템 설명, 분해 / 내려놓기(동료에게 주기).
     /// 보관함 아이템을 끌어다 궤도의 칸(패시브)이나 소모품 칸(소모품)에 놓으면 들어간다 (끄는 동안 넣을 수 있는 칸이 금색).
     /// 고리를 돌리면 그 고리의 칸들이 돌아가는 움직임이 나온다. 잠긴 줄기의 칸은 움직이지 않는다.
-    /// 축 이름을 누르면 빙고 줄기의 잠금을 풀거나 다시 잠근다.
+    /// 시너지 이름을 누르면 그 시너지의 단계별 효과가 나오고, 빙고 줄기면 잠금을 풀거나 다시 잠근다.
     /// 화면이 닫혀 있을 때는 오른쪽 아래에 소모품 칸과 알림만 보인다.
     ///
     /// HUD(SH)와 같은 방식으로 만든다: 그림 파일 없이 코드로 uGUI를 만들고, 게임 내부 해상도(640×360) 기준 픽셀로 놓고,
@@ -40,10 +40,11 @@ namespace AstralKin.Inventory
         static readonly float[] RingDiscRadius = { 124f, 98f, 72f, 44f, 18f };
         static readonly string[] RingNames = { "바깥", "둘째", "셋째", "안쪽", "핵" };
         const int CoreIndex = OrbitInventory.Rings; // 핵의 고리 번호
-        static readonly string[] AxisNames = { "공격", "치명", "속도", "방어", "흡혈", "행운" };
+        // 12/2: 줄기 = 시너지 (예전 공격·치명·속도·방어·흡혈·행운 축은 없앴다)
+        static readonly string[] AxisNames = { "별 시너지", "달 시너지", "오로라 시너지", "성운 시너지", "태양 시너지", "공허 시너지" };
         static readonly string[] GradeNames = { "일반", "희귀", "전설", "신화" };
-        static readonly string[] TagNames = { "-", "별", "달", "유성", "성운", "태양", "공허" };
-        static readonly string[] TagShort = { "", "별", "달", "유", "성", "해", "공" }; // 칸 안에 들어가는 한 글자
+        static readonly string[] TagNames = { "-", "별", "달", "오로라", "성운", "태양", "공허" };
+        static readonly string[] TagShort = { "", "별", "달", "오", "성", "해", "공" }; // 칸 안에 들어가는 한 글자
 
         static readonly Color Dim = new Color(0.004f, 0.016f, 0.03f, 0.7f);
         static readonly Color PanelColor = Hex(0x151342);
@@ -178,6 +179,7 @@ namespace AstralKin.Inventory
         bool dirty = true;
         int selectedStash = -1;
         int selectedConsumable = -1;
+        int selectedSynergy = -1;
         int dragIndex = -1;
         bool hasOrbitSelection;
         OrbitRing selectedRing;
@@ -358,6 +360,7 @@ namespace AstralKin.Inventory
 
         void ClearSelection()
         {
+            selectedSynergy = -1;
             selectedStash = -1;
             selectedConsumable = -1;
             hasOrbitSelection = false;
@@ -400,6 +403,9 @@ namespace AstralKin.Inventory
         {
             if (inventory == null) return;
             var orbit = inventory.Orbit;
+            ClearSelection();
+            selectedSynergy = spoke; // 설명 칸에 이 시너지의 단계별 효과를 보여 준다
+            message = "";
             if (orbit.IsSpokeLocked(spoke))
             {
                 orbit.UnlockSpoke(spoke);
@@ -410,7 +416,6 @@ namespace AstralKin.Inventory
                 orbit.LockSpoke(spoke);
                 message = $"{AxisNames[spoke]} 줄기를 다시 잠갔다";
             }
-            else message = $"{AxisNames[spoke]} 줄기는 빙고가 아니라서 잠글 수 없다";
             dirty = true;
         }
 
@@ -574,7 +579,7 @@ namespace AstralKin.Inventory
             {
                 var ring = (OrbitRing)r;
                 bool unlocked = orbit.IsUnlocked(ring);
-                bool ringBingo = r < CoreIndex && orbit.IsRingBingo(ring);
+                bool ringBingo = false; // 12/2: 궤도 빙고 배율은 없앴다 (고리판을 금빛으로 칠하지 않는다)
                 if (RingArt(r))
                 {
                     // 그림 고리판: 잠긴 고리는 어둡게, 빙고 고리는 금빛을 곱한다 (테두리 원은 쓰지 않는다)
@@ -607,20 +612,21 @@ namespace AstralKin.Inventory
                         b.Button.interactable = unlocked;
                         b.Image.color = b.Art ? (unlocked ? Color.white : ButtonArtOff) : (unlocked ? ButtonColor : ButtonOff);
                     }
-                    ringLabels[r].text = RingNames[r] + (ringBingo ? $" ×{orbit.RingMultiplier(ring):0.##}" : " 고리");
+                    ringLabels[r].text = RingNames[r] + " 고리";
                     ringLabels[r].color = ringBingo ? Highlight : TextColor;
                 }
             }
             for (int a = 0; a < OrbitInventory.Spokes; a++)
             {
-                float mul = orbit.SpokeMultiplier(a);
-                bool bingo = mul > 1f;
+                int tier = orbit.SynergyTier(a);
+                int count = Mathf.Min(orbit.SynergyItemCount(a), OrbitInventory.MaxSynergyTier);
+                bool bingo = orbit.IsSpokeBingo(a);
                 bool isLocked = orbit.IsSpokeLocked(a);
-                string line2 = $"+{inventory.AxisPercent((OrbitAxis)a):0.#}%" + (bingo ? $" ×{mul:0.##}" : "");
+                string line2 = (tier > 0 ? $"{tier}단" : "-") + $" ({count}/{OrbitInventory.MaxSynergyTier})";
                 string line3 = isLocked ? "\n[잠김]" : bingo ? "\n[풀림]" : "";
                 axisLabels[a].text = $"{AxisNames[a]}\n{line2}{line3}";
-                axisLabels[a].color = bingo ? Highlight : TextColor;
-                spokeLines[a].color = bingo ? new Color(Highlight.r, Highlight.g, Highlight.b, 0.8f) : SpokeLine;
+                axisLabels[a].color = tier > 0 ? Highlight : TextColor;
+                spokeLines[a].color = tier > 0 ? new Color(Highlight.r, Highlight.g, Highlight.b, 0.8f) : SpokeLine;
             }
 
             // 보관함
@@ -673,11 +679,13 @@ namespace AstralKin.Inventory
                 shown = orbit.Get(selectedRing, selectedSpoke);
                 if (shown != null)
                     extra = selectedRing == OrbitRing.Core
-                        ? "\n핵 칸 (수치 효과는 아직 정해지지 않았다. 빙고 배율에는 들어간다)"
+                        ? "\n핵 칸 (모든 줄기의 시너지 단계에 함께 센다)"
                         : $"\n{RingNames[(int)selectedRing]} 고리, {AxisNames[selectedSpoke]} 칸" +
                           (orbit.IsCellLocked(selectedRing, selectedSpoke) ? "\n잠긴 줄기라 상점에서도 뺄 수 없다" : "\n궤도에서는 상점에서만 뺄 수 있다");
             }
-            detailText.text = shown != null ? Describe(shown) + extra : "아이템을 누르면 설명이 나온다";
+            detailText.text = shown != null ? Describe(shown) + extra
+                : selectedSynergy >= 0 ? SynergyText(orbit, selectedSynergy)
+                : "아이템이나 시너지 이름을 누르면 설명이 나온다";
             bool showIcon = shown != null && shown.icon != null;
             detailIcon.sprite = showIcon ? shown.icon : null;
             detailIcon.enabled = showIcon;
@@ -732,6 +740,19 @@ namespace AstralKin.Inventory
             }
         }
 
+        /// <summary>시너지 설명: 지금 단계와 다음 단계 효과.</summary>
+        static string SynergyText(OrbitInventory orbit, int spoke)
+        {
+            int tier = orbit.SynergyTier(spoke);
+            int count = orbit.SynergyItemCount(spoke);
+            var lines = SynergyEffects.Descriptions[spoke];
+            string text = $"{AxisNames[spoke]}  [{(tier > 0 ? tier + "단" : "없음")} · 이 줄기에 {count}개]";
+            if (tier > 0) text += $"\n지금 {tier}단: {lines[tier - OrbitInventory.MinSynergyTier]}";
+            int next = tier > 0 ? tier + 1 : OrbitInventory.MinSynergyTier;
+            if (next <= OrbitInventory.MaxSynergyTier) text += $"\n{next}단 ({next}개): {lines[next - OrbitInventory.MinSynergyTier]}";
+            return text;
+        }
+
         string Describe(ItemData item)
         {
             string head = $"{item.displayName}  [{GradeNames[(int)item.grade]} · {item.KindName}";
@@ -742,12 +763,12 @@ namespace AstralKin.Inventory
                 case ItemKind.EvolutionStone:
                     return head + "]\n3·4층 진화의 방에서 히든 진화를 열 때 쓴다" + (string.IsNullOrEmpty(item.description) ? "" : "\n" + item.description);
             }
-            string text = head + $" · {(item.classOnly ? "와일드" : TagNames[(int)item.tag])} · 수치 {item.value:0.#}]";
+            string text = head + $" · {(item.classOnly ? "와일드" : TagNames[(int)item.tag] + " 시너지")}]";
             if (item.classOnly)
             {
                 var character = item.requiredCharacter;
                 string who = character != null && !string.IsNullOrEmpty(character.displayName) ? character.displayName : "정해진 캐릭터";
-                text += $"\n{who} 전용. 빙고에서 어느 태그로도 인정된다";
+                text += $"\n{who} 전용. 어느 줄기에서도 그 시너지로 센다 (와일드)";
                 var current = PlayerMotor.Local != null ? PlayerMotor.Local.GetComponent<PlayerForm>() : null;
                 if (current != null && !item.WorksFor(current.Character)) text += "\n지금 캐릭터에게는 효과가 없다";
             }
@@ -894,17 +915,17 @@ namespace AstralKin.Inventory
                     orbitSlots[r][s] = w;
                 }
             }
-            // 축 이름과 효과 (누르면 빙고 줄기 잠금을 풀거나 다시 잠근다)
+            // 시너지 이름과 단계 (누르면 설명이 나오고, 빙고 줄기면 잠금을 풀거나 다시 잠근다)
             for (int s = 0; s < OrbitInventory.Spokes; s++)
             {
                 int spoke = s;
                 Vector2 pos = Polar(RingDiscRadius[0] + 18f, s);
-                var hit = Box(parent, "AxisButton" + s, pos - new Vector2(26, 15), new Vector2(52, 30), new Color(0, 0, 0, 0));
+                var hit = Box(parent, "AxisButton" + s, pos - new Vector2(30, 15), new Vector2(60, 30), new Color(0, 0, 0, 0));
                 hit.raycastTarget = true;
                 var button = hit.gameObject.AddComponent<UI.Button>();
                 button.transition = UI.Selectable.Transition.None;
                 button.onClick.AddListener(() => ClickAxis(spoke));
-                axisLabels[s] = Label(hit.rectTransform, "Axis" + s, Vector2.zero, new Vector2(52, 30), TextAnchor.MiddleCenter);
+                axisLabels[s] = Label(hit.rectTransform, "Axis" + s, Vector2.zero, new Vector2(60, 30), TextAnchor.MiddleCenter);
             }
             // 고리별 회전 버튼 (궤도 왼쪽 아래)
             for (int r = 0; r < OrbitInventory.Rings; r++)
@@ -970,7 +991,7 @@ namespace AstralKin.Inventory
             dropButton = Button(parent, "Drop", new Vector2(x0 + 88, 72), new Vector2(172, 14), "내려놓기 (동료에게 주기)", ClickDrop, true);
 
             Label(parent, "StashHint", new Vector2(x0, 28), new Vector2(260, 38), TextAnchor.UpperLeft).text =
-                "패시브는 보관함, 소모품은 소모품 칸으로 온다.\n끌어다 궤도 빈 칸이나 소모품 칸에 놓는다.\n바퀴살 네 칸이 같은 태그면 빙고, 줄기가 잠긴다.\n축 이름을 누르면 잠금을 풀거나 다시 잠근다.";
+                "끌어다 궤도 빈 칸이나 소모품 칸에 놓는다.\n줄기에 그 시너지 아이템이 2개 이상이면 시너지 (2~5단).\n줄기 네 칸이 같은 시너지면 빙고, 줄기가 잠긴다.\n시너지 이름을 누르면 설명, 잠금 풀기·다시 잠그기.";
         }
 
         /// <summary>소모품 칸 하나: 칸 + 키 번호(왼쪽 위) + 쌓인 수(오른쪽 아래).</summary>

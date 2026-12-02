@@ -171,7 +171,7 @@ namespace AstralKin.Enemies
             {
                 foreach (var p in PlayerNetwork.All)
                 {
-                    if (p == null || p.IsDown) continue;
+                    if (p == null || p.IsDown || p.HiddenFromEnemies) continue; // 은신(NK 시너지 달)은 노리지 않는다
                     float d = ((Vector2)p.transform.position - (Vector2)transform.position).sqrMagnitude;
                     if (d < best) { best = d; target = p.transform; }
                 }
@@ -179,7 +179,7 @@ namespace AstralKin.Enemies
             }
             // 네트워크 없이 씬에 놓인 플레이어 (혼자 테스트)
             var motor = PlayerMotor.Local;
-            if (motor == null) return;
+            if (motor == null || motor.HiddenFromEnemies) return;
             var hp = motor.GetComponent<PlayerHealth>();
             if (hp != null && hp.IsDown) return;
             target = motor.transform;

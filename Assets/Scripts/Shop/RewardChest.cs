@@ -28,7 +28,7 @@ namespace AstralKin.Shop
 
         static readonly string[] GradeNames = { "일반", "희귀", "전설", "신화" };
         static readonly int[] GradeColors = { 0xC0C1DB, 0x6FA0E3, 0xF0BE55, 0xC683ED };
-        static readonly string[] TagNames = { "", "별", "달", "유성", "성운" };
+        static readonly string[] TagNames = { "", "별", "달", "오로라", "성운", "태양", "공허" }; // 12/2: 유성 -> 오로라, 태양·공허 추가
 
         Mode mode = Mode.Item;
         DropSource source = DropSource.Chest;

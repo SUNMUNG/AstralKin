@@ -104,6 +104,33 @@ namespace AstralKin.Player
             void OnUlt(Vector2 center, Vector2 aim);
             /// <summary>검기·투사체가 적을 따라가는 세기 (초당 도). 0이면 곧게 간다.</summary>
             float Homing { get; }
+
+            // ---- 12/2 시너지 ----
+            /// <summary>공격(기본·강공격)이나 스킬(Q·E·R)을 썼을 때 (공허 체력 소모, 달 은신 공격).</summary>
+            void OnAttackUsed(bool skill);
+            /// <summary>스킬을 쓰기 직전: 이번 스킬의 강화 (성운 강화, 공허 2배). 물어보면 소모된다.</summary>
+            SkillPower BeginSkill(SkillSlot slot);
+            /// <summary>스킬이 효과를 낸 자리 (Q 날아간 쪽, E 끝난 곳, R 가운데).</summary>
+            void OnSkillUsed(SkillSlot slot, Vector2 at, SkillPower power);
+            /// <summary>근접 공격(기본·강공격)이 이 대상에게 주는 피해 배율 (별 표식).</summary>
+            float MeleeTargetMultiplier(IDamageable target);
+        }
+
+        /// <summary>스킬 칸.</summary>
+        public enum SkillSlot : byte { Q, E, R }
+
+        /// <summary>스킬 한 번의 강화 (시너지). 범위 배율, 더하는 피해(마법공격력 %), 곱하는 피해.</summary>
+        public struct SkillPower
+        {
+            public bool Empowered;
+            public float RangeMul;
+            public float BonusMagicPercent;
+            public float DamageMul;
+
+            public static SkillPower None => new SkillPower { RangeMul = 1f, DamageMul = 1f };
+
+            /// <summary>스킬의 기본 피해에 더하는 피해 (공격력 기본값 기준).</summary>
+            public float AddDamage => PlayerBonuses.BaseAttack * BonusMagicPercent / 100f;
         }
 
         /// <summary>아이템 효과 (없으면 null).</summary>
@@ -131,6 +158,7 @@ namespace AstralKin.Player
         bool charging;
         float chargeStart;
         bool eActive;
+        SkillPower ePower = SkillPower.None; // 지금 돌진 중인 E의 강화 (시너지)
 
         PlayerConfig Cfg => motor.Config;
         Vector2 Body => (Vector2)transform.position + Vector2.up * bodyHeight;
@@ -195,6 +223,7 @@ namespace AstralKin.Player
             if (Time.time < nextAttack || motor.IsForcedMoving) return;
             float interval = Cfg.attackInterval * motor.Bonuses.AttackIntervalMultiplier;
             nextAttack = Time.time + interval;
+            Hooks?.OnAttackUsed(false);
             Vector2 aim = motor.Aim;
             motor.PlayAction(PlayerAction.Attack, interval * 0.9f, Cfg.attackMoveMultiplier);
             float damage = Cfg.attackDamage * (Hooks != null ? Hooks.BasicDamageMultiplier() : 1f);
@@ -225,6 +254,7 @@ namespace AstralKin.Player
                 float c = Charge01;
                 charging = false;
                 nextAttack = Time.time + Cfg.heavyRecovery;
+                Hooks?.OnAttackUsed(false);
                 Vector2 aim = motor.Aim;
                 float dmg = Mathf.Lerp(Cfg.heavyMinDamage, Cfg.heavyMaxDamage, c);
                 float range = Mathf.Lerp(Cfg.attackRange, Cfg.heavyRange, c) * (1f + motor.Bonuses.HeavyRangePercent / 100f);
@@ -322,7 +352,7 @@ namespace AstralKin.Player
             foreach (var t in list)
             {
                 Vector2 dir = t.HitPoint - Body;
-                float amount = Outgoing(damage, kind);
+                float amount = Outgoing(damage, kind) * (Hooks != null ? Hooks.MeleeTargetMultiplier(t) : 1f);
                 dealt += amount;
                 Deal(t, new DamageInfo
                 {
@@ -408,16 +438,19 @@ namespace AstralKin.Player
             Vector2 aim = motor.Aim;
             Vector2 from = Body + aim * reachOffset;
             motor.PlayAction(PlayerAction.SkillQ, 0.3f, 0.3f);
-            float qAmount = Outgoing(Cfg.qDamage, DamageKind.Magic);
+            var power = Hooks != null ? Hooks.BeginSkill(SkillSlot.Q) : SkillPower.None;
+            Hooks?.OnAttackUsed(true);
+            float qAmount = Outgoing(Cfg.qDamage + power.AddDamage, DamageKind.Magic) * power.DamageMul;
             int count = Mathf.Max(1, Cfg.qWaveCount);
             for (int i = 0; i < count; i++)
             {
-                var wave = CrescentWave.Spawn(from, WaveDirection(aim, i, count), Cfg.qSpeed, Cfg.qRange, Cfg.qRadius,
+                var wave = CrescentWave.Spawn(from, WaveDirection(aim, i, count), Cfg.qSpeed, Cfg.qRange * power.RangeMul, Cfg.qRadius * power.RangeMul,
                     new DamageInfo { Amount = qAmount, SourceTeam = Team.Player, Source = gameObject },
-                    Cfg.qKnockback, hits => { GainUlt(hits); Lifesteal(qAmount * hits); }, false, Cfg.skillColor);
+                    Cfg.qKnockback, hits => { GainUlt(hits); Lifesteal(qAmount * hits); }, false, Cfg.skillColor, power.RangeMul);
                 Attach(wave);
             }
             CastStarted?.Invoke(CastKind.CrescentWave, from, aim, 1f, 0);
+            Hooks?.OnSkillUsed(SkillSlot.Q, from + aim * (Cfg.qRange * power.RangeMul * 0.6f), power);
         }
 
         /// <summary>검기가 여러 개일 때 i번째 검기의 방향 (가운데를 기준으로 부채꼴).</summary>
@@ -434,6 +467,8 @@ namespace AstralKin.Player
             if (!SpendStardust(Cfg.eStardustCost)) return;
             if (eUsed == 0) eRechargeLeft = Cfg.eCooldown * CooldownMultiplier;
             eUsed++;
+            ePower = Hooks != null ? Hooks.BeginSkill(SkillSlot.E) : SkillPower.None;
+            Hooks?.OnAttackUsed(true);
             Vector2 aim = motor.Aim;
             Vector2 mid = Body + aim * (Cfg.eDistance * 0.5f);
             eHitOnce.Clear();
@@ -458,17 +493,21 @@ namespace AstralKin.Player
         void OnEDashEnded()
         {
             eActive = false;
+            var power = ePower;
+            ePower = SkillPower.None;
+            if (health == null || !health.IsDown) Hooks?.OnSkillUsed(SkillSlot.E, Body, power);
             if (Cfg.eBurstRadius <= 0f || (health != null && health.IsDown)) return;
             Vector2 at = Body;
-            float size = Cfg.eBurstRadius * 2f;
+            float burstRadius = Cfg.eBurstRadius * power.RangeMul;
+            float size = burstRadius * 2f;
             RingBurstVfx.Spawn(at, size, Cfg.skillColor, 0.25f);
             CastStarted?.Invoke(CastKind.Burst, at, motor.Aim, size, 0);
-            CombatQuery.FindTargets(at, Cfg.eBurstRadius, motor.Aim, 360f, Team.Player, targets);
+            CombatQuery.FindTargets(at, burstRadius, motor.Aim, 360f, Team.Player, targets);
             float dealt = 0f;
             foreach (var t in targets)
             {
                 Vector2 away = t.HitPoint - at;
-                float amount = Outgoing(Cfg.eBurstDamage, DamageKind.Magic);
+                float amount = Outgoing(Cfg.eBurstDamage + power.AddDamage, DamageKind.Magic) * power.DamageMul;
                 dealt += amount;
                 Deal(t, new DamageInfo
                 {
@@ -502,15 +541,15 @@ namespace AstralKin.Player
         void FixedUpdate()
         {
             if (motor.IsRemote) return;
-            if (eActive) Sweep(Cfg.eRadius, Cfg.eDamage, DamageKind.Magic, Cfg.eKnockback, eHitOnce);
+            if (eActive) Sweep(Cfg.eRadius * ePower.RangeMul, Cfg.eDamage + ePower.AddDamage, DamageKind.Magic, Cfg.eKnockback, eHitOnce, ePower.DamageMul);
             else if (DashDamage > 0f && motor.IsDashing) Sweep(Cfg.dashHitRadius, DashDamage, DamageKind.Physical, Cfg.dashKnockback, dashHitOnce);
         }
 
         /// <summary>대시 피해: 형태 수치 + 아이템(혜성의 심장, 물리공격력 기본값의 %).</summary>
-        float DashDamage => Cfg.dashDamage + PlayerBonuses.BaseAttack * motor.Bonuses.DashPiercePercent / 100f;
+        float DashDamage => Cfg.dashDamage + PlayerBonuses.BaseAttack * (motor.Bonuses.DashPiercePercent + motor.Bonuses.SynergyDashDamagePercent) / 100f;
 
         /// <summary>움직이는 동안 몸 주변의 적을 때린다. 한 번 움직일 때 같은 적은 한 번만 맞는다.</summary>
-        void Sweep(float radius, float damage, DamageKind kind, float knockback, HashSet<IDamageable> hitOnce)
+        void Sweep(float radius, float damage, DamageKind kind, float knockback, HashSet<IDamageable> hitOnce, float damageMul = 1f)
         {
             CombatQuery.FindTargets(Body, radius, motor.Aim, 360f, Team.Player, targets);
             int hits = 0;
@@ -519,7 +558,7 @@ namespace AstralKin.Player
             {
                 if (!hitOnce.Add(t)) continue;
                 Vector2 side = t.HitPoint - Body;
-                float amount = Outgoing(damage, kind);
+                float amount = Outgoing(damage, kind) * damageMul;
                 dealt += amount;
                 Deal(t, new DamageInfo
                 {
@@ -547,26 +586,30 @@ namespace AstralKin.Player
             motor.AddInvulnerable(0.5f);
             int seed = Random.Range(int.MinValue, int.MaxValue);
             Vector2 center = transform.position;
-            SpawnMeteors(center, seed, false);
+            var power = Hooks != null ? Hooks.BeginSkill(SkillSlot.R) : SkillPower.None;
+            Hooks?.OnAttackUsed(true);
+            SpawnMeteors(center, seed, false, power);
             CastStarted?.Invoke(CastKind.Meteors, center, motor.Aim, 1f, seed);
             Hooks?.OnUlt(center, motor.Aim);
+            Hooks?.OnSkillUsed(SkillSlot.R, center, power);
         }
 
         /// <summary>같은 씨앗이면 모든 PC에서 같은 자리에 유성이 떨어진다.</summary>
-        void SpawnMeteors(Vector2 center, int seed, bool cosmetic)
+        void SpawnMeteors(Vector2 center, int seed, bool cosmetic, SkillPower power = default)
         {
+            if (power.RangeMul <= 0f) power = SkillPower.None;
             var rng = new System.Random(seed);
-            float amount = cosmetic ? 0f : Outgoing(Cfg.ultDamage, DamageKind.Magic);
+            float amount = cosmetic ? 0f : Outgoing(Cfg.ultDamage + power.AddDamage, DamageKind.Magic) * power.DamageMul;
             var dmg = new DamageInfo { Amount = amount, SourceTeam = Team.Player, Source = gameObject };
             System.Action<int> onHit = null;
             if (!cosmetic) onHit = hits => Lifesteal(amount * hits);
             for (int i = 0; i < Cfg.ultMeteorCount; i++)
             {
                 float angle = (float)(rng.NextDouble() * Math.PI * 2.0);
-                float dist = Mathf.Sqrt((float)rng.NextDouble()) * Cfg.ultArea;
+                float dist = Mathf.Sqrt((float)rng.NextDouble()) * Cfg.ultArea * power.RangeMul;
                 Vector2 p = center + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * dist;
                 float delay = Cfg.ultDuration * i / Mathf.Max(1, Cfg.ultMeteorCount);
-                var meteor = MeteorStrike.Spawn(p, delay, Cfg.ultTelegraph, Cfg.ultMeteorRadius, dmg, Cfg.ultKnockback, Cfg.ultHitStop, cosmetic, onHit);
+                var meteor = MeteorStrike.Spawn(p, delay, Cfg.ultTelegraph, Cfg.ultMeteorRadius * power.RangeMul, dmg, Cfg.ultKnockback, Cfg.ultHitStop, cosmetic, onHit);
                 if (!cosmetic) meteor.TargetHit = (t, a) => Hooks?.OnDealtHit(t, a, false);
             }
         }
@@ -668,6 +711,7 @@ namespace AstralKin.Player
             float amount = baseDamage * (kind == DamageKind.Magic ? b.MagicMultiplier : b.PhysicalMultiplier);
             amount *= 1f + b.DamagePercent / 100f;
             amount *= 1f + (b.DamageAmpPercent + b.TempDamageAmpPercent) / 100f;
+            amount *= 1f + b.SynergyDamageAmpPercent / 100f; // 시너지(공허): 주는 피해 +%
             bool crit = Hooks != null && Hooks.ConsumeForcedCrit();
             if (!crit && b.CritChancePercent > 0f && Random.value * 100f < b.CritChancePercent) crit = true;
             if (crit)
@@ -711,6 +755,14 @@ namespace AstralKin.Player
         {
             if (stardust < 0f) stardust = StardustMax;
             stardust = Mathf.Clamp(stardust + amount, 0f, StardustMax);
+        }
+
+        /// <summary>다른 스킬의 재사용 대기시간을 seconds만큼 줄인다 (시너지 성운 4단). except 칸은 빼고.</summary>
+        public void ReduceSkillCooldowns(float seconds, SkillSlot except)
+        {
+            if (seconds <= 0f) return;
+            if (except != SkillSlot.Q) qReadyAt -= seconds;
+            if (except != SkillSlot.E && eUsed > 0) eRechargeLeft -= seconds;
         }
 
         /// <summary>스타더스트를 가득 채운다 (아이템 효과, 새 판).</summary>

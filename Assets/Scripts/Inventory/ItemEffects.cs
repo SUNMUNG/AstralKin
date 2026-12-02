@@ -50,6 +50,7 @@ namespace AstralKin.Inventory
         PlayerCombat combat;
         PlayerHealth health;
         PlayerInventory inventory;
+        SynergyEffects synergy;
         SpriteRenderer bodySprite;
 
         // 효과별 크기: [효과 번호]
@@ -98,6 +99,7 @@ namespace AstralKin.Inventory
             combat = GetComponent<PlayerCombat>();
             health = GetComponent<PlayerHealth>();
             inventory = GetComponent<PlayerInventory>();
+            synergy = GetComponent<SynergyEffects>();
             if (motor != null && motor.Animator != null) bodySprite = motor.Animator.GetComponent<SpriteRenderer>();
             if (combat != null) combat.Hooks = this;
             if (health != null)
@@ -252,6 +254,7 @@ namespace AstralKin.Inventory
 
         public bool ConsumeForcedCrit()
         {
+            if (Syn != null && Syn.ForcedCrit()) return true; // 시너지(달): 은신 공격
             if (!stealthCritReady || Time.time >= stealthUntil) return false;
             stealthCritReady = false;
             return true;
@@ -296,14 +299,29 @@ namespace AstralKin.Inventory
 
         public void OnHeavyHit(IReadOnlyList<IDamageable> hit, Vector2 from)
         {
+            Syn?.OnHeavyHit();
             if (!Has(ItemSpecial.HeavyPull)) return;
             foreach (var t in hit) EnemyStatus.Apply(t, EnemyStatus.Kind.Pull, 0.3f, V(ItemSpecial.HeavyPull), from);
         }
+
+        // ---- 시너지로 넘겨주는 끼어들기 (12/2) ----
+
+        /// <summary>시너지 효과 (같은 플레이어에 PlayerInventory가 붙인다).</summary>
+        SynergyEffects Syn => synergy != null ? synergy : (synergy = GetComponent<SynergyEffects>());
+
+        public void OnAttackUsed(bool skill) => Syn?.OnAttackUsed(skill);
+
+        public PlayerCombat.SkillPower BeginSkill(PlayerCombat.SkillSlot slot) => Syn != null ? Syn.BeginSkill(slot) : PlayerCombat.SkillPower.None;
+
+        public void OnSkillUsed(PlayerCombat.SkillSlot slot, Vector2 at, PlayerCombat.SkillPower power) => Syn?.OnSkillUsed(slot, at, power);
+
+        public float MeleeTargetMultiplier(IDamageable target) => Syn != null ? Syn.MeleeTargetMultiplier(target) : 1f;
 
         public void OnDealtHit(IDamageable target, float amount, bool basic)
         {
             if (!Active || target == null || target.Team != Team.Enemy) return;
             recentHits[target] = Time.time;
+            Syn?.OnDealtHit(target, amount, basic);
             if (Has(ItemSpecial.HitSlow))
                 EnemyStatus.Apply(target, EnemyStatus.Kind.Slow, V2(ItemSpecial.HitSlow), V(ItemSpecial.HitSlow) / 100f, Vector2.zero);
             if (basic && Has(ItemSpecial.Burn) && Random.value * 100f < V(ItemSpecial.Burn))
@@ -352,6 +370,7 @@ namespace AstralKin.Inventory
         void OnKill(Vector2 where)
         {
             kills++;
+            Syn?.OnKill(where);
             if (Has(ItemSpecial.KillStardust)) combat.AddStardust(V(ItemSpecial.KillStardust));
             if (Has(ItemSpecial.KillStardustFull) && Random.value * 100f < V(ItemSpecial.KillStardustFull))
             {
@@ -556,15 +575,22 @@ namespace AstralKin.Inventory
             motor.AddInvulnerable(seconds);
         }
 
+        /// <summary>아이템(달의 뒷면 열쇠, 성운 안개병)으로 투명한지.</summary>
+        public bool IsStealthed => Time.time < stealthUntil;
+
         void UpdateStealthLook(float now)
         {
             if (bodySprite == null) return;
+            if (Syn != null && Syn.IsStealthed) return; // 시너지(달) 은신이 반투명을 맡는다
             var c = bodySprite.color;
             float want = now < stealthUntil ? StealthAlpha : 1f;
             if (!Mathf.Approximately(c.a, want))
             {
                 c.a = want;
                 bodySprite.color = c;
+                // HitFlash가 매 프레임 원래 색으로 되돌리므로 그쪽 기준색도 같이 바꾼다
+                var flash = GetComponent<AstralKin.Combat.HitFlash>();
+                if (flash != null) flash.SetBaseColor(c);
             }
         }
 

@@ -76,12 +76,36 @@ namespace AstralKin.Player
         /// <summary>흡혈 +% (처치로 쌓이는 흡혈 등)</summary>
         public float TempLifestealPercent;
 
+        // ---- 궤도 시너지 (12/2, SynergyEffects가 매 프레임 넣는다) ----
+        /// <summary>주는 피해 +% (공허)</summary>
+        public float SynergyDamageAmpPercent;
+        /// <summary>이동속도 +% (달 은신)</summary>
+        public float SynergyMoveSpeedPercent;
+        /// <summary>받는 피해 -% (달 월식, 오로라 은하 횡단, 태양 한낮)</summary>
+        public float SynergyDamageTakenReductionPercent;
+        /// <summary>치명타 피해 +% (달 은신 공격)</summary>
+        public float SynergyCritDamagePercent;
+        /// <summary>마법공격력 +% (성운)</summary>
+        public float SynergyMagicAttackPercent;
+        /// <summary>대시 거리 +% (오로라)</summary>
+        public float DashDistancePercent;
+        /// <summary>대시 재사용 대기시간 -% (오로라)</summary>
+        public float DashCooldownReductionPercent;
+        /// <summary>대시 횟수 최소값 (오로라 4단: 3회). 0이면 없음</summary>
+        public int MinDashCharges;
+        /// <summary>대시로 지나간 적에게 주는 피해 (물리공격력 %, 오로라). 아이템(혜성의 심장)과 더한다</summary>
+        public float SynergyDashDamagePercent;
+        /// <summary>맞아도 히트스톱·경직이 없다 (오로라)</summary>
+        public bool NoHurtStagger;
+        /// <summary>대시하는 동안 내내 무적 (오로라 3단: 적 투사체도 통과)</summary>
+        public bool DashFullInvulnerable;
+
         /// <summary>물리 피해 배율 (물리공격력 / 기본값).</summary>
         public float PhysicalMultiplier => PhysicalAttack / BaseAttack;
         /// <summary>마법 피해 배율 (마법공격력 / 기본값).</summary>
-        public float MagicMultiplier => MagicAttack / BaseAttack;
+        public float MagicMultiplier => MagicAttack * (1f + SynergyMagicAttackPercent / 100f) / BaseAttack;
         /// <summary>치명타피해까지 넣은 치명타 배율.</summary>
-        public float TotalCritMultiplier => CritMultiplier + CritDamagePercent / 100f;
+        public float TotalCritMultiplier => CritMultiplier + (CritDamagePercent + SynergyCritDamagePercent) / 100f;
         /// <summary>공격 간격에 곱하는 값 (공격속도가 오르면 작아진다).</summary>
         public float AttackIntervalMultiplier => 1f / (1f + UnityEngine.Mathf.Max(-50f, AttackSpeedPercent + TempAttackSpeedPercent) / 100f);
 
