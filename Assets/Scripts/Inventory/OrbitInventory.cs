@@ -8,7 +8,7 @@ namespace AstralKin.Inventory
     /// 과녁 모양 궤도 인벤토리의 규칙 (화면 없이 규칙만).
     /// - 동심원 4겹 (12/2 NK: 3겹 → 4겹, 궤도 칸 19 → 25): 바깥에서부터 Outer·Middle·Inner·Innermost. 겹마다 바퀴살 6칸.
     /// - 패시브 아이템(직업 전용 포함)은 등급과 상관없이 네 고리의 빈 칸 어디에나 넣을 수 있고, 네 고리는 처음(1단)부터 모두 쓸 수 있다.
-    /// - 가운데 핵 1칸: 신화 등급만 들어가고, 히든 4단으로 진화해야 열린다.
+    /// - 가운데 핵 1칸: 처음부터 열려 있고 등급과 상관없이 패시브 아이템을 넣을 수 있다 (12/2 NK. 예전: 신화 전용, 히든 4단에 열림).
     /// - 넣은 아이템은 뺄 수 없고(상점에서만), 위치는 고리를 돌려서만 바꾼다. 고리는 하나씩 따로 돈다.
     ///
     /// 줄기 끝 기본 스탯 (12/2 NK 두 번째 결정, 예전 6축 방식을 되살렸다):
@@ -48,7 +48,7 @@ namespace AstralKin.Inventory
         // 버튼으로 직접 잠근 줄기. 빙고가 아니어도 풀 때까지 잠겨 있다.
         readonly bool[] lockedByUser = new bool[Spokes];
 
-        /// <summary>진화 단계가 알려 주는 값 (1단 바깥 … 히든 4단 핵). 지금은 핵이 열렸는지 볼 때만 쓴다.</summary>
+        /// <summary>진화 단계가 알려 주는 값 (1단 바깥 … 히든 4단 핵). 12/2부터 핵이 처음부터 열려서 칸을 여는 데는 쓰지 않는다.</summary>
         public OrbitRing Unlocked { get; private set; } = OrbitRing.Outer;
 
         /// <summary>이 궤도를 쓰는 캐릭터 (직업 전용 아이템 효과와 와일드 판정에 쓴다).</summary>
@@ -70,8 +70,8 @@ namespace AstralKin.Inventory
         public static int SlotCount(OrbitRing ring) => ring == OrbitRing.Core ? 1 : Spokes;
 
 
-        /// <summary>그 고리(또는 핵)를 쓸 수 있는지. 네 고리는 항상 쓸 수 있고, 핵만 진화로 열린다.</summary>
-        public bool IsUnlocked(OrbitRing ring) => ring != OrbitRing.Core || Unlocked == OrbitRing.Core;
+        /// <summary>그 고리(또는 핵)를 쓸 수 있는지. 12/2 NK: 네 고리와 핵 모두 처음부터 쓸 수 있다.</summary>
+        public bool IsUnlocked(OrbitRing ring) => true;
 
         public ItemData Get(OrbitRing ring, int spoke)
         {
@@ -91,8 +91,7 @@ namespace AstralKin.Inventory
             if (item == null || !item.IsOrbitItem || !IsUnlocked(ring)) return false;
             if (spoke < 0 || spoke >= SlotCount(ring)) return false;
             if (slots[(int)ring][spoke] != null) return false;
-            if (ring == OrbitRing.Core) return item.grade == ItemGrade.Mythic; // 핵은 신화 전용
-            return true; // 네 고리는 등급과 상관없이 빈 칸이면 된다
+            return true; // 네 고리와 핵 모두 등급과 상관없이 빈 칸이면 된다 (12/2 NK: 핵 신화 전용을 없앴다)
         }
 
         /// <summary>이 아이템을 넣을 수 있는 칸이 하나라도 있는지.</summary>
@@ -174,7 +173,7 @@ namespace AstralKin.Inventory
             return true;
         }
 
-        /// <summary>진화 단계가 바뀌었을 때 (핵이 열리는지 정한다).</summary>
+        /// <summary>진화 단계가 바뀌었을 때 (값만 기억한다. 12/2부터 핵은 처음부터 열려 있다).</summary>
         public void SetUnlocked(OrbitRing ring)
         {
             if (ring == Unlocked) return;

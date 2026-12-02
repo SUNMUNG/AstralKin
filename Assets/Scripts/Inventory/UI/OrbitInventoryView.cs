@@ -546,7 +546,7 @@ namespace AstralKin.Inventory
                 ClearSelection();
             }
             else if (!item.IsOrbitItem) message = $"{item.KindName}은 궤도에 넣을 수 없다";
-            else message = ring == OrbitRing.Core ? "핵 칸에는 넣을 수 없다 (신화 등급만 들어가고, 히든 4단에 열린다)" : "그 칸은 이미 차 있다";
+            else message = "그 칸은 이미 차 있다";
             FinishDrop();
         }
 
