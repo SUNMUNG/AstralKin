@@ -1,0 +1,80 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 657add3ffa1d4a508681fa685d9abf66, type: 3}
+  m_Name: DashAfterimageSet
+  m_EditorClassIdentifier: Assembly-CSharp::AstralKin.Vfx.DashAfterimageSet
+  ghostShader: {fileID: 4800000, guid: 610628f17d95413fbafd2cbf7abec0f6, type: 3}
+  ghostSpacing: 0.75
+  ghostLife: 0.32
+  ghostStartAt: 0.2
+  maxGhostsPerDash: 5
+  burst:
+  - {fileID: 21300000, guid: 18d551f1aa4c421d9f54be099fe48144, type: 3}
+  - {fileID: 21300000, guid: 1a874e9186f2412ca0c8bd963e7f7111, type: 3}
+  - {fileID: 21300000, guid: a68085cd5fa34947a470190d78708d12, type: 3}
+  - {fileID: 21300000, guid: a519cd9012474c729cd4538e48284e96, type: 3}
+  - {fileID: 21300000, guid: 73ba6bb501484bbba75d4657711cc1b7, type: 3}
+  - {fileID: 21300000, guid: 2e32b24048294f5e8547bbf5f22f5236, type: 3}
+  - {fileID: 21300000, guid: 56c9b4296fbe42598b515d12be902329, type: 3}
+  - {fileID: 21300000, guid: 1f8a88b0366241308232c06da8c7f254, type: 3}
+  - {fileID: 21300000, guid: 97ce07b2028c4e499b201013684228e6, type: 3}
+  - {fileID: 21300000, guid: 58be2b145a324c01a1fa55a3a1dc01c7, type: 3}
+  - {fileID: 21300000, guid: 182f39e2134c432a8b9e3637412d8d83, type: 3}
+  - {fileID: 21300000, guid: 8b22de8a9ec94193aeb07e8d295752e3, type: 3}
+  - {fileID: 21300000, guid: 10db1c9e60204796a21e280e9dd09e41, type: 3}
+  - {fileID: 21300000, guid: a6d0792d0a4645a7bdc65e81eca27fab, type: 3}
+  - {fileID: 21300000, guid: fea96a9e58d7457f9391c8e5fc580e80, type: 3}
+  - {fileID: 21300000, guid: cb290d9ca9db4110849df489467276ef, type: 3}
+  - {fileID: 21300000, guid: 8bd79b84b9eb461ea0805b389c2a391b, type: 3}
+  - {fileID: 21300000, guid: c247cb254a2a45f1b146a1d121389ee1, type: 3}
+  - {fileID: 21300000, guid: 68d9230993b94ce397c0118c7cc4606d, type: 3}
+  - {fileID: 21300000, guid: 23b48c3726054beb8e167ba6c2c43c77, type: 3}
+  - {fileID: 21300000, guid: 78f10e0d150f425993c7159b66d15f76, type: 3}
+  - {fileID: 21300000, guid: 831cf2d8e5574638bcd707504b7e0a1c, type: 3}
+  - {fileID: 21300000, guid: cbbee2a2f6a64c7c9c4649ac6461f662, type: 3}
+  - {fileID: 21300000, guid: 5fa301fd8ec6441381f352a473463015, type: 3}
+  - {fileID: 21300000, guid: 800bd23cb5054e88ab4cfcd1b341d9bd, type: 3}
+  - {fileID: 21300000, guid: 1bf6c860b0e74a36ac88369795642883, type: 3}
+  - {fileID: 21300000, guid: b40aafbbefd8419f84fbbd60002d16b7, type: 3}
+  - {fileID: 21300000, guid: fdabaf1aebee4679bc1d8706d80bc413, type: 3}
+  - {fileID: 21300000, guid: 3a1c495ffe7d4080a85b95abeb2fbdb1, type: 3}
+  - {fileID: 21300000, guid: 0512d11224c240eaaaa2de5ed38eef68, type: 3}
+  burstFps: 60
+  sparkleA:
+  - {fileID: 21300000, guid: 7dbcee825b0d4d3b87f44bd3178327f6, type: 3}
+  - {fileID: 21300000, guid: f8c44288db9045398a2fb80d7ee43f30, type: 3}
+  - {fileID: 21300000, guid: 46938eef13544fa98cb2fe7518c03f2f, type: 3}
+  - {fileID: 21300000, guid: e00af1a426804abf86bf4e70d323fce3, type: 3}
+  - {fileID: 21300000, guid: 9cdbbd23e51b4c2c91c8c3c9e05ea5ce, type: 3}
+  - {fileID: 21300000, guid: 805bb4a5954441ff882f20b711dc2b14, type: 3}
+  - {fileID: 21300000, guid: 2440d86cc81f4b348143b2f8b14af795, type: 3}
+  - {fileID: 21300000, guid: 16d187802e1c4d199d292b4f3b4277ae, type: 3}
+  - {fileID: 21300000, guid: 82af02762c49448bb0e7cb2a6a9d128f, type: 3}
+  sparkleB:
+  - {fileID: 21300000, guid: a80c5600a8804ff2ad988deb87d6b411, type: 3}
+  - {fileID: 21300000, guid: d0b54494a8114702bebedc6e44d68dfe, type: 3}
+  - {fileID: 21300000, guid: 722a5c8eaa2c458cb350e96371450f06, type: 3}
+  - {fileID: 21300000, guid: f1e975d44d5c4d97bd290d4d474d84ab, type: 3}
+  - {fileID: 21300000, guid: 7e4606d2c21e4c3cbc373eab142273c3, type: 3}
+  - {fileID: 21300000, guid: 6f561c97d13a46e4991292ab2f9018ff, type: 3}
+  - {fileID: 21300000, guid: cdffad63ee1e4feab6b5ac55398436ce, type: 3}
+  - {fileID: 21300000, guid: 6469ac56b839421d8f6c86cf4b7e3105, type: 3}
+  - {fileID: 21300000, guid: eddcbb3d51d242f2ac80ea07195bc961, type: 3}
+  - {fileID: 21300000, guid: 74019f99618b4568b71d97154f78cd75, type: 3}
+  - {fileID: 21300000, guid: f059875dd1584d6a94f7e8b06cb89067, type: 3}
+  - {fileID: 21300000, guid: b9c0a13199da4ddeb1eaf798563fa6d5, type: 3}
+  - {fileID: 21300000, guid: ac358bfe025747e4b535e88a9b3d3c21, type: 3}
+  sparkleFps: 36
+  sparkleChance: 0.8
+  sparkleBChance: 0.25
+  sparkleScatter: {x: 0.45, y: 0.6}
+  sparkleRise: 0.35

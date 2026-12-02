@@ -17,6 +17,7 @@ namespace AstralKin.GameUI
     /// 카드를 누르거나 숫자 키 1·2·3으로 고른다. 화면은 이 PC에만 뜬다 (각자 고른다).
     /// HUD와 같은 방식: 그림 파일 없이 코드로 uGUI를 만들고, 640×360 기준 픽셀로 놓고 Pixel Perfect Camera와 같은 정수 배율로 키운다.
     /// TEMP: 모양·색·글꼴은 UI 그림이 나오기 전까지 쓰는 임시 모양.
+    /// TEMP (NK 12/2): 카드·제목 띠는 픽셀랩 그림(Art/UI/Choice)을 쓴다. 그림 칸이 비어 있으면 예전 코드 도형으로 그린다.
     /// </summary>
     public class ChoiceView : MonoBehaviour, IEvolutionChoiceView
     {
@@ -39,6 +40,8 @@ namespace AstralKin.GameUI
             public Color Frame;
             /// <summary>제목 위의 작은 글 (예: 등급, "히든").</summary>
             public string Badge;
+            /// <summary>히든 카드 그림을 쓸지 (히든 진화).</summary>
+            public bool Hidden;
         }
 
         /// <summary>자동 시험용: 켜면 화면이 뜨고 0.6초 뒤 무작위 카드를 고른다 (테스트 봇).</summary>
@@ -50,6 +53,14 @@ namespace AstralKin.GameUI
         [SerializeField] PixelPerfectCamera pixelCamera;
         [SerializeField] int fontSize = 8;
 
+        [Header("TEMP: 픽셀랩 카드 그림 (Art/UI/Choice, NK 12/2). 비어 있으면 예전처럼 코드 도형으로 그린다")]
+        [Tooltip("보통 카드 (9-slice)")]
+        [SerializeField] Sprite cardSprite;
+        [Tooltip("히든 진화 카드 (9-slice). 비어 있으면 보통 카드 그림을 쓴다")]
+        [SerializeField] Sprite hiddenCardSprite;
+        [Tooltip("제목 띠 (9-slice, 가로만)")]
+        [SerializeField] Sprite bannerSprite;
+
         static readonly Color Dim = new Color(0.004f, 0.016f, 0.03f, 0.72f);
         static readonly Color PanelColor = Hex(0x151342);
         static readonly Color FrameColor = Hex(0x010407);
@@ -58,7 +69,11 @@ namespace AstralKin.GameUI
         static readonly Color TextColor = Hex(0xC0C1DB);
         static readonly Color BadgeColor = Hex(0xF0BE55);
 
+        const int CanvasOrder = 150;
+
         CanvasScaler scaler;
+        Canvas canvas;
+        RectTransform canvasRect;
         Font font;
         Sprite white;
         GameObject root;
@@ -118,7 +133,8 @@ namespace AstralKin.GameUI
                         Preview = o.Preview,
                         Tint = o.Tint.a > 0f ? o.Tint : Color.white,
                         Frame = o.IsHidden ? Hex(0xC683ED) : DefaultFrame,
-                        Badge = o.IsHidden ? "히든 진화" : ""
+                        Badge = o.IsHidden ? "히든 진화" : "",
+                        Hidden = o.IsHidden
                     });
                 }
             }
@@ -144,17 +160,25 @@ namespace AstralKin.GameUI
                 if (!on) continue;
                 var c = list[i];
                 w.Rect.anchoredPosition = new Vector2(x0 + i * (CardWidth + CardGap), RefHeight / 2 - CardHeight / 2 - 8);
-                w.Frame.color = c.Frame.a > 0f ? c.Frame : DefaultFrame;
+                var frame = c.Frame.a > 0f ? c.Frame : DefaultFrame;
+                if (cardSprite != null)
+                {
+                    // 그림 카드: 히든이면 히든 그림, 아이템 카드는 등급색을 살짝 곱한다 (진화 카드는 그림 그대로)
+                    w.Frame.sprite = c.Hidden && hiddenCardSprite != null ? hiddenCardSprite : cardSprite;
+                    w.Frame.color = c.Hidden || frame == DefaultFrame ? Color.white : Color.Lerp(Color.white, frame, CardTintAmount);
+                }
+                else w.Frame.color = frame;
                 w.Preview.sprite = c.Preview != null ? c.Preview : white;
-                w.Preview.color = c.Preview != null ? (c.Tint.a > 0f ? c.Tint : Color.white) : (c.Tint.a > 0f ? c.Tint : w.Frame.color);
+                w.Preview.color = c.Preview != null ? (c.Tint.a > 0f ? c.Tint : Color.white) : (c.Tint.a > 0f ? c.Tint : frame);
                 w.Preview.preserveAspect = true;
                 w.Badge.text = c.Badge ?? "";
                 w.Title.text = c.Title ?? "";
                 titles[i] = c.Title ?? "";
                 w.Description.text = c.Description ?? "";
-                w.Key.text = $"[{i + 1}]";
+                w.Key.text = cardSprite != null ? $"{i + 1}" : $"[{i + 1}]";
             }
             EnsureEventSystem();
+            FitToParentCanvas();
             root.SetActive(true);
             shownAt = Time.unscaledTime;
             autoPickAt = shownAt + 0.6f;
@@ -198,6 +222,29 @@ namespace AstralKin.GameUI
             if (pixelCamera == null) pixelCamera = FindAnyObjectByType<PixelPerfectCamera>();
             int scale = pixelCamera != null ? Mathf.Max(1, pixelCamera.pixelRatio) : 1;
             if (!Mathf.Approximately(scaler.scaleFactor, scale)) scaler.scaleFactor = scale;
+            FitToParentCanvas();
+        }
+
+        /// <summary>
+        /// 이 캔버스가 HUD 캔버스 아래(같은 오브젝트에 Hud가 있을 때)에 들어가 있으면 부모를 꽉 채우게 맞춘다.
+        /// 씬에서 이 컴포넌트가 Hud보다 먼저 만들어지면, 처음에는 혼자 화면 전체를 쓰는 캔버스로 생겼다가 Hud가 캔버스를 붙이는 순간
+        /// 그때의 크기·위치를 그대로 든 채 HUD 아래로 들어간다. 그러면 위치가 배율만큼 한 번 더 밀려서 화면 오른쪽 위로 치우친다.
+        /// </summary>
+        void FitToParentCanvas()
+        {
+            if (canvas == null || canvas.isRootCanvas) return;
+            if (!canvas.overrideSorting)
+            {
+                // HUD 캔버스 아래에 들어가면 HUD의 정렬 값(100)을 따라가므로, 원래 정렬 값을 따로 쓰게 한다
+                canvas.overrideSorting = true;
+                canvas.sortingOrder = CanvasOrder;
+            }
+            if (canvasRect.anchorMin == Vector2.zero && canvasRect.anchorMax == Vector2.one && canvasRect.offsetMin == Vector2.zero && canvasRect.offsetMax == Vector2.zero) return;
+            canvasRect.anchorMin = Vector2.zero;
+            canvasRect.anchorMax = Vector2.one;
+            canvasRect.pivot = new Vector2(0.5f, 0.5f);
+            canvasRect.offsetMin = Vector2.zero;
+            canvasRect.offsetMax = Vector2.zero;
         }
 
         // ---- 만들기 ----
@@ -206,10 +253,11 @@ namespace AstralKin.GameUI
         {
             var go = new GameObject("ChoiceCanvas", typeof(RectTransform));
             go.transform.SetParent(transform, false);
-            var canvas = go.AddComponent<Canvas>();
+            canvas = go.AddComponent<Canvas>();
+            canvasRect = (RectTransform)go.transform;
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             canvas.pixelPerfect = true;
-            canvas.sortingOrder = 150; // HUD(100)·지도(110) 위, 인벤토리(200) 아래
+            canvas.sortingOrder = CanvasOrder; // HUD(100)·지도(110) 위, 인벤토리(200) 아래
             scaler = go.AddComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ConstantPixelSize;
             go.AddComponent<GraphicRaycaster>();
@@ -222,6 +270,12 @@ namespace AstralKin.GameUI
             var dim = Box(rootRect, "Dim", new Vector2(-RefWidth, -RefHeight), new Vector2(RefWidth * 3, RefHeight * 3), Dim);
             dim.raycastTarget = true; // 뒤의 화면이 눌리지 않게
 
+            if (bannerSprite != null)
+            {
+                // 제목 뒤의 띠 (글자보다 먼저 만들어서 뒤에 그린다)
+                var banner = Box(rootRect, "HeaderBanner", new Vector2((RefWidth - BannerWidth) / 2, RefHeight / 2 + CardHeight / 2 - 2), new Vector2(BannerWidth, bannerSprite.rect.height), Color.white);
+                Skin(banner, bannerSprite);
+            }
             headerText = Label(rootRect, "Header", new Vector2(0, RefHeight / 2 + CardHeight / 2 + 2), new Vector2(RefWidth, 16), TextAnchor.MiddleCenter, fontSize + 4, TitleColor);
             var hint = Label(rootRect, "Hint", new Vector2(0, RefHeight / 2 - CardHeight / 2 - 30), new Vector2(RefWidth, 12), TextAnchor.MiddleCenter, fontSize, TextColor);
             hint.text = "카드를 누르거나 숫자 키로 고르세요";
@@ -237,9 +291,21 @@ namespace AstralKin.GameUI
             w.Rect.pivot = Vector2.zero;
             w.Rect.sizeDelta = new Vector2(CardWidth, CardHeight);
 
+            bool art = cardSprite != null;
             w.Frame = Box(w.Rect, "Frame", new Vector2(-2, -2), new Vector2(CardWidth + 4, CardHeight + 4), DefaultFrame);
-            Box(w.Rect, "Outline", new Vector2(-1, -1), new Vector2(CardWidth + 2, CardHeight + 2), FrameColor);
-            var back = Box(w.Rect, "Back", Vector2.zero, new Vector2(CardWidth, CardHeight), PanelColor);
+            Image back;
+            if (art)
+            {
+                // 픽셀랩 카드: 테두리와 바탕이 한 그림이다
+                Skin(w.Frame, cardSprite);
+                w.Frame.color = Color.white;
+                back = w.Frame;
+            }
+            else
+            {
+                Box(w.Rect, "Outline", new Vector2(-1, -1), new Vector2(CardWidth + 2, CardHeight + 2), FrameColor);
+                back = Box(w.Rect, "Back", Vector2.zero, new Vector2(CardWidth, CardHeight), PanelColor);
+            }
             back.raycastTarget = true;
             var button = w.Rect.gameObject.AddComponent<Button>();
             button.targetGraphic = back;
@@ -250,13 +316,34 @@ namespace AstralKin.GameUI
             int captured = index;
             button.onClick.AddListener(() => Choose(captured));
 
-            w.Preview = Box(w.Rect, "Preview", new Vector2((CardWidth - 64) / 2, CardHeight - 74), new Vector2(64, 64), Color.white);
-            w.Badge = Label(w.Rect, "Badge", new Vector2(0, CardHeight - 88), new Vector2(CardWidth, 12), TextAnchor.MiddleCenter, fontSize, BadgeColor);
-            w.Title = Label(w.Rect, "Title", new Vector2(4, CardHeight - 104), new Vector2(CardWidth - 8, 14), TextAnchor.MiddleCenter, fontSize + 2, TitleColor);
-            w.Description = Label(w.Rect, "Description", new Vector2(8, 20), new Vector2(CardWidth - 16, CardHeight - 128), TextAnchor.UpperLeft, fontSize, TextColor);
+            // 그림 카드는 위쪽 장식과 가장자리 테두리를 피해 내용을 조금 안쪽으로 넣는다
+            int top = art ? 6 : 0;      // 위에서 내리는 양
+            int side = art ? 18 : 8;    // 설명 글자 좌우 여백
+            int bottom = art ? 3 : 4;   // 키 번호 높이 (그림 카드는 아래 보석 안에 숫자만 넣는다)
+            w.Preview = Box(w.Rect, "Preview", new Vector2((CardWidth - 64) / 2, CardHeight - 74 - top), new Vector2(64, 64), Color.white);
+            w.Badge = Label(w.Rect, "Badge", new Vector2(0, CardHeight - 88 - top), new Vector2(CardWidth, 12), TextAnchor.MiddleCenter, fontSize, BadgeColor);
+            w.Title = Label(w.Rect, "Title", new Vector2(4, CardHeight - 104 - top), new Vector2(CardWidth - 8, 14), TextAnchor.MiddleCenter, fontSize + 2, TitleColor);
+            int descY = art ? 22 : 20;
+            w.Description = Label(w.Rect, "Description", new Vector2(side, descY), new Vector2(CardWidth - side * 2, CardHeight - 108 - top - descY), TextAnchor.UpperLeft, fontSize, TextColor);
             w.Description.horizontalOverflow = HorizontalWrapMode.Wrap;
-            w.Key = Label(w.Rect, "Key", new Vector2(0, 4), new Vector2(CardWidth, 12), TextAnchor.MiddleCenter, fontSize, BadgeColor);
+            w.Key = Label(w.Rect, "Key", new Vector2(0, bottom), new Vector2(CardWidth, 12), TextAnchor.MiddleCenter, fontSize, BadgeColor);
             return w;
+        }
+
+        // ---- 픽셀랩 그림 (NK 12/2) ----
+
+        /// <summary>TEMP: 제목 띠 폭 (게임 픽셀).</summary>
+        const int BannerWidth = 200;
+        /// <summary>TEMP: 아이템 카드에 등급색을 얼마나 곱할지 (0이면 그림 그대로).</summary>
+        const float CardTintAmount = 0.35f;
+
+        /// <summary>9-slice 그림을 입힌다. 그림 1픽셀이 게임 1픽셀이 되게 맞춘다 (캔버스 1유닛 = 게임 1픽셀).</summary>
+        void Skin(Image img, Sprite sprite)
+        {
+            img.sprite = sprite;
+            img.type = Image.Type.Sliced;
+            float reference = scaler != null ? scaler.referencePixelsPerUnit : 100f;
+            img.pixelsPerUnitMultiplier = reference / Mathf.Max(1f, sprite.pixelsPerUnit);
         }
 
         RectTransform NewRect(string name, Transform parent)
