@@ -31,9 +31,9 @@ namespace AstralKin.Map
     /// - 전투 칸: 전투 던전 2~3개 (테마만 다르다).
     /// - 특수 칸: FloorMap이 고른 두 종류 + (3개일 때) 전투 던전 하나.
     /// - 진화의 방·보스 칸: 노드 1개 (모든 길이 모인다).
-    /// - 노드마다 던전 테마가 붙는다. 같은 칸의 노드끼리는 테마가 겹치지 않는다.
+    /// - 노드마다 던전 테마가 붙는다. 층 테마가 정해진 층은 모두 그 테마, 아니면 같은 칸의 노드끼리 테마가 겹치지 않게 섞는다.
     /// 같은 seed면 모든 PC에서 같은 지도가 나온다.
-    /// TEMP (NK 12/2): 칸마다 노드 수(2~3), 선 잇는 규칙, 테마 고르는 규칙(6개 중 무작위)은 기획서에 없어서 임시로 정했다.
+    /// TEMP (NK 12/2): 칸마다 노드 수(2~3), 선 잇는 규칙, 테마 고르는 규칙(층 테마가 없으면 6개 중 무작위)은 기획서에 없어서 임시로 정했다.
     /// </summary>
     public sealed class RouteMap
     {
@@ -54,6 +54,16 @@ namespace AstralKin.Map
             Steps = steps;
             Layers = layers;
         }
+
+        /// <summary>
+        /// 층마다 정해진 던전 테마 (테마 번호: 0 별가루 숲, 1 달의 뒷면, 2 성운 바다, 3 고리 잔해 지대, 4 스러지는 별, 5 블랙홀).
+        /// 정해진 층은 모든 노드가 그 테마다. 표에 없는 층(-1)은 테마가 섞여 나온다.
+        /// TEMP (NK 12/2): 1층 = 고리 잔해 지대 (임시). 2층부터는 아직 정하지 않았다.
+        /// </summary>
+        static readonly int[] FloorThemes = { 3 };
+
+        public static int ThemeOfFloor(int floor) =>
+            floor >= 1 && floor <= FloorThemes.Length ? FloorThemes[floor - 1] : -1;
 
         public RouteNode Node(int layer, int index) =>
             layer >= 0 && layer < Layers.Count && index >= 0 && index < Layers[layer].Count ? Layers[layer][index] : null;
@@ -83,8 +93,13 @@ namespace AstralKin.Map
                 }
 
                 var themes = new List<int>();
-                for (int t = 0; t < ThemeCount; t++) themes.Add(t);
-                Shuffle(themes, rng);
+                int floorTheme = ThemeOfFloor(floor);
+                if (floorTheme >= 0) themes.Add(floorTheme);
+                else
+                {
+                    for (int t = 0; t < ThemeCount; t++) themes.Add(t);
+                    Shuffle(themes, rng);
+                }
 
                 var layer = new List<RouteNode>(types.Count);
                 for (int i = 0; i < types.Count; i++)

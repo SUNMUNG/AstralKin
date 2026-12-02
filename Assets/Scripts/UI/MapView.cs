@@ -67,6 +67,13 @@ namespace AstralKin.GameUI
             hintText = Label(root, "Hint", new Vector2(RefWidth / 2 - 150, RefHeight - 32), new Vector2(300, 12), TextAnchor.MiddleCenter);
             bigText = Label(root, "Big", new Vector2(0, RefHeight / 2 + 70), new Vector2(RefWidth, 20), TextAnchor.MiddleCenter);
             bigText.fontSize = fontSize * 2;
+            // 무늬가 많은 바닥 위에서도 읽히게 테두리를 두른다
+            foreach (var t in new[] { titleText, hintText, bigText })
+            {
+                var o = t.gameObject.AddComponent<Outline>();
+                o.effectColor = Frame;
+                o.effectDistance = new Vector2(1, -1);
+            }
         }
 
         void LateUpdate()
