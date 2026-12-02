@@ -12,8 +12,10 @@ namespace AstralKin.Player
         Middle = 1,
         /// <summary>안쪽 (3단)</summary>
         Inner = 2,
+        /// <summary>가장 안쪽 (12/2 고리를 4겹으로 늘리며 추가. 바깥·중간·안쪽과 같이 처음부터 쓸 수 있다)</summary>
+        Innermost = 3,
         /// <summary>가운데 핵 (히든 4단)</summary>
-        Core = 3
+        Core = 4
     }
 
     /// <summary>진화의 방에 들어갔을 때 무슨 방이 되는지.</summary>

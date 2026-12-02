@@ -18,7 +18,7 @@ namespace AstralKin.Inventory
         public float maxDefensePercent = 60f;
 
         [Header("빙고 (기획서 7단계)")]
-        [Tooltip("바퀴살 빙고: 같은 바퀴살의 세 고리 칸이 같은 태그면 그 축에 곱한다")]
+        [Tooltip("바퀴살 빙고: 같은 바퀴살의 네 고리 칸이 같은 태그면 그 축에 곱한다")]
         public float spokeBingoMultiplier = 1.2f;
         [Tooltip("바퀴살 빙고에 핵 칸 태그까지 같으면 대신 곱한다")]
         public float coreBingoMultiplier = 1.44f;

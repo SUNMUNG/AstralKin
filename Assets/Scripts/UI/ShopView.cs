@@ -35,7 +35,7 @@ namespace AstralKin.GameUI
 
         static readonly string[] GradeNames = { "일반", "희귀", "전설", "신화" };
         static readonly int[] GradeColors = { 0xC0C1DB, 0x6FA0E3, 0xF0BE55, 0xC683ED };
-        static readonly string[] RingNames = { "바깥", "중간", "안쪽", "핵" };
+        static readonly string[] RingNames = { "바깥", "둘째", "셋째", "안쪽", "핵" };
         static readonly Color Dim = new Color(0.004f, 0.016f, 0.03f, 0.72f);
         static readonly Color PanelColor = ChoiceView.Hex(0x151342);
         static readonly Color CardColor = ChoiceView.Hex(0x2A2760);
