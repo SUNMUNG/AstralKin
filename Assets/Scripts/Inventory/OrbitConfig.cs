@@ -4,14 +4,15 @@ namespace AstralKin.Inventory
 {
     /// <summary>
     /// 궤도 인벤토리의 수치 모음. 밸런스는 코드를 열지 않고 이 파일에서 고친다.
-    /// TEMP: 여기 있는 숫자는 기획서에 없어서 넣은 임시값이다 (축 효과의 뜻은 NK가 11/30에 정함).
+    /// TEMP: 여기 있는 숫자는 기획서에 없어서 넣은 임시값이다 (줄기 스탯 종류는 NK가 12/2에 다시 정함).
     /// 빙고 배율(1.2, 1.44, 1.5)은 기획서 7단계에 있는 값이다 (11단계에서 확정).
     /// </summary>
     [CreateAssetMenu(menuName = "AstralKin/Orbit Config", fileName = "OrbitConfig")]
     public class OrbitConfig : ScriptableObject
     {
-        [Header("축 효과: 아이템 수치 1이 몇 %가 되는지 (순서: 공격, 치명, 속도, 방어, 흡혈, 행운)")]
-        public float[] axisScale = { 1f, 1f, 0.6f, 0.8f, 0.2f, 1f };
+        [Header("줄기 끝 기본 스탯: 아이템 수치 1이 몇 %가 되는지 (순서: 공격 속도, 물리 공격력, 마법 공격력, 방어력, 치명타 확률, 행운)")]
+        [Tooltip("TEMP: 12/2 스탯 종류를 바꾸면서 넣은 임시값")]
+        public float[] axisScale = { 0.6f, 1f, 1f, 0.8f, 1f, 1f };
         [Tooltip("치명타가 났을 때 피해 배율")]
         public float critMultiplier = 1.5f;
         [Tooltip("방어로 줄일 수 있는 피해의 최대 %")]

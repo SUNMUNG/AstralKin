@@ -44,7 +44,7 @@ namespace AstralKin.Inventory
     /// </summary>
     public enum ItemKind
     {
-        /// <summary>패시브: 궤도에 넣으면 능력치·특수 효과를 주고, 줄기의 시너지로 센다 (직업 전용 인장도 여기에 classOnly를 켠다)</summary>
+        /// <summary>패시브: 궤도에 넣으면 줄기 스탯·능력치·특수 효과를 주고, 시너지로 센다 (직업 전용 인장도 여기에 classOnly를 켠다)</summary>
         Passive = 0,
         /// <summary>소모품: 소모품 칸에 들어가고, 숫자 키로 쓴다</summary>
         Consumable = 1,
@@ -155,10 +155,7 @@ namespace AstralKin.Inventory
         BasicAttackWave = 1,
         /// <summary>강공격(모아 베기) 때 얼음을 부채꼴로 쏜다. specialCount = 개수, specialValue = 개당 피해 (강공격 피해의 %)</summary>
         HeavyIceShards = 2,
-        /// <summary>
-        /// 예전: 모든 축이 오른다. 12/2 줄기 축 수치를 없애면서 효과가 없어졌다 (와일드로만 쓰인다).
-        /// TEMP: 시너지 기준의 새 효과는 기획 미정.
-        /// </summary>
+        /// <summary>모든 축이 오른다. 넣은 바퀴살 축은 value만큼(빙고 배율 적용), 나머지 다섯 축은 specialValue만큼(배율 없음)</summary>
         AllAxes = 3,
 
         // ---- 12/1 아이템 50종 효과 (번호는 네이밍 시안 문서의 아이템 번호) ----
@@ -170,7 +167,7 @@ namespace AstralKin.Inventory
         ClearHeal = 6,
         /// <summary>04 쌍둥이별 펜던트: 기본 공격이 specialValue% 확률로 한 번 더 나간다</summary>
         BasicRepeat = 7,
-        /// <summary>05 별자리 지도: 넣은 줄기의 시너지 단계를 셀 때 +1개로 친다 (TEMP: 12/2 줄기 축 수치를 없애면서 바꿨다. 예전: 같은 바퀴살 아이템 수치 +%)</summary>
+        /// <summary>05 별자리 지도: 같은 바퀴살에 있는 다른 아이템 수치 +specialValue%</summary>
         SpokeBoost = 8,
         /// <summary>06 북두칠성 검집: 기본 공격 specialCount번째마다 별 specialCount개가 사방으로 퍼진다 (개당 물리공격력 specialValue%)</summary>
         SeventhStars = 9,
@@ -234,25 +231,29 @@ namespace AstralKin.Inventory
         DashStarSlash = 38
     }
 
-    /// <summary>예전 바퀴살 6축 (12/2부터 쓰지 않는다. 줄기는 시너지가 됐다: OrbitInventory.SynergyOf).</summary>
+    /// <summary>
+    /// 바퀴살 6축 = 줄기 끝 기본 스탯 (12/2 NK). 바퀴살 칸에 넣은 아이템의 수치가 그 줄기의 스탯으로 들어간다.
+    /// 저장 번호는 예전 6축(공격·치명·속도·방어·흡혈·행운)과 같은 자리다.
+    /// </summary>
     public enum OrbitAxis
     {
-        /// <summary>공격: 주는 피해 +%</summary>
-        Attack = 0,
-        /// <summary>치명: 치명타 확률 +%</summary>
-        Crit = 1,
-        /// <summary>속도: 이동 속도 +%</summary>
-        Speed = 2,
-        /// <summary>방어: 받는 피해 -%</summary>
+        /// <summary>공격 속도 +%</summary>
+        AttackSpeed = 0,
+        /// <summary>물리 공격력 +%</summary>
+        PhysicalAttack = 1,
+        /// <summary>마법 공격력 +%</summary>
+        MagicAttack = 2,
+        /// <summary>방어력: 받는 피해 -% (방어 상한까지)</summary>
         Defense = 3,
-        /// <summary>흡혈: 준 피해의 %만큼 체력 회복</summary>
-        Lifesteal = 4,
-        /// <summary>행운: 값만 저장 (효과는 나중에)</summary>
+        /// <summary>치명타 확률 +%</summary>
+        CritChance = 4,
+        /// <summary>행운</summary>
         Luck = 5
     }
 
     /// <summary>
-    /// 아이템 하나. 패시브 아이템은 태그(시너지)를 하나 가지고, 같은 시너지 줄기에 모이면 시너지 단계가 오른다 (12/2).
+    /// 아이템 하나. 패시브 아이템은 수치(value) 하나와 태그(시너지) 하나를 가진다.
+    /// 수치는 넣은 줄기의 기본 스탯(공속·물공·마공·방어·치확·행운)으로 들어가고, 한 줄기에 같은 시너지가 모이면 특수 시너지 단계가 오른다 (12/2).
     /// 능력치(stats)와 특수 효과(special)는 어느 칸에 넣든 그대로 들어간다.
     /// 소모품은 value가 효과의 크기다 (예: 체력 회복 %).
     /// </summary>
@@ -264,7 +265,7 @@ namespace AstralKin.Inventory
         public ItemKind kind = ItemKind.Passive;
         public ItemGrade grade = ItemGrade.Common;
         public ItemTag tag = ItemTag.None;
-        [Tooltip("패시브: 12/2부터 쓰지 않는다 (예전 축 수치). 소모품: 효과의 크기 (예: 회복 %)")]
+        [Tooltip("패시브: 넣은 줄기의 기본 스탯으로 들어갈 수치. 소모품: 효과의 크기 (예: 회복 %)")]
         public float value = 5f;
         [Tooltip("그림 (없으면 등급 색 상자로 보인다). 최종 그림은 SH")]
         public Sprite icon;
@@ -315,12 +316,12 @@ namespace AstralKin.Inventory
                 {
                     case ItemSpecial.BasicAttackWave: return $"기본 공격 때 검기가 하나 더 나간다 (피해 {specialValue:0.#}%)";
                     case ItemSpecial.HeavyIceShards: return $"강공격 때 얼음 {Mathf.Max(1, specialCount)}개를 부채꼴로 쏜다 (개당 피해 {specialValue:0.#}%)";
-                    case ItemSpecial.AllAxes: return "어느 줄기에 넣어도 그 시너지로 센다 (와일드)";
+                    case ItemSpecial.AllAxes: return $"모든 줄기 스탯이 오른다 (넣은 줄기 +{value:0.#}, 나머지 줄기 +{specialValue:0.#})";
                     case ItemSpecial.KillStardust: return $"적을 처치하면 스타더스트 +{specialValue:0.#}";
                     case ItemSpecial.CritHaste: return $"치명타가 나면 {specialValue2:0.#}초 동안 이동속도 +{specialValue:0.#}%";
                     case ItemSpecial.ClearHeal: return $"방을 클리어하면 체력 {specialValue:0.#}% 회복";
                     case ItemSpecial.BasicRepeat: return $"기본 공격이 {specialValue:0.#}% 확률로 한 번 더 나간다";
-                    case ItemSpecial.SpokeBoost: return "넣은 줄기의 시너지를 1개 더 있는 것으로 센다";
+                    case ItemSpecial.SpokeBoost: return $"같은 줄기에 있는 다른 아이템 수치 +{specialValue:0.#}%";
                     case ItemSpecial.SeventhStars: return $"기본 공격 {Mathf.Max(1, specialCount)}번째마다 별 {Mathf.Max(1, specialCount)}개가 퍼진다 (개당 물리공격력 {specialValue:0.#}%)";
                     case ItemSpecial.ReviveOnce: return $"판마다 한 번, 쓰러지면 체력 {specialValue:0.#}%로 일어나고 {specialValue2:0.#}초 무적";
                     case ItemSpecial.DashEmpower: return $"대시 뒤 다음 기본 공격 피해 +{specialValue:0.#}%";

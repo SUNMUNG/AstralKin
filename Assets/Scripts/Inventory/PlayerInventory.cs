@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using AstralKin.Player;
 using AstralKin.Shop;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace AstralKin.Inventory
 {
@@ -125,12 +126,33 @@ namespace AstralKin.Inventory
         void Update()
         {
             EnsureView();
+            DebugRandomItemKey();
 
             // 소모품 키 (이 PC가 조종하는 플레이어만, 다른 화면이 열려 입력이 꺼져 있으면 쓰지 않는다)
             if (motor == null || motor.IsRemote || !motor.InputEnabled || motor.IsDowned) return;
             if (Local != this) return;
             int slot = motor.Input.ConsumableSlotPressed;
             if (slot >= 0) UseConsumable(slot);
+        }
+
+        /// <summary>
+        /// TEMP (시험용): F5를 누르면 아이템 목록에서 패시브 아이템 하나를 무작위로 골라 보관함에 넣는다.
+        /// 에디터와 개발 빌드에서만 동작한다. 정식 출시 전에 지운다.
+        /// </summary>
+        void DebugRandomItemKey()
+        {
+            if (!Application.isEditor && !Debug.isDebugBuild) return;
+            if (motor == null || motor.IsRemote || Local != this) return;
+            var kb = Keyboard.current;
+            if (kb == null || !kb.f5Key.wasPressedThisFrame) return;
+            var db = database != null ? database : ItemDrops.Database;
+            if (db == null) return;
+            var pool = new List<ItemData>();
+            foreach (var it in db.items) if (it != null && it.IsOrbitItem) pool.Add(it);
+            if (pool.Count == 0) return;
+            var item = pool[UnityEngine.Random.Range(0, pool.Count)];
+            Acquire(item);
+            Debug.Log($"[F5 시험] 보관함에 {item.displayName} 추가");
         }
 
         /// <summary>내 플레이어인데 씬에 인벤토리 화면이 없으면 만든다. 시험 씬처럼 이미 놓여 있으면 그것을 쓴다.</summary>
@@ -350,14 +372,21 @@ namespace AstralKin.Inventory
 
         // ---- 능력치·시너지 ----
 
-        /// <summary>그 줄기 시너지의 지금 단계 (0 = 없음, 2~5).</summary>
-        public int SynergyTier(int spoke) => Orbit.SynergyTier(spoke);
+        /// <summary>줄기 끝 기본 스탯 하나의 지금 값 (%), 빙고 배율 포함.</summary>
+        public float AxisPercent(OrbitAxis axis)
+        {
+            float sum = Orbit.AxisValueSum(axis, form != null ? form.Character : null);
+            return Config != null ? Config.AxisPercent(axis, sum) : sum;
+        }
+
+        /// <summary>특수 시너지의 지금 단계 (0 = 없음, 2~5). synergy는 시너지 번호 (0 별 … 5 공허).</summary>
+        public int SynergyTier(int synergy) => Orbit.SynergyTier(synergy);
 
         void Recalculate()
         {
             if (motor == null) return;
             var b = motor.Bonuses;
-            // 12/2 NK: 줄기 축 수치(공격·치명·속도·방어·흡혈·행운 +%)는 없앴다. 줄기는 시너지가 됐다 (SynergyEffects).
+            // 줄기 끝 기본 스탯은 아이템 능력치를 다 더한 뒤에 넣는다 (아래)
             b.DamagePercent = b.CritChancePercent = b.MoveSpeedPercent = b.DamageReductionPercent = b.LifestealPercent = b.Luck = 0f;
             b.CritMultiplier = Config != null ? Config.critMultiplier : 1.5f;
 
@@ -391,7 +420,16 @@ namespace AstralKin.Inventory
                     }
                 }
             }
-            // TEMP: 방어력 1 = 받는 피해 -1% (미정이라 임시값). 방어 축과 합쳐 상한을 넘지 않는다
+            // 줄기 끝 기본 스탯 (12/2 NK: 공속·물공·마공·방어·치확·행운)
+            // TEMP: 물리·마법 공격력은 아이템 능력치까지 더한 값에 +%로 곱한다 (미정이라 임시값)
+            b.AttackSpeedPercent += AxisPercent(OrbitAxis.AttackSpeed);
+            b.PhysicalAttack *= 1f + AxisPercent(OrbitAxis.PhysicalAttack) / 100f;
+            b.MagicAttack *= 1f + AxisPercent(OrbitAxis.MagicAttack) / 100f;
+            defense += AxisPercent(OrbitAxis.Defense);
+            b.CritChancePercent += AxisPercent(OrbitAxis.CritChance);
+            b.Luck += AxisPercent(OrbitAxis.Luck);
+
+            // TEMP: 방어력 1 = 받는 피해 -1% (미정이라 임시값). 방어 줄기와 합쳐 상한을 넘지 않는다
             b.DamageReductionPercent = Mathf.Min(b.DamageReductionPercent + defense, Config != null ? Config.maxDefensePercent : 60f);
 
             // 궤도 아이템의 특수 효과 (같은 효과는 더한다)
