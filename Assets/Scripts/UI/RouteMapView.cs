@@ -13,6 +13,8 @@ namespace AstralKin.GameUI
     /// 갈래 지도 화면 (슬레이 더 스파이어처럼 왼쪽에서 오른쪽으로 칸이 이어진다).
     /// - 지도 고르기(RunDirector.Phase.MapSelect)일 때 뜬다. 이어진 다음 노드를 누르면 그 던전을 고른다.
     ///   여럿이면 모두 같은 노드를 골라야 출발한다. 노드 위 작은 네모가 누가 골랐는지다 (P1~P4 색).
+    /// - 지도를 고르는 중에 ESC를 누르면 창을 닫고 움직일 수 있다. 닫힌 동안 [M]을 누르면 다시 연다.
+    ///   다음 고르기 차례가 오면 다시 저절로 뜬다.
     /// - 던전 안에서 M을 누르고 있으면 보기만 한다.
     /// - 노드: 아이콘 = 방 종류, 아래 글자 = 던전 테마. 지나온 노드는 금색 테두리, 지금 노드는 하늘색 테두리.
     /// RunDirector가 처음 생길 때 스스로 하나 만든다. 화면은 640×360 기준으로 그린다.
@@ -40,6 +42,9 @@ namespace AstralKin.GameUI
         readonly List<(RectTransform rt, int index)> pulsing = new List<(RectTransform, int)>();
         string builtKey = "";
         PlayerMotor lockedMotor;
+        /// <summary>지도 고르기 중에 ESC로 창을 닫아 둔 상태. 고르기가 끝나면 풀린다.</summary>
+        bool hidden;
+        Text closedHint;
         float autoPickAt = -1f;
 
         void Awake()
@@ -64,7 +69,17 @@ namespace AstralKin.GameUI
             bool selecting = run != null && run.CurrentPhase == RunDirector.Phase.MapSelect && run.Route != null;
             bool peek = run != null && run.Route != null && run.CurrentPhase != RunDirector.Phase.Idle && !selecting
                         && kb != null && kb.mKey.isPressed && !PauseMenu.IsOpen;
-            bool show = selecting || peek;
+
+            // ESC로 고르기 창 닫기 / M으로 다시 열기
+            if (!selecting) hidden = false;
+            else if (kb != null && !PauseMenu.IsOpen)
+            {
+                if (!hidden && kb.escapeKey.wasPressedThisFrame) hidden = true;
+                else if (hidden && kb.mKey.wasPressedThisFrame) hidden = false;
+            }
+            ShowClosedHint(selecting && hidden);
+
+            bool show = (selecting && !hidden) || peek;
 
             if (!show)
             {
@@ -114,6 +129,24 @@ namespace AstralKin.GameUI
             lockedMotor = null;
         }
 
+        /// <summary>고르기 창을 닫아 둔 동안 화면 위쪽에 다시 여는 키를 알려 준다.</summary>
+        void ShowClosedHint(bool visible)
+        {
+            if (closedHint == null)
+            {
+                if (!visible) return;
+                closedHint = kit.Label(root, "ClosedHint", new Vector2(0, 60), new Vector2(MenuKit.RefWidth, 12),
+                    "[M] 지도 열기 - 다음 던전을 골라야 출발한다", TextAnchor.MiddleCenter, 8, MenuKit.Gold);
+                if (closedHint.GetComponent<Outline>() == null)
+                {
+                    var outline = closedHint.gameObject.AddComponent<Outline>();
+                    outline.effectColor = MenuKit.Frame;
+                    outline.effectDistance = new Vector2(1, -1);
+                }
+            }
+            if (closedHint.gameObject.activeSelf != visible) closedHint.gameObject.SetActive(visible);
+        }
+
         // ---- 그리기 ----
 
         void Build(RunDirector run, bool selecting)
@@ -130,7 +163,7 @@ namespace AstralKin.GameUI
             kit.Skin(window, "Frame", Vector2.zero, new Vector2(WinW, WinH), kit.Art.window, MenuKit.Back, true);
             title = kit.Label(window, "Title", new Vector2(0, WinH - 32), new Vector2(WinW, 16), $"{run.Floor}층 지도", TextAnchor.MiddleCenter, 8, MenuKit.Gold);
             sub = kit.Label(window, "Sub", new Vector2(0, WinH - 46), new Vector2(WinW, 12),
-                selecting ? "다음 던전을 고르세요" : "M을 떼면 닫힌다", TextAnchor.MiddleCenter, 8, MenuKit.DimText);
+                selecting ? "다음 던전을 고르세요   [ESC] 닫기" : "M을 떼면 닫힌다", TextAnchor.MiddleCenter, 8, MenuKit.DimText);
             info = kit.Label(window, "Info", new Vector2(0, 40), new Vector2(WinW, 12), "", TextAnchor.MiddleCenter);
             hint = kit.Label(window, "Hint", new Vector2(0, 24), new Vector2(WinW, 12), HintText(run, selecting), TextAnchor.MiddleCenter, 8, MenuKit.Gold);
 
