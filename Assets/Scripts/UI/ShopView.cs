@@ -48,7 +48,11 @@ namespace AstralKin.GameUI
         static readonly Color GoldColor = ChoiceView.Hex(0xF0BE55);
         static readonly Color WarnColor = ChoiceView.Hex(0xE07E6C);
 
+        const int CanvasOrder = 140;
+
         CanvasScaler scaler;
+        Canvas canvas;
+        RectTransform canvasRect;
         Font font;
         Sprite white;
         GameObject root;
@@ -103,6 +107,7 @@ namespace AstralKin.GameUI
             openedAt = Time.unscaledTime;
             autoDone = false;
             EnsureEventSystem();
+            FitToParentCanvas();
             root.SetActive(true);
             Redraw();
         }
@@ -146,6 +151,29 @@ namespace AstralKin.GameUI
             if (pixelCamera == null) pixelCamera = FindAnyObjectByType<PixelPerfectCamera>();
             int scale = pixelCamera != null ? Mathf.Max(1, pixelCamera.pixelRatio) : 1;
             if (!Mathf.Approximately(scaler.scaleFactor, scale)) scaler.scaleFactor = scale;
+            FitToParentCanvas();
+        }
+
+        /// <summary>
+        /// 이 캔버스가 HUD 캔버스 아래(같은 오브젝트에 Hud가 있을 때)에 들어가 있으면 부모를 꽉 채우게 맞춘다.
+        /// 씬에서 이 컴포넌트가 Hud보다 먼저 만들어지면, 처음에는 혼자 화면 전체를 쓰는 캔버스로 생겼다가 Hud가 캔버스를 붙이는 순간
+        /// 그때의 크기·위치를 그대로 든 채 HUD 아래로 들어간다. 그러면 위치가 배율만큼 한 번 더 밀려서 화면 오른쪽 위로 치우친다.
+        /// </summary>
+        void FitToParentCanvas()
+        {
+            if (canvas == null || canvas.isRootCanvas) return;
+            if (!canvas.overrideSorting)
+            {
+                // HUD 캔버스 아래에 들어가면 HUD의 정렬 값(100)을 따라가므로, 원래 정렬 값을 따로 쓰게 한다
+                canvas.overrideSorting = true;
+                canvas.sortingOrder = CanvasOrder;
+            }
+            if (canvasRect.anchorMin == Vector2.zero && canvasRect.anchorMax == Vector2.one && canvasRect.offsetMin == Vector2.zero && canvasRect.offsetMax == Vector2.zero) return;
+            canvasRect.anchorMin = Vector2.zero;
+            canvasRect.anchorMax = Vector2.one;
+            canvasRect.pivot = new Vector2(0.5f, 0.5f);
+            canvasRect.offsetMin = Vector2.zero;
+            canvasRect.offsetMax = Vector2.zero;
         }
 
         void AutoShop()
@@ -357,10 +385,11 @@ namespace AstralKin.GameUI
         {
             var go = new GameObject("ShopCanvas", typeof(RectTransform));
             go.transform.SetParent(transform, false);
-            var canvas = go.AddComponent<Canvas>();
+            canvas = go.AddComponent<Canvas>();
+            canvasRect = (RectTransform)go.transform;
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             canvas.pixelPerfect = true;
-            canvas.sortingOrder = 140; // HUD·지도 위, 고르기 화면(150)·인벤토리(200) 아래
+            canvas.sortingOrder = CanvasOrder; // HUD·지도 위, 고르기 화면(150)·인벤토리(200) 아래
             scaler = go.AddComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ConstantPixelSize;
             go.AddComponent<GraphicRaycaster>();
