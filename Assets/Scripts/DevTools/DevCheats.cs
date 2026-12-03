@@ -13,8 +13,8 @@ namespace AstralKin.DevTools
     /// 시험용 치트 패널 (F1). 에디터와 개발 빌드에서만 생긴다.
     /// 기능을 볼 때마다 1맵 처음부터 돌지 않고 원하는 방·맵으로 바로 가서 그 기능만 확인하려고 만들었다 (11/30 요청).
     /// - 판: 원하는 맵부터 시작, 다음 맵, 판 끝내기 (방장만)
-    /// - 방: 종류별 방으로 모두 옮기기, 지금 방 깨기, 지도 다 보기 (방장만)
-    /// - 나: 무적, 체력 가득, 재화 +100, 아이템 3개 (각자)
+    /// - 방: 종류별 방으로 모두 옮기기, 지금 방 깨기, 지도 다 보기, 떠돌이 상인 부르기 (방장만)
+    /// - 나: 무적, 체력 가득, 재화 +100, 아이템 3개, 상자 조각 +1 (각자. 치트로 넣은 조각은 상자를 놓지 않고 숫자만 오른다)
     /// TEMP: 테스트 기획 구현을 확인하는 도구다. 출시 빌드에는 들어가지 않는다 (Debug.isDebugBuild).
     /// </summary>
     public class DevCheats : MonoBehaviour
@@ -52,7 +52,7 @@ namespace AstralKin.DevTools
             label ??= new GUIStyle(GUI.skin.label) { fontSize = 13, normal = { textColor = Color.white } };
             var run = RunDirector.Instance;
             const float w = 330f;
-            var area = new Rect(Screen.width - w - 10f, 60f, w, 360f);
+            var area = new Rect(Screen.width - w - 10f, 60f, w, 380f);
             GUI.Box(area, "치트 (F1로 닫기)");
             GUILayout.BeginArea(new Rect(area.x + 8f, area.y + 24f, area.width - 16f, area.height - 30f));
 
@@ -90,6 +90,7 @@ namespace AstralKin.DevTools
                 GUILayout.BeginHorizontal();
                 if (GUILayout.Button("지금 방 깨기")) run.CheatClearRoom();
                 if (GUILayout.Button("지도 다 보기")) run.CheatRevealMap();
+                if (GUILayout.Button("상인 부르기")) run.CheatMerchant();
                 GUILayout.EndHorizontal();
             }
 
@@ -105,6 +106,7 @@ namespace AstralKin.DevTools
             GUILayout.BeginHorizontal();
             if (GUILayout.Button("재화 +100")) RunCurrency.Add(100);
             if (GUILayout.Button("아이템 3개")) GiveItems(3);
+            if (GUILayout.Button("조각 +1")) ChestPieces.Add(1);
             GUILayout.EndHorizontal();
 
             var room = Room.Current;

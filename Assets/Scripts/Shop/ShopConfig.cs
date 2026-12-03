@@ -39,9 +39,31 @@ namespace AstralKin.Shop
         [Tooltip("등급별 파는 값 (일반, 희귀, 전설, 신화). NK의 분해 값(5·15·40·100)보다 조금 더 받는다. TEMP")]
         public int[] sellPrice = { 8, 22, 60, 150 };
 
+        [Header("뽑기 (테스트 기획 Q24, 16-3)")]
+        [Tooltip("첫 값")]
+        public int gachaBaseCost = 30;
+        [Tooltip("뽑을 때마다 값에 곱하는 수. 맵이 바뀌면 첫 값으로 돌아간다")]
+        public float gachaMultiplier = 1.5f;
+
+        [Header("진화의 돌 (테스트 기획 Q11, 16-3)")]
+        [Tooltip("상점에 진화의 돌이 놓일 확률 (0~1)")]
+        [Range(0f, 1f)] public float stoneChance = 0.15f;
+        [Tooltip("진화의 돌 값 = 전설 아이템 값 × 이 수")]
+        public float stonePriceMultiplier = 2f;
+
+        [Header("떠돌이 상인 (테스트 기획 Q25, 16-3)")]
+        [Tooltip("물건 수")]
+        public int merchantStock = 3;
+        [Tooltip("물건 칸마다 신화 등급이 놓일 확률 (0~1)")]
+        [Range(0f, 1f)] public float merchantMythicChance = 0.15f;
+        [Tooltip("물건 칸마다 진화의 돌이 놓일 확률 (0~1)")]
+        [Range(0f, 1f)] public float merchantStoneChance = 0.10f;
+
         public int PriceOf(ItemData item)
         {
             if (item == null || itemPrice == null || itemPrice.Length == 0) return 0;
+            if (item.kind == ItemKind.EvolutionStone)
+                return Mathf.RoundToInt(itemPrice[Mathf.Clamp((int)ItemGrade.Legendary, 0, itemPrice.Length - 1)] * stonePriceMultiplier);
             return itemPrice[Mathf.Clamp((int)item.grade, 0, itemPrice.Length - 1)];
         }
 
@@ -49,6 +71,14 @@ namespace AstralKin.Shop
         {
             if (item == null || sellPrice == null || sellPrice.Length == 0) return 0;
             return sellPrice[Mathf.Clamp((int)item.grade, 0, sellPrice.Length - 1)];
+        }
+
+        /// <summary>이번 맵에서 pullsDone번 뽑은 뒤의 뽑기 값 (30, 45, 68, 101…).</summary>
+        public int GachaCost(int pullsDone)
+        {
+            double cost = gachaBaseCost;
+            for (int i = 0; i < pullsDone; i++) cost *= Mathf.Max(1f, gachaMultiplier);
+            return (int)System.Math.Min(System.Math.Round(cost), 99999);
         }
 
         public int RerollCost(int rerollsDone)

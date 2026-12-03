@@ -39,7 +39,7 @@ namespace AstralKin.GameUI
         Sprite white;
 
         Image healthFill, shieldFill;
-        Text healthText, shieldText, dashText, currencyText;
+        Text healthText, shieldText, dashText, currencyText, piecesText;
         Image[] dashPips = new Image[0];
         Image dashRecharge;
         Slot qSlot, eSlot, rSlot;
@@ -89,6 +89,8 @@ namespace AstralKin.GameUI
 
             // 오른쪽 위: 재화
             currencyText = Label(root, "CurrencyText", new Vector2(RefWidth - 110, RefHeight - 20), new Vector2(100, 12), TextAnchor.MiddleRight);
+            // 재화 왼쪽: 상자 조각 (테스트 기획 Q3)
+            piecesText = Label(root, "PiecesText", new Vector2(RefWidth - 206, RefHeight - 20), new Vector2(92, 12), TextAnchor.MiddleRight);
 
             // 아래 가운데: Q, E, R
             qSlot = SkillSlot(root, "Q", new Vector2(RefWidth / 2 - 44, 10), CooldownShade, true);
@@ -144,6 +146,11 @@ namespace AstralKin.GameUI
             rSlot.Frame.color = combat.UltReady ? UltColor : Frame;
 
             currencyText.text = $"재화 {RunCurrency.Amount}";
+            bool gained = Time.unscaledTime - ChestPieces.LastGainAt < 2.5f && ChestPieces.LastGain > 0;
+            piecesText.text = gained
+                ? $"상자 조각 {ChestPieces.Amount}/{ChestPieces.Needed} (+{ChestPieces.LastGain}{(ChestPieces.LastGainNoHit ? " 무피격" : "")})"
+                : $"상자 조각 {ChestPieces.Amount}/{ChestPieces.Needed}";
+            piecesText.color = gained ? UltColor : TextColor;
         }
 
         bool Bind()

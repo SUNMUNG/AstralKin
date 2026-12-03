@@ -13,7 +13,8 @@ using UnityEngine.UI;
 namespace AstralKin.GameUI
 {
     /// <summary>
-    /// 상점 화면. 상점 주인(ShopStation)에게 다가가면 열린다. 탭 3개: 사기(아이템·리롤·회복), 빼기(궤도 아이템), 팔기(보관함 아이템).
+    /// 상점 화면. 상점 주인(ShopStation)에게 다가가면 열린다. 탭 3개: 사기(아이템·리롤·뽑기·회복), 빼기(궤도 아이템), 팔기(보관함 아이템).
+    /// 떠돌이 상인(테스트 기획 Q25)도 이 화면을 쓴다: 물건과 팔기만 있다.
     /// 규칙과 값은 ShopStation·ShopConfig에 있고, 이 화면은 보여 주고 누르기만 한다. 열려 있는 동안은 움직이지 않는다.
     /// HUD와 같은 방식: 코드로 uGUI를 만들고 640×360 기준 픽셀로 놓는다.
     /// TEMP: 모양·색·글꼴은 UI 그림이 나오기 전까지 쓰는 임시 모양.
@@ -190,7 +191,8 @@ namespace AstralKin.GameUI
             if (best >= 0) TryBuy(best);
             else Debug.Log($"[Shop] (봇) 살 수 있는 아이템 없음, 재화 {RunCurrency.Amount}");
             if (inventory != null && inventory.Stash.Count > 0) TrySell(0);
-            if (RunCurrency.Amount >= station.RerollCost) TryReroll();
+            if (!station.IsMerchant && RunCurrency.Amount >= station.GachaCost) TryGacha();
+            if (!station.IsMerchant && RunCurrency.Amount >= station.RerollCost) TryReroll();
             Redraw(); // 그리기도 한 번 거친다 (화면 코드 확인용)
             SetTab(Tab.Remove); Redraw();
             SetTab(Tab.Sell); Redraw();
@@ -207,8 +209,17 @@ namespace AstralKin.GameUI
             else Say("재화가 부족해요.", true);
         }
 
+        void TryGacha()
+        {
+            if (station.IsMerchant) return;
+            var it = station.Gacha();
+            if (it != null) Say($"{GradeNames[Mathf.Clamp((int)it.grade, 0, 3)]} 등급 {it.displayName}이(가) 나왔어요!", false);
+            else Say("재화가 부족해요.", true);
+        }
+
         void TryReroll()
         {
+            if (station.IsMerchant) return;
             if (station.Reroll()) Say("새 물건이 놓였어요.", false);
             else Say("재화가 부족해요.", true);
         }
@@ -257,7 +268,7 @@ namespace AstralKin.GameUI
             if (station == null) return;
             inventory = PlayerInventory.Local;
             for (int i = content.childCount - 1; i >= 0; i--) Destroy(content.GetChild(i).gameObject);
-            headerText.text = $"상점      재화 {RunCurrency.Amount}";
+            headerText.text = $"{(station.IsMerchant ? "떠돌이 상인" : "상점")}      재화 {RunCurrency.Amount}";
             for (int i = 0; i < 3; i++) tabImages[i].color = (int)tab == i ? TabOn : ButtonOff;
             messageText.text = message;
             messageText.color = messageWarn ? WarnColor : GoldColor;
@@ -299,10 +310,19 @@ namespace AstralKin.GameUI
                 desc.text = $"{it.description}\n수치 {it.value:0.#}";
                 Label(card, "Price", new Vector2(0, 6), new Vector2(cw, 12), TextAnchor.MiddleCenter, price <= RunCurrency.Amount ? GoldColor : WarnColor).text = $"[{i + 1}] {price}";
             }
-            int bw = 150;
-            Button(content, "Reroll", new Vector2(PanelW / 2 - bw - 8, 52), new Vector2(bw, 18), ButtonColor, $"리롤 ({station.RerollCost})", TryReroll);
+            if (station.IsMerchant)
+            {
+                Label(content, "MerchantInfo", new Vector2(0, 54), new Vector2(PanelW, 12), TextAnchor.MiddleCenter, TextColor).text =
+                    "떠돌이 상인은 물건만 팔아요. 다른 상점에 없는 신화 등급과 진화의 돌이 나오기도 해요.";
+                return;
+            }
+            const int bw = 150, bgap = 8;
+            int bx = (PanelW - (bw * 3 + bgap * 2)) / 2;
+            Button(content, "Reroll", new Vector2(bx, 52), new Vector2(bw, 18), ButtonColor, $"리롤 ({station.RerollCost})", TryReroll);
+            Button(content, "Gacha", new Vector2(bx + bw + bgap, 52), new Vector2(bw, 18), station.GachaCost <= RunCurrency.Amount ? ButtonColor : ButtonOff,
+                $"뽑기 ({station.GachaCost})", TryGacha);
             int healLeft = cfg.healLimit - station.HealsUsed;
-            Button(content, "Heal", new Vector2(PanelW / 2 + 8, 52), new Vector2(bw, 18), station.CanHeal ? ButtonColor : ButtonOff,
+            Button(content, "Heal", new Vector2(bx + (bw + bgap) * 2, 52), new Vector2(bw, 18), station.CanHeal ? ButtonColor : ButtonOff,
                 $"회복 {Mathf.RoundToInt(cfg.healFraction * 100)}% ({cfg.healPrice})  남은 {healLeft}", TryHeal);
         }
 

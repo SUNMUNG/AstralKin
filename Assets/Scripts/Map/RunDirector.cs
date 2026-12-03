@@ -74,6 +74,12 @@ namespace AstralKin.Map
         [SerializeField] float wideRoomCount = 1.6f;
         [SerializeField] float bigRoomCount = 2.4f;
 
+        [Header("떠돌이 상인 (테스트 기획 Q25)")]
+        [Tooltip("전투 방을 깬 뒤 떠돌이 상인이 나타날 확률 (0~1). 맵당 한 번까지. 16-3")]
+        [Range(0f, 1f)] [SerializeField] float merchantChance = 0.08f;
+        [Tooltip("떠돌이 상인으로 쓸 상점 주인 프리팹 (ShopStation이 붙은 것). TEMP: 상점 주인과 같은 프리팹을 색만 바꿔 쓴다")]
+        [SerializeField] GameObject merchantPrefab;
+
         readonly NetworkVariable<int> netSeed = new NetworkVariable<int>(0);
         readonly NetworkVariable<int> netFloor = new NetworkVariable<int>(1);
         readonly NetworkVariable<double> netRunStartedAt = new NetworkVariable<double>(0);
@@ -88,6 +94,8 @@ namespace AstralKin.Map
         readonly NetworkVariable<int> netAtDoor = new NetworkVariable<int>(0);
         readonly NetworkVariable<int> netNeeded = new NetworkVariable<int>(0);
         readonly NetworkVariable<bool> netPortal = new NetworkVariable<bool>(false);
+        /// <summary>이번 맵에서 떠돌이 상인이 나타난 방 번호 (없으면 -1).</summary>
+        readonly NetworkVariable<int> netMerchantRoom = new NetworkVariable<int>(-1);
 
         public static RunDirector Instance { get; private set; }
 
@@ -112,6 +120,8 @@ namespace AstralKin.Map
         // 모든 PC
         FloorLayout layout;
         bool pendingStartTeleport;
+        GameObject merchantObject;
+        int merchantShownRoom = -1;
         GameObject portalVisual;
 
         public Phase CurrentPhase => netPhase.Value;
@@ -177,6 +187,8 @@ namespace AstralKin.Map
         public int NeededAtDoor => netNeeded.Value;
 
         /// <summary>다음 맵으로 가는 포털이 열렸는지 (보스를 깬 뒤).</summary>
+        /// <summary>떠돌이 상인이 있는 방 번호 (없으면 -1).</summary>
+        public int MerchantRoom => netMerchantRoom.Value;
         public bool PortalOpen => netPortal.Value;
         public Vector2 PortalPosition
         {
@@ -303,6 +315,7 @@ namespace AstralKin.Map
             ClearFollow();
             SetGather(Gather.None, 0, 0);
             netPortal.Value = false;
+            netMerchantRoom.Value = -1;
             if (layout == null) return;
 
             float hp = Pick(floorHealth, netFloor.Value);
@@ -389,7 +402,14 @@ namespace AstralKin.Map
             foreach (var p in PlayerNetwork.All)
                 if (p != null && p.IsDown) p.ServerRevive(reviveOnClearRatio);
 
-            if (layout == null || room.FloorIndex != layout.BossIndex) return;
+            if (layout == null) return;
+            // Q25: 전투 방을 깨면 가끔 떠돌이 상인이 나타난다 (맵당 한 번)
+            int index = room.FloorIndex;
+            if (netMerchantRoom.Value < 0 && index >= 0 && index < layout.Rooms.Count && layout.Rooms[index].Type == NodeType.Combat
+                && UnityEngine.Random.value < merchantChance)
+                netMerchantRoom.Value = index;
+
+            if (room.FloorIndex != layout.BossIndex) return;
             if (IsBlackHole)
             {
                 netClearedAt.Value = NetworkManager.ServerTime.Time;
@@ -449,6 +469,14 @@ namespace AstralKin.Map
             NextFloor();
         }
 
+        /// <summary>방장의 캐릭터가 있는 방에 떠돌이 상인을 부른다 (이미 있으면 그 방으로 옮긴다).</summary>
+        public void CheatMerchant()
+        {
+            if (!IsServer || layout == null || netPhase.Value == Phase.Idle) return;
+            var room = Room.Current;
+            if (room != null && room.IsFloorRoom) netMerchantRoom.Value = room.FloorIndex;
+        }
+
         /// <summary>미니맵에 모든 방을 보이게 한다.</summary>
         public void CheatRevealMap()
         {
@@ -461,6 +489,7 @@ namespace AstralKin.Map
             if (!IsSpawned) return;
             LocalTrack();
             UpdatePortalVisual();
+            UpdateMerchant();
             if (!IsServer || netPhase.Value == Phase.Idle || layout == null) return;
             ServerTrackPlayers();
             ServerCheckFollow();
@@ -686,6 +715,34 @@ namespace AstralKin.Map
             portalVisual.transform.localScale = new Vector3(pulse, pulse, 1f);
         }
 
+        /// <summary>
+        /// 떠돌이 상인을 이 PC에 놓는다 (상점처럼 사람마다 따로라서 네트워크 오브젝트가 아니다).
+        /// 방의 자식으로 만들어서 맵이 바뀌면 방과 함께 사라진다.
+        /// </summary>
+        void UpdateMerchant()
+        {
+            int want = netPhase.Value == Phase.Idle ? -1 : netMerchantRoom.Value;
+            if (want == merchantShownRoom && (want < 0 || merchantObject != null)) return;
+            if (merchantObject != null) Destroy(merchantObject);
+            merchantObject = null;
+            merchantShownRoom = -1;
+            if (want < 0 || merchantPrefab == null) return;
+            var room = RoomObject(want);
+            if (room == null) return; // 방이 아직 안 왔으면 다음 프레임에 다시 본다
+            Vector2 at = room.Center + new Vector2(0f, 2f);
+            for (int i = 0; i < 16 && room.InsideObstacle(at, 0.8f); i++)
+            {
+                float a = i * Mathf.PI / 4f;
+                at = room.Center + new Vector2(Mathf.Cos(a), Mathf.Sin(a)) * (2f + i / 8);
+            }
+            merchantObject = Instantiate(merchantPrefab, at, Quaternion.identity, room.transform);
+            merchantObject.name = "떠돌이 상인 (TEMP)";
+            var station = merchantObject.GetComponentInChildren<ShopStation>();
+            if (station != null) station.SetupMerchant();
+            merchantShownRoom = want;
+            Debug.Log($"[RunDirector] 떠돌이 상인 등장: {netFloor.Value}맵 {want}번 방");
+        }
+
         /// <summary>새 방이 이 PC에 생기면 테마로 칠하고, 보스 문을 꾸미고, 진화의 방에 맵 번호를 넣는다.</summary>
         void OnRoomSpawned(Room room)
         {
@@ -736,12 +793,15 @@ namespace AstralKin.Map
         void FloorBuiltRpc()
         {
             pendingStartTeleport = true;
+            GachaState.ResetMap(); // 뽑기 값은 맵이 바뀌면 첫 값으로 돌아간다 (16-3)
         }
 
         [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
         void RunStartedRpc()
         {
             RunCurrency.ResetRun();
+            ChestPieces.ResetRun();
+            GachaState.ResetMap();
             RunStarted?.Invoke(this);
         }
 
