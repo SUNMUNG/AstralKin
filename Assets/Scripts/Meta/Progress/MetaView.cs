@@ -54,6 +54,27 @@ namespace AstralKin.Meta
         {
             result = r;
             resultShownAt = Time.unscaledTime;
+            // 판이 끝났는데 고르기 카드(시작 아이템 등)가 아직 떠 있으면 결과 화면과 겹친다: 닫는다
+            if (ChoiceView.Instance != null && ChoiceView.Instance.IsOpen) ChoiceView.Instance.Hide();
+        }
+
+        static Texture2D solid;
+
+        /// <summary>뒤의 게임 화면과 글자가 비치지 않게 화면을 어둡게 덮고 창 자리를 칠한다.</summary>
+        static void Backdrop(float w, float h, Rect area)
+        {
+            if (solid == null)
+            {
+                solid = new Texture2D(1, 1) { hideFlags = HideFlags.HideAndDontSave };
+                solid.SetPixel(0, 0, Color.white);
+                solid.Apply();
+            }
+            var old = GUI.color;
+            GUI.color = new Color(0f, 0f, 0.03f, 0.72f);
+            GUI.DrawTexture(new Rect(0f, 0f, w, h), solid);
+            GUI.color = new Color(0.05f, 0.05f, 0.13f, 1f);
+            GUI.DrawTexture(area, solid);
+            GUI.color = old;
         }
 
         static bool InRun
@@ -124,7 +145,7 @@ namespace AstralKin.Meta
         void DrawMeta(float w, float h)
         {
             var area = new Rect((w - 760f) / 2f, (h - 560f) / 2f, 760f, 560f);
-            GUI.Box(area, "");
+            Backdrop(w, h, area);
             GUI.Box(area, "");
             GUILayout.BeginArea(new Rect(area.x + 16f, area.y + 10f, area.width - 32f, area.height - 20f));
             GUILayout.Label($"별빛 제단 (임시 화면)   {MetaRules.Currency} {MetaSave.Starlight}", title);
@@ -265,7 +286,7 @@ namespace AstralKin.Meta
         {
             var r = result;
             var area = new Rect((w - 520f) / 2f, (h - 430f) / 2f, 520f, 430f);
-            GUI.Box(area, "");
+            Backdrop(w, h, area);
             GUI.Box(area, "");
             GUILayout.BeginArea(new Rect(area.x + 20f, area.y + 12f, area.width - 40f, area.height - 24f));
             string head = r.Reason == RunResult.End.Cleared ? (r.BlackHole ? "블랙홀 클리어!" : $"{MetaRules.MapName(r.LastMap)}까지 클리어!")
