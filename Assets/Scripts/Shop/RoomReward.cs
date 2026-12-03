@@ -86,6 +86,7 @@ namespace AstralKin.Shop
             spawned = true;
             bool watching = watched != null;
             Unwatch();
+            string label = string.IsNullOrEmpty(room.DisplayName) ? room.name : room.DisplayName;
             // 상자 조각 (Q3): 전투 방과 엘리트 방. 싸움이 있었던 방만 (시험용 치트로 깬 방도 싸움으로 친다)
             int pieceChests = 0;
             if (kind == Kind.Combat || kind == Kind.Elite)
@@ -93,7 +94,7 @@ namespace AstralKin.Shop
                 bool noHit = kind == Kind.Combat && watching && !hitThisFight;
                 int pieces = kind == Kind.Elite ? elitePieces : combatPieces + (noHit ? noHitPieces : 0);
                 pieceChests = ChestPieces.Add(pieces, noHit);
-                Debug.Log($"[RoomReward] {room.DisplayName} 상자 조각 +{ChestPieces.LastGain}{(noHit ? " (맞지 않음)" : "")} -> {ChestPieces.Amount}/{ChestPieces.Needed}, 상자 {pieceChests}개");
+                Debug.Log($"[RoomReward] {label} 상자 조각 +{ChestPieces.LastGain}{(noHit ? " (맞지 않음)" : "")} -> {ChestPieces.Amount}/{ChestPieces.Needed}, 상자 {pieceChests}개");
             }
             if (kind == Kind.Combat && pieceChests <= 0) return;
             if (kind == Kind.Elite && pieceChests > 0)
@@ -109,7 +110,7 @@ namespace AstralKin.Shop
                 case Kind.Elite: chest.Setup(RewardChest.Mode.Choice, DropSource.Chest, 0, 0, "엘리트 보상"); break;
                 case Kind.Boss: chest.Setup(RewardChest.Mode.Choice, DropSource.Boss, 0, 0, "보스 보상"); break;
             }
-            Debug.Log($"[RoomReward] {room.DisplayName} 상자 놓음 ({kind})");
+            Debug.Log($"[RoomReward] {label} 상자 놓음 ({kind})");
         }
 
         /// <summary>장애물 위면 가까운 빈자리를 찾는다 (방 가운데에 장애물이 있는 배치).</summary>

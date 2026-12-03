@@ -43,6 +43,8 @@ namespace AstralKin.TestSH
             readonly HashSet<Object> gaveUp = new HashSet<Object>();
             Object visiting;
             float visitStarted;
+            Room waitRoom;
+            float waitSince;
 
             public BotInput(PlayerMotor motor)
             {
@@ -118,6 +120,14 @@ namespace AstralKin.TestSH
                 // 4) 싸움이 없으면 다음 갈 곳으로: 포털 → 가장 가까운 안 가 본 방 → 보스 문
                 var run = RunDirector.Instance;
                 if (run == null || run.Layout == null || !inFloorRoom || here.CurrentState == Room.State.Fighting) return;
+                // 적이 있는 방에 들어왔는데 싸움이 아직 시작 전이면 나가지 않고 기다린다 (최대 5초).
+                // 여기서 나가 버리면 남은 사람만 싸우는 방에 갇히고 나는 문 밖에 남는다.
+                if (here.CurrentState == Room.State.Idle && here.HasEnemies && !here.SealedUntilFight)
+                {
+                    if (waitRoom != here) { waitRoom = here; waitSince = Time.time; }
+                    if (Time.time - waitSince < 5f) return;
+                }
+                else waitRoom = null;
                 var mine = PlayerNetwork.LocalPlayer;
                 int slot = mine != null ? (int)(mine.OwnerClientId % 4) : 0;
                 if (run.PortalOpen)
@@ -140,7 +150,9 @@ namespace AstralKin.TestSH
                 float depth = -Vector2.Dot(rel, outward); // 문에서 방 안쪽으로 얼마나 들어와 있는지
                 Vector2 target;
                 if (bossDoor) target = doorPos - outward * 0.9f + lateral * ((slot - 1.5f) * 0.5f); // 보스 문은 앞에 모여 선다
-                else if (Mathf.Abs(off) > 0.35f && depth > 0.2f) target = doorPos - outward * 1.2f; // 먼저 문 앞에 줄을 맞춘다
+                // 먼저 문 앞에 줄을 맞춘다. 방금 들어온 문틀 안에 서 있을 때도 마찬가지다: 같은 벽의 다른 문으로 갈 때
+                // 곧장 벽 너머를 겨누면 들어온 문으로 도로 나가 두 방 사이를 끝없이 오가게 된다.
+                else if (Mathf.Abs(off) > 0.35f || depth > 1.6f) target = doorPos - outward * 1.2f;
                 else target = doorPos + outward * 2.2f; // 문을 지나 옆방 안까지
                 Vector2 toTarget = target - me;
                 AimWorld = doorPos;
@@ -164,13 +176,14 @@ namespace AstralKin.TestSH
             static readonly int[] StepX = { 1, -1, 0, 0 };
             static readonly int[] StepY = { 0, 0, 1, -1 };
 
-            /// <summary>목표로 간다. 나와 목표가 둘 다 지금 방 안이면 장애물을 돌아가는 길로, 아니면 곧장.</summary>
+            /// <summary>목표로 간다. 목표가 지금 방 안(벽 안쪽)이면 장애물을 돌아가는 길로, 아니면 곧장.</summary>
             void Go(Vector2 me, Vector2 target)
             {
                 Vector2 dir = target - me;
                 dir = dir.sqrMagnitude > 0.0001f ? dir.normalized : Vector2.zero;
                 var room = Room.Current;
-                if (room != null && room.IsFloorRoom && InsideWalls(room, me) && InsideWalls(room, target) && PathDir(room, me, target, out Vector2 path))
+                // 나는 문틀(벽 두께 안)에 서 있어도 된다: 길찾기가 먼저 가까운 빈 칸으로 데리고 나온다
+                if (room != null && room.IsFloorRoom && room.WorldRect.Contains(me) && InsideWalls(room, target) && PathDir(room, me, target, out Vector2 path))
                     dir = path;
                 Steer(me, dir);
             }

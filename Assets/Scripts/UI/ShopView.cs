@@ -190,7 +190,17 @@ namespace AstralKin.GameUI
             }
             if (best >= 0) TryBuy(best);
             else Debug.Log($"[Shop] (봇) 살 수 있는 아이템 없음, 재화 {RunCurrency.Amount}");
-            if (inventory != null && inventory.Stash.Count > 0) TrySell(0);
+            if (inventory != null)
+            {
+                // 진화의 돌은 히든 진화에 쓰니 팔지 않는다
+                for (int i = 0; i < inventory.Stash.Count; i++)
+                {
+                    var it = inventory.Stash[i];
+                    if (it == null || it.kind == ItemKind.EvolutionStone) continue;
+                    TrySell(i);
+                    break;
+                }
+            }
             if (!station.IsMerchant && RunCurrency.Amount >= station.GachaCost) TryGacha();
             if (!station.IsMerchant && RunCurrency.Amount >= station.RerollCost) TryReroll();
             Redraw(); // 그리기도 한 번 거친다 (화면 코드 확인용)

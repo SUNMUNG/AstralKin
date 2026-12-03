@@ -121,6 +121,8 @@ namespace AstralKin.Map
         readonly Dictionary<int, float> pendingFights = new Dictionary<int, float>();
         /// <summary>방장: 싸우는 중인데 안에 아무도 없는 방 번호와 비기 시작한 시각.</summary>
         readonly Dictionary<int, float> emptySince = new Dictionary<int, float>();
+        /// <summary>방마다 마지막으로 누가 들어올 때 지난 문 (따라가기로 옮겨 놓을 자리).</summary>
+        readonly Dictionary<int, int> entryDoor = new Dictionary<int, int>();
         readonly List<int> scratchRooms = new List<int>();
         float settleUntil;
 
@@ -335,6 +337,7 @@ namespace AstralKin.Map
             roomOf.Clear();
             pendingFights.Clear();
             emptySince.Clear();
+            entryDoor.Clear();
             ClearFollow();
             SetGather(Gather.None, 0, 0);
             netPortal.Value = false;
@@ -563,6 +566,7 @@ namespace AstralKin.Map
         {
             var room = roomIndex < rooms.Count ? rooms[roomIndex] : null;
             if (room == null) return;
+            if (previous >= 0) entryDoor[roomIndex] = DoorFrom(roomIndex, previous);
             if (!netVisited.Contains((byte)roomIndex))
             {
                 MarkVisited(roomIndex);
@@ -599,10 +603,16 @@ namespace AstralKin.Map
                 if (!room.HasEnemies || PlayersIn(index) > 0) room.StartFight();
             }
 
+            int everyone = PlayerNetwork.All.Count;
             for (int index = 0; index < rooms.Count; index++)
             {
                 var room = rooms[index];
-                if (room == null || room.CurrentState != Room.State.Fighting || PlayersIn(index) > 0)
+                int inside = room != null && room.CurrentState == Room.State.Fighting ? PlayersIn(index) : 0;
+                // 싸움이 시작됐는데 밖에 남은 사람이 있으면(문이 닫혀 걸어서는 못 들어온다) 3초 뒤 안으로 옮긴다.
+                // 이미 가 본 방이거나 다른 따라가기와 겹쳐 처음 들어갈 때 따라가기가 걸리지 않은 경우를 여기서 잡는다.
+                if (inside > 0 && inside < everyone && netFollowRoom.Value < 0)
+                    StartFollow(index, entryDoor.TryGetValue(index, out int door) ? door : 0);
+                if (room == null || room.CurrentState != Room.State.Fighting || inside > 0)
                 {
                     emptySince.Remove(index);
                     continue;
