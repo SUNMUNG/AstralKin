@@ -14,7 +14,8 @@ namespace AstralKin.TestSH
     /// → 가장 가까운 안 가 본 방으로 문을 걸어서 지나가기 → 다 돌았으면 보스 문 앞에 모이기 → 보스를 깨면 포털로 순서로 움직인다.
     /// 고르기 화면(진화·보상)은 ChoiceView.AutoPick으로 자동으로 고른다 (RunTest_TEMP가 켠다).
     /// 엘리트 방(선택 방)도 들른다. 봇끼리는 같은 순서로 방을 고르고, 3초 따라가기로 한 방에 모인다.
-    /// 장애물에 막혀 움직이지 못하면 잠깐 옆으로 비켜 간다.
+    /// 방 안에서는 장애물을 피해 가는 길찾기(0.25유닛 격자)로 움직인다. 그래도 3초쯤 못 움직이면 아무 쪽으로나 빠져나와 보고,
+    /// 12초가 넘으면 방 가운데 근처의 빈 자리로 옮기고 로그("[RunBot] 끼임")를 남긴다 (시험이 멈추지 않게 하려는 것).
     /// </summary>
     public class RunBot_TEMP : MonoBehaviour
     {
@@ -69,7 +70,7 @@ namespace AstralKin.TestSH
                 {
                     Vector2 to = (Vector2)downed.transform.position - me;
                     AimWorld = downed.transform.position;
-                    if (to.magnitude > 0.8f) Steer(me, to.normalized);
+                    if (to.magnitude > 0.8f) Go(me, downed.transform.position);
                     ReviveHeld = to.magnitude <= motor.Config.reviveRange;
                     return;
                 }
@@ -91,7 +92,7 @@ namespace AstralKin.TestSH
                 {
                     Vector2 toEnemy = enemy.HitPoint - me;
                     AimWorld = enemy.HitPoint;
-                    if (toEnemy.magnitude > 1.2f) Steer(me, toEnemy.normalized);
+                    if (toEnemy.magnitude > 1.2f) Go(me, enemy.HitPoint);
                     AttackHeld = toEnemy.magnitude < 1.8f;
                     if (toEnemy.magnitude < 6f && Time.time >= nextQ)
                     {
@@ -109,7 +110,7 @@ namespace AstralKin.TestSH
                     else
                     {
                         AimWorld = spot;
-                        Steer(me, (spot - me).normalized);
+                        Go(me, spot);
                         return;
                     }
                 }
@@ -123,7 +124,7 @@ namespace AstralKin.TestSH
                 {
                     Vector2 toPortal = run.PortalPosition - me;
                     AimWorld = run.PortalPosition;
-                    if (toPortal.magnitude > 0.4f) Steer(me, toPortal.normalized);
+                    if (toPortal.magnitude > 0.4f) Go(me, run.PortalPosition);
                     return;
                 }
                 int index = here.FloorIndex;
@@ -143,7 +144,169 @@ namespace AstralKin.TestSH
                 else target = doorPos + outward * 2.2f; // 문을 지나 옆방 안까지
                 Vector2 toTarget = target - me;
                 AimWorld = doorPos;
-                if (toTarget.magnitude > 0.25f) Steer(me, toTarget.normalized);
+                if (toTarget.magnitude > 0.25f) Go(me, target);
+            }
+
+            // ---- 길찾기 (지금 방 안에서만. 문을 지나는 구간은 문 앞에 줄을 맞춘 뒤 곧장 간다) ----
+
+            const float Cell = 0.25f;
+            const float Body = 0.36f; // 캐릭터 반지름 0.3 + 여유
+            Room gridRoom;
+            int gridVersion = -1;
+            int gw, gh;
+            Vector2 gridMin;
+            bool[] blocked;
+            int[] dist;
+            Room fieldRoom;
+            Vector2 fieldTarget;
+            float fieldAt = -10f;
+            readonly Queue<int> open = new Queue<int>();
+            static readonly int[] StepX = { 1, -1, 0, 0 };
+            static readonly int[] StepY = { 0, 0, 1, -1 };
+
+            /// <summary>목표로 간다. 나와 목표가 둘 다 지금 방 안이면 장애물을 돌아가는 길로, 아니면 곧장.</summary>
+            void Go(Vector2 me, Vector2 target)
+            {
+                Vector2 dir = target - me;
+                dir = dir.sqrMagnitude > 0.0001f ? dir.normalized : Vector2.zero;
+                var room = Room.Current;
+                if (room != null && room.IsFloorRoom && InsideWalls(room, me) && InsideWalls(room, target) && PathDir(room, me, target, out Vector2 path))
+                    dir = path;
+                Steer(me, dir);
+            }
+
+            static bool InsideWalls(Room room, Vector2 p)
+            {
+                var rect = room.WorldRect;
+                float wall = room.WallUnits;
+                return p.x > rect.xMin + wall && p.x < rect.xMax - wall && p.y > rect.yMin + wall && p.y < rect.yMax - wall;
+            }
+
+            Vector2 CellCenter(int cell) => gridMin + new Vector2((cell % gw + 0.5f) * Cell, (cell / gw + 0.5f) * Cell);
+
+            int CellAt(Vector2 p)
+            {
+                int x = Mathf.Clamp(Mathf.FloorToInt((p.x - gridMin.x) / Cell), 0, gw - 1);
+                int y = Mathf.Clamp(Mathf.FloorToInt((p.y - gridMin.y) / Cell), 0, gh - 1);
+                return y * gw + x;
+            }
+
+            void BuildGrid(Room room)
+            {
+                gridRoom = room;
+                gridVersion = room.LayoutVersion;
+                var rect = room.WorldRect;
+                gridMin = rect.min;
+                gw = Mathf.Max(1, Mathf.CeilToInt(rect.width / Cell));
+                gh = Mathf.Max(1, Mathf.CeilToInt(rect.height / Cell));
+                blocked = new bool[gw * gh];
+                dist = new int[gw * gh];
+                float inset = room.WallUnits + Body;
+                for (int i = 0; i < blocked.Length; i++)
+                {
+                    Vector2 c = CellCenter(i);
+                    blocked[i] = c.x < rect.xMin + inset || c.x > rect.xMax - inset || c.y < rect.yMin + inset || c.y > rect.yMax - inset
+                                 || room.InsideObstacle(c, Body);
+                }
+                fieldRoom = null;
+            }
+
+            /// <summary>그 자리에서 가장 가까운 지나갈 수 있는 칸 (2유닛 안에 없으면 -1).</summary>
+            int FreeCell(Vector2 p)
+            {
+                int start = CellAt(p);
+                if (!blocked[start]) return start;
+                int sx = start % gw, sy = start / gw, best = -1;
+                float bestSq = float.MaxValue;
+                for (int dy = -8; dy <= 8; dy++)
+                    for (int dx = -8; dx <= 8; dx++)
+                    {
+                        int x = sx + dx, y = sy + dy;
+                        if (x < 0 || y < 0 || x >= gw || y >= gh || blocked[y * gw + x]) continue;
+                        float sq = (CellCenter(y * gw + x) - p).sqrMagnitude;
+                        if (sq < bestSq) { bestSq = sq; best = y * gw + x; }
+                    }
+                return best;
+            }
+
+            /// <summary>목표 칸에서 퍼져 나가며 칸마다 목표까지의 걸음 수를 적는다 (0.3초마다, 또는 목표가 움직였을 때).</summary>
+            bool BuildField(Room room, Vector2 target)
+            {
+                if (fieldRoom == room && Time.time - fieldAt < 0.3f && (fieldTarget - target).sqrMagnitude < 0.09f) return true;
+                int goal = FreeCell(target);
+                if (goal < 0) { fieldRoom = null; return false; }
+                fieldRoom = room;
+                fieldTarget = target;
+                fieldAt = Time.time;
+                for (int i = 0; i < dist.Length; i++) dist[i] = int.MaxValue;
+                open.Clear();
+                dist[goal] = 0;
+                open.Enqueue(goal);
+                while (open.Count > 0)
+                {
+                    int c = open.Dequeue();
+                    int cx = c % gw, cy = c / gw, d = dist[c] + 1;
+                    for (int k = 0; k < 4; k++)
+                    {
+                        int x = cx + StepX[k], y = cy + StepY[k];
+                        if (x < 0 || y < 0 || x >= gw || y >= gh) continue;
+                        int n = y * gw + x;
+                        if (blocked[n] || dist[n] <= d) continue;
+                        dist[n] = d;
+                        open.Enqueue(n);
+                    }
+                }
+                return true;
+            }
+
+            /// <summary>두 점 사이에 막힌 칸이 없는지.</summary>
+            bool Clear(Vector2 a, Vector2 b)
+            {
+                float length = Vector2.Distance(a, b);
+                int steps = Mathf.Max(1, Mathf.CeilToInt(length / (Cell * 0.5f)));
+                for (int i = 1; i <= steps; i++)
+                    if (blocked[CellAt(Vector2.Lerp(a, b, i / (float)steps))]) return false;
+                return true;
+            }
+
+            /// <summary>장애물을 돌아 목표로 가는 방향. 길이 없으면 false (그때는 곧장 가 본다).</summary>
+            bool PathDir(Room room, Vector2 me, Vector2 target, out Vector2 dir)
+            {
+                dir = Vector2.zero;
+                if (gridRoom != room || gridVersion != room.LayoutVersion) BuildGrid(room);
+                if (!BuildField(room, target)) return false;
+                int start = FreeCell(me);
+                if (start < 0 || dist[start] == int.MaxValue) return false;
+                // 내가 장애물에 바짝 붙어 막힌 칸 위에 있으면 먼저 가까운 빈 칸으로 나온다
+                if (blocked[CellAt(me)])
+                {
+                    dir = (CellCenter(start) - me).normalized;
+                    return true;
+                }
+                // 걸음 수가 줄어드는 쪽으로 따라가며, 곧장 갈 수 있는 가장 먼 칸을 겨눈다
+                int cur = start;
+                Vector2 aim = CellCenter(start);
+                for (int step = 0; step < 24 && dist[cur] > 0; step++)
+                {
+                    int cx = cur % gw, cy = cur / gw, next = -1;
+                    for (int k = 0; k < 4; k++)
+                    {
+                        int x = cx + StepX[k], y = cy + StepY[k];
+                        if (x < 0 || y < 0 || x >= gw || y >= gh) continue;
+                        int n = y * gw + x;
+                        if (dist[n] < dist[cur] && (next < 0 || dist[n] < dist[next])) next = n;
+                    }
+                    if (next < 0) break;
+                    Vector2 c = CellCenter(next);
+                    if (step > 0 && !Clear(me, c)) break;
+                    cur = next;
+                    aim = c;
+                }
+                if (dist[cur] == 0 && Clear(me, target)) aim = target;
+                Vector2 to = aim - me;
+                if (to.sqrMagnitude < 0.0004f) to = target - me;
+                dir = to.sqrMagnitude > 0.0001f ? to.normalized : Vector2.zero;
+                return true;
             }
 
             /// <summary>
@@ -216,19 +379,54 @@ namespace AstralKin.TestSH
                 return what != null && best > 0.05f;
             }
 
-            /// <summary>가려는 방향으로 움직이되, 0.4초 동안 거의 못 움직였으면 0.8초 옆으로 비켜 간다 (옆도 막히면 반대쪽).</summary>
+            int stuckChecks;
+
+            /// <summary>
+            /// 가려는 방향으로 움직이되, 0.4초 동안 거의 못 움직였으면 0.8초 옆으로 비켜 간다 (옆도 막히면 반대쪽).
+            /// 3초쯤 계속 못 움직이면 아무 쪽으로나 가 보고, 12초가 넘으면 방 가운데 근처의 빈 자리로 옮긴다.
+            /// </summary>
             void Steer(Vector2 me, Vector2 dir)
             {
-                if (Time.time - lastMoveCheck > 0.4f)
+                if (Time.time - lastMoveCheck > 1.5f)
+                {
+                    // 한동안 움직이려 하지 않았다 (제자리에서 싸우는 중 등): 끼임 세기를 새로 시작한다
+                    lastPos = me;
+                    lastMoveCheck = Time.time;
+                    stuckChecks = 0;
+                }
+                else if (Time.time - lastMoveCheck > 0.4f)
                 {
                     bool stuck = Vector2.Distance(me, lastPos) < 0.1f;
                     lastPos = me;
                     lastMoveCheck = Time.time;
+                    stuckChecks = stuck ? stuckChecks + 1 : 0;
                     if (stuck)
                     {
                         if (Time.time < sidestepUntil) sidestepSign = -sidestepSign;
                         sidestep = new Vector2(-dir.y, dir.x) * sidestepSign;
                         sidestepUntil = Time.time + 0.8f;
+                    }
+                    if (stuckChecks == 8 || stuckChecks == 16 || stuckChecks == 24)
+                    {
+                        var room = Room.Current;
+                        Debug.Log($"[RunBot] 끼임 {stuckChecks * 0.4f:0.#}초: {(room != null ? room.name : "방 없음")} 위치 {me.x:0.00},{me.y:0.00}" +
+                                  (room != null ? $" (방 가운데에서 {me.x - room.Center.x:0.00},{me.y - room.Center.y:0.00})" : "") + " → 아무 쪽으로나 빠져나와 본다");
+                        float angle = Random.value * Mathf.PI * 2f;
+                        sidestep = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
+                        sidestepUntil = Time.time + 0.8f;
+                    }
+                    else if (stuckChecks >= 30)
+                    {
+                        stuckChecks = 0;
+                        var room = Room.Current;
+                        if (room != null && room.IsFloorRoom)
+                        {
+                            if (gridRoom != room || gridVersion != room.LayoutVersion) BuildGrid(room);
+                            int free = FreeCell(room.Center);
+                            Vector2 spot = free >= 0 ? CellCenter(free) : room.Center;
+                            Debug.Log($"[RunBot] 끼임 12초: {room.name} 위치 {me.x:0.00},{me.y:0.00} → 방 가운데 근처 {spot.x:0.00},{spot.y:0.00}(으)로 옮김");
+                            RunDirector.TeleportLocal(spot);
+                        }
                     }
                 }
                 Move = Time.time < sidestepUntil ? (sidestep + dir * 0.3f).normalized : dir;
