@@ -4,10 +4,8 @@ using UnityEngine;
 namespace AstralKin.Player
 {
     /// <summary>
-    /// 형태의 키워드 (테스트 기획 Q6~Q8): 규칙 하나가 그 형태의 모든 공격(기본·강공격·Q·R)에 적용된다.
-    /// E 회복은 공격이 아니라서 예외다: 어느 형태든 같다 (NK 12/3).
-    /// 2단에서 줄기 키워드를 고르고 끝까지 간다. 3단은 그 키워드를 키우는 두 가지 중 하나다.
-    /// 히든 진화는 이 트리에 없다: 별개의 직업 4종으로 따로 만든다 (12/3 최종 기획서, 나중에 정한다).
+    /// 형태의 키워드 (테스트 기획 Q6~Q8): 규칙 하나가 그 형태의 모든 공격(기본·강공격·Q·E·R)에 적용된다.
+    /// 2단에서 줄기 키워드를 고르고 끝까지 간다. 3단은 그 키워드를 키우는 두 가지 중 하나, 히든에서 완성된다.
     /// </summary>
     public enum FormKeyword
     {
@@ -19,9 +17,9 @@ namespace AstralKin.Player
     }
 
     /// <summary>
-    /// 캐릭터 형태 하나 (예: 1단 기본형, 2단 A). 캐릭터 한 명은 형태 7개로 이루어진다 (1단 1, 2단 2, 3단 4. 12/3 최종 기획서).
+    /// 캐릭터 형태 하나 (예: 1단 기본형, 2단 A). 캐릭터 한 명은 형태 15개로 이루어진다.
     /// 스탯과 기본 공격·강공격·Q·E·R 수치는 config에, 그림은 animSet에 담는다.
-    /// next에는 이 형태에서 진화할 수 있는 다음 갈래를 넣는다 (1단·2단은 2개, 3단은 없음).
+    /// next에는 이 형태에서 진화할 수 있는 다음 갈래를 넣는다 (보통 2개, 히든은 1개).
     /// </summary>
     [CreateAssetMenu(menuName = "AstralKin/Character Form", fileName = "Form")]
     public class CharacterForm : ScriptableObject
@@ -49,17 +47,17 @@ namespace AstralKin.Player
         public int chainEchoes = 1;
         [Tooltip("연성: 이어지는 공격의 피해 비율 (0~1)")]
         [Range(0f, 1f)] public float chainDamage = 0.5f;
-        [Tooltip("연성(은하 기사 가지, TEMP 규칙): 이어지는 공격을 맞은편의 분신이 친다")]
+        [Tooltip("연성(쌍둥이별 가지): 이어지는 공격을 맞은편의 분신이 친다")]
         public bool chainMirror;
         [Tooltip("거성: 피해 배율")]
         public float giantDamage = 1.5f;
         [Tooltip("거성: 범위 배율")]
         public float giantArea = 1.3f;
-        [Tooltip("거성: 느려지는 배율 (공격 간격, 강공격 뒤 틈, Q 검기 속도, R 검기 속도)")]
+        [Tooltip("거성: 느려지는 배율 (공격 간격, 강공격 뒤 틈, Q 검기 속도, E 돌진 시간, R 예고)")]
         public float giantSlow = 1.35f;
 
         [Header("다음 진화 갈래")]
-        [Tooltip("1단·2단은 2개. 3단은 비워 둔다")]
+        [Tooltip("보통 2개. 히든으로 이어지는 형태는 1개")]
         public List<CharacterForm> next = new List<CharacterForm>();
     }
 }

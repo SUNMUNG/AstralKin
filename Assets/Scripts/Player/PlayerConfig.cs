@@ -2,24 +2,6 @@ using UnityEngine;
 
 namespace AstralKin.Player
 {
-    /// <summary>스킬 E의 종류. 에셋에 번호로 저장되므로 순서를 바꾸지 않는다.</summary>
-    public enum SkillEKind
-    {
-        /// <summary>회복: 최대 체력의 eHealPercent%를 회복한다 (기획서 12/3 Q9)</summary>
-        Heal = 0,
-        /// <summary>별빛 돌진 베기 (예전 구성)</summary>
-        DashSlash = 1
-    }
-
-    /// <summary>궁극기 R의 종류. 에셋에 번호로 저장되므로 순서를 바꾸지 않는다.</summary>
-    public enum UltKind
-    {
-        /// <summary>검기 강화: ultBuffDuration초 동안 기본 공격마다 검기가 나간다 (기획서 12/3 Q9)</summary>
-        BladeWaves = 0,
-        /// <summary>유성우 (예전 구성)</summary>
-        Meteors = 1
-    }
-
     /// <summary>
     /// 플레이어 형태 하나의 수치. 밸런스는 코드를 열지 않고 이 파일에서 고친다.
     /// 거리 단위는 유닛(1유닛 = 32픽셀 = 타일 1칸).
@@ -55,7 +37,7 @@ namespace AstralKin.Player
         [Tooltip("공격하는 동안 이동 속도 배율")]
         public float attackMoveMultiplier = 0.4f;
 
-        [Header("강공격: 넓은 범위 베기 (우클릭 누르고 떼기. 모을수록 넓고 세다)")]
+        [Header("강공격: 모아 베기 (우클릭 누르고 떼기)")]
         public float heavyMinDamage = 15f;
         public float heavyMaxDamage = 35f;
         public float heavyChargeTime = 0.6f;
@@ -74,39 +56,18 @@ namespace AstralKin.Player
         public float qRadius = 0.6f;
         public float qKnockback = 0.4f;
 
-        [Header("스킬 E: 회복 (기획서 12/3 Q9: 체력을 20% 회복한다)")]
-        [Tooltip("스킬 E의 종류. 회복이 기획서(12/3) 구성이다. 돌진 베기는 예전 구성이고 지금은 어느 형태도 쓰지 않는다")]
-        public SkillEKind eKind = SkillEKind.Heal;
-        [Tooltip("TEMP: 재사용 대기시간 (초). 회복으로 바뀐 뒤의 값은 미정이라 예전 값을 그대로 둔다")]
+        [Header("스킬 E: 별빛 돌진 베기")]
         public float eCooldown = 6f;
-        [Tooltip("회복량: 최대 체력의 % (기획서 값)")]
-        public float eHealPercent = 20f;
-        [Tooltip("TEMP: 회복 동작 시간 (초). 이 동안 이동이 느려진다 (미정이라 임시값)")]
-        public float eHealCastTime = 0.3f;
-
-        [Header("스킬 E: 별빛 돌진 베기 (예전 구성. eKind가 DashSlash일 때만 쓴다)")]
         public float eDamage = 20f;
         public float eDistance = 4f;
         public float eDuration = 0.18f;
         public float eRadius = 0.9f;
         public float eKnockback = 0.8f;
 
-        [Header("궁극기 R: 검기 강화 (때려서 게이지 채우기. 기획서 12/3 Q9)")]
-        [Tooltip("궁극기 R의 종류. 검기 강화가 기획서(12/3) 구성이다. 유성우는 예전 구성이고 지금은 어느 형태도 쓰지 않는다")]
-        public UltKind ultKind = UltKind.BladeWaves;
+        [Header("궁극기 R: 유성우 (때려서 게이지 채우기)")]
         public float ultGaugeMax = 100f;
         [Tooltip("적 1명을 맞힐 때마다 차는 양 (궁극기 자신은 제외)")]
         public float ultGainPerHit = 8f;
-        [Tooltip("검기 강화가 이어지는 시간 (초, 기획서 값)")]
-        public float ultBuffDuration = 10f;
-        [Tooltip("TEMP: 강화 중 기본 공격마다 나가는 검기의 피해 = 추가 피해 (미정이라 임시값)")]
-        public float ultWaveDamage = 12f;
-        [Tooltip("TEMP: 그 검기가 날아가는 거리 (유닛, 미정이라 임시값)")]
-        public float ultWaveRange = 6f;
-        [Tooltip("TEMP: 그 검기의 판정 반지름 (유닛, 미정이라 임시값)")]
-        public float ultWaveRadius = 0.5f;
-
-        [Header("궁극기 R: 유성우 (예전 구성. ultKind가 Meteors일 때만 쓴다)")]
         public int ultMeteorCount = 8;
         public float ultArea = 4f;
         public float ultDuration = 0.8f;
@@ -135,21 +96,21 @@ namespace AstralKin.Player
         public float reviveRange = 1.5f;
 
         [Header("형태별 변화 (진화하면 달라지는 것)")]
-        [Tooltip("기본 공격·강공격 이펙트 색")]
+        [Tooltip("기본 공격·모아 베기 이펙트 색")]
         public Color slashColor = new Color(1f, 0.95f, 0.7f, 0.9f);
-        [Tooltip("스킬 Q 검기·R 검기 강화 이펙트 색 (예전 구성의 E 돌진도 이 색)")]
+        [Tooltip("스킬 Q 검기·E 돌진 이펙트 색")]
         public Color skillColor = new Color(0.55f, 0.95f, 1f, 0.9f);
-        [Tooltip("기본 공격·강공격 이펙트 크기 배율. 범위를 넓힌 형태는 같이 키운다")]
+        [Tooltip("기본 공격·모아 베기 이펙트 크기 배율. 범위를 넓힌 형태는 같이 키운다")]
         public float slashVfxScale = 1f;
         [Tooltip("스킬 Q 검기 개수. 2개 이상이면 부채꼴로 나간다")]
         public int qWaveCount = 1;
         [Tooltip("검기가 여러 개일 때 옆 검기와의 각도 (도)")]
         public float qSpreadAngle = 18f;
-        [Tooltip("스킬 E 돌진이 끝날 때 주변에 터지는 범위 (유닛). 0이면 터지지 않는다. eKind가 DashSlash일 때만 쓴다")]
+        [Tooltip("스킬 E 돌진이 끝날 때 주변에 터지는 범위 (유닛). 0이면 터지지 않는다")]
         public float eBurstRadius = 0f;
         public float eBurstDamage = 0f;
         public float eBurstKnockback = 1.2f;
-        [Tooltip("스킬 E를 연속으로 쓸 수 있는 횟수. 쓴 만큼 eCooldown마다 하나씩 다시 찬다. eKind가 DashSlash일 때만 쓴다")]
+        [Tooltip("스킬 E를 연속으로 쓸 수 있는 횟수. 쓴 만큼 eCooldown마다 하나씩 다시 찬다")]
         public int eCharges = 1;
         [Tooltip("기본 공격을 할 때마다 앞으로 나가는 작은 검기의 피해. 0이면 나가지 않는다")]
         public float attackWaveDamage = 0f;
@@ -159,6 +120,6 @@ namespace AstralKin.Player
         public float dashDamage = 0f;
         public float dashHitRadius = 0.8f;
         public float dashKnockback = 0.6f;
-        // 참고: 강공격 각도(heavyArc)를 300 이상으로 하면 '한 바퀴 회전 베기'가 된다 (몸 중심에서 둥글게 때리고 이펙트가 고리).
+        // 참고: 모아 베기 각도(heavyArc)를 300 이상으로 하면 '한 바퀴 회전 베기'가 된다 (몸 중심에서 둥글게 때리고 이펙트가 고리).
     }
 }

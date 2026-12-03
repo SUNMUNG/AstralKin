@@ -12,8 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 27607dcfabe4b514f94f64a09cad91cc, type: 3}
   m_Name: StarChild_T3B1_Form_TEMP
   m_EditorClassIdentifier: Assembly-CSharp::AstralKin.Player.CharacterForm
-  displayName: "\uD589\uC131 \uAE30\uC0AC"
-  description: "\uC5F0\uC131: \uBAA8\uB4E0 \uACF5\uACA9\uC774 2\uBC88 \uB354 \uC774\uC5B4\uC9C4\uB2E4\n\uC774\uC5B4\uC9C0\uB294 \uACF5\uACA9\uC740 \uD53C\uD574 40%"
+  displayName: "\ud589\uc131 \uae30\uc0ac"
+  description: "\uc5f0\uc131: \ubaa8\ub4e0 \uacf5\uaca9\uc774 2\ubc88 \ub354 \uc774\uc5b4\uc9c4\ub2e4\n\uc774\uc5b4\uc9c0\ub294 \uacf5\uaca9\uc740 \ud53c\ud574 40%"
   tier: 3
   isHidden: 0
   config: {fileID: 11400000, guid: 3170cf614ab697e4cb958101995e113c, type: 2}
@@ -26,4 +26,5 @@ MonoBehaviour:
   giantDamage: 1.5
   giantArea: 1.3
   giantSlow: 1.35
-  next: []
+  next:
+  - {fileID: 11400000, guid: b9393427a118492a973f9c98d42451e3, type: 2}

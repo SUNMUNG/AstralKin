@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 27607dcfabe4b514f94f64a09cad91cc, type: 3}
+  m_Name: StarChild_T5B1_Form_TEMP
+  m_EditorClassIdentifier: Assembly-CSharp::AstralKin.Player.CharacterForm
+  displayName: "\uc740\ud558\uc758 \uac80\uc131"
+  description: "\uc5f0\uc131: \ubaa8\ub4e0 \uacf5\uaca9\uc774 4\ubc88 \ub354 \uc774\uc5b4\uc9c4\ub2e4\n\uc774\uc5b4\uc9c0\ub294 \uacf5\uaca9\uc740 \ud53c\ud574 40%\nTEMP: \uc218\uce58\ub294 3\ub2e8\uacfc \uac19\uace0 \ud0a4\uc6cc\ub4dc\ub9cc \ucee4\uc9c4\ub2e4"
+  tier: 5
+  isHidden: 1
+  config: {fileID: 11400000, guid: 3170cf614ab697e4cb958101995e113c, type: 2}
+  animSet: {fileID: 11400000, guid: 3362e0b6c6124ff18f3adc99d5262f81, type: 2}
+  tint: {r: 0.86, g: 0.72, b: 1, a: 1}
+  keyword: 1
+  chainEchoes: 4
+  chainDamage: 0.4
+  chainMirror: 0
+  giantDamage: 1.5
+  giantArea: 1.3
+  giantSlow: 1.35
+  next: []
