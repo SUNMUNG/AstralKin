@@ -210,7 +210,6 @@ namespace AstralKin.GameUI
                 int h = run.Layout.Seed * 31 + run.Floor;
                 h = h * 31 + run.VisitedCount;
                 h = h * 31 + run.LocalRoomIndex;
-                h = h * 31 + run.MerchantRoom;
                 foreach (var room in Room.FloorRooms)
                     if (room != null) h = h * 31 + (room.FloorIndex + 1) * ((int)room.CurrentState + 1);
                 return h == 0 ? 1 : h;
@@ -255,14 +254,6 @@ namespace AstralKin.GameUI
                 else if (obj != null && obj.CurrentState == Room.State.Fighting) c = Danger;
                 else if (obj != null && obj.CurrentState == Room.State.Cleared && (r.Type == NodeType.Combat || r.Type == NodeType.Start)) c = Hex(0xD2E0EC);
                 Box(content, $"Room{r.Index}", Round(pos), size, c);
-
-                // 떠돌이 상인이 있는 방: 금색 점 (Q25. TEMP: 미니맵 아이콘이 나오면 바꾼다)
-                if (r.Index == run.MerchantRoom)
-                {
-                    float dot = icons ? 6f : 4f;
-                    Box(content, "MerchantFrame", Round(pos + size / 2f - Vector2.one * (dot / 2f + 1f)), Vector2.one * (dot + 2f), Frame);
-                    Box(content, "Merchant", Round(pos + size / 2f - Vector2.one * dot / 2f), Vector2.one * dot, Hex(0xF0BE55));
-                }
 
                 if (icons && r.Type != NodeType.Combat && r.Type != NodeType.Start)
                 {
