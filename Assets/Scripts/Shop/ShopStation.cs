@@ -11,8 +11,8 @@ namespace AstralKin.Shop
     /// 이 PC의 플레이어가 다가가면 상점 화면(ShopView)이 열린다. 닫은 뒤에는 한 번 멀어졌다 와야 다시 열린다.
     /// 상점은 사람마다 따로다: 놓인 아이템, 리롤·회복·빼기 횟수를 PC마다 따로 센다 (질답지 9-5 "각자"에 맞춤. TEMP: 기획서에 명시 없음).
     /// 파는 것 (질답지 7-3, 7-4, 7-5, 5-13): 아이템, 회복, 궤도에 박힌 아이템 빼기, 리롤, 팔기.
-    /// 테스트 기획: 뽑기(Q24: 재화를 내면 등급이 랜덤인 아이템, 값이 뽑을 때마다 오름), 진화의 돌(Q11: 가끔 놓임),
-    /// 떠돌이 상인(Q25: 깬 전투 방에 가끔 나타남. 물건 3개만 팔고, 일반 상점에 없는 신화 등급과 진화의 돌이 나올 수 있음).
+    /// 테스트 기획: 뽑기(Q24: 슬롯머신에 재화를 내면 등급이 랜덤인 아이템, 값이 뽑을 때마다 오름), 진화의 돌(Q11: 가끔 놓임).
+    /// 떠돌이 상인은 없다 (12/3 최종 기획서의 Q25 정정: 상점은 상점 방의 상인 한 가지).
     /// 아이템은 NK의 ItemDrops로 뽑고, 빼기는 NK의 PlayerInventory.TryRemoveToStash를 부른다.
     /// </summary>
     public class ShopStation : MonoBehaviour
@@ -36,20 +36,10 @@ namespace AstralKin.Shop
         public int HealsUsed { get; private set; }
         public int RemovesUsed { get; private set; }
         public bool Visited { get; private set; }
-        /// <summary>떠돌이 상인인지 (물건만 판다: 리롤·회복·빼기·뽑기 없음).</summary>
-        public bool IsMerchant { get; private set; }
         public int RerollCost => config != null ? config.RerollCost(Rerolls) : 0;
         public int GachaCost => config != null ? config.GachaCost(GachaState.Pulls) : 0;
-        public bool CanHeal => config != null && !IsMerchant && HealsUsed < config.healLimit;
-        public bool CanRemove => config != null && !IsMerchant && RemovesUsed < config.removeLimit;
-
-        /// <summary>떠돌이 상인으로 바꾼다 (만든 직후, 물건을 놓기 전에 부른다).</summary>
-        public void SetupMerchant()
-        {
-            IsMerchant = true;
-            // TEMP: 상점 주인 그림을 보라색으로 물들여 구분한다. 떠돌이 상인 그림이 나오면 바꾼다.
-            foreach (var sr in GetComponentsInChildren<SpriteRenderer>(true)) sr.color = new Color32(0xC6, 0x83, 0xED, 255);
-        }
+        public bool CanHeal => config != null && HealsUsed < config.healLimit;
+        public bool CanRemove => config != null && RemovesUsed < config.removeLimit;
 
         /// <summary>뭔가 바뀌었을 때 (화면 다시 그리기).</summary>
         public event Action Changed;
@@ -84,20 +74,10 @@ namespace AstralKin.Shop
         {
             stock.Clear();
             if (config == null) return;
-            // 선택지 해금 "상점 칸 +1"은 보통 상점에만 든다
-            int count = IsMerchant ? config.merchantStock : config.stockCount + AstralKin.Shared.RunModifiers.ExtraShopSlots;
-            // 특별한 칸: 떠돌이 상인은 칸마다 신화·진화의 돌을 굴리고, 일반 상점은 진화의 돌이 가끔 한 칸에 놓인다
-            if (IsMerchant)
-            {
-                for (int i = 0; i < count; i++)
-                {
-                    float roll = UnityEngine.Random.value;
-                    ItemData special = roll < config.merchantMythicChance ? RandomOf(it => it.grade == ItemGrade.Mythic && ItemDatabase.Droppable(it))
-                        : roll < config.merchantMythicChance + config.merchantStoneChance ? Stone() : null;
-                    if (special != null && !stock.Contains(special)) stock.Add(special);
-                }
-            }
-            else if (UnityEngine.Random.value < config.stoneChance)
+            // 선택지 해금 "상점 칸 +1"이 있으면 물건이 하나 더 놓인다
+            int count = config.stockCount + AstralKin.Shared.RunModifiers.ExtraShopSlots;
+            // 특별한 칸: 진화의 돌이 가끔 한 칸에 놓인다 (Q11)
+            if (UnityEngine.Random.value < config.stoneChance)
             {
                 var stone = Stone();
                 if (stone != null) stock.Add(stone);
@@ -138,11 +118,11 @@ namespace AstralKin.Shop
             return true;
         }
 
-        /// <summary>뽑기 (Q24): 재화를 내고 등급이 랜덤인 아이템 하나를 받는다. 나온 아이템을 돌려준다 (못 뽑으면 null).</summary>
+        /// <summary>뽑기 (Q24, 상점의 슬롯머신): 재화를 내고 등급이 랜덤인 아이템 하나를 받는다. 나온 아이템을 돌려준다 (못 뽑으면 null).</summary>
         public ItemData Gacha()
         {
             var inventory = PlayerInventory.Local;
-            if (config == null || IsMerchant || inventory == null || ItemDrops.Database == null) return null;
+            if (config == null || inventory == null || ItemDrops.Database == null) return null;
             int cost = GachaCost;
             if (!RunCurrency.TrySpend(cost)) return null;
             var item = ItemDrops.Roll(DropSource.Chest);
@@ -160,7 +140,7 @@ namespace AstralKin.Shop
 
         public bool Reroll()
         {
-            if (config == null || IsMerchant || !RunCurrency.TrySpend(RerollCost)) return false;
+            if (config == null || !RunCurrency.TrySpend(RerollCost)) return false;
             Rerolls++;
             Restock();
             Debug.Log($"[Shop] 리롤 {Rerolls}번째, 다음 비용 {RerollCost}");

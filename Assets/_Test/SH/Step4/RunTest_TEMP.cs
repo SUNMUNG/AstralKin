@@ -23,7 +23,6 @@ namespace AstralKin.TestSH
     /// -shorbit 자리 효과·신화 아이템을 주고 보관함 아이템을 궤도에 알아서 넣으며 궤도 상태를 로그로 남김 (4단계 시험),
     /// -shgod 내 캐릭터 무적 (봇이 끝까지 가는지 볼 때), -shstart로 시작한 판은 모두 쓰러지면 3초 뒤 다시 시작,
     /// -shform N 판이 시작되면 첫 갈래로 N번 바로 진화, -shhidden 히든 모두 해금 + 진화의 돌 1개 (히든 진화 시험),
-    /// -shmerchant 방장이 처음 깬 전투 방에 떠돌이 상인을 부름,
     /// -shlog 2초마다 상태와 방이 바뀔 때마다 로그, -shshot N N초마다 화면을 실행 파일 옆 Shots 폴더에 PNG로 저장.
     /// -shdashtest 8방향 대시를 하며 잔상 프레임을 PNG로 저장 (DashFxTest_TEMP), -shquit 다 찍으면 끄기.
     /// </summary>
@@ -43,7 +42,6 @@ namespace AstralKin.TestSH
         bool god;
         int formSteps;
         bool hiddenTest;
-        bool merchantTest;
         bool orbitTest;
         float orbitSeedAt = -1f;
         float nextOrbit;
@@ -83,9 +81,6 @@ namespace AstralKin.TestSH
                         break;
                     case "-shhidden":
                         hiddenTest = true;
-                        break;
-                    case "-shmerchant":
-                        merchantTest = true;
                         break;
                     case "-shgod":
                         god = true;
@@ -238,9 +233,6 @@ namespace AstralKin.TestSH
             if (IsServer && run != null && kb != null && kb.enterKey.wasPressedThisFrame) run.StartRunAt(startFloor);
             if (kb != null && kb.f7Key.wasPressedThisFrame) GiveTestItems_TEMP();
             if (god && PlayerMotor.Local != null) PlayerMotor.Local.AddInvulnerable(0.5f);
-            if (merchantTest && IsServer && run != null && run.MerchantRoom < 0 && Room.Current != null && Room.Current.IsFloorRoom
-                && Room.Current.CurrentState == Room.State.Cleared && run.CurrentNode == NodeType.Combat)
-                run.CheatMerchant();
 
             if (IsServer && run != null && autoStartPlayers > 0 && !autoStarted && PlayerNetwork.All.Count >= autoStartPlayers)
             {

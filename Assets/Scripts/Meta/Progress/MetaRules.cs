@@ -128,7 +128,7 @@ namespace AstralKin.Meta
             "적 피해 +15% 더",
             "방을 깨고 일어나는 동료의 체력이 15%가 됨",
             "보스 체력 +25% 더",
-            "떠돌이 상인의 등장 확률이 절반",
+            "(미정) 아직 정해지지 않은 규칙. 지금은 효과가 없음", // TEMP: 떠돌이 상인을 빼서 비었다. 새 규칙이 필요하다 (12/3 최종 기획서 16-3)
             "적 투사체 속도 +15%",
             "시작 체력 -20%",
             "최종 보스에 3번째 페이즈"
@@ -154,7 +154,6 @@ namespace AstralKin.Meta
         public static int RerollBaseMin(int level) => Has(level, 13) ? 20 : 0;
         /// <summary>방을 깨고 일어나는 체력 비율 (규칙 15가 없으면 baseRatio 그대로).</summary>
         public static float ReviveOnClear(int level, float baseRatio) => Has(level, 15) ? Mathf.Min(baseRatio, 0.15f) : baseRatio;
-        public static float MerchantChance(int level) => Has(level, 17) ? 0.5f : 1f;
         public static float ProjectileSpeed(int level) => Has(level, 18) ? 1.15f : 1f;
         /// <summary>판을 시작할 때의 체력 비율.</summary>
         public static float StartHealth(int level) => Has(level, 19) ? 0.8f : 1f;

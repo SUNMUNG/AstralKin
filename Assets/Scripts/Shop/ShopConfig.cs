@@ -39,7 +39,7 @@ namespace AstralKin.Shop
         [Tooltip("등급별 파는 값 (일반, 희귀, 전설, 신화). NK의 분해 값(5·15·40·100)보다 조금 더 받는다. TEMP")]
         public int[] sellPrice = { 8, 22, 60, 150 };
 
-        [Header("뽑기 (테스트 기획 Q24, 16-3)")]
+        [Header("뽑기: 상점의 슬롯머신 (테스트 기획 Q24, 16-3)")]
         [Tooltip("첫 값")]
         public int gachaBaseCost = 30;
         [Tooltip("뽑을 때마다 값에 곱하는 수. 맵이 바뀌면 첫 값으로 돌아간다")]
@@ -50,14 +50,6 @@ namespace AstralKin.Shop
         [Range(0f, 1f)] public float stoneChance = 0.15f;
         [Tooltip("진화의 돌 값 = 전설 아이템 값 × 이 수")]
         public float stonePriceMultiplier = 2f;
-
-        [Header("떠돌이 상인 (테스트 기획 Q25, 16-3)")]
-        [Tooltip("물건 수")]
-        public int merchantStock = 3;
-        [Tooltip("물건 칸마다 신화 등급이 놓일 확률 (0~1)")]
-        [Range(0f, 1f)] public float merchantMythicChance = 0.15f;
-        [Tooltip("물건 칸마다 진화의 돌이 놓일 확률 (0~1)")]
-        [Range(0f, 1f)] public float merchantStoneChance = 0.10f;
 
         public int PriceOf(ItemData item)
         {
