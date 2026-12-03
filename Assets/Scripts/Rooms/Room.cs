@@ -44,6 +44,28 @@ namespace AstralKin.Rooms
         public const byte FlagPeaceful = 1;
         /// <summary>층 배치 표시: 싸움을 시작하기 전에도 문이 잠겨 있는 방 (보스 방).</summary>
         public const byte FlagSealed = 2;
+        /// <summary>층 배치 표시: 히든 맵으로 가는 문의 태그 (Map.NodeType.Hidden과 같은 값). 열리기 전에는 숨겨진 벽이 길을 막는다.</summary>
+        public const byte HiddenTag = 7;
+
+        /// <summary>히든 맵으로 가는 숨겨진 벽이 열렸는지. RunDirector가 모든 PC에서 정한다 (SetHiddenWall).</summary>
+        public static bool HiddenWallOpen { get; private set; }
+        /// <summary>숨겨진 벽의 종류 (HiddenWall.Breakable / HiddenWall.ItemSeal).</summary>
+        public static int HiddenWallKind { get; private set; }
+
+        /// <summary>숨겨진 벽의 상태를 정하고 이 PC의 모든 방의 문에 바로 반영한다.</summary>
+        public static void SetHiddenWall(bool open, int kind)
+        {
+            HiddenWallOpen = open;
+            HiddenWallKind = kind;
+            foreach (var r in FloorRooms)
+            {
+                if (r == null) continue;
+                // 숨겨진 벽이 있는 방은 벽 그림이 바뀐다 (열리기 전에는 문 자리도 벽으로 칠한다): 다시 칠하게 한다
+                foreach (var d in r.floorDoorList)
+                    if (d.tag == HiddenTag) { r.LayoutVersion++; break; }
+                r.ApplyDoors(r.CurrentState);
+            }
+        }
 
         /// <summary>층 배치에서 받은 문 하나.</summary>
         public struct FloorDoor
@@ -655,7 +677,13 @@ namespace AstralKin.Rooms
                 // 층 배치: 싸우는 동안만 닫힌다. 보스 방은 싸우기 전에도 잠겨 있다.
                 bool open = s == State.Cleared || (s == State.Idle && !SealedUntilFight);
                 foreach (var d in floorDoorObjects)
-                    if (d != null) d.SetOpen(open);
+                {
+                    if (d == null) continue;
+                    // 히든 맵으로 가는 문은 숨겨진 벽이 열리기 전까지 벽처럼 막혀 있다
+                    bool hiddenWall = d.Tag == HiddenTag && !HiddenWallOpen;
+                    d.SetHiddenWall(hiddenWall, HiddenWallKind);
+                    d.SetOpen(open && !hiddenWall);
+                }
                 return;
             }
             var e = EntrySide;
@@ -775,6 +803,8 @@ namespace AstralKin.Rooms
         {
             foreach (var d in floorDoorList)
             {
+                // 히든 맵으로 가는 문은 숨겨진 벽이 열리기 전까지 벽으로 칠한다 (뚫린 자리가 보이지 않게)
+                if (d.tag == HiddenTag && !HiddenWallOpen) continue;
                 Vector2 c = FloorDoorLocal(d) * PixelsPerUnit + (Vector2)sizePx / 2f;
                 bool horizontal = d.side == Side.North || d.side == Side.South;
                 float hw = horizontal ? DoorGapPx / 2f : wallPx / 2f;

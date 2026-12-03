@@ -225,6 +225,7 @@ namespace AstralKin.GameUI
                 int h = run.Layout.Seed * 31 + run.Floor;
                 h = h * 31 + run.VisitedCount;
                 h = h * 31 + run.LocalRoomIndex;
+                h = h * 31 + (run.HiddenOpen ? 1 : 0);
                 foreach (var room in Room.FloorRooms)
                     if (room != null) h = h * 31 + (room.FloorIndex + 1) * ((int)room.CurrentState + 1);
                 return h == 0 ? 1 : h;
@@ -252,6 +253,8 @@ namespace AstralKin.GameUI
                 {
                     foreach (var d in r.Doors)
                     {
+                        // 히든 맵으로 가는 문은 숨겨진 벽이 열리기 전에는 그리지 않는다
+                        if (layout.Rooms[d.Target].Type == NodeType.Hidden && !run.HiddenOpen) continue;
                         Vector2 at = d.Side switch
                         {
                             0 => new Vector2(pos.x + (d.Offset + 0.5f) * cell.x, pos.y + r.H * cell.y - 0.5f),
@@ -307,6 +310,7 @@ namespace AstralKin.GameUI
             NodeType.Evolution => Hex(0xC683ED),
             NodeType.Elite => Hex(0xB86FD6),
             NodeType.Boss => Hex(0xED967D),
+            NodeType.Hidden => Hex(0xF6FDFD),
             _ => Hex(0x8F8BC0),
         };
 

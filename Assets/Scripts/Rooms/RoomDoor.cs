@@ -68,6 +68,19 @@ namespace AstralKin.Rooms
             blocker.enabled = !IsOpen;
         }
 
+        HiddenWall hiddenWall;
+        /// <summary>히든 맵으로 가는 숨겨진 벽으로 길을 막고 있는지 (열리기 전).</summary>
+        public bool IsHiddenWall => hiddenWall != null && hiddenWall.Active;
+
+        /// <summary>히든 맵으로 가는 문을 숨겨진 벽으로 보이게 하거나(열리기 전) 보통 문으로 되돌린다. Room이 부른다.</summary>
+        public void SetHiddenWall(bool on, int kind)
+        {
+            if (!on && hiddenWall == null) return;
+            if (spriteRenderer == null) spriteRenderer = GetComponentInChildren<SpriteRenderer>();
+            if (hiddenWall == null) hiddenWall = gameObject.AddComponent<HiddenWall>();
+            hiddenWall.Apply(spriteRenderer, on, kind);
+        }
+
         /// <summary>문을 눈에 띄게 한다: 크기 배율과 두 색 사이를 천천히 오가는 색 (보스 방 입구용).</summary>
         public void SetLook(float scale, Color a, Color b)
         {

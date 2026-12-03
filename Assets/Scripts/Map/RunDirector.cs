@@ -26,6 +26,8 @@ namespace AstralKin.Map
     /// - 보스를 깨면 보스 방에 포털이 열린다. 모두 포털에 모이면 다음 맵으로 간다. 1~5맵 다음은 블랙홀(방 5개: 전투 3, 휴식·상점 1, 최종 보스)이고,
     ///   블랙홀 보스를 깨면 판 클리어(RunCleared)다.
     /// - 맵이 오를수록 적 체력·피해가 는다 (16-3 "맵별 적 체력·피해").
+    /// - 3·4맵의 히든 맵 (12/3): 들어가는 문은 숨겨진 벽이다 (Rooms.HiddenWall). 금 간 벽은 몇 번 때리면 부서지고,
+    ///   봉인된 벽은 특정 아이템(TEMP: 진화의 돌)을 가진 사람이 F를 누르면 열린다. 누가 열든 모두에게 열린다.
     /// - Room.Current는 PC마다 "내 캐릭터가 있는 방"이다 (카메라·HUD가 쓴다).
     ///
     /// TEMP: 2맵부터의 몹·보스가 아직 없어서 1맵 것을 배율만 올려 다시 쓴다. 큰 방의 적 수 배율, 모이는 거리·시간,
@@ -54,6 +56,8 @@ namespace AstralKin.Map
         [SerializeField] float fightStartDelay = 0.8f;
         [Tooltip("맵의 첫 방(시작 방)에서 싸움을 시작할 때까지 (초). 첫 방도 전투 방이라, 맵에 들어오자마자 싸우지 않게 조금 더 둔다. TEMP: 기획서에 없음.")]
         [SerializeField] float startRoomFightDelay = 2f;
+        [Tooltip("히든 맵으로 가는 금 간 벽이 부서지는 타격 수 (모두의 타격을 합쳐 센다). TEMP: 기획서에 없음.")]
+        [SerializeField] int hiddenWallHits = 5;
         [Tooltip("시작 방(칸 0,0)이 놓이는 자리")]
         [SerializeField] Vector2 origin = Vector2.zero;
 
@@ -90,6 +94,8 @@ namespace AstralKin.Map
         readonly NetworkVariable<int> netAtDoor = new NetworkVariable<int>(0);
         readonly NetworkVariable<int> netNeeded = new NetworkVariable<int>(0);
         readonly NetworkVariable<bool> netPortal = new NetworkVariable<bool>(false);
+        /// <summary>이번 맵에서 히든 맵으로 가는 숨겨진 벽이 열렸는지.</summary>
+        readonly NetworkVariable<bool> netHiddenOpen = new NetworkVariable<bool>(false);
         /// <summary>이번 판의 승천 단계 (방장이 고른 값, Q29). 단계 N이면 규칙 1~N이 켜진다.</summary>
         readonly NetworkVariable<int> netAscension = new NetworkVariable<int>(0);
 
@@ -106,6 +112,8 @@ namespace AstralKin.Map
 
         // 방장만 쓰는 값
         readonly List<Room> rooms = new List<Room>();
+        /// <summary>금 간 벽이 지금까지 맞은 횟수.</summary>
+        int hiddenHits;
         readonly Dictionary<ulong, int> roomOf = new Dictionary<ulong, int>();
         int followDoor;
         float gatherTimer;
@@ -160,6 +168,8 @@ namespace AstralKin.Map
         {
             if (layout == null || roomIndex < 0 || roomIndex >= layout.Rooms.Count) return false;
             if (IsVisited(roomIndex)) return true;
+            // 히든 맵은 숨겨진 벽이 열리기 전에는 지도에 보이지 않는다
+            if (layout.Rooms[roomIndex].Type == NodeType.Hidden && !netHiddenOpen.Value) return false;
             foreach (var d in layout.Rooms[roomIndex].Doors)
                 if (IsVisited(d.Target)) return true;
             return false;
@@ -195,6 +205,8 @@ namespace AstralKin.Map
 
         /// <summary>다음 맵으로 가는 포털이 열렸는지 (보스를 깬 뒤).</summary>
         public bool PortalOpen => netPortal.Value;
+        /// <summary>히든 맵으로 가는 숨겨진 벽이 열렸는지 (히든 맵이 없는 맵이면 늘 false).</summary>
+        public bool HiddenOpen => netHiddenOpen.Value;
         public Vector2 PortalPosition
         {
             get
@@ -212,6 +224,8 @@ namespace AstralKin.Map
         {
             Instance = this;
             Room.DirectorManaged = true;
+            HiddenWall.Damaged += OnHiddenWallDamaged;
+            HiddenWall.Interacted += OnHiddenWallInteracted;
             netSeed.OnValueChanged += OnMapChanged;
             netFloor.OnValueChanged += OnMapChanged;
             netPhase.OnValueChanged += OnPhaseChanged;
@@ -226,6 +240,9 @@ namespace AstralKin.Map
 
         public override void OnNetworkDespawn()
         {
+            HiddenWall.Damaged -= OnHiddenWallDamaged;
+            HiddenWall.Interacted -= OnHiddenWallInteracted;
+            Room.SetHiddenWall(false, 0);
             netSeed.OnValueChanged -= OnMapChanged;
             netFloor.OnValueChanged -= OnMapChanged;
             netPhase.OnValueChanged -= OnPhaseChanged;
@@ -314,6 +331,7 @@ namespace AstralKin.Map
             ClearFollow();
             SetGather(Gather.None, 0, 0);
             netPortal.Value = false;
+            netHiddenOpen.Value = false;
             netVisited.Clear();
             netPhase.Value = Phase.Idle;
             ApplyScaling();
@@ -333,6 +351,8 @@ namespace AstralKin.Map
             ClearFollow();
             SetGather(Gather.None, 0, 0);
             netPortal.Value = false;
+            netHiddenOpen.Value = false;
+            hiddenHits = 0;
             if (layout == null) return;
 
             float hp = Pick(floorHealth, netFloor.Value) * Meta.Ascension.EnemyHealth(netAscension.Value);
@@ -388,6 +408,7 @@ namespace AstralKin.Map
                 case NodeType.Shop: return shopRoom;
                 case NodeType.Treasure: return treasureRoom;
                 case NodeType.Evolution: return evolutionRoom;
+                case NodeType.Hidden: return evolutionRoom; // TEMP: 히든 맵 전용 방이 아직 없어서 진화의 방을 쓴다 (3·4맵이라 히든 진화 또는 보상이 나온다)
                 case NodeType.Boss: return bossRoom;
                 default: return null;
             }
@@ -486,6 +507,66 @@ namespace AstralKin.Map
             NextFloor();
         }
 
+        // ---- 히든 맵으로 가는 숨겨진 벽 (3·4맵) ----
+
+        /// <summary>모든 PC: 숨겨진 벽의 상태를 이 PC의 방들에 알린다. 방금 열렸으면 알림을 띄운다.</summary>
+        void UpdateHiddenWall()
+        {
+            bool open = netPhase.Value != Phase.Idle && netHiddenOpen.Value;
+            int kind = layout != null ? layout.HiddenWallKind : 0;
+            if (open == Room.HiddenWallOpen && kind == Room.HiddenWallKind) return;
+            bool justOpened = open && !Room.HiddenWallOpen;
+            Room.SetHiddenWall(open, kind);
+            if (justOpened) Notice.Show("숨겨진 길이 열렸어요");
+        }
+
+        /// <summary>이 PC의 플레이어가 금 간 벽을 때렸다: 방장에게 알린다.</summary>
+        void OnHiddenWallDamaged(HiddenWall wall)
+        {
+            if (IsSpawned && !netHiddenOpen.Value) HiddenWallHitRpc();
+        }
+
+        /// <summary>
+        /// 이 PC의 플레이어가 봉인된 벽 앞에서 F를 눌렀다: 특정 아이템이 있으면 방장에게 열어 달라고 한다.
+        /// TEMP: "특정 아이템"이 무엇인지 기획서에 없어서 진화의 돌로 둔다. 가지고 있기만 하면 되고 벽에서는 쓰이지 않는다.
+        /// </summary>
+        void OnHiddenWallInteracted(HiddenWall wall)
+        {
+            if (!IsSpawned || netHiddenOpen.Value) return;
+            var inventory = AstralKin.Inventory.PlayerInventory.Local;
+            if (inventory != null && inventory.EvolutionStones > 0) HiddenWallUnsealRpc();
+            else Notice.Show("진화의 돌이 있어야 열 수 있어요");
+        }
+
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+        void HiddenWallHitRpc()
+        {
+            if (!CanOpenHiddenWall(HiddenWall.Breakable)) return;
+            hiddenHits++;
+            if (hiddenHits >= Mathf.Max(1, hiddenWallHits)) OpenHiddenWall("부숨");
+        }
+
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+        void HiddenWallUnsealRpc()
+        {
+            if (CanOpenHiddenWall(HiddenWall.ItemSeal)) OpenHiddenWall("아이템으로 엶");
+        }
+
+        bool CanOpenHiddenWall(int kind) =>
+            IsServer && layout != null && netPhase.Value != Phase.Idle && layout.HiddenIndex >= 0 && !netHiddenOpen.Value && layout.HiddenWallKind == kind;
+
+        void OpenHiddenWall(string how)
+        {
+            netHiddenOpen.Value = true;
+            Debug.Log($"[RunDirector] 히든 맵으로 가는 벽이 열림 ({how}): {netFloor.Value}맵 {layout.HiddenIndex}번 방");
+        }
+
+        /// <summary>히든 맵으로 가는 숨겨진 벽을 바로 연다 (시험용).</summary>
+        public void CheatOpenHiddenWall()
+        {
+            if (IsServer && layout != null && netPhase.Value != Phase.Idle && layout.HiddenIndex >= 0 && !netHiddenOpen.Value) OpenHiddenWall("치트");
+        }
+
         /// <summary>미니맵에 모든 방을 보이게 한다.</summary>
         public void CheatRevealMap()
         {
@@ -498,6 +579,7 @@ namespace AstralKin.Map
             if (!IsSpawned) return;
             LocalTrack();
             UpdatePortalVisual();
+            UpdateHiddenWall();
             if (!IsServer || netPhase.Value == Phase.Idle || layout == null) return;
             ServerTrackPlayers();
             ServerCheckFights();
