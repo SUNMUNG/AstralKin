@@ -23,7 +23,7 @@ namespace AstralKin.Map
     /// - 보스 방(Q20): 찾으면 바로 도전할 수 있다. 다만 보스 문 앞에 쓰러지지 않은 모두가 모여야 들어간다.
     ///   보스 문은 크고 붉게 깜박여서 누가 봐도 보스 방이다.
     /// - 방을 깨면 쓰러진 동료가 체력 30%로 일어난다 (Q31).
-    /// - 보스를 깨면 보스 방에 포털이 열린다. 모두 포털에 모이면 다음 맵으로 간다. 1~5맵 다음은 블랙홀(보스만)이고,
+    /// - 보스를 깨면 보스 방에 포털이 열린다. 모두 포털에 모이면 다음 맵으로 간다. 1~5맵 다음은 블랙홀(방 5개: 전투 3, 휴식·상점 1, 최종 보스)이고,
     ///   블랙홀 보스를 깨면 판 클리어(RunCleared)다.
     /// - 맵이 오를수록 적 체력·피해가 는다 (16-3 "맵별 적 체력·피해").
     /// - Room.Current는 PC마다 "내 캐릭터가 있는 방"이다 (카메라·HUD가 쓴다).
@@ -41,7 +41,7 @@ namespace AstralKin.Map
         [Header("방 프리팹 (모두 DefaultNetworkPrefabs에 들어 있어야 한다)")]
         [Tooltip("(쓰지 않음) NK 12/2의 넓은 전투 던전. 테스트 기획에서는 층 배치가 방 크기를 정한다.")]
         [SerializeField] Room[] combatDungeons = Array.Empty<Room>();
-        [Tooltip("한 화면 전투 방 배치들. 전투 방(시작 방 포함)과 블랙홀의 시작 방에 쓴다 (큰 방은 크기만 키우고 장애물을 새로 놓는다).")]
+        [Tooltip("한 화면 전투 방 배치들. 전투 방(시작 방 포함)에 쓴다 (큰 방은 크기만 키우고 장애물을 새로 놓는다).")]
         [SerializeField] Room[] combatRooms = Array.Empty<Room>();
         [SerializeField] Room eliteRoom;
         [SerializeField] Room shopRoom;
@@ -370,8 +370,8 @@ namespace AstralKin.Map
             netPhase.Value = Phase.InRoom;
             ApplyScaling();
             MarkVisited(FloorLayout.StartIndex);
-            // 1~5맵의 첫 방은 전투 방이다 (12/3: 첫 방은 전투로 고정, 그 방이 시작 방). 누가 들어오면 다른 방처럼 싸움이 시작된다.
-            // 블랙홀의 시작 방만 적이 없어서 바로 깬 방이 된다.
+            // 모든 맵의 첫 방은 전투 방이다 (12/3: 첫 방은 전투로 고정, 그 방이 시작 방). 누가 들어오면 다른 방처럼 싸움이 시작된다.
+            // 싸움 없는 시작 방(NodeType.Start)은 지금 배치에 없다. 있으면 적이 없어서 바로 깬 방이 된다.
             if (rooms.Count > 0 && rooms[0] != null && rooms[0].Peaceful) rooms[0].StartFight();
             FloorBuiltRpc();
         }
