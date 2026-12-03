@@ -41,14 +41,13 @@ namespace AstralKin.Inventory
         public float chestShiftPerMap = 5f;
         [Tooltip("TEMP: 옮겨 간 양을 희귀·전설·신화가 나눠 갖는 비율 (기획서에 없어 넣은 임시값)")]
         public float[] chestShiftShare = { 0.6f, 0.3f, 0.1f };
+        [Tooltip("보물상자 방 상자의 확률: 그 맵의 전투 방 상자(0)와 보스(1) 사이 어디인지. TEMP: 기획서에는 '전투 방 상자보다 좋고 보스 상자보다 낮다'만 있다")]
+        [Range(0f, 1f)] public float treasureBlend = 0.5f;
 
         [Header("행운 (테스트 기획 Q15, 16-3)")]
         [Tooltip("행운 1당 보상이 한 등급 위로 나올 확률 (%)")]
         public float luckGradeUpPerPoint = 1f;
         public float luckGradeUpCap = 30f;
-        [Tooltip("행운 1당 상자 조각을 하나 더 받을 확률 (%)")]
-        public float luckPiecePerPoint = 0.5f;
-        public float luckPieceCap = 15f;
 
         /// <summary>그 맵(1부터)의 상자 등급 가중치. 맵이 오를수록 일반이 줄고 위 등급이 는다.</summary>
         public float[] ChestWeightsAt(int map)
@@ -63,6 +62,31 @@ namespace AstralKin.Inventory
             w[0] -= move;
             for (int g = 1; g < 4; g++) w[g] += move * Share(g) / shareSum;
             return w;
+        }
+
+        /// <summary>보물상자 방 상자의 등급 가중치: 그 맵의 전투 방 상자와 보스 사이 (treasureBlend).</summary>
+        public float[] TreasureWeightsAt(int map)
+        {
+            var chest = ChestWeightsAt(map);
+            var w = new float[4];
+            float t = Mathf.Clamp01(treasureBlend);
+            for (int g = 0; g < 4; g++)
+            {
+                float boss = bossWeights != null && g < bossWeights.Length ? Mathf.Max(0f, bossWeights[g]) : 0f;
+                w[g] = Mathf.Lerp(chest[g], boss, t);
+            }
+            return w;
+        }
+
+        /// <summary>그 맵에서 그 보상의 등급 가중치.</summary>
+        public float[] WeightsFor(DropSource source, int map)
+        {
+            switch (source)
+            {
+                case DropSource.Boss: return bossWeights;
+                case DropSource.Treasure: return TreasureWeightsAt(map);
+                default: return ChestWeightsAt(map);
+            }
         }
 
         float Share(int grade) => chestShiftShare != null && grade - 1 < chestShiftShare.Length ? Mathf.Max(0f, chestShiftShare[grade - 1]) : 0f;

@@ -81,7 +81,6 @@ namespace AstralKin.Meta
             RunModifiers.EnemyProjectileSpeedMultiplier = Ascension.ProjectileSpeed(asc);
             RunModifiers.GachaMultiplierMin = Ascension.GachaMultiplierMin(asc);
             RunModifiers.RerollBaseMin = Ascension.RerollBaseMin(asc);
-            ChestPieces.Needed = Ascension.ChestPieces(asc);
             RunModifiers.NotifyChanged();
         }
 

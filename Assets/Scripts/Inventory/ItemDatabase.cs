@@ -6,10 +6,12 @@ namespace AstralKin.Inventory
     /// <summary>아이템이 어디서 나왔는지. 나오는 등급의 확률이 다르다.</summary>
     public enum DropSource
     {
-        /// <summary>상자</summary>
+        /// <summary>전투 방 상자 (상점 진열과 뽑기도 이 확률을 쓴다)</summary>
         Chest,
         /// <summary>보스</summary>
-        Boss
+        Boss,
+        /// <summary>보물상자 방의 상자: 전투 방 상자보다 좋고 보스보다 낮다 (12/3 최종 기획서 4장)</summary>
+        Treasure
     }
 
     /// <summary>게임에 있는 모든 아이템 목록. 아이템은 id(에셋 파일 이름)로 찾는다.</summary>
@@ -35,8 +37,8 @@ namespace AstralKin.Inventory
         public ItemData Roll(DropSource source)
         {
             if (items.Count == 0) return null;
-            // 상자는 맵이 오를수록 높은 등급이 잘 나온다 (테스트 기획 16-3)
-            float[] weights = config != null ? (source == DropSource.Boss ? config.bossWeights : config.ChestWeightsAt(ItemDrops.Map)) : null;
+            // 상자는 맵이 오를수록 높은 등급이 잘 나온다 (테스트 기획 16-3). 보물상자 방 상자는 상자와 보스 사이
+            float[] weights = config != null ? config.WeightsFor(source, ItemDrops.Map) : null;
 
             // 1) 등급을 가중치로 뽑는다 (그 등급 아이템이 없으면 가중치 0으로 본다)
             float total = 0f;
