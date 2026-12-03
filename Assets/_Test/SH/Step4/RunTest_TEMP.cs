@@ -18,7 +18,7 @@ namespace AstralKin.TestSH
     /// - 모두 쓰러지면 2초 뒤 판이 끝난다 (Q31: 방을 깨면 쓰러진 동료가 일어나고, 모두 쓰러지면 끝. 정산 화면은 아직 없음).
     /// 실행 인자(빌드 시험용): -shhost 방 열기, -shjoin 주소 참가, -shbot 자동 조종,
     /// -shstart N 방장이 N명이 모이면 자동으로 판 시작, -shfloor N 그 맵부터 시작 (6 = 블랙홀),
-    /// -shlog 2초마다 상태와 방이 바뀔 때마다 로그.
+    /// -shlog 2초마다 상태와 방이 바뀔 때마다 로그, -shshot N N초마다 화면을 실행 파일 옆 Shots 폴더에 PNG로 저장.
     /// -shdashtest 8방향 대시를 하며 잔상 프레임을 PNG로 저장 (DashFxTest_TEMP), -shquit 다 찍으면 끄기.
     /// </summary>
     public class RunTest_TEMP : MonoBehaviour
@@ -34,6 +34,9 @@ namespace AstralKin.TestSH
         int autoStartPlayers;
         int startFloor = 1;
         float autoStartAt = -1f;
+        float shotEvery;
+        float nextShot;
+        int shotCount;
         bool autoStarted;
         bool logStatus;
         float nextLog;
@@ -65,6 +68,9 @@ namespace AstralKin.TestSH
                         break;
                     case "-shstart":
                         if (i + 1 < args.Length) int.TryParse(args[i + 1], out autoStartPlayers);
+                        break;
+                    case "-shshot":
+                        if (i + 1 < args.Length) float.TryParse(args[i + 1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out shotEvery);
                         break;
                     case "-shfloor":
                         if (i + 1 < args.Length) int.TryParse(args[i + 1], out startFloor);
@@ -194,6 +200,14 @@ namespace AstralKin.TestSH
                 loggedFloor = run.Floor;
                 loggedRoom = run.LocalRoomIndex;
                 if (loggedRoom >= 0) LogRoom(run);
+            }
+
+            if (shotEvery > 0f && run != null && run.CurrentPhase != RunDirector.Phase.Idle && Time.time >= nextShot)
+            {
+                nextShot = Time.time + shotEvery;
+                string dir = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(Application.dataPath) ?? ".", "Shots");
+                System.IO.Directory.CreateDirectory(dir);
+                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, $"shot_{shotCount++:000}.png"));
             }
 
             if (logStatus && Time.time >= nextLog)
