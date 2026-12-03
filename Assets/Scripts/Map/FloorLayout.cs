@@ -54,7 +54,8 @@ namespace AstralKin.Map
     /// - 시작 방에서 전투 방 2~3개를 더 지나면 보스 방에 닿는다 (큰길). 나머지 전투 방과 특수 방은 가지로 붙는다.
     ///   특수 방과 보스 방은 문이 하나뿐인 막다른 방이다. 보스 방은 찾으면 바로 들어갈 수 있다 (Q20).
     /// - 전투 방끼리는 가끔 문이 하나 더 나서 길이 돌아 이어진다.
-    /// - 블랙홀(6번째 층)은 싸움이 없는 시작 방과 보스 방만 있다 (TEMP: 기획서의 블랙홀 방 구성은 아직 만들지 않았다).
+    /// - 블랙홀(6번째 층)은 방 5개짜리 짧은 맵이다 (3장): 전투 3(첫 방이 시작 방) + 휴식·상점 1 + 최종 보스.
+    ///   시작 방 → 전투 → 전투 → 보스로 한 줄로 이어지고, 휴식·상점 방은 마지막 전투 방 옆에 붙는다 (TEMP: 이어지는 모양은 기획서에 없다).
     /// 같은 seed면 모든 PC에서 같은 배치가 나온다 (방장이 seed만 보내면 된다). 유니티 없이도 도는 순수 C#이다.
     /// TEMP: 큰길 길이, 가지가 붙는 규칙, 돌아 이어지는 문의 확률은 기획서에 없어서 임시로 정했다.
     /// </summary>
@@ -72,6 +73,9 @@ namespace AstralKin.Map
         public const int TreasureRooms = 2;
         /// <summary>진화의 방이 있는 마지막 맵. 그다음 맵부터는 진화의 방이 없다.</summary>
         public const int LastEvolutionFloor = 2;
+        /// <summary>블랙홀의 방 수와 그중 전투 방 수 (3장: 전투 3, 휴식·상점 1, 최종 보스).</summary>
+        public const int BlackHoleRooms = 5;
+        public const int BlackHoleCombatRooms = 3;
 
         public readonly int Floor;
         public readonly int Seed;
@@ -90,7 +94,7 @@ namespace AstralKin.Map
         public static bool IsBlackHole(int floor) => floor >= LastFloor;
         public static bool HasEvolutionRoom(int floor) => floor <= LastEvolutionFloor;
         /// <summary>그 맵의 일반 전투 방 수 (시작 방 포함).</summary>
-        public static int CombatCount(int floor) => HasEvolutionRoom(floor) ? CombatRooms - 1 : CombatRooms;
+        public static int CombatCount(int floor) => IsBlackHole(floor) ? BlackHoleCombatRooms : HasEvolutionRoom(floor) ? CombatRooms - 1 : CombatRooms;
 
         /// <summary>그 맵의 특수 방들 (전투 방 뒤에 막다른 방으로 붙는다).</summary>
         static List<NodeType> SpecialRooms(int floor)
@@ -171,14 +175,29 @@ namespace AstralKin.Map
                 return new FloorLayout(floor, seed, rooms, boss);
             }
 
+            /// <summary>
+            /// 블랙홀 (3장: 방 5개짜리 짧은 마지막 맵. 전투 3, 휴식·상점 1, 최종 보스).
+            /// 시작 방(전투) → 전투 → 전투 → 보스로 이어지고, 휴식·상점 방은 마지막 전투 방 옆에 붙어서 보스 직전에 들른다.
+            /// TEMP: 이어지는 모양은 기획서에 없다. 휴식 방이 따로 없어서 상점 방(회복을 판다)을 쓴다.
+            /// </summary>
+            bool BuildBlackHole()
+            {
+                Place(NodeType.Combat, 0, 0, 1, 1);
+                int prev = 0;
+                for (int i = 1; i < BlackHoleCombatRooms; i++)
+                {
+                    int idx = AttachCombat(prev, true);
+                    if (idx < 0) return false;
+                    prev = idx;
+                }
+                boss = Attach(NodeType.Boss, 1, 1, prev, true);
+                if (boss < 0) return false;
+                return Attach(NodeType.Shop, 1, 1, prev, false) >= 0;
+            }
+
             public bool Build(int floor)
             {
-                if (IsBlackHole(floor))
-                {
-                    Place(NodeType.Start, 0, 0, 1, 1);
-                    boss = Attach(NodeType.Boss, 1, 1, 0, true);
-                    return boss >= 0;
-                }
+                if (IsBlackHole(floor)) return BuildBlackHole();
 
                 // 첫 방은 전투로 고정이고 그 방이 시작 방이다 (12/3). 한 화면 크기로 둔다.
                 Place(NodeType.Combat, 0, 0, 1, 1);
@@ -238,9 +257,17 @@ namespace AstralKin.Map
                 cells.Clear();
                 if (IsBlackHole(floor))
                 {
-                    Place(NodeType.Start, 0, 0, 1, 1);
-                    boss = Place(NodeType.Boss, 0, 1, 1, 1);
-                    Connect(0, 0, 0, boss, 2, 0);
+                    int last = Place(NodeType.Combat, 0, 0, 1, 1);
+                    for (int i = 1; i < BlackHoleCombatRooms; i++)
+                    {
+                        int next = Place(NodeType.Combat, 0, i, 1, 1);
+                        Connect(last, 0, 0, next, 2, 0);
+                        last = next;
+                    }
+                    boss = Place(NodeType.Boss, 0, BlackHoleCombatRooms, 1, 1);
+                    Connect(last, 0, 0, boss, 2, 0);
+                    int shop = Place(NodeType.Shop, 1, rooms[last].Y, 1, 1);
+                    Connect(last, 1, 0, shop, 3, 0);
                     return;
                 }
                 Place(NodeType.Combat, 0, 0, 1, 1);

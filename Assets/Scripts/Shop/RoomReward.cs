@@ -46,7 +46,7 @@ namespace AstralKin.Shop
         void OnCleared(Room r)
         {
             if (spawned || kind == Kind.None || chestPrefab == null) return;
-            if (room.Peaceful) return; // 블랙홀의 시작 방: 적도 보상도 없다
+            if (room.Peaceful) return; // 싸움 없는 방 (FlagPeaceful): 적도 보상도 없다
             spawned = true;
             string label = string.IsNullOrEmpty(room.DisplayName) ? room.name : room.DisplayName;
             var chest = Instantiate(chestPrefab, FreeSpot(room.Center + offset), Quaternion.identity, transform);
