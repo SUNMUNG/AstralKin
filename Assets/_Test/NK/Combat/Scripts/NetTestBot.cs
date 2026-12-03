@@ -9,17 +9,30 @@ namespace AstralKin.TestNK
     /// 쓰러진 동료가 있으면 다가가서 F를 누르고, 없으면 가장 가까운 가짜 적에게 다가가 공격한다.
     /// GoEvolve가 켜져 있으면(-nkevolve) 적이 없을 때 진화의 방으로 걸어간다 (1층 방에서 2단, 2층 방에서 3단까지).
     /// 적이 없을 때 주울 수 있는 바닥 아이템이 있으면 주우러 간다.
+    /// UseSkills가 켜져 있으면(-nkskills) 체력이 깎였을 때 E(회복)를, 게이지가 차면 R(검기 강화)을 쓰고,
+    /// 이 창에서 보이는 모든 플레이어의 체력과 검기 강화 남은 시간을 1초마다 기록한다 (다른 PC에 보이는지 확인용).
     /// </summary>
     public class NetTestBot : MonoBehaviour
     {
         public static bool GoEvolve;
+        public static bool UseSkills;
 
         PlayerMotor attached;
 
         float nextLog;
+        float nextSkillLog;
 
         void Update()
         {
+            if (UseSkills && Time.unscaledTime >= nextSkillLog)
+            {
+                // 자동 시험용 기록: 이 창에서 보이는 모든 플레이어의 체력과 검기 강화 남은 시간
+                nextSkillLog = Time.unscaledTime + 1f;
+                var skills = new System.Text.StringBuilder("[NKBOT] skills:");
+                foreach (var p in PlayerNetwork.All)
+                    skills.Append($" P{p.OwnerClientId}{(p.IsOwner ? "(me)" : "")} HP {p.Health.Health:0}/{p.Health.MaxHealth:0} waves {p.Combat.UltBuffLeft:0.0}s");
+                Debug.Log(skills.ToString());
+            }
             if (GoEvolve && Time.unscaledTime >= nextLog)
             {
                 // 자동 시험용 기록: 이 창에서 보이는 모든 플레이어의 형태
@@ -76,6 +89,27 @@ namespace AstralKin.TestNK
                 AttackHeld = false;
                 ReviveHeld = false;
                 SkillQPressed = false;
+                SkillEPressed = false;
+                UltPressed = false;
+                if (UseSkills)
+                {
+                    // E: 체력이 깎였고 쓸 수 있으면 회복. R: 게이지가 차면 검기 강화
+                    var hp = motor.GetComponent<PlayerHealth>();
+                    var combat = motor.GetComponent<PlayerCombat>();
+                    if (hp != null && combat != null && !hp.IsDown)
+                    {
+                        if (hp.Health < hp.MaxHealth * 0.8f && combat.ECooldownLeft <= 0f && combat.Stardust >= motor.Config.eStardustCost)
+                        {
+                            SkillEPressed = true;
+                            Debug.Log($"[NKBOT] press E (heal) at HP {hp.Health:0}/{hp.MaxHealth:0}");
+                        }
+                        if (combat.UltReady && !combat.UltBuffActive)
+                        {
+                            UltPressed = true;
+                            Debug.Log("[NKBOT] press R (blade waves)");
+                        }
+                    }
+                }
 
                 PlayerNetwork downed = null;
                 float best = float.MaxValue;

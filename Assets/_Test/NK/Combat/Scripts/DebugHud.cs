@@ -9,7 +9,8 @@ namespace AstralKin.TestNK
     /// TEMP: SH의 HUD·메뉴가 나오면 교체.
     /// 접속 전: 방 열기(혼자 하기 포함) / IP로 참가 버튼. 접속 후: 체력·방어막·대시·쿨타임·궁극기 게이지,
     /// 접속한 플레이어 목록, 일으키기 안내를 화면 왼쪽 위에 글자로 보여 준다.
-    /// 실행 인자(시험용): -nkhost 방 열기, -nkjoin 주소 참가, -nkbot 자동 조종, -nkevolve 자동 조종이 진화의 방으로 가서 2번 갈래를 고름.
+    /// 실행 인자(시험용): -nkhost 방 열기, -nkjoin 주소 참가, -nkbot 자동 조종, -nkevolve 자동 조종이 진화의 방으로 가서 2번 갈래를 고름,
+    /// -nkskills 자동 조종이 E(회복)와 R(검기 강화)을 쓰고 모든 플레이어의 체력과 강화 남은 시간을 기록함.
     /// </summary>
     public class DebugHud : MonoBehaviour
     {
@@ -24,6 +25,7 @@ namespace AstralKin.TestNK
             for (int i = 0; i < args.Length; i++)
             {
                 if (args[i] == "-nkbot" && GetComponent<NetTestBot>() == null) gameObject.AddComponent<NetTestBot>();
+                if (args[i] == "-nkskills") NetTestBot.UseSkills = true;
                 if (args[i] == "-nkevolve")
                 {
                     NetTestBot.GoEvolve = true;
@@ -84,7 +86,7 @@ namespace AstralKin.TestNK
             Bar(ref y, combat.Stardust / combat.StardustMax, new Color(0.75f, 0.6f, 1f));
             var bonus = motor.Bonuses;
             Line(ref y, $"PhysAtk {bonus.PhysicalAttack:0}  MagAtk {bonus.MagicAttack:0}  Crit {bonus.CritChancePercent:0}% x{bonus.TotalCritMultiplier:0.##}  Amp {bonus.DamageAmpPercent + bonus.TempDamageAmpPercent:0}%  AtkSpd {bonus.AttackSpeedPercent + bonus.TempAttackSpeedPercent:0}%  Def {bonus.DamageReductionPercent:0}%");
-            Line(ref y, $"R {combat.UltGauge:0}/{combat.UltGaugeMax:0}" + (combat.UltReady ? "  READY" : ""));
+            Line(ref y, $"R {combat.UltGauge:0}/{combat.UltGaugeMax:0}" + (combat.UltReady ? "  READY" : "") + (combat.UltBuffActive ? $"  BLADE WAVES {combat.UltBuffLeft:0.0}s" : ""));
             Bar(ref y, combat.UltGauge / combat.UltGaugeMax, new Color(1f, 0.85f, 0.35f));
             if (combat.Charge01 > 0f) Line(ref y, $"Charge {combat.Charge01 * 100f:0}%");
             if (room != null && room.Running)
@@ -117,6 +119,7 @@ namespace AstralKin.TestNK
             }
 
             y += 6f;
+            Line(ref y, $"[E] Heal {motor.Config.eHealPercent:0}% max HP   [R] Blade waves {motor.Config.ultBuffDuration:0}s (basic attacks fire a wave)");
             Line(ref y, $"[F2] Hit flash {(HitFlash.Enabled ? "ON" : "OFF")}   [F3] Hit stop {(HitStop.Enabled ? (HitStop.SuppressFreeze ? "OFF (multi)" : "ON") : "OFF")}   [Backspace] Restart (host)");
             Line(ref y, $"[I] Inventory   [F5] Random item  [F6] Boss  [F4] Seal/Potion/Stone  [F7/F8] Map theme  [1-4] Use consumable   Currency {AstralKin.Shop.RunCurrency.Amount}");
         }
