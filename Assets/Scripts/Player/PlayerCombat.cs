@@ -262,13 +262,13 @@ namespace AstralKin.Player
             float damage = Cfg.attackDamage * GiantDamage * (Hooks != null ? Hooks.BasicDamageMultiplier() : 1f);
             float range = Cfg.attackRange * GiantArea;
             float hitDelay = Cfg.attackHitDelay * GiantSlow;
-            StartCoroutine(HitAfter(hitDelay, aim, range, Cfg.attackArc, damage, Cfg.attackKnockback, Cfg.attackHitStop, GiantArea, true, false, true));
+            StartCoroutine(HitAfter(hitDelay, aim, range, Cfg.attackArc, damage, Cfg.attackKnockback, Cfg.attackHitStop, GiantArea, true, false, 1f));
             // 아이템(쌍둥이별 펜던트): 확률로 한 번 더
             if (Hooks != null && Hooks.RollBasicRepeat())
                 StartCoroutine(HitAfter(hitDelay + RepeatDelay, aim, range, Cfg.attackArc, Cfg.attackDamage * GiantDamage, Cfg.attackKnockback, Cfg.attackHitStop, 0.85f * GiantArea, true));
-            // 키워드(연성): 기본 공격이 이어진다
+            // 키워드(연성): 기본 공격이 이어진다 (R 검기 강화 중이면 이어지는 타격에도 검기가 나간다)
             for (int k = 1; k <= Echoes; k++)
-                StartCoroutine(HitAfter(hitDelay + EchoDelay * k, aim, range, Cfg.attackArc, damage * EchoDamage, Cfg.attackKnockback * 0.5f, Cfg.attackHitStop, 0.85f, true, EchoMirror));
+                StartCoroutine(HitAfter(hitDelay + EchoDelay * k, aim, range, Cfg.attackArc, damage * EchoDamage, Cfg.attackKnockback * 0.5f, Cfg.attackHitStop, 0.85f, true, EchoMirror, EchoDamage));
         }
 
         /// <summary>TEMP: 기본 공격이 한 번 더 나갈 때의 간격 (초).</summary>
@@ -310,22 +310,25 @@ namespace AstralKin.Player
         /// <summary>
         /// 베기 한 번: 이펙트를 보여 주고 범위 안의 적을 때린다.
         /// basic이면 기본 공격이다 (기본 공격 검기가 있는 형태는 여기서 검기도 나간다).
-        /// ultWave면 R 검기 강화 중일 때 검기가 하나 나간다 (기본 공격의 첫 타에만 켠다. 이어지는 타격과 아이템의 한 번 더에는 없다).
+        /// ultWaveMul이 0보다 크면 R 검기 강화 중일 때 검기가 하나 나간다 (검기 피해에 이 값을 곱한다).
+        /// 기본 공격의 첫 타는 1, 키워드(연성)의 이어지는 타격은 이어지는 피해 비율이다. 아이템의 한 번 더에는 나가지 않는다.
         /// </summary>
-        IEnumerator HitAfter(float delay, Vector2 aim, float range, float arc, float damage, float knockback, float hitStop, float vfxScale, bool basic, bool mirror = false, bool ultWave = false)
+        IEnumerator HitAfter(float delay, Vector2 aim, float range, float arc, float damage, float knockback, float hitStop, float vfxScale, bool basic, bool mirror = false, float ultWaveMul = 0f)
         {
             if (delay > 0f) yield return new WaitForSeconds(delay);
             if (health != null && health.IsDown) yield break;
-            if (ultWave && UltBuffActive) FireUltWave(Body + aim * reachOffset, aim);
 
             bool spin = arc >= SpinArc;
             Vector2 center = spin ? Body : Body + aim * reachOffset;
+            Vector2 waveFrom = Body + aim * reachOffset;
             if (mirror && !spin)
             {
-                // 키워드(연성·쌍둥이별): 맞은편의 분신이 이쪽을 보고 친다
+                // 키워드(연성·은하 기사): 맞은편의 분신이 이쪽을 보고 친다 (R 검기도 분신이 쏜다)
                 center = Body + aim * (reachOffset + range * 1.5f);
                 aim = -aim;
+                waveFrom = center;
             }
+            if (ultWaveMul > 0f && UltBuffActive) FireUltWave(waveFrom, aim, ultWaveMul);
             bool beam = basic && Hooks != null && Hooks.BeamActive;
             if (beam)
             {
@@ -493,7 +496,7 @@ namespace AstralKin.Player
             var power = Hooks != null ? Hooks.BeginSkill(SkillSlot.Q) : SkillPower.None;
             Hooks?.OnAttackUsed(true);
             FireQ(from, aim, power, 1f);
-            // 키워드(연성): Q가 이어진다 (쌍둥이별은 검기가 닿는 끝에서 분신이 되받아친다)
+            // 키워드(연성): Q가 이어진다 (은하 기사는 검기가 닿는 끝에서 분신이 되받아친다)
             for (int k = 1; k <= Echoes; k++) StartCoroutine(QEcho(EchoDelay * 1.5f * k, aim, power));
             Hooks?.OnSkillUsed(SkillSlot.Q, from + aim * (Cfg.qRange * power.RangeMul * 0.6f), power);
         }
@@ -605,7 +608,7 @@ namespace AstralKin.Player
             var power = ePower;
             ePower = SkillPower.None;
             if (health == null || !health.IsDown) Hooks?.OnSkillUsed(SkillSlot.E, Body, power);
-            // 키워드(연성): 돌진이 끝난 자리에서 한 번 더 벤다 (쌍둥이별은 돌진을 시작한 자리에서 분신이 벤다)
+            // 키워드(연성): 돌진이 끝난 자리에서 한 번 더 벤다 (은하 기사는 돌진을 시작한 자리에서 분신이 벤다)
             if (health == null || !health.IsDown)
                 for (int k = 1; k <= Echoes; k++)
                     StartCoroutine(EchoBurst(EchoDelay * k, EchoMirror ? eStartedAt : Body, EchoMirror, Cfg.eRadius * 1.6f * power.RangeMul,
@@ -713,6 +716,7 @@ namespace AstralKin.Player
 
         /// <summary>
         /// R 검기 강화: ultBuffDuration초 동안 기본 공격을 할 때마다 검기가 나가 추가 피해를 준다.
+        /// 키워드 규칙도 검기에 적용된다 (NK 12/3): 연성은 이어지는 타격에도 검기가 나가고, 거성은 검기가 크고 세고 느리다.
         /// TEMP 규칙(미정): 강화 중에는 R 게이지가 차지 않는다. 쓰러지면 강화가 끝난다.
         /// </summary>
         void TryUltBuff()
@@ -754,13 +758,16 @@ namespace AstralKin.Player
             RingBurstVfx.Spawn(Body, UltAuraRingSize, Cfg.skillColor, UltAuraInterval);
         }
 
-        /// <summary>검기 강화 중 기본 공격에서 나가는 검기 하나. R이라서 피해는 마법공격력에 비례한다.</summary>
-        void FireUltWave(Vector2 from, Vector2 aim)
+        /// <summary>
+        /// 검기 강화 중 기본 공격에서 나가는 검기 하나. R이라서 피해는 마법공격력에 비례한다.
+        /// damageMul: 첫 타는 1, 키워드(연성)의 이어지는 타격은 이어지는 피해 비율. 키워드(거성): 크고 세고 느린 검기.
+        /// </summary>
+        void FireUltWave(Vector2 from, Vector2 aim, float damageMul)
         {
             var power = ultPower.RangeMul > 0f ? ultPower : SkillPower.None;
-            float amount = Outgoing(Cfg.ultWaveDamage + power.AddDamage, DamageKind.Magic) * power.DamageMul;
-            float size = UltWaveScale * power.RangeMul;
-            var wave = CrescentWave.Spawn(from, aim, Cfg.qSpeed, Cfg.ultWaveRange * power.RangeMul, Cfg.ultWaveRadius * power.RangeMul,
+            float amount = Outgoing(Cfg.ultWaveDamage + power.AddDamage, DamageKind.Magic) * power.DamageMul * GiantDamage * damageMul;
+            float size = UltWaveScale * power.RangeMul * GiantArea;
+            var wave = CrescentWave.Spawn(from, aim, Cfg.qSpeed / GiantSlow, Cfg.ultWaveRange * power.RangeMul, Cfg.ultWaveRadius * power.RangeMul * GiantArea,
                 new DamageInfo { Amount = amount, SourceTeam = Team.Player, Source = gameObject },
                 UltWaveKnockback, hits => Lifesteal(amount * hits), false, Cfg.skillColor, size);
             Attach(wave, false);
@@ -800,7 +807,7 @@ namespace AstralKin.Player
             yield return new WaitForSeconds(delay);
             if (health != null && health.IsDown) yield break;
             if (power.RangeMul <= 0f) power = SkillPower.None;
-            if (EchoMirror) center = Body; // 쌍둥이별: 분신의 유성우는 지금 내 자리에 쏟아진다
+            if (EchoMirror) center = Body; // 은하 기사: 분신의 유성우는 지금 내 자리에 쏟아진다
             power.DamageMul *= EchoDamage;
             SpawnMeteors(center, seed, false, power);
             CastStarted?.Invoke(CastKind.Meteors, center, motor.Aim, 1f, seed);
@@ -891,7 +898,7 @@ namespace AstralKin.Player
                     StartUltBuff(scale);
                     break;
                 case CastKind.UltWave:
-                    CrescentWave.Spawn(position, aim, Cfg.qSpeed, Cfg.ultWaveRange, Cfg.ultWaveRadius,
+                    CrescentWave.Spawn(position, aim, Cfg.qSpeed / GiantSlow, Cfg.ultWaveRange, Cfg.ultWaveRadius,
                         new DamageInfo { SourceTeam = Team.Player }, 0f, null, true, Cfg.skillColor, scale);
                     break;
             }
