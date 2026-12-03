@@ -257,7 +257,12 @@ namespace AstralKin.Map
         void RebuildLayout() => layout = netSeed.Value != 0 ? FloorLayout.Generate(netFloor.Value, netSeed.Value) : null;
 
         /// <summary>맵별 적 피해 배율을 이 PC에 넣는다 (맞는 사람 PC에서 피해를 계산하므로 모든 PC에서 한다).</summary>
-        void ApplyScaling() => RunScaling.EnemyDamage = netPhase.Value == Phase.Idle ? 1f : Pick(floorDamage, netFloor.Value);
+        void ApplyScaling()
+        {
+            bool idle = netPhase.Value == Phase.Idle;
+            RunScaling.EnemyDamage = idle ? 1f : Pick(floorDamage, netFloor.Value);
+            AstralKin.Inventory.ItemDrops.Map = idle ? 1 : Mathf.Max(1, netFloor.Value); // 상자 등급 확률이 맵마다 다르다 (16-3)
+        }
 
         static float Pick(float[] values, int floor)
         {

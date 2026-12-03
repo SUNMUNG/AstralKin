@@ -228,7 +228,29 @@ namespace AstralKin.Inventory
         /// <summary>42 블랙홀의 핵: specialCount초마다 specialValue2초 동안 블랙홀 (끌어당기고 초당 마법공격력 specialValue%)</summary>
         BlackHole = 37,
         /// <summary>45 작은 별 망토: 대시가 끝나면 주위를 별빛으로 벤다 (물리공격력 specialValue%)</summary>
-        DashStarSlash = 38
+        DashStarSlash = 38,
+
+        // ---- 자리 효과 (테스트 기획 Q13, 12/3). 궤도의 어느 칸에 있느냐에 따라 다른 칸을 키운다. 별자리 지도(SpokeBoost)도 자리 효과다 ----
+        /// <summary>같은 고리의 양옆 칸 아이템 수치 +specialValue%</summary>
+        NeighborBoost = 39,
+        /// <summary>같은 고리의 다른 아이템 수치 +specialValue%</summary>
+        RingBoost = 40,
+        /// <summary>같은 줄기의 바로 안쪽·바깥쪽 칸 아이템 수치 +specialValue%</summary>
+        RadialBoost = 41,
+        /// <summary>붙어 있는 칸(양옆·안팎)의 같은 시너지 아이템 수치 +specialValue%</summary>
+        SameTagBoost = 42,
+        /// <summary>붙어 있는 칸(양옆·안팎)의 일반 등급 아이템 수치 +specialValue%</summary>
+        CommonBoost = 43,
+        /// <summary>양옆 칸이 비어 있으면 빈 칸 하나당 이 아이템 수치 +specialValue%</summary>
+        LonelySelf = 44,
+        /// <summary>붙어 있는 칸(양옆·안팎)에 아이템이 있으면 하나당 이 아이템 수치 +specialValue%</summary>
+        CrowdSelf = 45,
+        /// <summary>같은 고리 맞은편 칸 아이템 수치의 specialValue%를 이 줄기에도 더한다</summary>
+        MirrorAxis = 46,
+        /// <summary>같은 고리의 양옆 칸 아이템 능력치(stats) +specialValue%</summary>
+        NeighborStats = 47,
+        /// <summary>같은 줄기의 다른 아이템 능력치(stats) +specialValue%</summary>
+        SpokeStats = 48
     }
 
     /// <summary>
@@ -292,6 +314,10 @@ namespace AstralKin.Inventory
         [Tooltip("개수가 있는 효과의 개수 (예: 얼음 개수)")]
         public int specialCount = 1;
 
+        [Header("신화: 핵에 넣으면 깨어난다 (테스트 기획 Q14)")]
+        [Tooltip("핵 칸에 넣으면 이 아이템 대신 여기 넣은 아이템의 능력치와 특수 효과가 난다. 깨어난 모습은 아이템 목록(ItemDatabase)에 넣지 않는다")]
+        public ItemData awakened;
+
         /// <summary>
         /// 아이템 id (에셋 파일 이름). 바닥 아이템(SH의 WorldItem)과 네트워크로 주고받을 때 쓴다.
         /// 출시 뒤에는 에셋 파일 이름을 바꾸지 않는다.
@@ -307,6 +333,25 @@ namespace AstralKin.Inventory
         /// <summary>빙고에서 어느 태그로도 인정되는지 (그 캐릭터에게 효과가 있는 인장).</summary>
         public bool IsWildFor(CharacterDefinition character) => classOnly && WorksFor(character);
 
+        /// <summary>핵에 넣으면 깨어나는 아이템인지 (신화 등급이고 깨어난 모습이 있다).</summary>
+        public bool CanAwaken => grade == ItemGrade.Mythic && awakened != null;
+
+        /// <summary>자리 효과 아이템인지 (다른 칸을 키우거나, 둘레 칸에 따라 자기가 커진다).</summary>
+        public bool IsPositionEffect => special == ItemSpecial.SpokeBoost || (special >= ItemSpecial.NeighborBoost && special <= ItemSpecial.SpokeStats);
+
+        /// <summary>핵에서 깨어났을 때의 설명 (깨어나지 않는 아이템이면 빈 문자열).</summary>
+        public string AwakenText
+        {
+            get
+            {
+                if (!CanAwaken) return "";
+                string text = awakened.StatText;
+                string sp = awakened.SpecialText;
+                if (!string.IsNullOrEmpty(sp)) text = string.IsNullOrEmpty(text) ? sp : text + ", " + sp;
+                return text;
+            }
+        }
+
         /// <summary>특수 효과 설명 (없으면 빈 문자열).</summary>
         public string SpecialText
         {
@@ -321,7 +366,7 @@ namespace AstralKin.Inventory
                     case ItemSpecial.CritHaste: return $"치명타가 나면 {specialValue2:0.#}초 동안 이동속도 +{specialValue:0.#}%";
                     case ItemSpecial.ClearHeal: return $"방을 클리어하면 체력 {specialValue:0.#}% 회복";
                     case ItemSpecial.BasicRepeat: return $"기본 공격이 {specialValue:0.#}% 확률로 한 번 더 나간다";
-                    case ItemSpecial.SpokeBoost: return $"같은 줄기에 있는 다른 아이템 수치 +{specialValue:0.#}%";
+                    case ItemSpecial.SpokeBoost: return $"자리 효과: 같은 줄기에 있는 다른 아이템 수치 +{specialValue:0.#}%";
                     case ItemSpecial.SeventhStars: return $"기본 공격 {Mathf.Max(1, specialCount)}번째마다 별 {Mathf.Max(1, specialCount)}개가 퍼진다 (개당 물리공격력 {specialValue:0.#}%)";
                     case ItemSpecial.ReviveOnce: return $"판마다 한 번, 쓰러지면 체력 {specialValue:0.#}%로 일어나고 {specialValue2:0.#}초 무적";
                     case ItemSpecial.DashEmpower: return $"대시 뒤 다음 기본 공격 피해 +{specialValue:0.#}%";
@@ -352,6 +397,16 @@ namespace AstralKin.Inventory
                     case ItemSpecial.KillLifesteal: return $"{Mathf.Max(1, specialCount)}마리 처치마다 흡혈 +{specialValue:0.#}% (판마다 최대 +{specialValue2:0.#}%)";
                     case ItemSpecial.BlackHole: return $"{Mathf.Max(1, specialCount)}초마다 {specialValue2:0.#}초 동안 블랙홀 (끌어당기고 초당 마법공격력 {specialValue:0.#}%)";
                     case ItemSpecial.DashStarSlash: return $"대시가 끝나면 주위를 별빛으로 벤다 (물리공격력 {specialValue:0.#}%)";
+                    case ItemSpecial.NeighborBoost: return $"자리 효과: 같은 고리의 양옆 칸 아이템 수치 +{specialValue:0.#}%";
+                    case ItemSpecial.RingBoost: return $"자리 효과: 같은 고리의 다른 아이템 수치 +{specialValue:0.#}%";
+                    case ItemSpecial.RadialBoost: return $"자리 효과: 같은 줄기의 바로 안쪽·바깥쪽 칸 아이템 수치 +{specialValue:0.#}%";
+                    case ItemSpecial.SameTagBoost: return $"자리 효과: 붙어 있는 칸(양옆·안팎)의 같은 시너지 아이템 수치 +{specialValue:0.#}%";
+                    case ItemSpecial.CommonBoost: return $"자리 효과: 붙어 있는 칸(양옆·안팎)의 일반 등급 아이템 수치 +{specialValue:0.#}%";
+                    case ItemSpecial.LonelySelf: return $"자리 효과: 양옆 칸이 비어 있으면 빈 칸 하나당 이 아이템 수치 +{specialValue:0.#}%";
+                    case ItemSpecial.CrowdSelf: return $"자리 효과: 붙어 있는 칸(양옆·안팎)에 아이템이 있으면 하나당 이 아이템 수치 +{specialValue:0.#}%";
+                    case ItemSpecial.MirrorAxis: return $"자리 효과: 같은 고리 맞은편 칸 아이템 수치의 {specialValue:0.#}%를 이 줄기에도 더한다";
+                    case ItemSpecial.NeighborStats: return $"자리 효과: 같은 고리의 양옆 칸 아이템 능력치 +{specialValue:0.#}%";
+                    case ItemSpecial.SpokeStats: return $"자리 효과: 같은 줄기의 다른 아이템 능력치 +{specialValue:0.#}%";
                     default: return "";
                 }
             }
@@ -366,6 +421,25 @@ namespace AstralKin.Inventory
                 var parts = new string[stats.Length];
                 for (int i = 0; i < stats.Length; i++) parts[i] = stats[i].Text;
                 return string.Join(", ", parts);
+            }
+        }
+
+        /// <summary>보상 카드와 상점 카드에 보일 짧은 설명 (수치, 능력치, 특수 효과, 깨어남). 줄바꿈으로 잇는다.</summary>
+        public string SummaryText
+        {
+            get
+            {
+                string text = kind == ItemKind.Passive ? $"수치 {value:0.#}" : "";
+                void Add(string line)
+                {
+                    if (string.IsNullOrEmpty(line)) return;
+                    text = string.IsNullOrEmpty(text) ? line : text + "\n" + line;
+                }
+                Add(StatText);
+                Add(SpecialText);
+                if (CanAwaken) Add("핵에 넣으면 깨어난다: " + AwakenText);
+                Add(description);
+                return text;
             }
         }
 

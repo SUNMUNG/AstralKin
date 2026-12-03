@@ -146,7 +146,7 @@ namespace AstralKin.Shop
             return new ChoiceView.Card
             {
                 Title = it.displayName,
-                Description = $"{it.description}\n수치 {it.value:0.#}{tag}",
+                Description = it.SummaryText + tag,
                 Preview = it.icon,
                 Tint = it.icon != null ? Color.white : color,
                 Frame = color,

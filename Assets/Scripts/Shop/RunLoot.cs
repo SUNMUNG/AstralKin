@@ -37,7 +37,11 @@ namespace AstralKin.Shop
         {
             if (pieces <= 0) return 0;
             float bonus = BonusChance != null ? BonusChance() : 0f;
-            if (bonus > 0f && UnityEngine.Random.value < bonus) pieces++;
+            if (bonus > 0f && UnityEngine.Random.value < bonus)
+            {
+                pieces++;
+                Debug.Log($"[ChestPieces] 행운으로 조각 +1 (확률 {bonus * 100f:0.#}%)");
+            }
             int needed = Mathf.Max(1, Needed);
             Amount += pieces;
             int chests = Amount / needed;

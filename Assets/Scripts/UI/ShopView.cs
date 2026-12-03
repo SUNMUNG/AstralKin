@@ -307,7 +307,7 @@ namespace AstralKin.GameUI
                 Label(card, "Name", new Vector2(2, ch - 66), new Vector2(cw - 4, 12), TextAnchor.MiddleCenter, TitleColor).text = it.displayName;
                 var desc = Label(card, "Desc", new Vector2(6, 26), new Vector2(cw - 12, ch - 96), TextAnchor.UpperLeft, TextColor);
                 desc.horizontalOverflow = HorizontalWrapMode.Wrap;
-                desc.text = $"{it.description}\n수치 {it.value:0.#}";
+                desc.text = it.kind == ItemKind.Passive ? it.SummaryText : $"{it.description}\n수치 {it.value:0.#}";
                 Label(card, "Price", new Vector2(0, 6), new Vector2(cw, 12), TextAnchor.MiddleCenter, price <= RunCurrency.Amount ? GoldColor : WarnColor).text = $"[{i + 1}] {price}";
             }
             if (station.IsMerchant)

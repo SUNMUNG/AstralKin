@@ -15,6 +15,7 @@ namespace AstralKin.DevTools
     /// - 판: 원하는 맵부터 시작, 다음 맵, 판 끝내기 (방장만)
     /// - 방: 종류별 방으로 모두 옮기기, 지금 방 깨기, 지도 다 보기, 떠돌이 상인 부르기 (방장만)
     /// - 나: 무적, 체력 가득, 재화 +100, 아이템 3개, 상자 조각 +1 (각자. 치트로 넣은 조각은 상자를 놓지 않고 숫자만 오른다)
+    /// - 궤도: 자리 효과 아이템 3개, 신화 1개, 일반 3개, 지금 행운 효과 보기 (각자)
     /// - 진화: 진화의 방 없이 다음 형태로 바로 진화, 히든 모두 해금, 진화의 돌 +1, 1단으로 되돌리기 (각자)
     /// TEMP: 테스트 기획 구현을 확인하는 도구다. 출시 빌드에는 들어가지 않는다 (Debug.isDebugBuild).
     /// </summary>
@@ -53,7 +54,7 @@ namespace AstralKin.DevTools
             label ??= new GUIStyle(GUI.skin.label) { fontSize = 13, normal = { textColor = Color.white } };
             var run = RunDirector.Instance;
             const float w = 330f;
-            var area = new Rect(Screen.width - w - 10f, 60f, w, 470f);
+            var area = new Rect(Screen.width - w - 10f, 60f, w, 530f);
             GUI.Box(area, "치트 (F1로 닫기)");
             GUILayout.BeginArea(new Rect(area.x + 8f, area.y + 24f, area.width - 16f, area.height - 30f));
 
@@ -109,6 +110,14 @@ namespace AstralKin.DevTools
             if (GUILayout.Button("아이템 3개")) GiveItems(3);
             if (GUILayout.Button("조각 +1")) ChestPieces.Add(1);
             GUILayout.EndHorizontal();
+            // 4단계 시험: 자리 효과 아이템, 신화(핵에 넣으면 깨어남), 행운 값
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("자리 효과 3개")) GiveWhere(3, it => it.IsPositionEffect);
+            if (GUILayout.Button("신화 1개")) GiveWhere(1, it => it.IsOrbitItem && it.grade == ItemGrade.Mythic);
+            if (GUILayout.Button("일반 3개")) GiveWhere(3, it => it.IsOrbitItem && it.grade == ItemGrade.Common);
+            GUILayout.EndHorizontal();
+            var fx = ItemEffects.Local;
+            if (fx != null) GUILayout.Label($"행운: 등급 상승 +{fx.LuckGradeUpPercent:0.#}%, 조각 추가 +{fx.LuckPiecePercent:0.#}% · 상자 확률은 {ItemDrops.Map}맵 기준", label);
 
             // 진화 시험: 진화의 방 없이 바로 진화, 히든 해금, 진화의 돌
             var meNet = PlayerNetwork.LocalPlayer;
@@ -145,6 +154,21 @@ namespace AstralKin.DevTools
                 if (it == null || it.kind != ItemKind.EvolutionStone) continue;
                 inv.Acquire(it);
                 return;
+            }
+        }
+
+        /// <summary>조건에 맞는 아이템을 무작위로 count개 준다 (같은 것은 한 번만).</summary>
+        static void GiveWhere(int count, System.Predicate<ItemData> match)
+        {
+            var inv = PlayerInventory.Local;
+            if (inv == null || inv.Database == null) return;
+            var pool = new System.Collections.Generic.List<ItemData>();
+            foreach (var it in inv.Database.items) if (it != null && match(it)) pool.Add(it);
+            for (int i = 0; i < count && pool.Count > 0; i++)
+            {
+                int pick = Random.Range(0, pool.Count);
+                inv.Acquire(pool[pick]);
+                pool.RemoveAt(pick);
             }
         }
 

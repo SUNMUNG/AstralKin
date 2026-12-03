@@ -1,3 +1,4 @@
+using AstralKin.Inventory;
 using AstralKin.Map;
 using AstralKin.Net;
 using AstralKin.Player;
@@ -18,6 +19,7 @@ namespace AstralKin.TestSH
     /// - 모두 쓰러지면 2초 뒤 판이 끝난다 (Q31: 방을 깨면 쓰러진 동료가 일어나고, 모두 쓰러지면 끝. 정산 화면은 아직 없음).
     /// 실행 인자(빌드 시험용): -shhost 방 열기, -shjoin 주소 참가, -shbot 자동 조종,
     /// -shstart N 방장이 N명이 모이면 자동으로 판 시작, -shfloor N 그 맵부터 시작 (6 = 블랙홀),
+    /// -shorbit 자리 효과·신화 아이템을 주고 보관함 아이템을 궤도에 알아서 넣으며 궤도 상태를 로그로 남김 (4단계 시험),
     /// -shgod 내 캐릭터 무적 (봇이 끝까지 가는지 볼 때), -shstart로 시작한 판은 모두 쓰러지면 3초 뒤 다시 시작,
     /// -shform N 판이 시작되면 첫 갈래로 N번 바로 진화, -shhidden 히든 모두 해금 + 진화의 돌 1개 (히든 진화 시험),
     /// -shmerchant 방장이 처음 깬 전투 방에 떠돌이 상인을 부름,
@@ -41,6 +43,10 @@ namespace AstralKin.TestSH
         int formSteps;
         bool hiddenTest;
         bool merchantTest;
+        bool orbitTest;
+        float orbitSeedAt = -1f;
+        float nextOrbit;
+        string lastOrbitLine = "";
         float shotEvery;
         float nextShot;
         int shotCount;
@@ -82,6 +88,9 @@ namespace AstralKin.TestSH
                         break;
                     case "-shgod":
                         god = true;
+                        break;
+                    case "-shorbit":
+                        orbitTest = true;
                         break;
                     case "-shlog":
                         logStatus = true;
@@ -125,6 +134,7 @@ namespace AstralKin.TestSH
         void OnRunStarted(RunDirector run)
         {
             if (formSteps > 0 || hiddenTest) StartCoroutine(SetupFormTest());
+            if (orbitTest) orbitSeedAt = Time.time + 2f; // 인벤토리가 비워진 뒤에 준다
         }
 
         /// <summary>TEMP 시험: 판이 시작되면 내 캐릭터를 바로 진화시키고(-shform), 히든 해금과 진화의 돌을 준다(-shhidden).</summary>
@@ -142,7 +152,7 @@ namespace AstralKin.TestSH
             Debug.Log($"[RunTest] 시험 진화: {form.Current.displayName} ({form.Current.tier}단)");
             if (!hiddenTest) yield break;
             HiddenUnlocks.UnlockAll(form.Character);
-            var inv = AstralKin.Inventory.PlayerInventory.Local;
+            var inv = PlayerInventory.Local;
             if (inv != null && inv.Database != null)
                 foreach (var it in inv.Database.items)
                     if (it != null && it.kind == AstralKin.Inventory.ItemKind.EvolutionStone) { inv.Acquire(it); break; }
@@ -203,11 +213,11 @@ namespace AstralKin.TestSH
         // TEMP: NK 인벤토리를 바로 시험하려고 F7로 상자 아이템 3개를 내 플레이어에게 준다 (NK의 공개 API만 쓴다).
         void GiveTestItems_TEMP()
         {
-            var inv = AstralKin.Inventory.PlayerInventory.Local;
+            var inv = PlayerInventory.Local;
             if (inv == null || inv.Database == null) return;
             for (int i = 0; i < 3; i++)
             {
-                var item = inv.Database.Roll(AstralKin.Inventory.DropSource.Chest);
+                var item = inv.Database.Roll(DropSource.Chest);
                 if (item != null) inv.Acquire(item);
             }
         }
@@ -248,6 +258,8 @@ namespace AstralKin.TestSH
                 foreach (var p in PlayerNetwork.All) p.ServerResetFull();
             }
 
+            OrbitTest_TEMP(run);
+
             if (logStatus && run != null && run.Layout != null && (run.Floor != loggedFloor || run.LocalRoomIndex != loggedRoom))
             {
                 loggedFloor = run.Floor;
@@ -268,6 +280,59 @@ namespace AstralKin.TestSH
                 nextLog = Time.time + 2f;
                 Debug.Log("[RunTest] " + StatusLine());
             }
+        }
+
+        /// <summary>
+        /// TEMP 시험(-shorbit): 판이 시작되면 자리 효과 아이템 4개와 신화 아이템 1개를 주고,
+        /// 보관함의 궤도 아이템을 빈 칸에 알아서 넣는다 (신화는 핵에). 궤도가 바뀔 때마다 한 줄 남긴다.
+        /// </summary>
+        void OrbitTest_TEMP(RunDirector run)
+        {
+            if (!orbitTest || run == null || run.CurrentPhase == RunDirector.Phase.Idle || Time.time < nextOrbit) return;
+            nextOrbit = Time.time + 1f;
+            var inv = PlayerInventory.Local;
+            if (inv == null || inv.Database == null) return;
+
+            if (orbitSeedAt > 0f && Time.time >= orbitSeedAt)
+            {
+                orbitSeedAt = -1f;
+                var position = new System.Collections.Generic.List<ItemData>();
+                ItemData mythic = null;
+                foreach (var it in inv.Database.items)
+                {
+                    if (it == null || !it.IsOrbitItem) continue;
+                    if (it.IsPositionEffect) position.Add(it);
+                    else if (it.CanAwaken && mythic == null) mythic = it;
+                }
+                for (int i = 0; i < 4 && position.Count > 0; i++)
+                {
+                    int pick = Random.Range(0, position.Count);
+                    inv.Acquire(position[pick]);
+                    position.RemoveAt(pick);
+                }
+                if (mythic != null) inv.Acquire(mythic);
+                Debug.Log($"[RunTest] 궤도 시험: 자리 효과 아이템과 신화 아이템을 줌 (보관함 {inv.Stash.Count}개)");
+            }
+
+            for (int i = inv.Stash.Count - 1; i >= 0; i--)
+            {
+                var item = inv.Stash[i];
+                if (item == null || !item.IsOrbitItem) continue;
+                if (item.CanAwaken && inv.PlaceFromStash(i, OrbitRing.Core, 0)) continue;
+                for (int tries = 0; tries < 40; tries++)
+                    if (inv.PlaceFromStash(i, (OrbitRing)Random.Range(0, OrbitInventory.Rings), Random.Range(0, OrbitInventory.Spokes))) break;
+            }
+
+            int count = 0;
+            foreach (var _ in inv.Orbit.ActiveItems()) count++;
+            var fx = inv.GetComponent<ItemEffects>();
+            string axes = "";
+            for (int a = 0; a < OrbitInventory.Spokes; a++) axes += (a > 0 ? "/" : "") + inv.AxisPercent((OrbitAxis)a).ToString("0.#");
+            string line = $"아이템 {count}개, 자리 효과 받는 칸 {inv.Orbit.BoostedCellCount}, 핵 깨어남 {(inv.Orbit.CoreAwakened ? "예" : "아니오")}, " +
+                          $"행운 등급 +{(fx != null ? fx.LuckGradeUpPercent : 0f):0.#}% 조각 +{(fx != null ? fx.LuckPiecePercent : 0f):0.#}%, 줄기 {axes}";
+            if (line == lastOrbitLine) return;
+            lastOrbitLine = line;
+            Debug.Log("[RunTest] 궤도: " + line);
         }
 
         /// <summary>내가 있는 방이 바뀌면 한 줄 남긴다.</summary>

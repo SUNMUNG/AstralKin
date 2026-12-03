@@ -56,6 +56,8 @@ namespace AstralKin.Inventory
         static readonly Color Highlight = Hex(0xF0BE55);
         static readonly Color Selected = Hex(0x92E8FA);
         static readonly Color LockColor = Hex(0xC9695B);
+        static readonly Color BoostColor = Hex(0x6FBF73);   // 자리 효과를 받는 칸
+        static readonly Color ReachColor = Hex(0xB5F29B);   // 고른 자리 효과 아이템이 닿는 칸
         static readonly Color LockedColor = Hex(0x0A0A1C);
         static readonly Color ButtonColor = Hex(0x652B96);
         static readonly Color ButtonOff = Hex(0x2A2848);
@@ -619,7 +621,11 @@ namespace AstralKin.Inventory
                     bool canPlace = dragging != null && orbit.CanPlace(dragging, ring, s);
                     bool isSelected = hasOrbitSelection && selectedRing == ring && selectedSpoke == s;
                     bool cellLocked = orbit.IsCellLocked(ring, s);
-                    w.Frame.color = FrameTint(w, canPlace ? Highlight : isSelected ? Selected : cellLocked ? LockColor : FrameColor);
+                    // 자리 효과 (테스트 기획 Q13): 고른 아이템의 효과가 닿는 칸은 밝은 초록, 효과를 받고 있는 칸은 초록 테두리
+                    var picked = hasOrbitSelection ? orbit.Get(selectedRing, selectedSpoke) : null;
+                    bool reached = picked != null && picked.IsPositionEffect && OrbitInventory.Reaches(picked.special, selectedRing, selectedSpoke, ring, s);
+                    bool boosted = item != null && ring != OrbitRing.Core && (orbit.ValueBoostPercent(ring, s) > 0f || orbit.StatBoostPercent(ring, s) > 0f);
+                    w.Frame.color = FrameTint(w, canPlace ? Highlight : isSelected ? Selected : reached ? ReachColor : cellLocked ? LockColor : boosted ? BoostColor : FrameColor);
                     if (w.Art)
                         w.Fill.color = item != null ? FillTint(w, GradeColors[(int)item.grade], false) : unlocked ? Color.clear : OrbitLockedFill;
                     else
@@ -709,10 +715,21 @@ namespace AstralKin.Inventory
             {
                 shown = orbit.Get(selectedRing, selectedSpoke);
                 if (shown != null)
+                {
                     extra = selectedRing == OrbitRing.Core
-                        ? "\n핵 칸 (모든 줄기의 시너지 개수에 함께 센다. 스탯 수치는 아직 정해지지 않았다)"
+                        ? "\n핵 칸 (모든 줄기의 시너지 개수에 함께 센다. 스탯 수치는 아직 정해지지 않았다)" +
+                          (orbit.CoreAwakened ? "\n핵에서 깨어나 있다" : "")
                         : $"\n{RingNames[(int)selectedRing]} 고리, {AxisNames[selectedSpoke]} 줄기 칸" +
                           (orbit.IsCellLocked(selectedRing, selectedSpoke) ? "\n잠긴 줄기라 상점에서도 뺄 수 없다" : "\n궤도에서는 상점에서만 뺄 수 있다");
+                    if (selectedRing != OrbitRing.Core)
+                    {
+                        float valueBoost = orbit.ValueBoostPercent(selectedRing, selectedSpoke);
+                        float statBoost = orbit.StatBoostPercent(selectedRing, selectedSpoke);
+                        if (valueBoost > 0f) extra += $"\n자리 효과를 받아 수치 +{valueBoost:0.#}% (지금 {orbit.CellValue(selectedRing, selectedSpoke):0.#})";
+                        if (statBoost > 0f) extra += $"\n자리 효과를 받아 능력치 +{statBoost:0.#}%";
+                        if (shown.IsPositionEffect) extra += "\n밝은 초록 테두리가 이 아이템의 효과가 닿는 칸이다";
+                    }
+                }
             }
             detailText.text = shown != null ? Describe(shown) + extra
                 : selectedSynergy >= 0 ? SynergyText(orbit, selectedSynergy)
@@ -795,6 +812,12 @@ namespace AstralKin.Inventory
             text += "\n이 줄기 네 고리 칸에 넣은 아이템 수치의 합이 이 스탯으로 들어간다";
             text += mul > 1f ? $"\n빙고 ×{mul:0.##} 적용 중" : "\n네 칸이 같은 시너지면 빙고 ×1.2 (핵까지 같으면 ×1.44)";
             text += orbit.IsSpokeLocked(spoke) ? "\n잠긴 줄기: 고리를 돌려도 움직이지 않는다" : "";
+            if ((OrbitAxis)spoke == OrbitAxis.Luck)
+            {
+                // 행운의 쓰임새 (테스트 기획 Q15)
+                var fx = inventory.GetComponent<ItemEffects>();
+                if (fx != null) text += $"\n행운: 보상이 한 등급 위로 나올 확률 +{fx.LuckGradeUpPercent:0.#}% (상한 30%), 상자 조각을 하나 더 받을 확률 +{fx.LuckPiecePercent:0.#}% (상한 15%)";
+            }
             return text;
         }
 
@@ -819,6 +842,7 @@ namespace AstralKin.Inventory
             }
             if (!string.IsNullOrEmpty(item.StatText)) text += "\n" + item.StatText;
             if (!string.IsNullOrEmpty(item.SpecialText)) text += "\n" + item.SpecialText;
+            if (item.CanAwaken) text += "\n핵에 넣으면 깨어난다: " + item.AwakenText;
             if (!string.IsNullOrEmpty(item.description)) text += "\n" + item.description;
             return text;
         }

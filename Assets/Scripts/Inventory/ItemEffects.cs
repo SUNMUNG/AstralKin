@@ -110,6 +110,7 @@ namespace AstralKin.Inventory
             }
             if (motor != null) motor.Dashed += OnDashed;
             ItemDrops.GradeUpChance = () => Local != null ? Local.GradeUpPercent : 0f;
+            AstralKin.Shop.ChestPieces.BonusChance = () => Local != null ? Local.LuckPiecePercent / 100f : 0f;
         }
 
         void OnDestroy()
@@ -163,8 +164,30 @@ namespace AstralKin.Inventory
             if (combat != null) combat.FillStardust();
         }
 
-        /// <summary>보상이 한 등급 위로 나올 확률 (%).</summary>
-        public float GradeUpPercent => Has(ItemSpecial.GradeUp) ? V(ItemSpecial.GradeUp) : 0f;
+        /// <summary>보상이 한 등급 위로 나올 확률 (%): 행운(Q15, 상한 있음) + 아이템(토끼 방울).</summary>
+        public float GradeUpPercent => LuckGradeUpPercent + (Has(ItemSpecial.GradeUp) ? V(ItemSpecial.GradeUp) : 0f);
+
+        float Luck => motor != null ? Mathf.Max(0f, motor.Bonuses.Luck) : 0f;
+
+        /// <summary>행운으로 보상이 한 등급 위로 나올 확률 (%). 행운 1당 +1%, 상한 30% (16-3).</summary>
+        public float LuckGradeUpPercent
+        {
+            get
+            {
+                var config = inventory != null ? inventory.Config : null;
+                return Mathf.Min(config != null ? config.luckGradeUpCap : 30f, Luck * (config != null ? config.luckGradeUpPerPoint : 1f));
+            }
+        }
+
+        /// <summary>행운으로 상자 조각을 하나 더 받을 확률 (%). 행운 1당 +0.5%, 상한 15% (16-3).</summary>
+        public float LuckPiecePercent
+        {
+            get
+            {
+                var config = inventory != null ? inventory.Config : null;
+                return Mathf.Min(config != null ? config.luckPieceCap : 15f, Luck * (config != null ? config.luckPiecePerPoint : 0.5f));
+            }
+        }
 
         // ---- 매 프레임 ----
 

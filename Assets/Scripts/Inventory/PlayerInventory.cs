@@ -417,27 +417,30 @@ namespace AstralKin.Inventory
             b.CritDamagePercent = b.DamageAmpPercent = b.AttackSpeedPercent = b.HealthRegenPer5s = 0f;
             b.StardustMaxBonus = b.StardustRegenPercent = b.MaxHealthBonus = 0f;
             float defense = 0f;
-            foreach (var item in Orbit.ActiveItems())
+            foreach (var cell in Orbit.ActiveCells())
             {
+                var item = cell.Item;
                 if (item.stats == null) continue;
+                float mul = cell.StatMultiplier; // 자리 효과 (양옆·같은 줄기 능력치 +%)
                 foreach (var st in item.stats)
                 {
+                    float amount = st.amount * mul;
                     switch (st.stat)
                     {
-                        case ItemStat.MaxHealth: b.MaxHealthBonus += st.amount; break;
-                        case ItemStat.Defense: defense += st.amount; break;
-                        case ItemStat.PhysicalAttack: b.PhysicalAttack += st.amount; break;
-                        case ItemStat.MagicAttack: b.MagicAttack += st.amount; break;
-                        case ItemStat.CritChance: b.CritChancePercent += st.amount; break;
-                        case ItemStat.CritDamage: b.CritDamagePercent += st.amount; break;
-                        case ItemStat.DamageAmp: b.DamageAmpPercent += st.amount; break;
-                        case ItemStat.Luck: b.Luck += st.amount; break;
-                        case ItemStat.MoveSpeed: b.MoveSpeedPercent += st.amount; break;
-                        case ItemStat.Stardust: b.StardustMaxBonus += st.amount; break;
-                        case ItemStat.AttackSpeed: b.AttackSpeedPercent += st.amount; break;
-                        case ItemStat.Lifesteal: b.LifestealPercent += st.amount; break;
-                        case ItemStat.HealthRegen: b.HealthRegenPer5s += st.amount; break;
-                        case ItemStat.StardustRegen: b.StardustRegenPercent += st.amount; break;
+                        case ItemStat.MaxHealth: b.MaxHealthBonus += amount; break;
+                        case ItemStat.Defense: defense += amount; break;
+                        case ItemStat.PhysicalAttack: b.PhysicalAttack += amount; break;
+                        case ItemStat.MagicAttack: b.MagicAttack += amount; break;
+                        case ItemStat.CritChance: b.CritChancePercent += amount; break;
+                        case ItemStat.CritDamage: b.CritDamagePercent += amount; break;
+                        case ItemStat.DamageAmp: b.DamageAmpPercent += amount; break;
+                        case ItemStat.Luck: b.Luck += amount; break;
+                        case ItemStat.MoveSpeed: b.MoveSpeedPercent += amount; break;
+                        case ItemStat.Stardust: b.StardustMaxBonus += amount; break;
+                        case ItemStat.AttackSpeed: b.AttackSpeedPercent += amount; break;
+                        case ItemStat.Lifesteal: b.LifestealPercent += amount; break;
+                        case ItemStat.HealthRegen: b.HealthRegenPer5s += amount; break;
+                        case ItemStat.StardustRegen: b.StardustRegenPercent += amount; break;
                     }
                 }
             }
