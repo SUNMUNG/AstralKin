@@ -1,3 +1,4 @@
+using AstralKin.Inventory;
 using AstralKin.Map;
 using AstralKin.Net;
 using AstralKin.Player;
@@ -10,13 +11,19 @@ using UnityEngine.InputSystem;
 namespace AstralKin.TestSH
 {
     /// <summary>
-    /// TEMP: SH 4단계(노드 지도, 방 이어지기) 테스트용. 메뉴·거점(5단계 이후)이 나오면 지운다.
+    /// TEMP: 테스트 기획(이어진 방을 걸어서 도는 맵) 시험용. 메뉴·거점이 나오면 지운다.
     /// - 접속 전: 방 열기(혼자 하기 포함) / IP로 참가 버튼.
-    /// - 방장이 방을 열면 RunDirector를 소환한다. 방장이 Enter를 누르면 1층 첫 칸부터 판을 시작한다 (진행 중이면 처음부터 다시).
-    /// - 방을 깨면 문이 열리고, 모두 같은 문 앞에 모이면 옆 방으로 간다. 갈림길에서는 문이 2개 열리고, 모인 문이 고른 길이다. M을 누르면 큰 지도 (Tab은 NK의 인벤토리).
-    /// - TEMP 규칙: 모두 쓰러지면 2초 뒤 전원이 체력 가득으로 일어난다 (전멸 뒤 흐름은 기획 미정, 3단계 테스트와 같음).
+    /// - 방장이 방을 열면 RunDirector를 소환한다. 방장이 Enter를 누르면 1맵 시작 방부터 판을 시작한다 (진행 중이면 처음부터 다시).
+    /// - 방을 깨면 문이 열리고, 문을 걸어서 지나 옆방으로 간다. 누가 새 방에 들어가면 3초 뒤 나머지도 옮겨진다.
+    ///   보스 문은 모두 모여야 열린다. M을 누르고 있으면 큰 지도, F1은 치트 패널 (DevCheats).
+    /// - 모두 쓰러지면 2초 뒤 판이 끝난다 (Q31: 방을 깨면 쓰러진 동료가 일어나고, 모두 쓰러지면 끝. 정산 화면은 아직 없음).
     /// 실행 인자(빌드 시험용): -shhost 방 열기, -shjoin 주소 참가, -shbot 자동 조종,
-    /// -shstart N 방장이 N명이 모이면 자동으로 판 시작, -shlog 2초마다 상태와 방이 바뀔 때마다 로그.
+    /// -shstart N 방장이 N명이 모이면 자동으로 판 시작, -shfloor N 그 맵부터 시작 (6 = 블랙홀),
+    /// -shopen 맵을 모두 연 것으로 보고 블랙홀까지 이어 감 (없으면 세이브에 열린 맵까지만), -shasc N 승천 N단계로 시작, -savename 이름 세이브 파일을 따로 씀,
+    /// -shorbit 자리 효과·신화 아이템을 주고 보관함 아이템을 궤도에 알아서 넣으며 궤도 상태를 로그로 남김 (4단계 시험),
+    /// -shgod 내 캐릭터 무적 (봇이 끝까지 가는지 볼 때), -shstart로 시작한 판은 모두 쓰러지면 3초 뒤 다시 시작,
+    /// -shform N 판이 시작되면 첫 갈래로 N번 바로 진화, -shhidden 히든 모두 해금 + 진화의 돌 1개 (히든 진화 시험),
+    /// -shlog 2초마다 상태와 방이 바뀔 때마다 로그, -shshot N N초마다 화면을 실행 파일 옆 Shots 폴더에 PNG로 저장.
     /// -shdashtest 8방향 대시를 하며 잔상 프레임을 PNG로 저장 (DashFxTest_TEMP), -shquit 다 찍으면 끄기.
     /// </summary>
     public class RunTest_TEMP : MonoBehaviour
@@ -30,11 +37,23 @@ namespace AstralKin.TestSH
 
         string joinAddress = "127.0.0.1";
         int autoStartPlayers;
+        int startFloor = 1;
+        float autoStartAt = -1f;
+        bool god;
+        int formSteps;
+        bool hiddenTest;
+        bool orbitTest;
+        float orbitSeedAt = -1f;
+        float nextOrbit;
+        string lastOrbitLine = "";
+        float shotEvery;
+        float nextShot;
+        int shotCount;
         bool autoStarted;
         bool logStatus;
         float nextLog;
         float allDownAt = -1f;
-        int loggedStep = -2, loggedRoomInNode = -1;
+        int loggedFloor = -1, loggedRoom = -2;
         GUIStyle style;
 
         void Start()
@@ -45,6 +64,7 @@ namespace AstralKin.TestSH
             // 방장 자신의 플레이어가 방이 생기기 전에 놓일 자리 (방은 (0,0)에 놓인다).
             if (session != null) session.SpawnPoint = i => new Vector3((i - 1.5f) * 1.5f, -2f, 0f);
             PlayerNetwork.AllPlayersDown += OnAllPlayersDown;
+            RunDirector.RunStarted += OnRunStarted;
 
             var args = System.Environment.GetCommandLineArgs();
             for (int i = 0; i < args.Length; i++)
@@ -55,13 +75,36 @@ namespace AstralKin.TestSH
                         if (GetComponent<RunBot_TEMP>() == null) gameObject.AddComponent<RunBot_TEMP>();
                         AstralKin.GameUI.ChoiceView.AutoPick = true; // 진화·보상 고르기를 자동으로
                         AstralKin.GameUI.ShopView.AutoBot = true; // 상점에서 하나 사고 닫기
-                        AstralKin.GameUI.RouteMapView.AutoPick = true; // 갈래 지도에서 첫 노드 고르기 (NK 12/2)
+                        break;
+                    case "-shform":
+                        if (i + 1 < args.Length) int.TryParse(args[i + 1], out formSteps);
+                        break;
+                    case "-shhidden":
+                        hiddenTest = true;
+                        break;
+                    case "-shgod":
+                        god = true;
+                        break;
+                    case "-shorbit":
+                        orbitTest = true;
+                        break;
+                    case "-shopen":
+                        AstralKin.Meta.MetaSave.AllMapsOpenForTest = true;
+                        break;
+                    case "-shasc":
+                        if (i + 1 < args.Length && int.TryParse(args[i + 1], out int asc)) AstralKin.Meta.MetaSave.AscensionForTest = asc;
                         break;
                     case "-shlog":
                         logStatus = true;
                         break;
                     case "-shstart":
                         if (i + 1 < args.Length) int.TryParse(args[i + 1], out autoStartPlayers);
+                        break;
+                    case "-shshot":
+                        if (i + 1 < args.Length) float.TryParse(args[i + 1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out shotEvery);
+                        break;
+                    case "-shfloor":
+                        if (i + 1 < args.Length) int.TryParse(args[i + 1], out startFloor);
                         break;
                     case "-shhost":
                         session?.StartHost();
@@ -87,6 +130,35 @@ namespace AstralKin.TestSH
             var nm = NetworkManager.Singleton;
             if (nm != null) nm.OnServerStarted -= SpawnDirector;
             PlayerNetwork.AllPlayersDown -= OnAllPlayersDown;
+            RunDirector.RunStarted -= OnRunStarted;
+        }
+
+        void OnRunStarted(RunDirector run)
+        {
+            if (formSteps > 0 || hiddenTest) StartCoroutine(SetupFormTest());
+            if (orbitTest) orbitSeedAt = Time.time + 2f; // 인벤토리가 비워진 뒤에 준다
+        }
+
+        /// <summary>TEMP 시험: 판이 시작되면 내 캐릭터를 바로 진화시키고(-shform), 히든 해금과 진화의 돌을 준다(-shhidden).</summary>
+        System.Collections.IEnumerator SetupFormTest()
+        {
+            yield return new WaitForSeconds(1.5f);
+            var me = PlayerNetwork.LocalPlayer;
+            var form = me != null ? me.Form : null;
+            if (form == null || form.Current == null) yield break;
+            for (int i = 0; i < formSteps && form.Current.next.Count > 0; i++)
+            {
+                form.Evolve(form.Current.next[0]);
+                yield return new WaitForSeconds(0.2f);
+            }
+            Debug.Log($"[RunTest] 시험 진화: {form.Current.displayName} ({form.Current.tier}단)");
+            if (!hiddenTest) yield break;
+            HiddenUnlocks.UnlockAll(form.Character);
+            var inv = PlayerInventory.Local;
+            if (inv != null && inv.Database != null)
+                foreach (var it in inv.Database.items)
+                    if (it != null && it.kind == AstralKin.Inventory.ItemKind.EvolutionStone) { inv.Acquire(it); break; }
+            Debug.Log($"[RunTest] 히든 시험: 모두 해금, 진화의 돌 {(inv != null ? inv.EvolutionStones : 0)}개");
         }
 
         static bool IsServer => NetworkManager.Singleton != null && NetworkManager.Singleton.IsServer;
@@ -143,11 +215,11 @@ namespace AstralKin.TestSH
         // TEMP: NK 인벤토리를 바로 시험하려고 F7로 상자 아이템 3개를 내 플레이어에게 준다 (NK의 공개 API만 쓴다).
         void GiveTestItems_TEMP()
         {
-            var inv = AstralKin.Inventory.PlayerInventory.Local;
+            var inv = PlayerInventory.Local;
             if (inv == null || inv.Database == null) return;
             for (int i = 0; i < 3; i++)
             {
-                var item = inv.Database.Roll(AstralKin.Inventory.DropSource.Chest);
+                var item = inv.Database.Roll(DropSource.Chest);
                 if (item != null) inv.Acquire(item);
             }
         }
@@ -158,26 +230,48 @@ namespace AstralKin.TestSH
             AttachDashAfterimage_TEMP();
             var run = RunDirector.Instance;
             var kb = Keyboard.current;
-            if (IsServer && run != null && kb != null && kb.enterKey.wasPressedThisFrame) run.StartRun();
+            if (IsServer && run != null && kb != null && kb.enterKey.wasPressedThisFrame) run.StartRunAt(startFloor);
             if (kb != null && kb.f7Key.wasPressedThisFrame) GiveTestItems_TEMP();
+            if (god && PlayerMotor.Local != null) PlayerMotor.Local.AddInvulnerable(0.5f);
 
             if (IsServer && run != null && autoStartPlayers > 0 && !autoStarted && PlayerNetwork.All.Count >= autoStartPlayers)
             {
                 autoStarted = true;
-                run.Invoke(nameof(RunDirector.StartRun), 2f);
+                autoStartAt = Time.time + 2f;
+            }
+            if (IsServer && run != null && autoStartAt > 0f && Time.time >= autoStartAt)
+            {
+                autoStartAt = -1f;
+                run.StartRunAt(startFloor);
             }
 
             if (IsServer && allDownAt > 0f && Time.time - allDownAt > 2f)
             {
                 allDownAt = -1f;
+                if (run != null && run.CurrentPhase != RunDirector.Phase.Idle)
+                {
+                    Debug.Log($"[RunTest] 모두 쓰러짐: 판 끝 ({(run.IsBlackHole ? "블랙홀" : run.Floor + "맵")}, 가 본 방 {run.VisitedCount}, {RunDirector.FormatTime(run.RunElapsed)})");
+                    run.EndRun();
+                    if (autoStartPlayers > 0) autoStartAt = Time.time + 3f; // 자동 시험: 다시 시작
+                }
                 foreach (var p in PlayerNetwork.All) p.ServerResetFull();
             }
 
-            if (logStatus && run != null && (run.Step != loggedStep || run.RoomInNode != loggedRoomInNode))
+            OrbitTest_TEMP(run);
+
+            if (logStatus && run != null && run.Layout != null && (run.Floor != loggedFloor || run.LocalRoomIndex != loggedRoom))
             {
-                loggedStep = run.Step;
-                loggedRoomInNode = run.RoomInNode;
-                if (run.Step >= 0) LogRoom(run);
+                loggedFloor = run.Floor;
+                loggedRoom = run.LocalRoomIndex;
+                if (loggedRoom >= 0) LogRoom(run);
+            }
+
+            if (shotEvery > 0f && run != null && run.CurrentPhase != RunDirector.Phase.Idle && Time.time >= nextShot)
+            {
+                nextShot = Time.time + shotEvery;
+                string dir = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(Application.dataPath) ?? ".", "Shots");
+                System.IO.Directory.CreateDirectory(dir);
+                ScreenCapture.CaptureScreenshot(System.IO.Path.Combine(dir, $"shot_{shotCount++:000}.png"));
             }
 
             if (logStatus && Time.time >= nextLog)
@@ -187,7 +281,60 @@ namespace AstralKin.TestSH
             }
         }
 
-        /// <summary>칸이나 방이 바뀌면 한 줄 남긴다. 방 오브젝트가 칸 정보보다 먼저 도착할 수 있어서 칸이 바뀐 때를 기준으로 한다.</summary>
+        /// <summary>
+        /// TEMP 시험(-shorbit): 판이 시작되면 자리 효과 아이템 4개와 신화 아이템 1개를 주고,
+        /// 보관함의 궤도 아이템을 빈 칸에 알아서 넣는다 (신화는 핵에). 궤도가 바뀔 때마다 한 줄 남긴다.
+        /// </summary>
+        void OrbitTest_TEMP(RunDirector run)
+        {
+            if (!orbitTest || run == null || run.CurrentPhase == RunDirector.Phase.Idle || Time.time < nextOrbit) return;
+            nextOrbit = Time.time + 1f;
+            var inv = PlayerInventory.Local;
+            if (inv == null || inv.Database == null) return;
+
+            if (orbitSeedAt > 0f && Time.time >= orbitSeedAt)
+            {
+                orbitSeedAt = -1f;
+                var position = new System.Collections.Generic.List<ItemData>();
+                ItemData mythic = null;
+                foreach (var it in inv.Database.items)
+                {
+                    if (it == null || !it.IsOrbitItem) continue;
+                    if (it.IsPositionEffect) position.Add(it);
+                    else if (it.CanAwaken && mythic == null) mythic = it;
+                }
+                for (int i = 0; i < 4 && position.Count > 0; i++)
+                {
+                    int pick = Random.Range(0, position.Count);
+                    inv.Acquire(position[pick]);
+                    position.RemoveAt(pick);
+                }
+                if (mythic != null) inv.Acquire(mythic);
+                Debug.Log($"[RunTest] 궤도 시험: 자리 효과 아이템과 신화 아이템을 줌 (보관함 {inv.Stash.Count}개)");
+            }
+
+            for (int i = inv.Stash.Count - 1; i >= 0; i--)
+            {
+                var item = inv.Stash[i];
+                if (item == null || !item.IsOrbitItem) continue;
+                if (item.CanAwaken && inv.PlaceFromStash(i, OrbitRing.Core, 0)) continue;
+                for (int tries = 0; tries < 40; tries++)
+                    if (inv.PlaceFromStash(i, (OrbitRing)Random.Range(0, OrbitInventory.Rings), Random.Range(0, OrbitInventory.Spokes))) break;
+            }
+
+            int count = 0;
+            foreach (var _ in inv.Orbit.ActiveItems()) count++;
+            var fx = inv.GetComponent<ItemEffects>();
+            string axes = "";
+            for (int a = 0; a < OrbitInventory.Spokes; a++) axes += (a > 0 ? "/" : "") + inv.AxisPercent((OrbitAxis)a).ToString("0.#");
+            string line = $"아이템 {count}개, 자리 효과 받는 칸 {inv.Orbit.BoostedCellCount}, 핵 깨어남 {(inv.Orbit.CoreAwakened ? "예" : "아니오")}, " +
+                          $"행운 등급 +{(fx != null ? fx.LuckGradeUpPercent : 0f):0.#}%, 줄기 {axes}";
+            if (line == lastOrbitLine) return;
+            lastOrbitLine = line;
+            Debug.Log("[RunTest] 궤도: " + line);
+        }
+
+        /// <summary>내가 있는 방이 바뀌면 한 줄 남긴다.</summary>
         static void LogRoom(RunDirector run)
         {
             var room = Room.Current;
@@ -195,9 +342,12 @@ namespace AstralKin.TestSH
             string roomName = room != null ? room.name.Replace("(Clone)", "").Trim() : "없음";
             int obstacles = room != null ? room.ObstaclesPx.Count : 0;
             int waves = room != null ? room.WaveCount : 0;
-            string cell = run.VisitedCount > 0 ? $" 격자 {run.VisitedAt(run.VisitedCount - 1).x},{run.VisitedAt(run.VisitedCount - 1).y}" : "";
-            Debug.Log($"[RunTest] 새 방: {roomName} ({run.Floor}층 {run.Step + 1}칸 {node}, 방 {run.RoomInNode + 1}{cell}) 판 시간 {RunDirector.FormatTime(run.RunElapsed)}, 장애물 {obstacles}개, 웨이브 {waves}개");
+            var cell = run.LocalRoomIndex >= 0 && run.LocalRoomIndex < run.Layout.Rooms.Count ? run.Layout.Rooms[run.LocalRoomIndex] : null;
+            string where = cell != null ? $" 격자 {cell.X},{cell.Y} 크기 {cell.W}x{cell.H}" : "";
+            Debug.Log($"[RunTest] 방 이동: {roomName} ({FloorName(run)} {run.LocalRoomIndex}번 {node}{where}) 가 본 방 {run.VisitedCount}/{run.Layout.Rooms.Count}, 판 시간 {RunDirector.FormatTime(run.RunElapsed)}, 장애물 {obstacles}개, 웨이브 {waves}개");
         }
+
+        static string FloorName(RunDirector run) => run.IsBlackHole ? "블랙홀" : run.Floor + "맵";
 
         void OnAllPlayersDown()
         {
@@ -210,8 +360,9 @@ namespace AstralKin.TestSH
             string role = nm == null || !nm.IsListening ? "OFFLINE" : nm.IsHost ? "HOST" : "CLIENT";
             string s = $"{role} 인원 {PlayerNetwork.All.Count}/{NetSession.MaxPlayers}  재화 {RunCurrency.Amount}";
             var run = RunDirector.Instance;
-            if (run == null || run.Map == null) return s + "  판 시작 전";
-            s += $"  {run.Floor}층 {run.Step + 1}/{run.Map.Steps.Count}칸 방 {run.RoomInNode + 1}  {run.CurrentPhase}  {RunDirector.FormatTime(run.RunElapsed)}";
+            if (run == null || run.Layout == null || run.CurrentPhase == RunDirector.Phase.Idle) return s + "  판 시작 전";
+            string node = run.CurrentNode != null ? FloorMap.NameOf(run.CurrentNode.Value) : "?";
+            s += $"  {FloorName(run)} {run.LocalRoomIndex}번 방({node}) 가 본 방 {run.VisitedCount}/{run.Layout.Rooms.Count}  {run.CurrentPhase}  {RunDirector.FormatTime(run.RunElapsed)}";
             var room = Room.Current;
             if (room != null)
             {
@@ -219,9 +370,11 @@ namespace AstralKin.TestSH
                 {
                     Room.State.Idle => "  준비",
                     Room.State.Fighting => $"  웨이브 {room.WaveIndex + 1}/{room.WaveCount} 남은 적 {room.AliveCount}",
-                    _ => $"  클리어 문 {run.AtDoorCount}/{run.NeededAtDoor}"
+                    _ => "  클리어"
                 };
             }
+            if (run.GatherKind != RunDirector.Gather.None)
+                s += $"  {(run.GatherKind == RunDirector.Gather.BossDoor ? "보스 문" : "포털")} {run.AtDoorCount}/{run.NeededAtDoor}";
             return s;
         }
 
@@ -232,7 +385,7 @@ namespace AstralKin.TestSH
             var session = NetSession.Instance;
             if (session != null && !session.IsRunning)
             {
-                Line(ref y, "접속 안 됨 (SH 4단계 테스트)");
+                Line(ref y, "접속 안 됨 (테스트 기획 맵 시험)");
                 if (GUI.Button(new Rect(12f, y, 220f, 28f), "방 열기 (혼자 하기도 여기)")) session.StartHost();
                 y += 34f;
                 joinAddress = GUI.TextField(new Rect(12f, y, 140f, 24f), joinAddress);
@@ -243,7 +396,7 @@ namespace AstralKin.TestSH
             }
             y = Screen.height - 48f;
             Line(ref y, StatusLine());
-            Line(ref y, IsServer ? "[Enter] 판 시작 / 처음부터   [M] 큰 지도   [Tab] 인벤토리   [F7] 아이템 3개 (TEMP)   갈림길: 모두 같은 문으로" : "[M] 큰 지도   [Tab] 인벤토리   [F7] 아이템 3개 (TEMP)   판 시작은 방장이 합니다   갈림길: 모두 같은 문으로");
+            Line(ref y, IsServer ? "[Enter] 판 시작 / 처음부터   [M] 큰 지도   [F1] 치트   [F7] 아이템 3개 (TEMP)" : "[M] 큰 지도   [F1] 치트   [F7] 아이템 3개 (TEMP)   판 시작은 방장이 합니다");
             if (session != null && GUI.Button(new Rect(Screen.width - 90f, Screen.height - 32f, 80f, 24f), "나가기")) session.Leave();
         }
 

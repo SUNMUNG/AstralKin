@@ -143,12 +143,13 @@ namespace AstralKin.TestSH
 
             // 사라진 방 정리
             scratch.Clear();
-            foreach (var kv in skins) if (kv.Key == null) scratch.Add(kv.Key);
+            // 층 배치 방(테스트 기획)은 DungeonSkin이 맵 테마로 칠하므로 이 시험 그림을 입히지 않는다 (두 그림이 겹쳐 보였다)
+            foreach (var kv in skins) if (kv.Key == null || kv.Key.IsFloorRoom) scratch.Add(kv.Key);
             foreach (var r in scratch) { DestroySkin(skins[r]); skins.Remove(r); }
 
             if (Themes[themeIndex].key == null) return;
             foreach (var room in FindObjectsByType<Room>())
-                if (!skins.ContainsKey(room)) skins[room] = Build(room);
+                if (!room.IsFloorRoom && !skins.ContainsKey(room)) skins[room] = Build(room);
         }
 
         void OnDestroy() => ClearAll();
@@ -170,6 +171,7 @@ namespace AstralKin.TestSH
 
         void OnGUI()
         {
+            if (skins.Count == 0) return; // 칠한 방이 없으면(층 배치) 안내 글도 숨긴다
             style ??= new GUIStyle(GUI.skin.label) { fontSize = 13, alignment = TextAnchor.UpperCenter, normal = { textColor = Color.white } };
             // 오른쪽 위는 미니맵, 가운데 위는 층 정보가 있어서 그 아래에 둔다.
             GUI.Label(new Rect(Screen.width / 2f - 260f, 40f, 520f, 22f),

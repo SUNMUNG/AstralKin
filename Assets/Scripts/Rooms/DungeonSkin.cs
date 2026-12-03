@@ -21,6 +21,7 @@ namespace AstralKin.Rooms
 
         Room room;
         int painted = -2;
+        int paintedVersion = -1;
         GameObject layer;
 
         public static DungeonSkin Attach(Room room)
@@ -40,8 +41,10 @@ namespace AstralKin.Rooms
         void LateUpdate()
         {
             int theme = ThemeOf != null ? ThemeOf(room) : -1;
-            if (theme == painted) return;
+            // 층 배치에서 방 크기·문이 바뀌면(LayoutVersion) 다시 칠한다
+            if (theme == painted && room.LayoutVersion == paintedVersion) return;
             painted = theme;
+            paintedVersion = room.LayoutVersion;
             Paint(DungeonThemeSet.Get(theme));
         }
 
@@ -64,7 +67,7 @@ namespace AstralKin.Rooms
 
             bool InWall(int x, int y)
             {
-                if (!(x >= wall && x < w - wall && y >= wall && y < h - wall)) return true;
+                if (!(x >= wall && x < w - wall && y >= wall && y < h - wall)) return !room.InDoorGapPx(x, y); // 문 자리는 바닥
                 foreach (var o in obstacles)
                 {
                     int ox = w / 2 + o.x, oy = h / 2 + o.y;
@@ -90,7 +93,10 @@ namespace AstralKin.Rooms
             var renderer = tmGo.AddComponent<TilemapRenderer>();
             renderer.sortingOrder = -32000;
 
-            int nx = (w + T) / T + 1, ny = (h + T) / T + 1;
+            // 층 배치 방은 이웃 방과 붙어 있어서, 벽 두께의 절반(반 칸)까지만 넘치게 칠한다 (이웃의 바닥을 덮지 않게).
+            // 방 높이 360픽셀은 11.25칸이라 위쪽은 8픽셀만 넘친다.
+            int nx = room.IsFloorRoom ? w / T + 1 : (w + T) / T + 1;
+            int ny = room.IsFloorRoom ? Mathf.CeilToInt((h + T / 2f) / T) : (h + T) / T + 1;
             var ctx = new char[16];
             var corners = new char[4];
             for (int j = 0; j < ny; j++)
@@ -150,11 +156,19 @@ namespace AstralKin.Rooms
             var parent = new GameObject("Decor").transform;
             parent.SetParent(layer.transform, false);
             var doorSpots = new List<Vector2>();
-            for (int s = 0; s < 4; s++)
+            if (room.IsFloorRoom)
             {
-                var side = (Room.Side)s;
-                Vector2 dir = Room.StepOf(side);
-                doorSpots.Add(new Vector2(w / 2f + dir.x * w / 2f, h / 2f + dir.y * h / 2f));
+                for (int s = 0; s < room.FloorDoorCount; s++)
+                    doorSpots.Add((room.FloorDoorPosition(s) - room.Center) * T + new Vector2(w / 2f, h / 2f));
+            }
+            else
+            {
+                for (int s = 0; s < 4; s++)
+                {
+                    var side = (Room.Side)s;
+                    Vector2 dir = Room.StepOf(side);
+                    doorSpots.Add(new Vector2(w / 2f + dir.x * w / 2f, h / 2f + dir.y * h / 2f));
+                }
             }
 
             for (int n = 0, tries = 0; n < count && tries < count * 20; tries++)

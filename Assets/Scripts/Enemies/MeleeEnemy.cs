@@ -75,7 +75,7 @@ namespace AstralKin.Enemies
                 return;
             }
 
-            body.linearVelocity = dist > config.attackRange * 0.8f ? dir * config.moveSpeed : Vector2.zero;
+            body.linearVelocity = dist > config.attackRange * 0.8f ? dir * (config.moveSpeed * AstralKin.Shared.RunModifiers.EnemyMoveSpeedMultiplier) : Vector2.zero;
         }
 
         void Strike(Vector2 dir)

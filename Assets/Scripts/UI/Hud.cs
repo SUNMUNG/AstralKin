@@ -39,7 +39,7 @@ namespace AstralKin.GameUI
         Sprite white;
 
         Image healthFill, shieldFill;
-        Text healthText, shieldText, dashText, currencyText;
+        Text healthText, shieldText, dashText, currencyText, noticeText;
         Image[] dashPips = new Image[0];
         Image dashRecharge;
         Slot qSlot, eSlot, rSlot;
@@ -90,10 +90,15 @@ namespace AstralKin.GameUI
             // 오른쪽 위: 재화
             currencyText = Label(root, "CurrencyText", new Vector2(RefWidth - 110, RefHeight - 20), new Vector2(100, 12), TextAnchor.MiddleRight);
 
+            // 위 가운데, 지도 안내 글 아래: 잠깐 뜨는 알림 (Notice)
+            noticeText = Label(root, "NoticeText", new Vector2(RefWidth / 2 - 200, RefHeight - 46), new Vector2(400, 12), TextAnchor.MiddleCenter);
+            noticeText.color = UltColor;
+
             // 아래 가운데: Q, E, R
-            qSlot = SkillSlot(root, "Q", new Vector2(RefWidth / 2 - 44, 10), CooldownShade, true);
-            eSlot = SkillSlot(root, "E", new Vector2(RefWidth / 2 - 12, 10), CooldownShade, true);
-            rSlot = SkillSlot(root, "R", new Vector2(RefWidth / 2 + 20, 10), UltColor, false);
+            // 테스트 기획(이어진 방): 화면 아래 가운데에는 아래쪽 문이 와서, 스킬 칸은 왼쪽 아래로 옮겼다 (TEMP 자리)
+            qSlot = SkillSlot(root, "Q", new Vector2(12, 10), CooldownShade, true);
+            eSlot = SkillSlot(root, "E", new Vector2(44, 10), CooldownShade, true);
+            rSlot = SkillSlot(root, "R", new Vector2(76, 10), UltColor, false);
 
             // 아래 가운데, 스킬 칸 위: 보스 체력 (보스가 있을 때만)
             var boss = NewRect("Boss", root);
@@ -126,6 +131,7 @@ namespace AstralKin.GameUI
             if (!Mathf.Approximately(scaler.scaleFactor, scale)) scaler.scaleFactor = scale;
 
             UpdateBoss();
+            noticeText.text = AstralKin.Shared.Notice.Active ? AstralKin.Shared.Notice.Text : "";
             if (!Bind()) return;
             var cfg = motor.Config;
 

@@ -369,6 +369,15 @@ namespace AstralKin.Player
             else if (!allDown) allDownAnnounced = false;
         }
 
+        /// <summary>
+        /// 방장 전용: 쓰러져 있으면 최대 체력의 healthRatio만큼으로 일으킨다.
+        /// 테스트 기획 Q31: 방을 깨면 쓰러진 동료가 다시 일어난다 (RunDirector가 부른다).
+        /// </summary>
+        public void ServerRevive(float healthRatio)
+        {
+            if (IsServer && IsDown) ReviveOwnerRpc(healthRatio);
+        }
+
         [Rpc(SendTo.Owner, InvokePermission = RpcInvokePermission.Server)]
         void ReviveOwnerRpc(float healthRatio)
         {

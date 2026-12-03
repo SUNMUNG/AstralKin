@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
+using AstralKin.Combat;
 using AstralKin.Net;
 using AstralKin.Player;
 using AstralKin.Rooms;
+using AstralKin.Shared;
 using AstralKin.Shop;
 using Unity.Netcode;
 using Unity.Netcode.Components;
@@ -10,53 +12,38 @@ using UnityEngine;
 
 namespace AstralKin.Map
 {
-    /// <summary>지나온 노드 하나 (지도 그리기용): x = 칸 안의 노드 번호, y = 칸 번호.</summary>
-    public struct MapCell : INetworkSerializeByMemcpy, IEquatable<MapCell>
-    {
-        public short x, y;
-        public byte type;
-        public byte step;
-
-        public Vector2Int Cell => new Vector2Int(x, y);
-        public NodeType Type => (NodeType)type;
-        public bool Equals(MapCell other) => x == other.x && y == other.y && type == other.type && step == other.step;
-        public override bool Equals(object obj) => obj is MapCell other && Equals(other);
-        public override int GetHashCode() => (x * 397) ^ (y * 31) ^ (type << 8) ^ step;
-    }
-
-    /// <summary>지도 화면에서 누가 어느 노드를 골랐는지 (화면에 보여 주기용).</summary>
-    public struct RouteVote : INetworkSerializeByMemcpy, IEquatable<RouteVote>
-    {
-        public ulong client;
-        public byte node;
-
-        public bool Equals(RouteVote other) => client == other.client && node == other.node;
-        public override bool Equals(object obj) => obj is RouteVote other && Equals(other);
-        public override int GetHashCode() => client.GetHashCode() ^ (node << 16);
-    }
-
     /// <summary>
-    /// 한 판의 진행: 갈래 지도(RouteMap)를 만들고, 지도 화면에서 고른 던전(방)을 띄운다.
-    /// 방장이 소환하는 네트워크 오브젝트다. 진행(지도 seed, 지금 칸, 고른 길, 방)은 방장이 정하고 모두에게 보낸다.
+    /// 한 판의 진행 (테스트 기획 Q18~Q21, Q31. 세피리아 방식).
+    /// 방장이 소환하는 네트워크 오브젝트다. 진행(seed, 맵 번호, 가 본 방, 따라가기, 포털)은 방장이 정하고 모두에게 보낸다.
     ///
-    /// NK 12/2에 SH의 "방을 격자로 이어 붙이는 방식(아이작형)"을 "갈래 지도에서 던전을 골라 들어가는 방식"으로 바꿨다.
-    /// - 판을 시작하면 지도 화면이 뜬다 (Phase.MapSelect). 이어진 다음 칸 노드 중 하나를 고른다.
-    ///   여럿이면 쓰러지지 않은 모두가 같은 노드를 골라야 출발한다 (SH의 "같은 문에 모이기"와 같은 규칙. TEMP).
-    /// - 고른 노드의 방이 origin 자리에 생긴다. 전투 노드는 넓은 던전(combatDungeons, 화면 3×3장)이고, 나머지는 SH의 방이다.
-    ///   방마다 노드의 테마(DungeonTheme)로 칠한다. 카메라는 캐릭터를 따라간다 (RoomCamera).
-    /// - 들어온 문(아래)의 반대쪽 출구(위)가 방을 깨면 열린다. 쓰러지지 않은 모두가 출구에 모이면 다시 지도 화면이 뜬다.
-    /// - 보스를 깨면 층 클리어. FloorCleared를 알리고, 마을(HubVillage)이 듣고 있으면 EndRun으로 판을 끝낸다.
-    ///   2층부터는 아직 없다.
+    /// - 맵 하나는 서로 붙어 있는 방들의 묶음이다 (FloorLayout). 맵을 시작할 때 방을 모두 한꺼번에 놓고, 문으로 옆방에 걸어서 간다.
+    ///   노드 지도와 투표는 없다 (NK 12/2의 갈래 지도 방식을 뺐다. main에는 그대로 있다).
+    /// - 아직 싸우지 않은 방에 누가 들어가면 잠깐 뒤 싸움이 시작되고 그 방의 문이 닫힌다. 방을 깨면 문이 열린다.
+    /// - 협동(Q21): 누가 처음 가 보는 방에 들어가면 3초 뒤 나머지도 모두 그 방 입구로 옮겨진다.
+    /// - 보스 방(Q20): 찾으면 바로 도전할 수 있다. 다만 보스 문 앞에 쓰러지지 않은 모두가 모여야 들어간다.
+    ///   보스 문은 크고 붉게 깜박여서 누가 봐도 보스 방이다.
+    /// - 방을 깨면 쓰러진 동료가 체력 30%로 일어난다 (Q31).
+    /// - 보스를 깨면 보스 방에 포털이 열린다. 모두 포털에 모이면 다음 맵으로 간다. 1~5맵 다음은 블랙홀(방 5개: 전투 3, 휴식·상점 1, 최종 보스)이고,
+    ///   블랙홀 보스를 깨면 판 클리어(RunCleared)다.
+    /// - 맵이 오를수록 적 체력·피해가 는다 (16-3 "맵별 적 체력·피해").
+    /// - 3·4맵의 히든 맵 (12/3): 들어가는 문은 숨겨진 벽이다 (Rooms.HiddenWall). 금 간 벽은 몇 번 때리면 부서지고,
+    ///   봉인된 벽은 특정 아이템(TEMP: 진화의 돌)을 가진 사람이 F를 누르면 열린다. 누가 열든 모두에게 열린다.
+    /// - Room.Current는 PC마다 "내 캐릭터가 있는 방"이다 (카메라·HUD가 쓴다).
+    ///
+    /// TEMP: 2맵부터의 몹·보스가 아직 없어서 1맵 것을 배율만 올려 다시 쓴다. 큰 방의 적 수 배율, 모이는 거리·시간,
+    /// 싸움 시작까지의 시간, 포털 자리는 기획서에 없어서 임시로 정했다.
     /// </summary>
     [RequireComponent(typeof(NetworkObject))]
     public class RunDirector : NetworkBehaviour
     {
-        public enum Phase : byte { Idle, InRoom, FloorCleared, MapSelect }
+        public enum Phase : byte { Idle, InRoom, FloorCleared, RunCleared }
+        /// <summary>지금 모두가 모여야 하는 곳.</summary>
+        public enum Gather : byte { None, BossDoor, Portal }
 
         [Header("방 프리팹 (모두 DefaultNetworkPrefabs에 들어 있어야 한다)")]
-        [Tooltip("넓은 전투 던전 (화면 3×3장). 전투 노드마다 여기서 랜덤으로 고른다. 비어 있으면 아래 전투 방을 쓴다.")]
+        [Tooltip("(쓰지 않음) NK 12/2의 넓은 전투 던전. 테스트 기획에서는 층 배치가 방 크기를 정한다.")]
         [SerializeField] Room[] combatDungeons = Array.Empty<Room>();
-        [Tooltip("SH의 한 화면 전투 방 배치들 (combatDungeons가 비어 있을 때만 쓴다).")]
+        [Tooltip("한 화면 전투 방 배치들. 전투 방(시작 방 포함)에 쓴다 (큰 방은 크기만 키우고 장애물을 새로 놓는다).")]
         [SerializeField] Room[] combatRooms = Array.Empty<Room>();
         [SerializeField] Room eliteRoom;
         [SerializeField] Room shopRoom;
@@ -65,140 +52,244 @@ namespace AstralKin.Map
         [SerializeField] Room bossRoom;
 
         [Header("진행")]
-        [Tooltip("새 방이 생기고 싸움을 시작할 때까지 (초). TEMP: 기획서에 없음.")]
+        [Tooltip("방에 들어간 뒤 싸움을 시작할 때까지 (초). TEMP: 기획서에 없음.")]
         [SerializeField] float fightStartDelay = 0.8f;
-        [Tooltip("방이 놓이는 자리")]
+        [Tooltip("맵의 첫 방(시작 방)에서 싸움을 시작할 때까지 (초). 첫 방도 전투 방이라, 맵에 들어오자마자 싸우지 않게 조금 더 둔다. TEMP: 기획서에 없음.")]
+        [SerializeField] float startRoomFightDelay = 2f;
+        [Tooltip("히든 맵으로 가는 금 간 벽이 부서지는 타격 수 (모두의 타격을 합쳐 센다). TEMP: 기획서에 없음.")]
+        [SerializeField] int hiddenWallHits = 5;
+        [Tooltip("시작 방(칸 0,0)이 놓이는 자리")]
         [SerializeField] Vector2 origin = Vector2.zero;
+
+        [Header("층 배치 (테스트 기획)")]
+        [Tooltip("격자 한 칸 크기 = 화면 한 장 (유닛). 640×360 픽셀 = 20×11.25")]
+        [SerializeField] Vector2 cellSize = new Vector2(20f, 11.25f);
+        [Tooltip("누가 새 방에 들어간 뒤 나머지가 옮겨질 때까지 (초). 16-3 '방 이동'")]
+        [SerializeField] float followDelay = 3f;
+        [Tooltip("보스 문·포털 앞에 모였다고 보는 거리 (유닛). TEMP")]
+        [SerializeField] float gatherRadius = 1.8f;
+        [Tooltip("모두 모인 뒤 들어갈 때까지 (초). 지나가다 실수로 들어가지 않게 한다. TEMP")]
+        [SerializeField] float gatherTime = 1.5f;
+        [Tooltip("방을 깨면 쓰러진 동료가 일어날 때의 체력 비율. 16-3 '방을 깨면 일어나기'")]
+        [SerializeField] float reviveOnClearRatio = 0.3f;
+        [Tooltip("맵별 적 체력 배율 (1~5맵, 블랙홀). 16-3")]
+        [SerializeField] float[] floorHealth = { 1f, 1.4f, 1.9f, 2.5f, 3.2f, 3.6f };
+        [Tooltip("맵별 적 피해 배율 (1~5맵, 블랙홀). 16-3")]
+        [SerializeField] float[] floorDamage = { 1f, 1.2f, 1.45f, 1.7f, 2f, 2.2f };
+        [Tooltip("큰 방의 적 수 배율: 가로 두 화면, 가로세로 두 화면. TEMP")]
+        [SerializeField] float wideRoomCount = 1.6f;
+        [SerializeField] float bigRoomCount = 2.4f;
 
         readonly NetworkVariable<int> netSeed = new NetworkVariable<int>(0);
         readonly NetworkVariable<int> netFloor = new NetworkVariable<int>(1);
-        readonly NetworkVariable<int> netStep = new NetworkVariable<int>(-1);
-        readonly NetworkVariable<int> netRoomInNode = new NetworkVariable<int>(0);
         readonly NetworkVariable<double> netRunStartedAt = new NetworkVariable<double>(0);
-        readonly NetworkVariable<double> netFloorClearedAt = new NetworkVariable<double>(0);
+        readonly NetworkVariable<double> netClearedAt = new NetworkVariable<double>(0);
         readonly NetworkVariable<Vector2> netOrigin = new NetworkVariable<Vector2>(Vector2.zero);
-        /// <summary>칸마다 고른 노드 번호.</summary>
-        readonly NetworkList<byte> netPath = new NetworkList<byte>();
-        /// <summary>이번 층에서 지나온 노드들.</summary>
-        readonly NetworkList<MapCell> netVisited = new NetworkList<MapCell>();
-        readonly NetworkList<RouteVote> netVotes = new NetworkList<RouteVote>();
+        /// <summary>이번 맵에서 누군가 들어가 본 방 번호들.</summary>
+        readonly NetworkList<byte> netVisited = new NetworkList<byte>();
         readonly NetworkVariable<Phase> netPhase = new NetworkVariable<Phase>(Phase.Idle);
+        readonly NetworkVariable<int> netFollowRoom = new NetworkVariable<int>(-1);
+        readonly NetworkVariable<double> netFollowAt = new NetworkVariable<double>(0);
+        readonly NetworkVariable<Gather> netGather = new NetworkVariable<Gather>(Gather.None);
         readonly NetworkVariable<int> netAtDoor = new NetworkVariable<int>(0);
         readonly NetworkVariable<int> netNeeded = new NetworkVariable<int>(0);
+        readonly NetworkVariable<bool> netPortal = new NetworkVariable<bool>(false);
+        /// <summary>이번 맵에서 히든 맵으로 가는 숨겨진 벽이 열렸는지.</summary>
+        readonly NetworkVariable<bool> netHiddenOpen = new NetworkVariable<bool>(false);
+        /// <summary>이번 판의 승천 단계 (방장이 고른 값, Q29). 단계 N이면 규칙 1~N이 켜진다.</summary>
+        readonly NetworkVariable<int> netAscension = new NetworkVariable<int>(0);
 
         public static RunDirector Instance { get; private set; }
 
         /// <summary>새 판이 시작됐을 때 (모든 PC).</summary>
         public static event Action<RunDirector> RunStarted;
-        /// <summary>층을 깼을 때 (모든 PC).</summary>
+        /// <summary>맵의 보스를 깼을 때 (모든 PC). 블랙홀 보스는 RunCleared로 알린다.</summary>
         public static event Action<RunDirector> FloorCleared;
+        /// <summary>블랙홀 보스까지 깼을 때 (모든 PC).</summary>
+        public static event Action<RunDirector> RunCleared;
         /// <summary>판이 끝났을 때 (EndRun, 모든 PC).</summary>
         public static event Action<RunDirector> RunEnded;
 
         // 방장만 쓰는 값
-        Room currentRoom;
-        int lastCombatIndex = -1;
-        readonly Dictionary<ulong, byte> atDoor = new Dictionary<ulong, byte>();
-        readonly Dictionary<ulong, byte> votes = new Dictionary<ulong, byte>();
-        readonly int[] doorCounts = new int[4];
-        System.Random rng = new System.Random();
+        readonly List<Room> rooms = new List<Room>();
+        /// <summary>금 간 벽이 지금까지 맞은 횟수.</summary>
+        int hiddenHits;
+        readonly Dictionary<ulong, int> roomOf = new Dictionary<ulong, int>();
+        int followDoor;
+        float gatherTimer;
+        /// <summary>새 맵이 놓인 뒤 아직 시작 방에 도착하지 않은 사람들 (도착 전의 옛 위치로 방을 판정하지 않으려고).</summary>
+        readonly HashSet<ulong> settling = new HashSet<ulong>();
+        /// <summary>방장: 곧 싸움을 시작할 방 번호와 그 시각 (들어온 사람이 그때도 안에 있어야 시작한다).</summary>
+        readonly Dictionary<int, float> pendingFights = new Dictionary<int, float>();
+        /// <summary>방장: 싸우는 중인데 안에 아무도 없는 방 번호와 비기 시작한 시각.</summary>
+        readonly Dictionary<int, float> emptySince = new Dictionary<int, float>();
+        /// <summary>방마다 마지막으로 누가 들어올 때 지난 문 (따라가기로 옮겨 놓을 자리).</summary>
+        readonly Dictionary<int, int> entryDoor = new Dictionary<int, int>();
+        readonly List<int> scratchRooms = new List<int>();
+        float settleUntil;
 
         // 모든 PC
-        RouteMap route;
-        byte reportedDoor = Room.NoTag;
+        FloorLayout layout;
+        bool pendingStartTeleport;
+        /// <summary>시작 방으로 옮긴 직후, 자리가 동기화되는 동안 이 PC의 지금 방을 바꾸지 않는 시각.</summary>
+        float localSettleUntil;
+        GameObject portalVisual;
 
         public Phase CurrentPhase => netPhase.Value;
-        /// <summary>칸 종류 뼈대 (SH FloorMap).</summary>
-        public FloorMap Map => route?.Steps;
-        /// <summary>이번 층의 갈래 지도.</summary>
-        public RouteMap Route => route;
+        /// <summary>이번 맵의 방 배치 (판 시작 전이면 null).</summary>
+        public FloorLayout Layout => layout;
+        /// <summary>지금 맵 번호 (1~5, 6은 블랙홀).</summary>
         public int Floor => netFloor.Value;
-        /// <summary>지금 칸 (0부터, 아직 첫 노드를 고르기 전이면 -1).</summary>
-        public int Step => netStep.Value;
-        /// <summary>지금 노드에서 몇 번째 방인지 (넓은 던전이 생긴 뒤로는 늘 0).</summary>
-        public int RoomInNode => netRoomInNode.Value;
-        public int PathCount => netPath.Count;
-        /// <summary>그 칸에서 고른 노드 번호.</summary>
-        public int ChoiceAt(int step) => step >= 0 && step < netPath.Count ? netPath[step] : -1;
-        public int VisitedCount => netVisited.Count;
-        public MapCell VisitedAt(int i) => netVisited[i];
+        /// <summary>이번 판의 승천 단계 (0 = 없음).</summary>
+        public int Ascension => netAscension.Value;
+        /// <summary>방장만: 이번 판이 끝나는 맵 (방장에게 열린 마지막 맵. 시험용으로 더 뒤에서 시작했으면 그 맵).</summary>
+        int lastOpenFloor = FloorLayout.LastFloor;
+        public bool IsBlackHole => FloorLayout.IsBlackHole(netFloor.Value);
         public Vector2 Origin => netOrigin.Value;
+        /// <summary>지금 맵의 던전 테마 번호 (1맵 = 0번 … 블랙홀 = 5번).</summary>
+        public int CurrentTheme => Mathf.Clamp(netFloor.Value - 1, 0, FloorLayout.LastFloor - 1);
 
-        public RouteNode CurrentRouteNode => route != null && Step >= 0 ? route.Node(Step, ChoiceAt(Step)) : null;
-        public NodeType? CurrentNode => CurrentRouteNode?.Type;
-        /// <summary>지금 방의 던전 테마 번호 (모르면 -1).</summary>
-        public int CurrentTheme => CurrentRouteNode?.Theme ?? -1;
-
-        /// <summary>지금 고를 수 있는 다음 노드 번호들 (지도 화면용).</summary>
-        public List<int> SelectableNodes()
+        /// <summary>이 PC의 캐릭터가 있는 방 번호 (없으면 -1).</summary>
+        public int LocalRoomIndex => Room.Current != null ? Room.Current.FloorIndex : -1;
+        /// <summary>이 PC의 캐릭터가 있는 방의 종류.</summary>
+        public NodeType? CurrentNode
         {
-            var list = new List<int>();
-            if (route == null) return list;
-            if (Step < 0)
+            get
             {
-                for (int i = 0; i < route.Layers[0].Count; i++) list.Add(i);
-                return list;
+                int i = LocalRoomIndex;
+                return layout != null && i >= 0 && i < layout.Rooms.Count ? layout.Rooms[i].Type : (NodeType?)null;
             }
-            var node = CurrentRouteNode;
-            if (node != null && Step + 1 < route.LayerCount) list.AddRange(node.Next);
-            return list;
         }
 
-        public int VoteCount => netVotes.Count;
-        public RouteVote VoteAt(int i) => netVotes[i];
+        public int VisitedCount => netVisited.Count;
+        public bool IsVisited(int roomIndex) => roomIndex >= 0 && netVisited.Contains((byte)roomIndex);
+        /// <summary>지도에 보이는 방인지: 가 본 방이거나, 가 본 방과 문으로 이어진 방.</summary>
+        public bool IsKnown(int roomIndex)
+        {
+            if (layout == null || roomIndex < 0 || roomIndex >= layout.Rooms.Count) return false;
+            if (IsVisited(roomIndex)) return true;
+            // 히든 맵은 숨겨진 벽이 열리기 전에는 지도에 보이지 않는다
+            if (layout.Rooms[roomIndex].Type == NodeType.Hidden && !netHiddenOpen.Value) return false;
+            foreach (var d in layout.Rooms[roomIndex].Doors)
+                if (IsVisited(d.Target)) return true;
+            return false;
+        }
 
-        /// <summary>판을 시작한 뒤 지난 시간 (층을 깨면 멈춘다).</summary>
+        /// <summary>그 번호의 방 오브젝트 (이 PC에 아직 없으면 null).</summary>
+        public Room RoomObject(int roomIndex)
+        {
+            foreach (var r in Room.FloorRooms)
+                if (r != null && r.FloorIndex == roomIndex) return r;
+            return null;
+        }
+
+        /// <summary>판을 시작한 뒤 지난 시간 (판을 깨면 멈춘다).</summary>
         public float RunElapsed
         {
             get
             {
                 if (!IsSpawned || netPhase.Value == Phase.Idle) return 0f;
-                double end = netPhase.Value == Phase.FloorCleared ? netFloorClearedAt.Value : NetworkManager.ServerTime.Time;
+                double end = netPhase.Value == Phase.RunCleared ? netClearedAt.Value : NetworkManager.ServerTime.Time;
                 return (float)(end - netRunStartedAt.Value);
             }
         }
-        /// <summary>출구 앞에 모인 사람 수 / 모여야 하는 사람 수. 지도 화면에서는 같은 노드를 고른 사람 수.</summary>
+
+        /// <summary>곧 모두가 옮겨질 방 번호 (없으면 -1)와 남은 시간.</summary>
+        public int FollowRoom => netFollowRoom.Value;
+        public float FollowSecondsLeft => netFollowRoom.Value < 0 ? 0f : Mathf.Max(0f, (float)(netFollowAt.Value - NetworkManager.ServerTime.Time));
+
+        public Gather GatherKind => netGather.Value;
+        /// <summary>보스 문·포털 앞에 모인 사람 수 / 모여야 하는 사람 수.</summary>
         public int AtDoorCount => netAtDoor.Value;
         public int NeededAtDoor => netNeeded.Value;
 
-        public Vector2 CellToWorld(Vector2Int cell) => netOrigin.Value;
+        /// <summary>다음 맵으로 가는 포털이 열렸는지 (보스를 깬 뒤).</summary>
+        public bool PortalOpen => netPortal.Value;
+        /// <summary>히든 맵으로 가는 숨겨진 벽이 열렸는지 (히든 맵이 없는 맵이면 늘 false).</summary>
+        public bool HiddenOpen => netHiddenOpen.Value;
+        public Vector2 PortalPosition
+        {
+            get
+            {
+                if (layout == null) return netOrigin.Value;
+                return RoomCenter(layout.Rooms[layout.BossIndex]) + Vector2.up * 3f;
+            }
+        }
+
+        /// <summary>층 배치의 방이 놓이는 자리 (방 가운데, 월드 좌표).</summary>
+        public Vector2 RoomCenter(LayoutRoom r) =>
+            netOrigin.Value + new Vector2((r.X + (r.W - 1) / 2f) * cellSize.x, (r.Y + (r.H - 1) / 2f) * cellSize.y);
 
         public override void OnNetworkSpawn()
         {
             Instance = this;
+            Room.DirectorManaged = true;
+            HiddenWall.Damaged += OnHiddenWallDamaged;
+            HiddenWall.Interacted += OnHiddenWallInteracted;
             netSeed.OnValueChanged += OnMapChanged;
             netFloor.OnValueChanged += OnMapChanged;
+            netPhase.OnValueChanged += OnPhaseChanged;
             Room.Spawned += OnRoomSpawned;
+            EvolutionRoom.RewardRequested += OnEvolutionReward;
             DungeonSkin.ThemeOf = ThemeOfRoom;
             if (IsServer) netOrigin.Value = origin;
-            RebuildMap();
+            RebuildLayout();
+            ApplyScaling();
             if (IsServer && NetSession.Instance != null) NetSession.Instance.SpawnPoint = SpawnPointForNewPlayer;
-            if (GameUI.RouteMapView.Instance == null) new GameObject("RouteMapView").AddComponent<GameUI.RouteMapView>();
         }
 
         public override void OnNetworkDespawn()
         {
+            HiddenWall.Damaged -= OnHiddenWallDamaged;
+            HiddenWall.Interacted -= OnHiddenWallInteracted;
+            Room.SetHiddenWall(false, 0);
             netSeed.OnValueChanged -= OnMapChanged;
             netFloor.OnValueChanged -= OnMapChanged;
+            netPhase.OnValueChanged -= OnPhaseChanged;
             Room.Spawned -= OnRoomSpawned;
+            EvolutionRoom.RewardRequested -= OnEvolutionReward;
             if (DungeonSkin.ThemeOf == (Func<Room, int>)ThemeOfRoom) DungeonSkin.ThemeOf = null;
-            if (Instance == this) Instance = null;
+            if (portalVisual != null) Destroy(portalVisual);
+            RunScaling.EnemyDamage = 1f;
+            if (Instance == this)
+            {
+                Instance = null;
+                Room.DirectorManaged = false;
+            }
         }
 
-        int ThemeOfRoom(Room room) => room != null && room == Room.Current ? CurrentTheme : -1;
+        int ThemeOfRoom(Room room) => room != null && room.IsFloorRoom ? CurrentTheme : -1;
 
         void OnMapChanged(int previous, int current)
         {
-            RebuildMap();
-            if (Room.Current != null)
-                foreach (var evo in Room.Current.GetComponentsInChildren<EvolutionRoom>(true)) evo.floor = netFloor.Value;
+            RebuildLayout();
+            ApplyScaling();
+            foreach (var room in Room.FloorRooms)
+                if (room != null)
+                    foreach (var evo in room.GetComponentsInChildren<EvolutionRoom>(true)) evo.floor = netFloor.Value;
         }
 
-        void RebuildMap() => route = netSeed.Value != 0 ? RouteMap.Generate(netFloor.Value, netSeed.Value) : null;
+        void OnPhaseChanged(Phase previous, Phase current) => ApplyScaling();
+
+        void RebuildLayout() => layout = netSeed.Value != 0 ? FloorLayout.Generate(netFloor.Value, netSeed.Value) : null;
+
+        /// <summary>맵별 적 피해 배율을 이 PC에 넣는다 (맞는 사람 PC에서 피해를 계산하므로 모든 PC에서 한다).</summary>
+        void ApplyScaling()
+        {
+            bool idle = netPhase.Value == Phase.Idle;
+            RunScaling.EnemyDamage = idle ? 1f : Pick(floorDamage, netFloor.Value) * Meta.Ascension.EnemyDamage(netAscension.Value);
+            AstralKin.Inventory.ItemDrops.Map = idle ? 1 : Mathf.Max(1, netFloor.Value); // 상자 등급 확률이 맵마다 다르다 (16-3)
+        }
+
+        static float Pick(float[] values, int floor)
+        {
+            if (values == null || values.Length == 0) return 1f;
+            return values[Mathf.Clamp(floor, 1, values.Length) - 1];
+        }
 
         Vector3 SpawnPointForNewPlayer(int index)
         {
-            if (currentRoom != null) return currentRoom.PlayerSpawnPoint(index);
+            if (rooms.Count > 0 && rooms[0] != null) return rooms[0].PlayerSpawnPoint(index);
             return (Vector3)netOrigin.Value + new Vector3((index - 1.5f) * 1.5f, -2f, 0f);
         }
 
@@ -212,289 +303,655 @@ namespace AstralKin.Map
             netOrigin.Value = value;
         }
 
-        /// <summary>방장 전용: 새 판을 1층부터 시작한다. 지도 화면에서 첫 노드를 고른다. 진행 중이던 판은 버린다.</summary>
-        public void StartRun()
+        /// <summary>방장 전용: 새 판을 1맵부터 시작한다. 진행 중이던 판은 버린다.</summary>
+        public void StartRun() => StartRunAt(1);
+
+        /// <summary>방장 전용: 새 판을 그 맵부터 시작한다 (시험용. 6이면 블랙홀).</summary>
+        public void StartRunAt(int floor)
         {
             if (!IsServer) return;
             int seed;
             do seed = UnityEngine.Random.Range(int.MinValue, int.MaxValue); while (seed == 0);
-            rng = new System.Random(seed);
-            lastCombatIndex = -1;
-            netFloor.Value = 1;
+            netFloor.Value = Mathf.Clamp(floor, 1, FloorLayout.LastFloor);
+            // 열린 맵과 승천 단계는 방을 연 사람의 세이브를 따른다 (Q38). 열린 마지막 맵을 깨면 판이 끝난다 (Q1)
+            lastOpenFloor = Mathf.Clamp(Mathf.Max(netFloor.Value, Meta.MetaSave.OpenMaps), 1, FloorLayout.LastFloor);
+            netAscension.Value = Meta.MetaSave.RunAscension;
             netSeed.Value = seed;
-            RebuildMap();
-            netPath.Clear();
-            netVisited.Clear();
-            netStep.Value = -1;
-            netRoomInNode.Value = 0;
             netRunStartedAt.Value = NetworkManager.ServerTime.Time;
-            DespawnCurrentRoom();
             foreach (var p in PlayerNetwork.All) p.ServerResetFull(true);
             RunStartedRpc();
-            OpenMap();
+            BuildFloor();
         }
 
         /// <summary>방장 전용: 판을 끝낸다 (방을 치우고 처음 상태로).</summary>
         public void EndRun()
         {
             if (!IsServer) return;
-            DespawnCurrentRoom();
-            ClearVotes();
-            netPhase.Value = Phase.Idle;
-            netStep.Value = -1;
-            netPath.Clear();
+            DespawnFloor();
+            ClearFollow();
+            SetGather(Gather.None, 0, 0);
+            netPortal.Value = false;
+            netHiddenOpen.Value = false;
             netVisited.Clear();
+            netPhase.Value = Phase.Idle;
+            ApplyScaling();
             RunEndedRpc();
         }
 
-        void OpenMap()
+        /// <summary>방장 전용: 지금 맵의 방을 모두 놓는다.</summary>
+        void BuildFloor()
         {
-            ClearVotes();
-            netAtDoor.Value = 0;
-            netPhase.Value = Phase.MapSelect;
-        }
+            DespawnFloor();
+            RebuildLayout();
+            netVisited.Clear();
+            roomOf.Clear();
+            pendingFights.Clear();
+            emptySince.Clear();
+            entryDoor.Clear();
+            ClearFollow();
+            SetGather(Gather.None, 0, 0);
+            netPortal.Value = false;
+            netHiddenOpen.Value = false;
+            hiddenHits = 0;
+            if (layout == null) return;
 
-        void ClearVotes()
-        {
-            votes.Clear();
-            netVotes.Clear();
-        }
-
-        void EnterStep(int step, int nodeIndex)
-        {
-            var node = route.Node(step, nodeIndex);
-            if (node == null) return;
-            ClearVotes();
-            netStep.Value = step;
-            while (netPath.Count > step) netPath.RemoveAt(netPath.Count - 1);
-            netPath.Add((byte)nodeIndex);
-            netRoomInNode.Value = 0;
-            netVisited.Add(new MapCell { x = (short)nodeIndex, y = (short)step, type = (byte)node.Type, step = (byte)step });
-            netPhase.Value = Phase.InRoom;
-            SpawnRoom(node.Type);
-        }
-
-        void SpawnRoom(NodeType type)
-        {
-            DespawnCurrentRoom();
-            var prefab = PrefabFor(type);
-            if (prefab == null)
+            float hp = Pick(floorHealth, netFloor.Value) * Meta.Ascension.EnemyHealth(netAscension.Value);
+            float bossHp = hp * Meta.Ascension.BossHealth(netAscension.Value);
+            var doorList = new List<Room.FloorDoor>();
+            foreach (var r in layout.Rooms)
             {
-                Debug.LogWarning($"[RunDirector] {FloorMap.NameOf(type)} 방 프리팹이 없습니다.");
-                return;
+                var prefab = PrefabFor(r);
+                if (prefab == null)
+                {
+                    Debug.LogWarning($"[RunDirector] {FloorMap.NameOf(r.Type)} 방 프리팹이 없습니다.");
+                    rooms.Add(null);
+                    continue;
+                }
+                doorList.Clear();
+                foreach (var d in r.Doors)
+                    doorList.Add(new Room.FloorDoor { side = (Room.Side)d.Side, offset = d.Offset, tag = (byte)layout.Rooms[d.Target].Type });
+                byte flags = r.Type == NodeType.Start ? Room.FlagPeaceful : r.Type == NodeType.Boss ? Room.FlagSealed : (byte)0;
+                int area = r.W * r.H;
+                float count = area <= 1 ? 1f : area == 2 ? wideRoomCount : bigRoomCount;
+
+                var room = Instantiate(prefab, (Vector3)RoomCenter(r), Quaternion.identity);
+                room.name = $"{prefab.name} ({netFloor.Value}맵 {r.Index}번 {FloorMap.NameOf(r.Type)})";
+                room.ConfigureForFloor(r.Index, new Vector2Int(r.W, r.H), doorList, flags, r.Variant, r.Type == NodeType.Boss ? bossHp : hp, count);
+                room.NetworkObject.Spawn(true);
+                room.Cleared += OnRoomCleared;
+                rooms.Add(room);
             }
 
-            // 아래 문으로 들어와서 위 문(출구)으로 나간다. 보스 방은 출구가 없다.
-            var exits = new List<Room.Side>();
-            if (type != NodeType.Boss) exits.Add(Room.Side.North);
+            settling.Clear();
+            foreach (var p in PlayerNetwork.All)
+                if (p != null) settling.Add(p.OwnerClientId);
+            settleUntil = Time.unscaledTime + 5f;
 
-            var room = Instantiate(prefab, (Vector3)netOrigin.Value, Quaternion.identity);
-            room.name = $"{prefab.name} ({Step + 1}칸 {FloorMap.NameOf(type)})";
-            room.SetLayout(Room.Side.South, exits, null);
-            room.NetworkObject.Spawn(true);
-            currentRoom = room;
-            room.Cleared += OnRoomCleared;
-            atDoor.Clear();
-            room.Invoke(nameof(Room.StartFight), fightStartDelay);
+            netPhase.Value = Phase.InRoom;
+            ApplyScaling();
+            MarkVisited(FloorLayout.StartIndex);
+            // 모든 맵의 첫 방은 전투 방이다 (12/3: 첫 방은 전투로 고정, 그 방이 시작 방). 누가 들어오면 다른 방처럼 싸움이 시작된다.
+            // 싸움 없는 시작 방(NodeType.Start)은 지금 배치에 없다. 있으면 적이 없어서 바로 깬 방이 된다.
+            if (rooms.Count > 0 && rooms[0] != null && rooms[0].Peaceful) rooms[0].StartFight();
+            FloorBuiltRpc();
         }
 
-        Room PrefabFor(NodeType type)
+        Room PrefabFor(LayoutRoom r)
         {
-            switch (type)
+            switch (r.Type)
             {
                 case NodeType.Combat:
-                    var pool = combatDungeons.Length > 0 ? combatDungeons : combatRooms;
-                    if (pool.Length == 0) return null;
-                    int i = rng.Next(pool.Length);
-                    if (pool.Length > 1 && i == lastCombatIndex) i = (i + 1 + rng.Next(pool.Length - 1)) % pool.Length;
-                    lastCombatIndex = i;
-                    return pool[i];
+                case NodeType.Start:
+                    if (combatRooms.Length == 0) return null;
+                    return combatRooms[r.Variant % combatRooms.Length];
                 case NodeType.Elite: return eliteRoom;
                 case NodeType.Shop: return shopRoom;
                 case NodeType.Treasure: return treasureRoom;
                 case NodeType.Evolution: return evolutionRoom;
+                case NodeType.Hidden: return evolutionRoom; // TEMP: 히든 맵 전용 방이 아직 없어서 진화의 방을 쓴다 (3·4맵이라 히든 진화 또는 보상이 나온다)
                 case NodeType.Boss: return bossRoom;
                 default: return null;
             }
         }
 
-        void DespawnCurrentRoom()
+        void DespawnFloor()
         {
-            if (currentRoom == null) return;
-            currentRoom.Cleared -= OnRoomCleared;
-            currentRoom.ResetRoom();
-            // 방에 남겨 둔 바닥 아이템은 방과 함께 사라진다.
+            foreach (var room in rooms)
+            {
+                if (room == null) continue;
+                room.Cleared -= OnRoomCleared;
+                room.CancelInvoke(nameof(Room.StartFight));
+                room.ResetRoom();
+            }
+            // 방에 남겨 둔 바닥 아이템은 맵과 함께 사라진다.
             foreach (var item in WorldItem.All.ToArray())
-                if (item.IsSpawned) item.NetworkObject.Despawn(true);
-            if (currentRoom.IsSpawned) currentRoom.NetworkObject.Despawn(true);
-            currentRoom = null;
+                if (item != null && item.IsSpawned) item.NetworkObject.Despawn(true);
+            foreach (var room in rooms)
+                if (room != null && room.IsSpawned) room.NetworkObject.Despawn(true);
+            rooms.Clear();
+        }
+
+        void MarkVisited(int roomIndex)
+        {
+            if (roomIndex < 0 || netVisited.Contains((byte)roomIndex)) return;
+            netVisited.Add((byte)roomIndex);
         }
 
         void OnRoomCleared(Room room)
         {
-            if (CurrentNode == NodeType.Boss)
+            // Q31: 방을 깨면 쓰러진 동료가 다시 일어난다
+            foreach (var p in PlayerNetwork.All)
+                if (p != null && p.IsDown) p.ServerRevive(Meta.Ascension.ReviveOnClear(netAscension.Value, reviveOnClearRatio));
+
+            if (layout == null) return;
+            if (room.FloorIndex != layout.BossIndex) return;
+            if (IsBlackHole || netFloor.Value >= lastOpenFloor)
             {
-                netFloorClearedAt.Value = NetworkManager.ServerTime.Time;
+                // 블랙홀을 깼거나, 열린 마지막 맵을 깼다: 판이 끝난다 (Q1 "열린 마지막 맵까지 한 번에")
+                if (!IsBlackHole) FloorClearedRpc();
+                netClearedAt.Value = NetworkManager.ServerTime.Time;
+                netPhase.Value = Phase.RunCleared;
+                RunClearedRpc();
+            }
+            else
+            {
                 netPhase.Value = Phase.FloorCleared;
+                netPortal.Value = true;
                 FloorClearedRpc();
             }
+        }
+
+        void NextFloor()
+        {
+            netFloor.Value = Mathf.Min(FloorLayout.LastFloor, netFloor.Value + 1);
+            BuildFloor();
+        }
+
+        // ---- 시험용 치트 (방장만. DevCheats 패널이 부른다) ----
+
+        /// <summary>모두를 그 종류의 방으로 옮긴다 (아직 안 가 본 방 먼저). 보스 방이면 바로 보스전을 시작한다.</summary>
+        public void CheatJump(NodeType type)
+        {
+            if (!IsServer || layout == null || netPhase.Value == Phase.Idle) return;
+            int target = -1;
+            foreach (var r in layout.Rooms)
+            {
+                if (r.Type != type) continue;
+                if (target < 0) target = r.Index;
+                if (!netVisited.Contains((byte)r.Index)) { target = r.Index; break; }
+            }
+            if (target < 0 || target >= rooms.Count || rooms[target] == null) return;
+            if (type == NodeType.Boss && rooms[target].CurrentState == Room.State.Idle)
+            {
+                EnterBoss();
+                return;
+            }
+            MarkVisited(target);
+            ClearFollow();
+            PullAll(target, 0, false);
+        }
+
+        /// <summary>방장의 캐릭터가 있는 방을 바로 깬다.</summary>
+        public void CheatClearRoom()
+        {
+            if (!IsServer) return;
+            var room = Room.Current;
+            if (room != null && room.IsFloorRoom) room.ForceClear();
+        }
+
+        /// <summary>다음 맵으로 바로 넘어간다 (블랙홀이 마지막).</summary>
+        public void CheatNextFloor()
+        {
+            if (!IsServer || layout == null || netPhase.Value == Phase.Idle || IsBlackHole) return;
+            lastOpenFloor = Mathf.Max(lastOpenFloor, netFloor.Value + 1); // 치트는 잠긴 맵도 넘어간다
+            NextFloor();
+        }
+
+        // ---- 히든 맵으로 가는 숨겨진 벽 (3·4맵) ----
+
+        /// <summary>모든 PC: 숨겨진 벽의 상태를 이 PC의 방들에 알린다. 방금 열렸으면 알림을 띄운다.</summary>
+        void UpdateHiddenWall()
+        {
+            bool open = netPhase.Value != Phase.Idle && netHiddenOpen.Value;
+            int kind = layout != null ? layout.HiddenWallKind : 0;
+            if (open == Room.HiddenWallOpen && kind == Room.HiddenWallKind) return;
+            bool justOpened = open && !Room.HiddenWallOpen;
+            Room.SetHiddenWall(open, kind);
+            if (justOpened) Notice.Show("숨겨진 길이 열렸어요");
+        }
+
+        /// <summary>이 PC의 플레이어가 금 간 벽을 때렸다: 방장에게 알린다.</summary>
+        void OnHiddenWallDamaged(HiddenWall wall)
+        {
+            if (IsSpawned && !netHiddenOpen.Value) HiddenWallHitRpc();
+        }
+
+        /// <summary>
+        /// 이 PC의 플레이어가 봉인된 벽 앞에서 F를 눌렀다: 특정 아이템이 있으면 방장에게 열어 달라고 한다.
+        /// TEMP: "특정 아이템"이 무엇인지 기획서에 없어서 진화의 돌로 둔다. 가지고 있기만 하면 되고 벽에서는 쓰이지 않는다.
+        /// </summary>
+        void OnHiddenWallInteracted(HiddenWall wall)
+        {
+            if (!IsSpawned || netHiddenOpen.Value) return;
+            var inventory = AstralKin.Inventory.PlayerInventory.Local;
+            if (inventory != null && inventory.EvolutionStones > 0) HiddenWallUnsealRpc();
+            else Notice.Show("진화의 돌이 있어야 열 수 있어요");
+        }
+
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+        void HiddenWallHitRpc()
+        {
+            if (!CanOpenHiddenWall(HiddenWall.Breakable)) return;
+            hiddenHits++;
+            if (hiddenHits >= Mathf.Max(1, hiddenWallHits)) OpenHiddenWall("부숨");
+        }
+
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+        void HiddenWallUnsealRpc()
+        {
+            if (CanOpenHiddenWall(HiddenWall.ItemSeal)) OpenHiddenWall("아이템으로 엶");
+        }
+
+        bool CanOpenHiddenWall(int kind) =>
+            IsServer && layout != null && netPhase.Value != Phase.Idle && layout.HiddenIndex >= 0 && !netHiddenOpen.Value && layout.HiddenWallKind == kind;
+
+        void OpenHiddenWall(string how)
+        {
+            netHiddenOpen.Value = true;
+            Debug.Log($"[RunDirector] 히든 맵으로 가는 벽이 열림 ({how}): {netFloor.Value}맵 {layout.HiddenIndex}번 방");
+        }
+
+        /// <summary>히든 맵으로 가는 숨겨진 벽을 바로 연다 (시험용).</summary>
+        public void CheatOpenHiddenWall()
+        {
+            if (IsServer && layout != null && netPhase.Value != Phase.Idle && layout.HiddenIndex >= 0 && !netHiddenOpen.Value) OpenHiddenWall("치트");
+        }
+
+        /// <summary>미니맵에 모든 방을 보이게 한다.</summary>
+        public void CheatRevealMap()
+        {
+            if (!IsServer || layout == null) return;
+            foreach (var r in layout.Rooms) MarkVisited(r.Index);
         }
 
         void Update()
         {
             if (!IsSpawned) return;
-            ReportDoor();
-            if (!IsServer) return;
-            if (netPhase.Value == Phase.MapSelect) ServerCheckVotes();
-            else ServerCheckDoor();
+            LocalTrack();
+            UpdatePortalVisual();
+            UpdateHiddenWall();
+            if (!IsServer || netPhase.Value == Phase.Idle || layout == null) return;
+            ServerTrackPlayers();
+            ServerCheckFights();
+            ServerCheckFollow();
+            ServerCheckGather();
         }
 
-        /// <summary>쓰러지지 않은 사람 수 (혼자면 1).</summary>
-        int AliveNeeded()
+        /// <summary>쓰러지지 않은 사람 수.</summary>
+        static int AliveCount()
         {
-            int needed = 0;
-            foreach (var p in PlayerNetwork.All) if (!p.IsDown) needed++;
-            return needed;
+            int n = 0;
+            foreach (var p in PlayerNetwork.All) if (p != null && !p.IsDown) n++;
+            return n;
         }
 
-        void ServerCheckVotes()
+        int ServerRoomIndexAt(Vector2 pos)
         {
-            int needed = AliveNeeded();
-            var allowed = SelectableNodes();
-            if (allowed.Count == 0)
-            {
-                if (netNeeded.Value != needed) netNeeded.Value = needed;
-                return;
-            }
-            var counts = new Dictionary<byte, int>();
+            foreach (var room in rooms)
+                if (room != null && room.WorldRect.Contains(pos)) return room.FloorIndex;
+            return -1;
+        }
+
+        /// <summary>플레이어마다 어느 방에 있는지 보고, 방을 옮겼으면 그 방의 싸움과 따라가기를 시작한다.</summary>
+        void ServerTrackPlayers()
+        {
             foreach (var p in PlayerNetwork.All)
             {
-                if (p.IsDown || !votes.TryGetValue(p.OwnerClientId, out var v) || !allowed.Contains(v)) continue;
-                counts[v] = counts.TryGetValue(v, out var c) ? c + 1 : 1;
+                if (p == null) continue;
+                int idx = ServerRoomIndexAt(p.transform.position);
+                if (idx < 0) continue;
+                if (settling.Contains(p.OwnerClientId))
+                {
+                    if (idx != FloorLayout.StartIndex && Time.unscaledTime < settleUntil) continue;
+                    settling.Remove(p.OwnerClientId);
+                }
+                if (!roomOf.TryGetValue(p.OwnerClientId, out int prev)) prev = -1;
+                if (idx == prev) continue;
+                roomOf[p.OwnerClientId] = idx;
+                OnPlayerEntered(idx, prev);
             }
-            byte best = 0;
-            int bestCount = 0;
-            foreach (var kv in counts) if (kv.Value > bestCount) { best = kv.Key; bestCount = kv.Value; }
-            if (netNeeded.Value != needed) netNeeded.Value = needed;
-            if (netAtDoor.Value != bestCount) netAtDoor.Value = bestCount;
-            if (needed > 0 && bestCount >= needed) EnterStep(Step + 1, best);
         }
 
-        void ServerCheckDoor()
+        void OnPlayerEntered(int roomIndex, int previous)
         {
-            if (netPhase.Value != Phase.InRoom || currentRoom == null || currentRoom.CurrentState != Room.State.Cleared || CurrentNode == NodeType.Boss)
+            var room = roomIndex < rooms.Count ? rooms[roomIndex] : null;
+            if (room == null) return;
+            if (previous >= 0) entryDoor[roomIndex] = DoorFrom(roomIndex, previous);
+            if (!netVisited.Contains((byte)roomIndex))
             {
-                if (netAtDoor.Value != 0) netAtDoor.Value = 0;
-                return;
+                MarkVisited(roomIndex);
+                // Q21: 누가 새 방에 들어가면 3초 뒤 나머지도 그 방 입구로 옮겨진다 (혼자면 그냥 지나간다)
+                if (PlayerNetwork.All.Count > 1 && netFollowRoom.Value < 0) StartFollow(roomIndex, DoorFrom(roomIndex, previous));
             }
-            Array.Clear(doorCounts, 0, doorCounts.Length);
-            int needed = 0;
+            if (room.CurrentState == Room.State.Idle && !room.SealedUntilFight && !pendingFights.ContainsKey(roomIndex))
+                pendingFights[roomIndex] = Time.time + (!room.HasEnemies ? 0.05f : roomIndex == FloorLayout.StartIndex ? startRoomFightDelay : fightStartDelay);
+        }
+
+        /// <summary>그 방 안에 있는 사람 수 (쓰러진 사람 포함).</summary>
+        int PlayersIn(int roomIndex)
+        {
+            int n = 0;
+            foreach (var p in PlayerNetwork.All)
+                if (p != null && roomOf.TryGetValue(p.OwnerClientId, out int at) && at == roomIndex) n++;
+            return n;
+        }
+
+        /// <summary>
+        /// 들어온 뒤 잠깐 있다가 싸움을 시작한다. 그사이 모두 다른 방으로 옮겨졌으면(3초 따라가기) 시작하지 않는다:
+        /// 빈 방에서 싸움이 시작되면 문이 닫혀 그 방에 다시 들어갈 수 없게 된다.
+        /// 싸우는 중에 방이 비면(따라가기로 끌려 나감) 방을 처음 상태로 되돌려 다음에 들어올 때 다시 싸우게 한다.
+        /// </summary>
+        void ServerCheckFights()
+        {
+            scratchRooms.Clear();
+            foreach (var kv in pendingFights) if (Time.time >= kv.Value) scratchRooms.Add(kv.Key);
+            foreach (int index in scratchRooms)
+            {
+                pendingFights.Remove(index);
+                var room = index < rooms.Count ? rooms[index] : null;
+                if (room == null || room.CurrentState != Room.State.Idle) continue;
+                if (!room.HasEnemies || PlayersIn(index) > 0) room.StartFight();
+            }
+
+            int everyone = PlayerNetwork.All.Count;
+            for (int index = 0; index < rooms.Count; index++)
+            {
+                var room = rooms[index];
+                int inside = room != null && room.CurrentState == Room.State.Fighting ? PlayersIn(index) : 0;
+                // 싸움이 시작됐는데 밖에 남은 사람이 있으면(문이 닫혀 걸어서는 못 들어온다) 3초 뒤 안으로 옮긴다.
+                // 이미 가 본 방이거나 다른 따라가기와 겹쳐 처음 들어갈 때 따라가기가 걸리지 않은 경우를 여기서 잡는다.
+                if (inside > 0 && inside < everyone && netFollowRoom.Value < 0)
+                    StartFollow(index, entryDoor.TryGetValue(index, out int door) ? door : 0);
+                if (room == null || room.CurrentState != Room.State.Fighting || inside > 0)
+                {
+                    emptySince.Remove(index);
+                    continue;
+                }
+                if (!emptySince.TryGetValue(index, out float since)) emptySince[index] = Time.time;
+                else if (Time.time - since > 1.5f)
+                {
+                    emptySince.Remove(index);
+                    Debug.Log($"[RunDirector] {index}번 방이 싸우는 중에 비어서 처음 상태로 되돌림");
+                    room.ResetRoom();
+                }
+            }
+        }
+
+        /// <summary>previous 방에서 roomIndex 방으로 들어올 때 지나는 문 (roomIndex 방의 문 번호, 모르면 0).</summary>
+        int DoorFrom(int roomIndex, int previous)
+        {
+            var doors = layout.Rooms[roomIndex].Doors;
+            for (int i = 0; i < doors.Count; i++)
+                if (doors[i].Target == previous) return i;
+            return 0;
+        }
+
+        void StartFollow(int roomIndex, int door)
+        {
+            followDoor = door;
+            netFollowAt.Value = NetworkManager.ServerTime.Time + followDelay;
+            netFollowRoom.Value = roomIndex;
+        }
+
+        void ClearFollow()
+        {
+            if (netFollowRoom.Value != -1) netFollowRoom.Value = -1;
+        }
+
+        void ServerCheckFollow()
+        {
+            int target = netFollowRoom.Value;
+            if (target < 0 || NetworkManager.ServerTime.Time < netFollowAt.Value) return;
+            ClearFollow();
+            PullAll(target, followDoor, true);
+        }
+
+        /// <summary>모두를 그 방의 그 문 안쪽으로 옮긴다. onlyOutside면 이미 그 방에 있는 사람은 두고 간다.</summary>
+        void PullAll(int roomIndex, int door, bool onlyOutside)
+        {
+            var room = roomIndex < rooms.Count ? rooms[roomIndex] : null;
+            if (room == null) return;
+            int slot = 0;
             foreach (var p in PlayerNetwork.All)
             {
-                if (p.IsDown) continue;
-                needed++;
-                if (atDoor.TryGetValue(p.OwnerClientId, out var side) && side < 4) doorCounts[side]++;
+                if (p == null) continue;
+                int mySlot = slot++;
+                if (onlyOutside && roomOf.TryGetValue(p.OwnerClientId, out int at) && at == roomIndex) continue;
+                PullRpc(p.OwnerClientId, room.FloorDoorInside(door, mySlot));
             }
-            int best = 0;
-            for (int i = 1; i < 4; i++) if (doorCounts[i] > doorCounts[best]) best = i;
+        }
+
+        /// <summary>보스 문(싸우기 전)이나 포털(보스를 깬 뒤) 앞에 모두 모였는지 본다.</summary>
+        void ServerCheckGather()
+        {
+            Gather kind = Gather.None;
+            Vector2 spot = default;
+            float radius = gatherRadius;
+            var bossLayout = layout.Rooms[layout.BossIndex];
+            var boss = layout.BossIndex < rooms.Count ? rooms[layout.BossIndex] : null;
+            if (netPhase.Value == Phase.InRoom && boss != null && boss.CurrentState == Room.State.Idle && bossLayout.Doors.Count > 0)
+            {
+                var link = bossLayout.Doors[0];
+                var parent = link.Target < rooms.Count ? rooms[link.Target] : null;
+                if (parent != null && parent.CurrentState != Room.State.Fighting && link.TargetDoor < parent.FloorDoorCount)
+                {
+                    kind = Gather.BossDoor;
+                    spot = parent.FloorDoorPosition(link.TargetDoor);
+                }
+            }
+            else if (netPhase.Value == Phase.FloorCleared && netPortal.Value)
+            {
+                kind = Gather.Portal;
+                spot = PortalPosition;
+            }
+
+            int at = 0, needed = 0;
+            if (kind != Gather.None)
+            {
+                needed = AliveCount();
+                foreach (var p in PlayerNetwork.All)
+                    if (p != null && !p.IsDown && Vector2.Distance(p.transform.position, spot) <= radius) at++;
+                if (at == 0) kind = Gather.None;
+            }
+            SetGather(kind, at, needed);
+
+            if (kind == Gather.None || needed <= 0 || at < needed)
+            {
+                gatherTimer = 0f;
+                return;
+            }
+            gatherTimer += Time.deltaTime;
+            if (gatherTimer < gatherTime) return;
+            gatherTimer = 0f;
+            if (kind == Gather.BossDoor) EnterBoss();
+            else NextFloor();
+        }
+
+        void SetGather(Gather kind, int at, int needed)
+        {
+            if (netGather.Value != kind) netGather.Value = kind;
+            if (netAtDoor.Value != at) netAtDoor.Value = at;
             if (netNeeded.Value != needed) netNeeded.Value = needed;
-            if (netAtDoor.Value != doorCounts[best]) netAtDoor.Value = doorCounts[best];
-            if (needed > 0 && doorCounts[best] >= needed) OpenMap();
+        }
+
+        /// <summary>모두 보스 방 안으로 옮기고 싸움을 시작한다.</summary>
+        void EnterBoss()
+        {
+            int index = layout.BossIndex;
+            var boss = rooms[index];
+            if (boss == null) return;
+            MarkVisited(index);
+            ClearFollow();
+            foreach (var p in PlayerNetwork.All)
+                if (p != null) roomOf[p.OwnerClientId] = index;
+            PullAll(index, 0, false);
+            if (!boss.IsInvoking(nameof(Room.StartFight))) boss.Invoke(nameof(Room.StartFight), fightStartDelay + 0.5f);
         }
 
         // ---- 모든 PC ----
 
-        /// <summary>이 PC의 플레이어가 지도 화면에서 노드를 고른다 (다시 고르면 바뀐다).</summary>
-        public void Vote(int nodeIndex)
+        /// <summary>이 PC의 캐릭터가 있는 방을 Room.Current로 정한다. 새 맵이 놓였으면 시작 방으로 옮긴다.</summary>
+        void LocalTrack()
         {
-            if (!IsSpawned || netPhase.Value != Phase.MapSelect) return;
-            VoteRpc((byte)nodeIndex);
-        }
-
-        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
-        void VoteRpc(byte node, RpcParams rpcParams = default)
-        {
-            if (netPhase.Value != Phase.MapSelect || !SelectableNodes().Contains(node)) return;
-            ulong client = rpcParams.Receive.SenderClientId;
-            votes[client] = node;
-            for (int i = 0; i < netVotes.Count; i++)
+            var me = PlayerNetwork.LocalPlayer;
+            if (me == null) return;
+            if (pendingStartTeleport)
             {
-                if (netVotes[i].client != client) continue;
-                netVotes[i] = new RouteVote { client = client, node = node };
+                var start = RoomObject(FloorLayout.StartIndex);
+                if (start == null) return;
+                pendingStartTeleport = false;
+                int index = 0;
+                foreach (var p in PlayerNetwork.All)
+                    if (p != me && p.OwnerClientId < me.OwnerClientId) index++;
+                TeleportLocal(start.PlayerSpawnPoint(index));
+                Room.SetCurrent(start);
+                localSettleUntil = Time.unscaledTime + 1.5f;
                 return;
             }
-            netVotes.Add(new RouteVote { client = client, node = node });
+            if (netPhase.Value == Phase.Idle) return;
+            // 옮긴 직후에는 참가자 쪽 자리가 옛 자리와 새 자리 사이를 잠깐 오간다: 그동안 지금 방이 깜빡이지 않게 한다
+            if (Time.unscaledTime < localSettleUntil) return;
+            Vector2 pos = me.transform.position;
+            var current = Room.Current;
+            if (current != null && current.IsFloorRoom && current.WorldRect.Contains(pos)) return;
+            foreach (var room in Room.FloorRooms)
+            {
+                if (room == null || !room.WorldRect.Contains(pos)) continue;
+                Room.SetCurrent(room);
+                return;
+            }
         }
 
-        /// <summary>이 PC의 플레이어가 고른 노드 (안 골랐으면 -1).</summary>
-        public int MyVote()
+        void UpdatePortalVisual()
+        {
+            bool show = netPortal.Value && netPhase.Value == Phase.FloorCleared && layout != null;
+            if (!show)
+            {
+                if (portalVisual != null) Destroy(portalVisual);
+                portalVisual = null;
+                return;
+            }
+            if (portalVisual == null)
+            {
+                // TEMP: 포털 그림이 없어서 코드로 그린 고리 (최종 그림 필요)
+                portalVisual = new GameObject("NextMapPortal_TEMP");
+                var outer = portalVisual.AddComponent<SpriteRenderer>();
+                outer.sprite = ProceduralSprites.Circle(48);
+                outer.color = new Color32(0xA0, 0x8A, 0xE2, 255);
+                var inner = new GameObject("Core").AddComponent<SpriteRenderer>();
+                inner.transform.SetParent(portalVisual.transform, false);
+                inner.sprite = ProceduralSprites.Disc(32);
+                inner.color = new Color32(0x92, 0xE8, 0xFA, 220);
+                Vector2 at = PortalPosition;
+                portalVisual.transform.position = at;
+                outer.sortingOrder = inner.sortingOrder = Mathf.RoundToInt(-at.y * Room.PixelsPerUnit) - 40;
+            }
+            float pulse = 1f + 0.08f * Mathf.Sin(Time.unscaledTime * 4f);
+            portalVisual.transform.localScale = new Vector3(pulse, pulse, 1f);
+        }
+
+        /// <summary>
+        /// 진화의 방이 보상 방이 됐을 때 (3·4맵에서 히든 진화를 못 하거나 5맵): 이 PC의 플레이어에게 보스 등급 아이템 하나를 준다.
+        /// TEMP: 보상 방의 내용은 기획서에 "보상 방"으로만 있어서 임시로 정했다.
+        /// </summary>
+        void OnEvolutionReward(EvolutionRoom room, PlayerForm who)
+        {
+            var me = PlayerNetwork.LocalPlayer;
+            if (me == null || who == null || who.gameObject != me.gameObject) return;
+            var item = AstralKin.Inventory.ItemDrops.GiveToLocalPlayer(AstralKin.Inventory.DropSource.Boss);
+            if (item != null) Notice.Show($"진화의 방 보상: {item.displayName}");
+        }
+
+        /// <summary>새 방이 이 PC에 생기면 테마로 칠하고, 보스 문을 꾸미고, 진화의 방에 맵 번호를 넣는다.</summary>
+        void OnRoomSpawned(Room room)
+        {
+            if (!room.IsFloorRoom) return;
+            DungeonSkin.Attach(room);
+            foreach (var evo in room.GetComponentsInChildren<EvolutionRoom>(true)) evo.floor = netFloor.Value;
+            room.LayoutChanged += DressDoors;
+            room.FightStarted += OnRoomFightStarted;
+            DressDoors(room);
+        }
+
+        /// <summary>Q20: 보스 방으로 가는 문은 누가 봐도 보스 방이게 크고 붉게 깜박인다. TEMP: 맵별 보스 입구 그림이 나오면 바꾼다.</summary>
+        static void DressDoors(Room room)
+        {
+            for (int i = 0; i < room.FloorDoorCount; i++)
+            {
+                var door = room.FloorDoorAt(i);
+                if (door == null) continue;
+                if (door.Tag == (byte)NodeType.Boss) door.SetLook(1.6f, new Color32(0xED, 0x96, 0x7D, 255), new Color32(0xF2, 0xD7, 0x68, 255));
+                else if (door.Tag == (byte)NodeType.Elite) door.SetLook(1f, new Color32(0xC6, 0x83, 0xED, 255), Color.white);
+            }
+        }
+
+        /// <summary>싸움이 시작돼 문이 닫힐 때 내 캐릭터가 문턱에 걸쳐 있으면 방 안쪽으로 옮긴다.</summary>
+        void OnRoomFightStarted(Room room)
+        {
+            var me = PlayerNetwork.LocalPlayer;
+            if (me == null || !room.IsFloorRoom) return;
+            Vector2 p = me.transform.position;
+            if (!room.WorldRect.Contains(p)) return;
+            Rect inner = room.InnerRect;
+            const float margin = 0.6f;
+            inner.xMin += margin; inner.xMax -= margin;
+            inner.yMin += margin; inner.yMax -= margin;
+            if (inner.Contains(p)) return;
+            TeleportLocal(new Vector3(Mathf.Clamp(p.x, inner.xMin, inner.xMax), Mathf.Clamp(p.y, inner.yMin, inner.yMax), 0f));
+        }
+
+        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
+        void PullRpc(ulong clientId, Vector3 pos)
         {
             var nm = NetworkManager.Singleton;
-            if (nm == null) return -1;
-            for (int i = 0; i < netVotes.Count; i++)
-                if (netVotes[i].client == nm.LocalClientId) return netVotes[i].node;
-            return -1;
+            if (nm == null || nm.LocalClientId != clientId) return;
+            TeleportLocal(pos);
         }
 
-        /// <summary>이 PC의 플레이어가 어느 열린 문(출구) 앞에 있는지 방장에게 알린다.</summary>
-        void ReportDoor()
+        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
+        void FloorBuiltRpc()
         {
-            byte at = Room.NoTag;
-            var room = Room.Current;
-            if (room != null && room.CurrentState == Room.State.Cleared && netPhase.Value == Phase.InRoom)
-            {
-                for (int i = 0; i < 4; i++)
-                {
-                    var door = room.DoorAt((Room.Side)i);
-                    if (door != null && door.isActiveAndEnabled && door.IsOpen && door.LocalPlayerAtDoor) { at = (byte)i; break; }
-                }
-            }
-            if (at == reportedDoor || room == null || !room.IsSpawned) return;
-            reportedDoor = at;
-            SetAtDoorRpc(at, room.NetworkObjectId);
-        }
-
-        /// <summary>어느 문 앞에 있는지 알림 (255면 문 앞이 아님). 방 번호가 지금 방과 다르면 무시한다.</summary>
-        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
-        void SetAtDoorRpc(byte side, ulong roomId, RpcParams rpcParams = default)
-        {
-            if (currentRoom == null || !currentRoom.IsSpawned || currentRoom.NetworkObjectId != roomId) return;
-            atDoor[rpcParams.Receive.SenderClientId] = side;
+            pendingStartTeleport = true;
+            GachaState.ResetMap(); // 뽑기 값은 맵이 바뀌면 첫 값으로 돌아간다 (16-3)
         }
 
         [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
         void RunStartedRpc()
         {
             RunCurrency.ResetRun();
+            GachaState.ResetMap();
             RunStarted?.Invoke(this);
         }
 
         [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
         void FloorClearedRpc()
         {
-            Debug.Log($"[RunDirector] {netFloor.Value}층 클리어! {FormatTime(RunElapsed)}");
+            Debug.Log($"[RunDirector] {netFloor.Value}맵 클리어! {FormatTime(RunElapsed)}");
+            HiddenUnlocks.OnBossDefeated(netFloor.Value); // Q27: 히든 진화 해금 조건
             FloorCleared?.Invoke(this);
+        }
+
+        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
+        void RunClearedRpc()
+        {
+            Debug.Log($"[RunDirector] 판 클리어! ({(IsBlackHole ? "블랙홀" : netFloor.Value + "맵까지")}, 승천 {netAscension.Value}) {FormatTime(RunElapsed)}");
+            RunCleared?.Invoke(this);
         }
 
         [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
         void RunEndedRpc()
         {
             RunEnded?.Invoke(this);
-        }
-
-        /// <summary>새 방이 생기면 테마로 칠하고, 이 PC의 플레이어를 들어온 문 안쪽으로 옮기고, 진화의 방에 층 번호를 넣는다.</summary>
-        void OnRoomSpawned(Room room)
-        {
-            reportedDoor = Room.NoTag;
-            DungeonSkin.Attach(room);
-            foreach (var evo in room.GetComponentsInChildren<EvolutionRoom>(true)) evo.floor = netFloor.Value;
-
-            var me = PlayerNetwork.LocalPlayer;
-            if (me == null) return;
-            int index = 0;
-            foreach (var p in PlayerNetwork.All)
-                if (p != me && p.OwnerClientId < me.OwnerClientId) index++;
-            TeleportLocal(room.PlayerSpawnPoint(index));
         }
 
         /// <summary>이 PC의 플레이어를 그 자리로 옮긴다 (네트워크 위치도 같이).</summary>

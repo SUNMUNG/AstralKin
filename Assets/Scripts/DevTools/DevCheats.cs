@@ -1,0 +1,217 @@
+using AstralKin.Inventory;
+using AstralKin.Map;
+using AstralKin.Meta;
+using AstralKin.Player;
+using AstralKin.Rooms;
+using AstralKin.Shop;
+using Unity.Netcode;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+namespace AstralKin.DevTools
+{
+    /// <summary>
+    /// 시험용 치트 패널 (F1). 에디터와 개발 빌드에서만 생긴다.
+    /// 기능을 볼 때마다 1맵 처음부터 돌지 않고 원하는 방·맵으로 바로 가서 그 기능만 확인하려고 만들었다 (11/30 요청).
+    /// - 판: 원하는 맵부터 시작, 다음 맵, 판 끝내기 (방장만)
+    /// - 방: 종류별 방으로 모두 옮기기, 지금 방 깨기, 지도 다 보기, 히든 맵 벽 열기 (방장만)
+    /// - 나: 무적, 체력 가득, 재화 +100, 아이템 3개 (각자)
+    /// - 궤도: 자리 효과 아이템 3개, 신화 1개, 일반 3개, 지금 행운 효과 보기 (각자)
+    /// - 영구 진행: 별빛 +500, 맵 모두 열기(저장 안 됨), 승천 +1 열기, 아이템 묶음 모두 열기, 세이브 지우기 (각자)
+    /// - 진화: 진화의 방 없이 다음 형태로 바로 진화, 히든 모두 해금, 진화의 돌 +1, 1단으로 되돌리기 (각자)
+    /// TEMP: 테스트 기획 구현을 확인하는 도구다. 출시 빌드에는 들어가지 않는다 (Debug.isDebugBuild).
+    /// </summary>
+    public class DevCheats : MonoBehaviour
+    {
+        static DevCheats instance;
+
+        bool open;
+        bool god;
+        GUIStyle label;
+
+        /// <summary>무적 치트가 켜져 있는지.</summary>
+        public static bool God => instance != null && instance.god;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        static void Boot()
+        {
+            if (instance != null || !(Application.isEditor || Debug.isDebugBuild)) return;
+            var go = new GameObject("DevCheats (F1)");
+            DontDestroyOnLoad(go);
+            instance = go.AddComponent<DevCheats>();
+        }
+
+        static bool IsServer => NetworkManager.Singleton != null && NetworkManager.Singleton.IsServer;
+
+        void Update()
+        {
+            var kb = Keyboard.current;
+            if (kb != null && kb.f1Key.wasPressedThisFrame) open = !open;
+            if (god && PlayerMotor.Local != null) PlayerMotor.Local.AddInvulnerable(0.5f);
+        }
+
+        void OnGUI()
+        {
+            if (!open) return;
+            label ??= new GUIStyle(GUI.skin.label) { fontSize = 13, normal = { textColor = Color.white } };
+            var run = RunDirector.Instance;
+            const float w = 330f;
+            var area = new Rect(Screen.width - w - 10f, 60f, w, 640f);
+            GUI.Box(area, "치트 (F1로 닫기)");
+            GUILayout.BeginArea(new Rect(area.x + 8f, area.y + 24f, area.width - 16f, area.height - 30f));
+
+            if (run == null)
+            {
+                GUILayout.Label("판 진행(RunDirector)이 아직 없다. 방을 열면 생긴다.", label);
+            }
+            else if (!IsServer)
+            {
+                GUILayout.Label("판·방 치트는 방장만 쓸 수 있다.", label);
+            }
+            else
+            {
+                GUILayout.Label("판: 이 맵부터 새로 시작", label);
+                GUILayout.BeginHorizontal();
+                for (int f = 1; f <= FloorLayout.LastFloor; f++)
+                    if (GUILayout.Button(f == FloorLayout.LastFloor ? "블랙홀" : f + "맵")) run.StartRunAt(f);
+                GUILayout.EndHorizontal();
+                GUILayout.BeginHorizontal();
+                if (GUILayout.Button("다음 맵")) run.CheatNextFloor();
+                if (GUILayout.Button("판 끝내기")) run.EndRun();
+                GUILayout.EndHorizontal();
+
+                GUILayout.Label("방: 모두 이 방으로", label);
+                GUILayout.BeginHorizontal();
+                if (GUILayout.Button("전투")) run.CheatJump(NodeType.Combat);
+                if (GUILayout.Button("상점")) run.CheatJump(NodeType.Shop);
+                if (GUILayout.Button("보물")) run.CheatJump(NodeType.Treasure);
+                GUILayout.EndHorizontal();
+                GUILayout.BeginHorizontal();
+                if (GUILayout.Button("진화")) run.CheatJump(NodeType.Evolution);
+                if (GUILayout.Button("엘리트")) run.CheatJump(NodeType.Elite);
+                if (GUILayout.Button("보스")) run.CheatJump(NodeType.Boss);
+                GUILayout.EndHorizontal();
+                if (run.Layout != null && run.Layout.HiddenIndex >= 0)
+                {
+                    // 3·4맵: 히든 맵으로 가는 숨겨진 벽
+                    GUILayout.BeginHorizontal();
+                    GUILayout.Label(run.HiddenOpen ? "히든 벽: 열림" : run.Layout.HiddenWallKind == AstralKin.Rooms.HiddenWall.Breakable ? "히든 벽: 금 간 벽" : "히든 벽: 봉인된 벽", label);
+                    if (GUILayout.Button("벽 열기")) run.CheatOpenHiddenWall();
+                    if (GUILayout.Button("히든 맵으로")) { run.CheatOpenHiddenWall(); run.CheatJump(NodeType.Hidden); }
+                    GUILayout.EndHorizontal();
+                }
+                GUILayout.BeginHorizontal();
+                if (GUILayout.Button("지금 방 깨기")) run.CheatClearRoom();
+                if (GUILayout.Button("지도 다 보기")) run.CheatRevealMap();
+                GUILayout.EndHorizontal();
+            }
+
+            GUILayout.Label("나", label);
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button(god ? "무적 끄기" : "무적 켜기")) god = !god;
+            if (GUILayout.Button("체력 가득"))
+            {
+                var me = PlayerNetwork.LocalPlayer;
+                if (me != null && me.Health != null) me.Health.ResetFull();
+            }
+            GUILayout.EndHorizontal();
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("재화 +100")) RunCurrency.Add(100);
+            if (GUILayout.Button("아이템 3개")) GiveItems(3);
+            GUILayout.EndHorizontal();
+            // 4단계 시험: 자리 효과 아이템, 신화(핵에 넣으면 깨어남), 행운 값
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("자리 효과 3개")) GiveWhere(3, it => it.IsPositionEffect);
+            if (GUILayout.Button("신화 1개")) GiveWhere(1, it => it.IsOrbitItem && it.grade == ItemGrade.Mythic);
+            if (GUILayout.Button("일반 3개")) GiveWhere(3, it => it.IsOrbitItem && it.grade == ItemGrade.Common);
+            GUILayout.EndHorizontal();
+            var fx = ItemEffects.Local;
+            if (fx != null) GUILayout.Label($"행운: 등급 상승 +{fx.LuckGradeUpPercent:0.#}% · 상자 확률은 {ItemDrops.Map}맵 기준", label);
+
+            // 진화 시험: 진화의 방 없이 바로 진화, 히든 해금, 진화의 돌
+            var meNet = PlayerNetwork.LocalPlayer;
+            var form = meNet != null ? meNet.Form : null;
+            if (form != null && form.Current != null)
+            {
+                GUILayout.Label($"진화: {form.Current.displayName} ({form.Current.tier}단)", label);
+                GUILayout.BeginHorizontal();
+                for (int i = 0; i < form.Current.next.Count && i < 2; i++)
+                {
+                    var next = form.Current.next[i];
+                    if (next != null && GUILayout.Button("→ " + next.displayName)) form.Evolve(next);
+                }
+                GUILayout.EndHorizontal();
+                GUILayout.BeginHorizontal();
+                if (GUILayout.Button("히든 모두 해금")) HiddenUnlocks.UnlockAll(form.Character);
+                if (GUILayout.Button("진화의 돌 +1")) GiveStone();
+                if (GUILayout.Button("1단으로")) form.ResetToBase();
+                GUILayout.EndHorizontal();
+            }
+
+            // 5단계 시험: 영구 진행 (별빛, 해금, 승천, 세이브). 별빛 제단 화면은 F2
+            GUILayout.Label($"영구 진행: {MetaRules.Currency} {MetaSave.Starlight}, 열린 맵 {MetaRules.MapName(MetaSave.OpenMaps)}, 승천 {MetaSave.Data.ascensionSelected}/{MetaSave.Data.ascension} (화면은 F2)", label);
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("별빛 +500")) MetaSave.AddStarlight(500);
+            if (GUILayout.Button(MetaSave.AllMapsOpenForTest ? "맵 잠금 되돌리기" : "맵 모두 열기")) MetaSave.AllMapsOpenForTest = !MetaSave.AllMapsOpenForTest;
+            if (GUILayout.Button("승천 +1 열기"))
+            {
+                MetaSave.Data.ascension = Mathf.Min(MetaRules.MaxAscension, MetaSave.Data.ascension + 1);
+                MetaSave.Data.ascensionSelected = MetaSave.Data.ascension;
+                MetaSave.Commit();
+            }
+            GUILayout.EndHorizontal();
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button("아이템 묶음 모두 열기"))
+            {
+                foreach (var u in MetaRules.Unlocks)
+                    if (u.ItemPrefixes != null && !MetaSave.HasUnlock(u.Id)) MetaSave.Data.unlocks.Add(u.Id);
+                MetaSave.Commit();
+            }
+            if (GUILayout.Button("세이브 지우기")) MetaSave.Wipe();
+            GUILayout.EndHorizontal();
+
+            var room = Room.Current;
+            if (run != null && run.Layout != null && room != null)
+                GUILayout.Label($"{(run.IsBlackHole ? "블랙홀" : run.Floor + "맵")} · 방 {run.LocalRoomIndex} · 가 본 방 {run.VisitedCount}/{run.Layout.Rooms.Count} · {room.CurrentState}", label);
+            GUILayout.EndArea();
+        }
+
+        static void GiveStone()
+        {
+            var inv = PlayerInventory.Local;
+            if (inv == null || inv.Database == null) return;
+            foreach (var it in inv.Database.items)
+            {
+                if (it == null || it.kind != ItemKind.EvolutionStone) continue;
+                inv.Acquire(it);
+                return;
+            }
+        }
+
+        /// <summary>조건에 맞는 아이템을 무작위로 count개 준다 (같은 것은 한 번만).</summary>
+        static void GiveWhere(int count, System.Predicate<ItemData> match)
+        {
+            var inv = PlayerInventory.Local;
+            if (inv == null || inv.Database == null) return;
+            var pool = new System.Collections.Generic.List<ItemData>();
+            foreach (var it in inv.Database.items) if (it != null && match(it)) pool.Add(it);
+            for (int i = 0; i < count && pool.Count > 0; i++)
+            {
+                int pick = Random.Range(0, pool.Count);
+                inv.Acquire(pool[pick]);
+                pool.RemoveAt(pick);
+            }
+        }
+
+        static void GiveItems(int count)
+        {
+            var inv = PlayerInventory.Local;
+            if (inv == null || inv.Database == null) return;
+            for (int i = 0; i < count; i++)
+            {
+                var item = inv.Database.Roll(DropSource.Chest);
+                if (item != null) inv.Acquire(item);
+            }
+        }
+    }
+}

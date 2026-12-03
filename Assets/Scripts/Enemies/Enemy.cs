@@ -234,6 +234,12 @@ namespace AstralKin.Enemies
             Die();
         }
 
+        /// <summary>방장·혼자일 때: 바로 죽인다 (시험용 치트 "방 깨기"). 재화는 그대로 떨어진다.</summary>
+        public void ForceKill()
+        {
+            if (RunsLogic) Kill();
+        }
+
         void ApplyDamage(float amount, Vector2 knockback, Vector2 from)
         {
             amount = ModifyIncomingDamage(amount, from);

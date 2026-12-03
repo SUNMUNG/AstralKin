@@ -28,3 +28,4 @@ MonoBehaviour:
   specialValue: 50
   specialValue2: 3
   specialCount: 1
+  awakened: {fileID: 11400000, guid: d4971696af974c20af473b74cba89dba, type: 2}

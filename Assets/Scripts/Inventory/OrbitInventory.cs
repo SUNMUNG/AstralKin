@@ -238,29 +238,159 @@ namespace AstralKin.Inventory
         /// <summary>그 고리 아이템 수치에 곱하는 궤도 빙고 배율 (빙고가 아니면 1).</summary>
         public float RingMultiplier(OrbitRing ring) => IsRingBingo(ring) ? RingMul : 1f;
 
+        // ---- 자리 효과 (테스트 기획 Q13) ----
+
+        /// <summary>그 칸에 있고 지금 캐릭터에게 효과가 있는 아이템 (없으면 null). 핵은 다루지 않는다.</summary>
+        ItemData ActiveAt(int ring, int spoke)
+        {
+            if (ring < 0 || ring >= Rings || spoke < 0 || spoke >= Spokes) return null;
+            var item = slots[ring][spoke];
+            return item != null && item.WorksFor(Character) ? item : null;
+        }
+
+        static bool Side(int fromRing, int fromSpoke, int toRing, int toSpoke) =>
+            fromRing == toRing && fromSpoke != toSpoke && ((fromSpoke + 1) % Spokes == toSpoke || (toSpoke + 1) % Spokes == fromSpoke);
+
+        static bool Radial(int fromRing, int fromSpoke, int toRing, int toSpoke) => fromSpoke == toSpoke && Math.Abs(fromRing - toRing) == 1;
+
         /// <summary>
-        /// 한 축에 들어간 아이템 수치의 합 (네 고리의 같은 바퀴살 칸), 빙고 배율까지 넣은 값.
+        /// 자리 효과의 모양: (fromRing, fromSpoke)에 있는 그 효과가 (toRing, toSpoke) 칸까지 닿는지.
+        /// 화면에서 닿는 칸을 보여 줄 때도 쓴다. 핵은 자리 효과를 주지도 받지도 않는다.
+        /// </summary>
+        public static bool Reaches(ItemSpecial special, OrbitRing fromRing, int fromSpoke, OrbitRing toRing, int toSpoke)
+        {
+            int fr = (int)fromRing, tr = (int)toRing;
+            if (fr >= Rings || tr >= Rings || (fr == tr && fromSpoke == toSpoke)) return false;
+            switch (special)
+            {
+                case ItemSpecial.SpokeBoost:
+                case ItemSpecial.SpokeStats:
+                    return fromSpoke == toSpoke;
+                case ItemSpecial.NeighborBoost:
+                case ItemSpecial.NeighborStats:
+                case ItemSpecial.LonelySelf:
+                    return Side(fr, fromSpoke, tr, toSpoke);
+                case ItemSpecial.RingBoost:
+                    return fr == tr;
+                case ItemSpecial.RadialBoost:
+                    return Radial(fr, fromSpoke, tr, toSpoke);
+                case ItemSpecial.SameTagBoost:
+                case ItemSpecial.CommonBoost:
+                case ItemSpecial.CrowdSelf:
+                    return Side(fr, fromSpoke, tr, toSpoke) || Radial(fr, fromSpoke, tr, toSpoke);
+                case ItemSpecial.MirrorAxis:
+                    return fr == tr && toSpoke == (fromSpoke + Spokes / 2) % Spokes;
+                default:
+                    return false;
+            }
+        }
+
+        /// <summary>source가 target의 수치에 주는 자리 효과 (%). 닿지 않거나 조건이 안 맞으면 0.</summary>
+        float GivenValueBoost(ItemData source, int sr, int ss, ItemData target, int tr, int ts)
+        {
+            if (!Reaches(source.special, (OrbitRing)sr, ss, (OrbitRing)tr, ts)) return 0f;
+            switch (source.special)
+            {
+                case ItemSpecial.SpokeBoost:
+                case ItemSpecial.NeighborBoost:
+                case ItemSpecial.RingBoost:
+                case ItemSpecial.RadialBoost:
+                    return source.specialValue;
+                case ItemSpecial.SameTagBoost:
+                    // 인장(와일드)은 어느 시너지로도 센다
+                    return target.IsWildFor(Character) || (source.tag != ItemTag.None && target.tag == source.tag) ? source.specialValue : 0f;
+                case ItemSpecial.CommonBoost:
+                    return target.grade == ItemGrade.Common ? source.specialValue : 0f;
+                default:
+                    return 0f;
+            }
+        }
+
+        /// <summary>둘레 칸에 따라 자기 수치가 커지는 자리 효과 (%).</summary>
+        float SelfValueBoost(ItemData item, int ring, int spoke)
+        {
+            if (item.special != ItemSpecial.LonelySelf && item.special != ItemSpecial.CrowdSelf) return 0f;
+            int filled = 0, empty = 0;
+            for (int r = 0; r < Rings; r++)
+                for (int s = 0; s < Spokes; s++)
+                {
+                    if (!Reaches(item.special, (OrbitRing)ring, spoke, (OrbitRing)r, s)) continue;
+                    if (slots[r][s] != null) filled++; else empty++;
+                }
+            return item.specialValue * (item.special == ItemSpecial.LonelySelf ? empty : filled);
+        }
+
+        /// <summary>그 칸 아이템의 수치에 붙는 자리 효과의 합 (%). 빈 칸과 핵은 0.</summary>
+        public float ValueBoostPercent(OrbitRing ring, int spoke)
+        {
+            int tr = (int)ring;
+            var target = ActiveAt(tr, spoke);
+            if (target == null) return 0f;
+            float boost = SelfValueBoost(target, tr, spoke);
+            for (int r = 0; r < Rings; r++)
+                for (int s = 0; s < Spokes; s++)
+                {
+                    var source = ActiveAt(r, s);
+                    if (source != null && source.IsPositionEffect) boost += GivenValueBoost(source, r, s, target, tr, spoke);
+                }
+            return boost;
+        }
+
+        /// <summary>그 칸 아이템의 능력치(stats)에 붙는 자리 효과의 합 (%). 빈 칸과 핵은 0.</summary>
+        public float StatBoostPercent(OrbitRing ring, int spoke)
+        {
+            int tr = (int)ring;
+            if (ActiveAt(tr, spoke) == null) return 0f;
+            float boost = 0f;
+            for (int r = 0; r < Rings; r++)
+                for (int s = 0; s < Spokes; s++)
+                {
+                    var source = ActiveAt(r, s);
+                    if (source == null) continue;
+                    if (source.special != ItemSpecial.NeighborStats && source.special != ItemSpecial.SpokeStats) continue;
+                    if (Reaches(source.special, (OrbitRing)r, s, ring, spoke)) boost += source.specialValue;
+                }
+            return boost;
+        }
+
+        /// <summary>그 칸 아이템의 수치 (자리 효과 포함, 빙고 배율은 빼고). 빈 칸과 핵은 0.</summary>
+        public float CellValue(OrbitRing ring, int spoke)
+        {
+            var item = ActiveAt((int)ring, spoke);
+            return item != null ? item.value * (1f + ValueBoostPercent(ring, spoke) / 100f) : 0f;
+        }
+
+        /// <summary>자리 효과를 받고 있는 칸 수 (시험 로그용).</summary>
+        public int BoostedCellCount
+        {
+            get
+            {
+                int n = 0;
+                for (int r = 0; r < Rings; r++)
+                    for (int s = 0; s < Spokes; s++)
+                        if (ValueBoostPercent((OrbitRing)r, s) > 0f || StatBoostPercent((OrbitRing)r, s) > 0f) n++;
+                return n;
+            }
+        }
+
+        /// <summary>
+        /// 한 축에 들어간 아이템 수치의 합 (네 고리의 같은 바퀴살 칸), 자리 효과와 빙고 배율까지 넣은 값.
         /// 이 캐릭터에게 효과가 없는 전용 아이템은 세지 않는다.
-        /// TEMP: 핵 아이템의 수치는 기획 미정이라 어느 축에도 더하지 않는다 (핵은 빙고 배율에만 관여한다).
+        /// TEMP: 핵 아이템의 수치는 기획 미정이라 어느 축에도 더하지 않는다 (핵은 빙고 배율과 신화 깨어남에만 관여한다).
         /// </summary>
         public float AxisValueSum(OrbitAxis axis, CharacterDefinition character)
         {
             if (character != null) Character = character;
             int spoke = (int)axis;
-            // 별자리 지도(SpokeBoost): 같은 바퀴살에 있는 다른 아이템 수치 +%
-            float boost = 0f;
-            for (int r = 0; r < Rings; r++)
-            {
-                var item = slots[r][spoke];
-                if (item != null && item.special == ItemSpecial.SpokeBoost && item.WorksFor(Character)) boost += item.specialValue;
-            }
             float sum = 0f;
             for (int r = 0; r < Rings; r++)
             {
-                var item = slots[r][spoke];
-                if (item == null || !item.WorksFor(Character)) continue;
-                float own = item.special == ItemSpecial.SpokeBoost ? boost - item.specialValue : boost;
-                sum += item.value * RingMultiplier((OrbitRing)r) * (1f + own / 100f);
+                var item = ActiveAt(r, spoke);
+                if (item == null) continue;
+                sum += CellValue((OrbitRing)r, spoke) * RingMultiplier((OrbitRing)r);
+                // 맞은편 칸 아이템 수치의 일부를 이 줄기에도 더한다 (빙고 배율은 이 줄기 것을 따른다)
+                if (item.special == ItemSpecial.MirrorAxis)
+                    sum += CellValue((OrbitRing)r, (spoke + Spokes / 2) % Spokes) * item.specialValue / 100f;
             }
             sum *= SpokeMultiplier(spoke);
 
@@ -336,12 +466,46 @@ namespace AstralKin.Inventory
         /// <summary>그 태그 시너지의 단계 (0 = 없음, 2~5).</summary>
         public int SynergyTier(ItemTag tag) => SynergyTier(SynergyIndex(tag));
 
-        /// <summary>궤도에 들어 있고 지금 캐릭터에게 효과가 있는 아이템 (특수 효과를 모을 때 쓴다).</summary>
+        // ---- 신화: 핵에서 깨어남 (테스트 기획 Q14) ----
+
+        /// <summary>핵에 넣은 신화 아이템이 깨어나 있는지.</summary>
+        public bool CoreAwakened
+        {
+            get
+            {
+                var core = slots[Rings][0];
+                return core != null && core.CanAwaken && core.WorksFor(Character);
+            }
+        }
+
+        /// <summary>효과가 나는 아이템 하나와 그 능력치에 곱할 배율 (자리 효과).</summary>
+        public struct ActiveCell
+        {
+            public ItemData Item;
+            public float StatMultiplier;
+        }
+
+        /// <summary>
+        /// 궤도에 들어 있고 지금 캐릭터에게 효과가 있는 아이템과 능력치 배율.
+        /// 핵에 넣은 신화 아이템은 깨어난 모습(ItemData.awakened)으로 나온다.
+        /// </summary>
+        public IEnumerable<ActiveCell> ActiveCells()
+        {
+            for (int r = 0; r < Rings; r++)
+                for (int s = 0; s < Spokes; s++)
+                {
+                    var item = ActiveAt(r, s);
+                    if (item != null) yield return new ActiveCell { Item = item, StatMultiplier = 1f + StatBoostPercent((OrbitRing)r, s) / 100f };
+                }
+            var core = slots[Rings][0];
+            if (core != null && core.WorksFor(Character))
+                yield return new ActiveCell { Item = core.CanAwaken ? core.awakened : core, StatMultiplier = 1f };
+        }
+
+        /// <summary>궤도에 들어 있고 지금 캐릭터에게 효과가 있는 아이템 (특수 효과를 모을 때 쓴다). 핵의 신화 아이템은 깨어난 모습으로 나온다.</summary>
         public IEnumerable<ItemData> ActiveItems()
         {
-            for (int r = 0; r < slots.Length; r++)
-                foreach (var item in slots[r])
-                    if (item != null && item.WorksFor(Character)) yield return item;
+            foreach (var cell in ActiveCells()) yield return cell.Item;
         }
 
         /// <summary>모두 비운다 (새 판 시작).</summary>

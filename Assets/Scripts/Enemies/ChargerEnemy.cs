@@ -60,7 +60,7 @@ namespace AstralKin.Enemies
                         BeginWindup();
                         return;
                     }
-                    body.linearVelocity = dist > config.chargeRange * 0.6f ? dir * config.moveSpeed : Vector2.zero;
+                    body.linearVelocity = dist > config.chargeRange * 0.6f ? dir * (config.moveSpeed * AstralKin.Shared.RunModifiers.EnemyMoveSpeedMultiplier) : Vector2.zero;
                     break;
 
                 case Mode.Windup:

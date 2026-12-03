@@ -55,7 +55,7 @@ namespace AstralKin.Enemies
                 SetFuse(true);
                 return;
             }
-            body.linearVelocity = dir * config.moveSpeed;
+            body.linearVelocity = dir * (config.moveSpeed * AstralKin.Shared.RunModifiers.EnemyMoveSpeedMultiplier);
         }
 
         // 부푸는 동안 맞아도 멈추지 않는다 (터지기 전에 죽여야 한다).

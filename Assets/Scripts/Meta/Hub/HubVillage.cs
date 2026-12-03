@@ -16,7 +16,8 @@ namespace AstralKin.Meta
     /// - 플레이어는 분수 광장 둘레에서 시작한다.
     /// - 가까이 간 장소(HubSpot)의 안내를 화면 아래에 띄우고, F를 누르면 그 장소의 일을 한다.
     /// - 출발 포털: 방장이 F를 누르면 판(RunDirector)을 시작한다. 갈래 지도가 뜨고, 고른 던전은 마을에서 떨어진 자리(dungeonOrigin)에 생긴다.
-    ///   층을 깨거나 모두 쓰러지면 잠시 뒤 판을 끝내고 모두 마을로 돌아온다 (체력은 가득 찬다).
+    ///   블랙홀까지 깨거나 모두 쓰러지면 잠시 뒤 판을 끝내고 모두 마을로 돌아온다 (체력은 가득 찬다).
+    ///   (테스트 기획: 갈래 지도 대신 이어진 방들을 걸어서 탐험하고, 맵 1~5와 블랙홀이 한 판으로 이어진다.)
     /// TEMP (NK 12/2): 해금·상점은 자리만 있다. 출발은 방장만 정한다, 돌아오는 시간 5초·2초, 전멸하면 마을로 돌아오는 규칙,
     /// 조작 키 F는 기획에 없어서 임시로 정했다 (동료 일으키기와 같은 키지만 마을에서는 쓰러질 일이 없다).
     /// </summary>
@@ -58,7 +59,7 @@ namespace AstralKin.Meta
         void OnEnable()
         {
             HubSpot.Used += OnSpotUsed;
-            RunDirector.FloorCleared += OnFloorCleared;
+            RunDirector.RunCleared += OnRunCleared;
             RunDirector.RunEnded += OnRunEnded;
             PlayerNetwork.AllPlayersDown += OnAllDown;
         }
@@ -66,7 +67,7 @@ namespace AstralKin.Meta
         void OnDisable()
         {
             HubSpot.Used -= OnSpotUsed;
-            RunDirector.FloorCleared -= OnFloorCleared;
+            RunDirector.RunCleared -= OnRunCleared;
             RunDirector.RunEnded -= OnRunEnded;
             PlayerNetwork.AllPlayersDown -= OnAllDown;
         }
@@ -104,7 +105,11 @@ namespace AstralKin.Meta
 
         void OnSpotUsed(HubSpot spot)
         {
+            // 테스트 기획 9장: 해금 장소는 영구 강화, 상점 장소는 선택지 해금, 게시판은 맵·승천과 도감 (임시 화면)
             if (spot.SpotKind == HubSpot.Kind.Portal) StartDungeons();
+            else if (spot.SpotKind == HubSpot.Kind.Unlock) MetaView.Open(MetaView.Tab.Upgrades);
+            else if (spot.SpotKind == HubSpot.Kind.Shop) MetaView.Open(MetaView.Tab.Unlocks);
+            else if (spot.SpotKind == HubSpot.Kind.Board) MetaView.Open(MetaView.Tab.Maps);
             else if (!string.IsNullOrEmpty(spot.NotReadyMessage)) Say(spot.NotReadyMessage);
         }
 
@@ -131,7 +136,8 @@ namespace AstralKin.Meta
             run.StartRun();
         }
 
-        void OnFloorCleared(RunDirector run)
+        /// <summary>테스트 기획: 맵 하나를 깨면 다음 맵으로 이어지고, 블랙홀까지 깨야 마을로 돌아온다.</summary>
+        void OnRunCleared(RunDirector run)
         {
             if (IsServer) Invoke(nameof(EndRun), returnAfterClear);
         }

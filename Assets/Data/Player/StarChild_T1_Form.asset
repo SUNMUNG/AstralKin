@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 27607dcfabe4b514f94f64a09cad91cc, type: 3}
   m_Name: StarChild_T1_Form
   m_EditorClassIdentifier: Assembly-CSharp::AstralKin.Player.CharacterForm
-  displayName: "1\uB2E8"
+  displayName: "\ubcc4\uc758 \uc544\uc774"
   description: 
   tier: 1
   isHidden: 0

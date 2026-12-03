@@ -43,6 +43,8 @@ namespace AstralKin.Inventory
         readonly List<ItemData> stash = new List<ItemData>();
         readonly ItemData[] consumables = new ItemData[ConsumableSlots];
         readonly int[] consumableCounts = new int[ConsumableSlots];
+        /// <summary>진화할 때 고른 바퀴살의 축 강화 (%, 축 번호 순. 테스트 기획 Q12).</summary>
+        readonly float[] axisBoost = new float[6];
 
         public ItemDatabase Database => database;
         public OrbitConfig Config => database != null ? database.config : null;
@@ -89,6 +91,7 @@ namespace AstralKin.Inventory
             if (form != null) form.FormChanged += OnFormChanged;
             if (network != null) network.RunReset += ResetRun;
             WorldItem.LocalPickedUp += OnWorldItemPickedUp;
+            AstralKin.Shared.RunModifiers.Changed += OnModifiersChanged;
 
             // 진화의 돌을 진화 규칙(4단계에서 만든 연결 지점)에 연결한다.
             EvolutionRules.HasEvolutionStone = f => StonesOf(f) > 0;
@@ -121,6 +124,17 @@ namespace AstralKin.Inventory
             if (form != null) form.FormChanged -= OnFormChanged;
             if (network != null) network.RunReset -= ResetRun;
             WorldItem.LocalPickedUp -= OnWorldItemPickedUp;
+            AstralKin.Shared.RunModifiers.Changed -= OnModifiersChanged;
+        }
+
+        /// <summary>영구 강화나 승천 규칙이 바뀌었을 때 (이 PC가 조종하는 플레이어만 영구 강화를 받는다).</summary>
+        void OnModifiersChanged()
+        {
+            if (Local != this || motor == null) return;
+            float oldMax = health != null ? health.MaxHealth : 0f;
+            Recalculate();
+            // 판 밖(마을)에서 강화를 샀으면 늘어난 만큼 체력도 채운다
+            if (health != null && !health.IsDown && health.MaxHealth > oldMax) health.Heal(health.MaxHealth - oldMax);
         }
 
         void Update()
@@ -364,6 +378,7 @@ namespace AstralKin.Inventory
             Array.Clear(consumables, 0, ConsumableSlots);
             Array.Clear(consumableCounts, 0, ConsumableSlots);
             Orbit.Clear();
+            Array.Clear(axisBoost, 0, axisBoost.Length);
             if (form != null) Orbit.SetUnlocked(form.UnlockedOrbit);
             if (effects != null) effects.ResetRun();
             if (synergy != null) synergy.ResetRun();
@@ -376,7 +391,25 @@ namespace AstralKin.Inventory
         public float AxisPercent(OrbitAxis axis)
         {
             float sum = Orbit.AxisValueSum(axis, form != null ? form.Character : null);
-            return Config != null ? Config.AxisPercent(axis, sum) : sum;
+            float percent = Config != null ? Config.AxisPercent(axis, sum) : sum;
+            return percent * (1f + AxisBoost(axis) / 100f);
+        }
+
+        /// <summary>진화로 키운 그 축의 강화 (%).</summary>
+        public float AxisBoost(OrbitAxis axis)
+        {
+            int i = (int)axis;
+            return i >= 0 && i < axisBoost.Length ? axisBoost[i] : 0f;
+        }
+
+        /// <summary>진화할 때 고른 바퀴살의 축 효과를 키운다 (Q12: +25%, 히든 진화는 +50%).</summary>
+        public void AddAxisBoost(OrbitAxis axis, float percent)
+        {
+            int i = (int)axis;
+            if (i < 0 || i >= axisBoost.Length) return;
+            axisBoost[i] += percent;
+            Recalculate();
+            Changed?.Invoke();
         }
 
         /// <summary>특수 시너지의 지금 단계 (0 = 없음, 2~5). synergy는 시너지 번호 (0 별 … 5 공허).</summary>
@@ -396,29 +429,40 @@ namespace AstralKin.Inventory
             b.CritDamagePercent = b.DamageAmpPercent = b.AttackSpeedPercent = b.HealthRegenPer5s = 0f;
             b.StardustMaxBonus = b.StardustRegenPercent = b.MaxHealthBonus = 0f;
             float defense = 0f;
-            foreach (var item in Orbit.ActiveItems())
+            foreach (var cell in Orbit.ActiveCells())
             {
+                var item = cell.Item;
                 if (item.stats == null) continue;
+                float mul = cell.StatMultiplier; // 자리 효과 (양옆·같은 줄기 능력치 +%)
                 foreach (var st in item.stats)
                 {
+                    float amount = st.amount * mul;
                     switch (st.stat)
                     {
-                        case ItemStat.MaxHealth: b.MaxHealthBonus += st.amount; break;
-                        case ItemStat.Defense: defense += st.amount; break;
-                        case ItemStat.PhysicalAttack: b.PhysicalAttack += st.amount; break;
-                        case ItemStat.MagicAttack: b.MagicAttack += st.amount; break;
-                        case ItemStat.CritChance: b.CritChancePercent += st.amount; break;
-                        case ItemStat.CritDamage: b.CritDamagePercent += st.amount; break;
-                        case ItemStat.DamageAmp: b.DamageAmpPercent += st.amount; break;
-                        case ItemStat.Luck: b.Luck += st.amount; break;
-                        case ItemStat.MoveSpeed: b.MoveSpeedPercent += st.amount; break;
-                        case ItemStat.Stardust: b.StardustMaxBonus += st.amount; break;
-                        case ItemStat.AttackSpeed: b.AttackSpeedPercent += st.amount; break;
-                        case ItemStat.Lifesteal: b.LifestealPercent += st.amount; break;
-                        case ItemStat.HealthRegen: b.HealthRegenPer5s += st.amount; break;
-                        case ItemStat.StardustRegen: b.StardustRegenPercent += st.amount; break;
+                        case ItemStat.MaxHealth: b.MaxHealthBonus += amount; break;
+                        case ItemStat.Defense: defense += amount; break;
+                        case ItemStat.PhysicalAttack: b.PhysicalAttack += amount; break;
+                        case ItemStat.MagicAttack: b.MagicAttack += amount; break;
+                        case ItemStat.CritChance: b.CritChancePercent += amount; break;
+                        case ItemStat.CritDamage: b.CritDamagePercent += amount; break;
+                        case ItemStat.DamageAmp: b.DamageAmpPercent += amount; break;
+                        case ItemStat.Luck: b.Luck += amount; break;
+                        case ItemStat.MoveSpeed: b.MoveSpeedPercent += amount; break;
+                        case ItemStat.Stardust: b.StardustMaxBonus += amount; break;
+                        case ItemStat.AttackSpeed: b.AttackSpeedPercent += amount; break;
+                        case ItemStat.Lifesteal: b.LifestealPercent += amount; break;
+                        case ItemStat.HealthRegen: b.HealthRegenPer5s += amount; break;
+                        case ItemStat.StardustRegen: b.StardustRegenPercent += amount; break;
                     }
                 }
+            }
+            // 영구 수치 강화 (테스트 기획 Q26. 이 PC가 조종하는 플레이어만. 낮은 상한: 체력 +20%, 공격력 +15%, 별가루 +20)
+            if (Local == this)
+            {
+                b.MaxHealthBonus += motor.Config.maxHealth * AstralKin.Shared.RunModifiers.MaxHealthPercent / 100f;
+                b.PhysicalAttack *= 1f + AstralKin.Shared.RunModifiers.AttackPercent / 100f;
+                b.MagicAttack *= 1f + AstralKin.Shared.RunModifiers.AttackPercent / 100f;
+                b.StardustMaxBonus += AstralKin.Shared.RunModifiers.StardustMax;
             }
             // 줄기 끝 기본 스탯 (12/2 NK: 공속·물공·마공·방어·치확·행운)
             // TEMP: 물리·마법 공격력은 아이템 능력치까지 더한 값에 +%로 곱한다 (미정이라 임시값)

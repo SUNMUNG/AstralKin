@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ea7118850ce82fb45a88107b330676cd, type: 3}
+  m_Name: Item_M04A_HeartOfFirstStar_Awakened
+  m_EditorClassIdentifier: Assembly-CSharp::AstralKin.Inventory.ItemData
+  displayName: "\uAE68\uC5B4\uB09C \uCCAB \uBC88\uC9F8 \uBCC4\uC758 \uC2EC\uC7A5"
+  description: 
+  kind: 0
+  grade: 3
+  tag: 1
+  value: 25
+  icon: {fileID: -5521689340932949900, guid: e8a94c40ae5fcf742ac5d18baeb9941b, type: 3}
+  classOnly: 0
+  requiredCharacter: {fileID: 0}
+  stats:
+  - stat: 0
+    amount: 30
+  consumableEffect: 0
+  consumableSeconds: 0
+  special: 10
+  specialValue: 100
+  specialValue2: 5
+  specialCount: 1
+  awakened: {fileID: 0}
