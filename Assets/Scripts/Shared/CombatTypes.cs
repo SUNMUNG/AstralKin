@@ -27,6 +27,16 @@ namespace AstralKin.Shared
         public GameObject Source;
     }
 
+    /// <summary>
+    /// 판 진행에 따라 바뀌는 전투 배율 (테스트 기획 16-3 "맵별 적 피해"). RunDirector가 모든 PC에서 정한다.
+    /// 플레이어가 적에게 맞을 때 PlayerHealth가 곱한다.
+    /// </summary>
+    public static class RunScaling
+    {
+        /// <summary>적이 주는 피해 배율 (1 = 그대로).</summary>
+        public static float EnemyDamage = 1f;
+    }
+
     /// <summary>맞을 수 있는 모든 것 (플레이어, 적, 부서지는 물건).</summary>
     public interface IDamageable
     {

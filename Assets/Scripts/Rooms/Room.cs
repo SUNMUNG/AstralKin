@@ -19,6 +19,11 @@ namespace AstralKin.Rooms
     /// 상태(준비·싸움·클리어), 웨이브 번호, 남은 적 수, 시간은 모든 PC에 보낸다. 문은 그 상태를 보고 각자 열고 닫는다.
     /// 적 수와 체력은 PartyScaling으로 인원에 맞춰 늘린다.
     /// 네트워크 없이 씬에 놓아도 혼자서 그대로 돈다.
+    ///
+    /// 테스트 기획(Q18~Q21, 세피리아 방식): RunDirector가 한 층의 방을 모두 한꺼번에 놓는다 (ConfigureForFloor).
+    /// 그때는 방 크기(한 화면·가로 두 화면·가로세로 두 화면)와 문 자리를 층 배치에서 받고, 문 자리의 벽을 뚫어 옆방으로 걸어서 건너간다.
+    /// 문은 아직 싸우지 않은 방과 깬 방에서는 열려 있고, 싸우는 동안만 닫힌다 (보스 방은 싸우기 전에도 잠겨 있다).
+    /// 그때 Room.Current는 방이 스스로 정하지 않고 RunDirector가 "내 캐릭터가 있는 방"으로 정한다 (DirectorManaged).
     /// </summary>
     [RequireComponent(typeof(NetworkObject))]
     public class Room : NetworkBehaviour
@@ -30,6 +35,25 @@ namespace AstralKin.Rooms
         /// <summary>문이 나는 벽. 번호 순서대로 비트(1 위, 2 오른쪽, 4 아래, 8 왼쪽)로도 쓴다.</summary>
         public enum Side : byte { North, East, South, West }
         public const byte NoTag = 255;
+
+        /// <summary>화면 한 장 크기 (픽셀). 층 배치의 한 칸.</summary>
+        public const int ScreenWidthPx = 640, ScreenHeightPx = 360;
+        /// <summary>문 자리에 뚫는 벽의 폭 (픽셀). TEMP: 기획서에 없음.</summary>
+        public const int DoorGapPx = 64;
+        /// <summary>층 배치 표시: 적도 보상도 없는 방 (시작 방).</summary>
+        public const byte FlagPeaceful = 1;
+        /// <summary>층 배치 표시: 싸움을 시작하기 전에도 문이 잠겨 있는 방 (보스 방).</summary>
+        public const byte FlagSealed = 2;
+
+        /// <summary>층 배치에서 받은 문 하나.</summary>
+        public struct FloorDoor
+        {
+            public Side side;
+            /// <summary>그 벽에서 몇 번째 칸인지 (왼쪽·아래부터 0).</summary>
+            public int offset;
+            /// <summary>문 너머 방 종류 (Map.NodeType 값).</summary>
+            public byte tag;
+        }
 
         /// <summary>그 쪽으로 한 칸 옮기면 격자에서 얼마나 움직이는지.</summary>
         public static Vector2Int StepOf(Side side) => side switch
@@ -122,10 +146,31 @@ namespace AstralKin.Rooms
         readonly NetworkVariable<byte> netEntry = new NetworkVariable<byte>(NoTag);
         readonly NetworkVariable<byte> netExits = new NetworkVariable<byte>(1);
         readonly NetworkVariable<uint> netExitTags = new NetworkVariable<uint>(uint.MaxValue);
+        // 층 배치 (RunDirector가 정한다): 방 번호(-1이면 층 배치가 아님), 크기, 문(문마다 1바이트), 표시, 배치 고르는 값
+        readonly NetworkVariable<int> netFloorIndex = new NetworkVariable<int>(-1);
+        readonly NetworkVariable<int> netFloorSize = new NetworkVariable<int>(0);
+        readonly NetworkVariable<ulong> netFloorDoors = new NetworkVariable<ulong>(0);
+        readonly NetworkVariable<byte> netFloorFlags = new NetworkVariable<byte>(0);
+        readonly NetworkVariable<int> netFloorVariant = new NetworkVariable<int>(0);
 
         readonly RoomDoor[] doors = new RoomDoor[4];
         byte entry = NoTag, exits = 1;
         uint exitTags = uint.MaxValue;
+
+        // 층 배치 값 (방장이 소환 전에 정한다)
+        int floorIndex = -1;
+        int floorSize;
+        ulong floorDoors;
+        byte floorFlags;
+        int floorVariant;
+        float floorHealth = 1f, floorCount = 1f;
+        bool floorApplied;
+        int appliedSize, appliedVariant;
+        ulong appliedDoors;
+        GameObject wallsRoot;
+        readonly List<FloorDoor> floorDoorList = new List<FloorDoor>();
+        readonly List<RoomDoor> floorDoorObjects = new List<RoomDoor>();
+        readonly List<float> gapBuffer = new List<float>();
 
         // 방장·혼자일 때 쓰는 값
         readonly List<Enemy> alive = new List<Enemy>();
@@ -137,6 +182,14 @@ namespace AstralKin.Rooms
 
         /// <summary>지금 플레이어가 있는 방. 카메라와 HUD가 쓴다.</summary>
         public static Room Current { get; private set; }
+
+        /// <summary>층 배치로 놓인 방 전부 (모든 PC).</summary>
+        public static readonly List<Room> FloorRooms = new List<Room>();
+        /// <summary>
+        /// 켜져 있으면 방이 스스로 Current가 되지 않는다. RunDirector가 내 캐릭터가 있는 방을 SetCurrent로 정한다.
+        /// </summary>
+        public static bool DirectorManaged;
+        public static void SetCurrent(Room room) => Current = room;
 
         /// <summary>네트워크 방이 이 PC에 생겼을 때 (모든 PC). 노드 지도가 플레이어를 방 안으로 옮기는 데 쓴다.</summary>
         public static event Action<Room> Spawned;
@@ -191,6 +244,24 @@ namespace AstralKin.Rooms
         public byte ExitTag(Side side) => (byte)(((IsClientCopy ? netExitTags.Value : exitTags) >> ((int)side * 8)) & 0xFF);
         public RoomDoor DoorAt(Side side) => doors[(int)side];
 
+        // ---- 층 배치 ----
+        /// <summary>층 배치에서 이 방의 번호 (층 배치가 아니면 -1).</summary>
+        public int FloorIndex => IsClientCopy ? netFloorIndex.Value : floorIndex;
+        public bool IsFloorRoom => FloorIndex >= 0;
+        byte FloorFlags => IsClientCopy ? netFloorFlags.Value : floorFlags;
+        /// <summary>적도 보상도 없는 방인지 (시작 방).</summary>
+        public bool Peaceful => (FloorFlags & FlagPeaceful) != 0;
+        /// <summary>싸우기 전에도 문이 잠겨 있는 방인지 (보스 방).</summary>
+        public bool SealedUntilFight => (FloorFlags & FlagSealed) != 0;
+        /// <summary>벽·문이 다시 만들어질 때마다 1씩 오른다 (그림을 다시 칠하는 데 쓴다).</summary>
+        public int LayoutVersion { get; private set; }
+        public int FloorDoorCount => floorDoorList.Count;
+        public FloorDoor FloorDoorSpec(int i) => floorDoorList[i];
+        public RoomDoor FloorDoorAt(int i) => i >= 0 && i < floorDoorObjects.Count ? floorDoorObjects[i] : null;
+        /// <summary>방 전체(벽 포함), 월드 좌표.</summary>
+        public Rect WorldRect => new Rect(Center - SizeUnits / 2f, SizeUnits);
+        public bool HasEnemies => waves.Length > 0 && !Peaceful;
+
         public IReadOnlyList<ObstaclePx> ObstaclesPx => obstaclesPx;
         public Vector2 SizeUnits => (Vector2)sizePx / PixelsPerUnit;
         public float WallUnits => wallPx / (float)PixelsPerUnit;
@@ -211,6 +282,8 @@ namespace AstralKin.Rooms
         public event Action<Room, int> WaveStarted;
         /// <summary>방을 클리어했을 때 (모든 PC).</summary>
         public event Action<Room> Cleared;
+        /// <summary>층 배치의 벽·문이 다시 만들어졌을 때 (모든 PC).</summary>
+        public event Action<Room> LayoutChanged;
 
         void Awake()
         {
@@ -271,6 +344,11 @@ namespace AstralKin.Rooms
         /// <summary>문 배치에 맞춰 문을 켜고 끈다 (모든 PC).</summary>
         void ApplyLayout()
         {
+            if (floorApplied)
+            {
+                ApplyDoors(CurrentState);
+                return;
+            }
             var e = EntrySide;
             for (int i = 0; i < 4; i++)
             {
@@ -286,12 +364,13 @@ namespace AstralKin.Rooms
 
         void OnEnable()
         {
-            if (Current == null) Current = this;
+            if (Current == null && !DirectorManaged) Current = this;
         }
 
         public override void OnDestroy()
         {
             if (Current == this) Current = null;
+            FloorRooms.Remove(this);
             base.OnDestroy();
         }
 
@@ -304,14 +383,19 @@ namespace AstralKin.Rooms
 
         public override void OnNetworkSpawn()
         {
-            Current = this;
+            if (!DirectorManaged) Current = this;
             if (IsServer)
             {
                 // 나중에 들어오는 플레이어가 이 방 안에서 시작하도록 접속 관리(NK)에 자리를 알려 준다.
-                if (NetSession.Instance != null) NetSession.Instance.SpawnPoint = PlayerSpawnPoint;
+                if (!DirectorManaged && NetSession.Instance != null) NetSession.Instance.SpawnPoint = PlayerSpawnPoint;
                 WriteLayout();
+                netFloorSize.Value = floorSize;
+                netFloorDoors.Value = floorDoors;
+                netFloorFlags.Value = floorFlags;
+                netFloorVariant.Value = floorVariant;
+                netFloorIndex.Value = floorIndex;
                 ApplyLayout();
-                if (startOnPlay) Invoke(nameof(StartFight), startDelay);
+                if (startOnPlay && !IsFloorRoom) Invoke(nameof(StartFight), startDelay);
             }
             else
             {
@@ -320,8 +404,14 @@ namespace AstralKin.Rooms
                 netEntry.OnValueChanged += OnNetLayoutChanged;
                 netExits.OnValueChanged += OnNetLayoutChanged;
                 netExitTags.OnValueChanged += OnNetLayoutChanged;
+                netFloorIndex.OnValueChanged += OnNetFloorChanged;
+                netFloorSize.OnValueChanged += OnNetFloorChanged;
+                netFloorVariant.OnValueChanged += OnNetFloorChanged;
+                netFloorDoors.OnValueChanged += OnNetFloorChanged;
+                netFloorFlags.OnValueChanged += OnNetFloorChanged;
                 ApplyLayout();
             }
+            ApplyFloorConfig();
             Spawned?.Invoke(this);
         }
 
@@ -332,6 +422,12 @@ namespace AstralKin.Rooms
             netEntry.OnValueChanged -= OnNetLayoutChanged;
             netExits.OnValueChanged -= OnNetLayoutChanged;
             netExitTags.OnValueChanged -= OnNetLayoutChanged;
+            netFloorIndex.OnValueChanged -= OnNetFloorChanged;
+            netFloorSize.OnValueChanged -= OnNetFloorChanged;
+            netFloorVariant.OnValueChanged -= OnNetFloorChanged;
+            netFloorDoors.OnValueChanged -= OnNetFloorChanged;
+            netFloorFlags.OnValueChanged -= OnNetFloorChanged;
+            FloorRooms.Remove(this);
             if (IsServer && NetSession.Instance != null && NetSession.Instance.SpawnPoint == (Func<int, Vector3>)PlayerSpawnPoint)
                 NetSession.Instance.SpawnPoint = null;
             if (Current == this) Current = null;
@@ -360,11 +456,12 @@ namespace AstralKin.Rooms
         public void StartFight()
         {
             if (!RunsLogic || state != State.Idle) return;
-            Current = this;
+            if (!DirectorManaged) Current = this;
             startedAt = Now;
             if (IsSpawned) netStartedAt.Value = startedAt;
             SetState(State.Fighting);
-            NextWave();
+            if (Peaceful) Clear();
+            else NextWave();
         }
 
         /// <summary>
@@ -387,6 +484,19 @@ namespace AstralKin.Rooms
             SetState(State.Idle);
         }
 
+        /// <summary>
+        /// 방장·혼자일 때: 싸움을 시작하지 않았으면 시작하고, 남은 웨이브의 적을 모두 죽여 방을 깬다 (시험용 치트).
+        /// </summary>
+        public void ForceClear()
+        {
+            if (!RunsLogic) return;
+            CancelInvoke(nameof(StartFight));
+            if (state == State.Idle) StartFight();
+            for (int guard = 0; guard < 50 && state == State.Fighting; guard++)
+                foreach (var e in alive.ToArray())
+                    if (e != null) e.ForceKill();
+        }
+
         void NextWave()
         {
             SetWave(waveIndex + 1);
@@ -396,11 +506,13 @@ namespace AstralKin.Rooms
                 return;
             }
             int players = PlayerCount;
-            float hp = partyScaling != null ? partyScaling.HealthMultiplier(players) : 1f;
+            float hp = (partyScaling != null ? partyScaling.HealthMultiplier(players) : 1f) * floorHealth;
             foreach (var entry in waves[waveIndex].spawns)
             {
                 if (entry == null || entry.prefab == null) continue;
                 int count = partyScaling != null && !entry.fixedPoint ? partyScaling.Count(entry.count, players) : entry.count;
+                // 큰 방은 넓이만큼 적이 는다 (층 배치)
+                if (!entry.fixedPoint && count > 0 && floorCount != 1f) count = Mathf.Max(1, Mathf.RoundToInt(count * floorCount));
                 for (int i = 0; i < count; i++)
                     Spawn(entry.prefab, hp, entry.fixedPoint ? Snap(Center + entry.point) : PickSpawnPoint());
             }
@@ -538,6 +650,14 @@ namespace AstralKin.Rooms
         /// <summary>나가는 문은 클리어하면 열린다. 들어온 문은 늘 닫혀 있다 (되돌아가기 없음).</summary>
         void ApplyDoors(State s)
         {
+            if (floorApplied)
+            {
+                // 층 배치: 싸우는 동안만 닫힌다. 보스 방은 싸우기 전에도 잠겨 있다.
+                bool open = s == State.Cleared || (s == State.Idle && !SealedUntilFight);
+                foreach (var d in floorDoorObjects)
+                    if (d != null) d.SetOpen(open);
+                return;
+            }
             var e = EntrySide;
             for (int i = 0; i < 4; i++)
             {
@@ -548,18 +668,222 @@ namespace AstralKin.Rooms
             }
         }
 
+        // ---- 층 배치 (세피리아 방식, 테스트 기획 Q18~Q21) ----
+
+        /// <summary>
+        /// 방장 전용, 소환(Spawn)하기 전에 부른다: 층 배치에서 이 방의 번호, 칸 수(가로·세로 화면 장수), 문, 표시(FlagPeaceful·FlagSealed),
+        /// 배치를 고르는 값, 적 체력·수 배율.
+        /// </summary>
+        public void ConfigureForFloor(int index, Vector2Int cells, IReadOnlyList<FloorDoor> doorList, byte flags, int variant, float healthMultiplier, float countMultiplier)
+        {
+            floorIndex = index;
+            floorSize = ((Mathf.Max(1, cells.x) * ScreenWidthPx) << 16) | (Mathf.Max(1, cells.y) * ScreenHeightPx);
+            floorDoors = 0;
+            for (int i = 0; i < doorList.Count && i < 8; i++)
+            {
+                var d = doorList[i];
+                ulong b = 0x80UL | ((ulong)(byte)d.side & 3UL) | (((ulong)d.offset & 3UL) << 2) | (((ulong)d.tag & 7UL) << 4);
+                floorDoors |= b << (i * 8);
+            }
+            floorFlags = flags;
+            floorVariant = variant;
+            floorHealth = Mathf.Max(0.01f, healthMultiplier);
+            floorCount = Mathf.Max(0.01f, countMultiplier);
+            ApplyFloorConfig();
+        }
+
+        void OnNetFloorChanged(int previous, int current) => ApplyFloorConfig();
+        void OnNetFloorChanged(ulong previous, ulong current) => ApplyFloorConfig();
+        void OnNetFloorChanged(byte previous, byte current) => ApplyFloorConfig();
+
+        /// <summary>층 배치 값대로 크기·장애물·벽·문을 다시 만든다 (모든 PC). 같은 값이면 아무것도 하지 않는다.</summary>
+        void ApplyFloorConfig()
+        {
+            if (FloorIndex < 0) return;
+            int size = IsClientCopy ? netFloorSize.Value : floorSize;
+            ulong bits = IsClientCopy ? netFloorDoors.Value : floorDoors;
+            int variant = IsClientCopy ? netFloorVariant.Value : floorVariant;
+            if (size == 0) return; // 참가자 PC에 값이 아직 다 오지 않았다
+            if (floorApplied && size == appliedSize && bits == appliedDoors && variant == appliedVariant)
+            {
+                ApplyDoors(CurrentState);
+                return;
+            }
+            floorApplied = true;
+            appliedSize = size;
+            appliedDoors = bits;
+            appliedVariant = variant;
+
+            var want = new Vector2Int(size >> 16, size & 0xFFFF);
+            if (want != sizePx)
+            {
+                // 큰 방(가로 두 화면, 가로세로 두 화면)은 프리팹의 한 화면 배치 대신 장애물을 새로 놓는다
+                sizePx = want;
+                obstaclesPx = GenerateObstacles(want, variant);
+            }
+
+            floorDoorList.Clear();
+            for (int i = 0; i < 8; i++)
+            {
+                byte b = (byte)((bits >> (i * 8)) & 0xFF);
+                if ((b & 0x80) == 0) break;
+                floorDoorList.Add(new FloorDoor { side = (Side)(b & 3), offset = (b >> 2) & 3, tag = (byte)((b >> 4) & 7) });
+            }
+
+            BuildWalls();
+            BuildFloorDoors();
+            if (!FloorRooms.Contains(this)) FloorRooms.Add(this);
+            LayoutVersion++;
+            ApplyDoors(CurrentState);
+            LayoutChanged?.Invoke(this);
+        }
+
+        /// <summary>문이 그 벽을 따라 어디에 있는지 (방 가운데 기준 유닛).</summary>
+        float DoorAlong(FloorDoor d)
+        {
+            bool horizontal = d.side == Side.North || d.side == Side.South;
+            int screenPx = horizontal ? ScreenWidthPx : ScreenHeightPx;
+            int cells = Mathf.Max(1, (horizontal ? sizePx.x : sizePx.y) / screenPx);
+            return (-cells / 2f + d.offset + 0.5f) * screenPx / PixelsPerUnit;
+        }
+
+        /// <summary>층 배치 문의 자리 (방 가운데 기준 유닛, 벽 두께의 가운데).</summary>
+        Vector2 FloorDoorLocal(FloorDoor d)
+        {
+            Vector2 half = SizeUnits / 2f - Vector2.one * WallUnits / 2f;
+            Vector2 dir = StepOf(d.side);
+            float along = DoorAlong(d);
+            return d.side == Side.North || d.side == Side.South ? new Vector2(along, dir.y * half.y) : new Vector2(dir.x * half.x, along);
+        }
+
+        public Vector2 FloorDoorPosition(int i) => Center + FloorDoorLocal(floorDoorList[i]);
+
+        /// <summary>그 문으로 들어온 몇 번째 플레이어(0부터)가 설 자리 (문 안쪽에 나란히).</summary>
+        public Vector3 FloorDoorInside(int doorIndex, int playerIndex)
+        {
+            if (doorIndex < 0 || doorIndex >= floorDoorList.Count) return PlayerSpawnPoint(playerIndex);
+            var spec = floorDoorList[doorIndex];
+            Vector2 inward = -(Vector2)StepOf(spec.side);
+            Vector2 lateral = new Vector2(inward.y, -inward.x);
+            int k = Mathf.Abs(playerIndex) % 4;
+            float offset = k == 0 ? -0.6f : k == 1 ? 0.6f : k == 2 ? -1.8f : 1.8f;
+            return FloorDoorPosition(doorIndex) + inward * 1.8f + lateral * offset;
+        }
+
+        /// <summary>방 왼쪽 아래 기준 픽셀 (x, y)가 층 배치 문 자리(뚫린 벽)인지. 그림을 칠할 때 쓴다.</summary>
+        public bool InDoorGapPx(int x, int y)
+        {
+            foreach (var d in floorDoorList)
+            {
+                Vector2 c = FloorDoorLocal(d) * PixelsPerUnit + (Vector2)sizePx / 2f;
+                bool horizontal = d.side == Side.North || d.side == Side.South;
+                float hw = horizontal ? DoorGapPx / 2f : wallPx / 2f;
+                float hh = horizontal ? wallPx / 2f : DoorGapPx / 2f;
+                if (x >= c.x - hw && x < c.x + hw && y >= c.y - hh && y < c.y + hh) return true;
+            }
+            return false;
+        }
+
+        void BuildFloorDoors()
+        {
+            for (int i = 0; i < 4; i++)
+                if (doors[i] != null) doors[i].gameObject.SetActive(false);
+            foreach (var old in floorDoorObjects)
+                if (old != null) Destroy(old.gameObject);
+            floorDoorObjects.Clear();
+            for (int i = 0; i < floorDoorList.Count; i++)
+            {
+                var spec = floorDoorList[i];
+                RoomDoor door;
+                if (doorPrefab != null) door = Instantiate(doorPrefab, transform);
+                else
+                {
+                    var go = new GameObject();
+                    go.transform.SetParent(transform, false);
+                    door = go.AddComponent<RoomDoor>();
+                }
+                door.name = $"FloorDoor_{i}_{spec.side}";
+                door.transform.localPosition = FloorDoorLocal(spec);
+                door.transform.localRotation = Quaternion.Euler(0f, 0f, -90f * (int)spec.side);
+                door.Room = this;
+                door.Side = spec.side;
+                door.SetupFloorDoor(i, spec.tag, new Vector2(DoorGapPx / (float)PixelsPerUnit, WallUnits));
+                floorDoorObjects.Add(door);
+            }
+        }
+
+        /// <summary>
+        /// 큰 방의 장애물: 화면 한 장 칸마다 네 귀퉁이 구역 중 1~2곳에 바위를 놓는다. 칸 가운데 십자(문 앞 길)는 늘 비운다.
+        /// 같은 variant면 모든 PC에서 같은 배치가 나온다. TEMP: 방 틀(분량표 16-1)이 나오기 전까지 쓰는 임시 배치.
+        /// </summary>
+        static ObstaclePx[] GenerateObstacles(Vector2Int size, int variant)
+        {
+            const int T = PixelsPerUnit;
+            var rng = new System.Random(variant);
+            var list = new List<ObstaclePx>();
+            int cellsX = Mathf.Max(1, size.x / ScreenWidthPx), cellsY = Mathf.Max(1, size.y / ScreenHeightPx);
+            for (int cy = 0; cy < cellsY; cy++)
+            for (int cx = 0; cx < cellsX; cx++)
+            {
+                int originX = -size.x / 2 + cx * ScreenWidthPx, originY = -size.y / 2 + cy * ScreenHeightPx;
+                int count = 1 + rng.Next(2);
+                int used = 0;
+                for (int n = 0; n < count; n++)
+                {
+                    int q = rng.Next(4);
+                    if ((used & (1 << q)) != 0) q = (q + 1) % 4;
+                    used |= 1 << q;
+                    bool right = (q & 1) != 0, top = (q & 2) != 0;
+                    int w = 2 + rng.Next(2), h = 2;
+                    int x0 = right ? 12 + rng.Next(2) : 4 + rng.Next(2);
+                    int y0 = top ? 6 : 3;
+                    list.Add(new ObstaclePx(originX + x0 * T, originY + y0 * T, w * T, h * T));
+                }
+            }
+            return list.ToArray();
+        }
+
         void BuildWalls()
         {
-            var walls = new GameObject("Walls (자동 생성)");
-            walls.transform.SetParent(transform, false);
+            if (wallsRoot != null)
+            {
+                wallsRoot.SetActive(false);
+                Destroy(wallsRoot);
+            }
+            wallsRoot = new GameObject("Walls (자동 생성)");
+            wallsRoot.transform.SetParent(transform, false);
+            for (int i = 0; i < 4; i++) AddWallSide(wallsRoot, (Side)i);
+            foreach (var o in obstaclesPx)
+                AddWall(wallsRoot, new Vector2(o.x + o.width / 2f, o.y + o.height / 2f) / PixelsPerUnit, new Vector2(o.width, o.height) / PixelsPerUnit);
+        }
+
+        /// <summary>벽 한 면. 층 배치의 문 자리는 비워 둔다 (문이 닫히면 문이 막는다).</summary>
+        void AddWallSide(GameObject go, Side side)
+        {
             Vector2 s = SizeUnits;
             float t = WallUnits;
-            AddWall(walls, new Vector2(0, s.y / 2 - t / 2), new Vector2(s.x, t));
-            AddWall(walls, new Vector2(0, -s.y / 2 + t / 2), new Vector2(s.x, t));
-            AddWall(walls, new Vector2(-s.x / 2 + t / 2, 0), new Vector2(t, s.y));
-            AddWall(walls, new Vector2(s.x / 2 - t / 2, 0), new Vector2(t, s.y));
-            foreach (var o in obstaclesPx)
-                AddWall(walls, new Vector2(o.x + o.width / 2f, o.y + o.height / 2f) / PixelsPerUnit, new Vector2(o.width, o.height) / PixelsPerUnit);
+            bool horizontal = side == Side.North || side == Side.South;
+            float length = horizontal ? s.x : s.y;
+            float fixedPos = side == Side.North ? s.y / 2 - t / 2 : side == Side.South ? -s.y / 2 + t / 2
+                : side == Side.East ? s.x / 2 - t / 2 : -s.x / 2 + t / 2;
+            gapBuffer.Clear();
+            foreach (var d in floorDoorList)
+                if (d.side == side) gapBuffer.Add(DoorAlong(d));
+            gapBuffer.Sort();
+            float half = DoorGapPx / (float)PixelsPerUnit / 2f;
+            float cur = -length / 2f;
+            foreach (float c in gapBuffer)
+            {
+                if (c - half > cur) AddWallSegment(go, horizontal, fixedPos, cur, c - half, t);
+                cur = Mathf.Max(cur, c + half);
+            }
+            if (length / 2f > cur) AddWallSegment(go, horizontal, fixedPos, cur, length / 2f, t);
+        }
+
+        static void AddWallSegment(GameObject go, bool horizontal, float fixedPos, float from, float to, float t)
+        {
+            float mid = (from + to) / 2f, len = to - from;
+            AddWall(go, horizontal ? new Vector2(mid, fixedPos) : new Vector2(fixedPos, mid), horizontal ? new Vector2(len, t) : new Vector2(t, len));
         }
 
         static void AddWall(GameObject go, Vector2 offset, Vector2 size)

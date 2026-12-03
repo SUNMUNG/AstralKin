@@ -38,6 +38,7 @@ namespace AstralKin.Shop
         void OnCleared(Room r)
         {
             if (spawned || kind == Kind.None || chestPrefab == null) return;
+            if (room.Peaceful) return; // 시작 방 (층 배치): 적도 보상도 없다
             spawned = true;
             if (kind == Kind.Combat)
             {
