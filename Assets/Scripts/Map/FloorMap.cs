@@ -1,7 +1,7 @@
 namespace AstralKin.Map
 {
-    /// <summary>방 종류. 전투, 특수 4종(상점·보물·진화·엘리트), 보스, 시작 방.</summary>
-    public enum NodeType : byte { Combat, Shop, Treasure, Evolution, Elite, Boss, Start }
+    /// <summary>방 종류. 전투, 특수 4종(상점·보물·진화·엘리트), 보스, 시작 방, 히든 맵(3·4맵의 숨겨진 방. 값 7 = Room.HiddenTag).</summary>
+    public enum NodeType : byte { Combat, Shop, Treasure, Evolution, Elite, Boss, Start, Hidden }
 
     /// <summary>
     /// 방 종류의 이름.
@@ -20,6 +20,7 @@ namespace AstralKin.Map
             NodeType.Elite => "엘리트",
             NodeType.Boss => "보스",
             NodeType.Start => "시작",
+            NodeType.Hidden => "히든 맵",
             _ => type.ToString()
         };
     }

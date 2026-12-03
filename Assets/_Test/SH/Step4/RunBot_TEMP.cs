@@ -346,6 +346,7 @@ namespace AstralKin.TestSH
                     {
                         int t = doors[i].Target;
                         if (t < 0 || t >= n || seen[t]) continue;
+                        if (layout.Rooms[t].Type == NodeType.Hidden && !run.HiddenOpen) continue; // 숨겨진 벽이 열리기 전에는 갈 수 없다
                         seen[t] = true;
                         int via = r == here ? i : first[r];
                         first[t] = via;

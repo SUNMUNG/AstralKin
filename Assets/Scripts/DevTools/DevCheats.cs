@@ -14,7 +14,7 @@ namespace AstralKin.DevTools
     /// 시험용 치트 패널 (F1). 에디터와 개발 빌드에서만 생긴다.
     /// 기능을 볼 때마다 1맵 처음부터 돌지 않고 원하는 방·맵으로 바로 가서 그 기능만 확인하려고 만들었다 (11/30 요청).
     /// - 판: 원하는 맵부터 시작, 다음 맵, 판 끝내기 (방장만)
-    /// - 방: 종류별 방으로 모두 옮기기, 지금 방 깨기, 지도 다 보기 (방장만)
+    /// - 방: 종류별 방으로 모두 옮기기, 지금 방 깨기, 지도 다 보기, 히든 맵 벽 열기 (방장만)
     /// - 나: 무적, 체력 가득, 재화 +100, 아이템 3개 (각자)
     /// - 궤도: 자리 효과 아이템 3개, 신화 1개, 일반 3개, 지금 행운 효과 보기 (각자)
     /// - 영구 진행: 별빛 +500, 맵 모두 열기(저장 안 됨), 승천 +1 열기, 아이템 묶음 모두 열기, 세이브 지우기 (각자)
@@ -91,6 +91,15 @@ namespace AstralKin.DevTools
                 if (GUILayout.Button("엘리트")) run.CheatJump(NodeType.Elite);
                 if (GUILayout.Button("보스")) run.CheatJump(NodeType.Boss);
                 GUILayout.EndHorizontal();
+                if (run.Layout != null && run.Layout.HiddenIndex >= 0)
+                {
+                    // 3·4맵: 히든 맵으로 가는 숨겨진 벽
+                    GUILayout.BeginHorizontal();
+                    GUILayout.Label(run.HiddenOpen ? "히든 벽: 열림" : run.Layout.HiddenWallKind == AstralKin.Rooms.HiddenWall.Breakable ? "히든 벽: 금 간 벽" : "히든 벽: 봉인된 벽", label);
+                    if (GUILayout.Button("벽 열기")) run.CheatOpenHiddenWall();
+                    if (GUILayout.Button("히든 맵으로")) { run.CheatOpenHiddenWall(); run.CheatJump(NodeType.Hidden); }
+                    GUILayout.EndHorizontal();
+                }
                 GUILayout.BeginHorizontal();
                 if (GUILayout.Button("지금 방 깨기")) run.CheatClearRoom();
                 if (GUILayout.Button("지도 다 보기")) run.CheatRevealMap();

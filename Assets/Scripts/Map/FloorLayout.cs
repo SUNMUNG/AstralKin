@@ -56,6 +56,8 @@ namespace AstralKin.Map
     /// - 전투 방끼리는 가끔 문이 하나 더 나서 길이 돌아 이어진다.
     /// - 블랙홀(6번째 층)은 방 5개짜리 짧은 맵이다 (3장): 전투 3(첫 방이 시작 방) + 휴식·상점 1 + 최종 보스.
     ///   시작 방 → 전투 → 전투 → 보스로 한 줄로 이어지고, 휴식·상점 방은 마지막 전투 방 옆에 붙는다 (TEMP: 이어지는 모양은 기획서에 없다).
+    /// - 3·4맵에는 히든 맵 방이 하나 더 있다 (12개 방과 따로, 12/3). 시작 방이 아닌 전투 방 뒤에 막다른 방으로 붙고,
+    ///   들어가는 문은 숨겨진 벽이다: 금 간 벽(공격으로 부숨) 또는 봉인된 벽(특정 아이템을 가지고 상호작용). 어느 쪽인지는 배치가 정한다 (TEMP: 반반).
     /// 같은 seed면 모든 PC에서 같은 배치가 나온다 (방장이 seed만 보내면 된다). 유니티 없이도 도는 순수 C#이다.
     /// TEMP: 큰길 길이, 가지가 붙는 규칙, 돌아 이어지는 문의 확률은 기획서에 없어서 임시로 정했다.
     /// </summary>
@@ -76,12 +78,22 @@ namespace AstralKin.Map
         /// <summary>블랙홀의 방 수와 그중 전투 방 수 (3장: 전투 3, 휴식·상점 1, 최종 보스).</summary>
         public const int BlackHoleRooms = 5;
         public const int BlackHoleCombatRooms = 3;
+        /// <summary>히든 맵이 있는 맵 (3·4맵, 12/3).</summary>
+        public const int FirstHiddenFloor = 3;
+        public const int LastHiddenFloor = 4;
 
         public readonly int Floor;
         public readonly int Seed;
         public readonly IReadOnlyList<LayoutRoom> Rooms;
         public readonly int BossIndex;
         public const int StartIndex = 0;
+        /// <summary>히든 맵 방의 번호 (없으면 -1).</summary>
+        public readonly int HiddenIndex;
+        /// <summary>
+        /// 히든 맵으로 가는 숨겨진 벽의 종류: 0 = 금 간 벽(공격으로 부숨), 1 = 봉인된 벽(아이템을 가지고 상호작용). Rooms.HiddenWall의 값과 같다.
+        /// TEMP: 어느 벽이 나올지는 기획서에 없어서 배치 값의 홀짝으로 정한다 (반반).
+        /// </summary>
+        public int HiddenWallKind => HiddenIndex >= 0 ? Rooms[HiddenIndex].Variant & 1 : 0;
 
         FloorLayout(int floor, int seed, List<LayoutRoom> rooms, int boss)
         {
@@ -89,10 +101,14 @@ namespace AstralKin.Map
             Seed = seed;
             Rooms = rooms;
             BossIndex = boss;
+            HiddenIndex = -1;
+            for (int i = 0; i < rooms.Count; i++)
+                if (rooms[i].Type == NodeType.Hidden) HiddenIndex = i;
         }
 
         public static bool IsBlackHole(int floor) => floor >= LastFloor;
         public static bool HasEvolutionRoom(int floor) => floor <= LastEvolutionFloor;
+        public static bool HasHiddenMap(int floor) => floor >= FirstHiddenFloor && floor <= LastHiddenFloor;
         /// <summary>그 맵의 일반 전투 방 수 (시작 방 포함).</summary>
         public static int CombatCount(int floor) => IsBlackHole(floor) ? BlackHoleCombatRooms : HasEvolutionRoom(floor) ? CombatRooms - 1 : CombatRooms;
 
@@ -246,6 +262,15 @@ namespace AstralKin.Map
                     if (idx < 0) return false;
                 }
 
+                // 히든 맵 (3·4맵): 시작 방이 아닌 전투 방 뒤에 막다른 방으로 붙는다. 들어가는 문은 숨겨진 벽이다
+                if (HasHiddenMap(floor))
+                {
+                    int hidden = -1;
+                    for (int tries = 0; tries < 20 && hidden < 0; tries++)
+                        hidden = Attach(NodeType.Hidden, 1, 1, combats[1 + rng.Next(combats.Count - 1)], false);
+                    if (hidden < 0) return false;
+                }
+
                 AddLoops(2, 25);
                 return true;
             }
@@ -291,6 +316,13 @@ namespace AstralKin.Map
                     bool east = i % 2 == 0;
                     int idx = Place(specials[i], east ? 1 : -1, parent.Y, 1, 1);
                     Connect(parent.Index, east ? 1 : 3, 0, idx, east ? 3 : 1, 0);
+                }
+                // 히든 맵 (3·4맵): 마지막 전투 방의 왼쪽
+                if (HasHiddenMap(floor))
+                {
+                    var lastCombat = rooms[combats[combats.Count - 1]];
+                    int hidden = Place(NodeType.Hidden, -1, lastCombat.Y, 1, 1);
+                    Connect(lastCombat.Index, 3, 0, hidden, 1, 0);
                 }
             }
 
