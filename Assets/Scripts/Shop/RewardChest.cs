@@ -139,7 +139,8 @@ namespace AstralKin.Shop
             return list;
         }
 
-        static ChoiceView.Card ToCard(ItemData it)
+        /// <summary>아이템을 고르기 화면의 카드로 바꾼다 (시작 아이템 고르기도 쓴다).</summary>
+        public static ChoiceView.Card ToCard(ItemData it)
         {
             var color = ChoiceView.Hex(GradeColors[Mathf.Clamp((int)it.grade, 0, 3)]);
             string tag = (int)it.tag > 0 && (int)it.tag < TagNames.Length ? $" · {TagNames[(int)it.tag]}" : "";

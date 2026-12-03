@@ -83,8 +83,10 @@ namespace AstralKin.Inventory
         /// <summary>
         /// 무작위 드랍(상자, 보스, 상점 진열)에 나올 수 있는 아이템인지.
         /// TEMP: 진화의 돌은 거점에서 히든 진화를 해금해야 나오기 시작한다 (기획서 9단계). 해금이 아직 없어서 무작위 드랍에서는 뺀다.
+        /// 아직 사지 않은 아이템 묶음(영구 해금, Q26)에 든 아이템도 나오지 않는다.
         /// </summary>
-        public static bool Droppable(ItemData it) => it != null && it.kind != ItemKind.EvolutionStone;
+        public static bool Droppable(ItemData it) =>
+            it != null && it.kind != ItemKind.EvolutionStone && (ItemDrops.IsLocked == null || !ItemDrops.IsLocked(it));
 
         static int LastNonZero(float[] w)
         {
@@ -109,6 +111,12 @@ namespace AstralKin.Inventory
         /// TEMP: 이 PC 플레이어의 값을 쓴다. 방장이 뽑아 모두에게 주는 보상은 방장 값이 쓰인다.
         /// </summary>
         public static System.Func<float> GradeUpChance;
+
+        /// <summary>
+        /// 아직 해금하지 않아 무작위 드랍에 나오지 않는 아이템인지 알려 주는 곳 (영구 해금의 아이템 묶음, 메타 쪽이 채운다).
+        /// TEMP: 이 PC의 세이브를 쓴다. 방장이 뽑아 모두에게 주는 보상은 방장의 해금을 따른다.
+        /// </summary>
+        public static System.Predicate<ItemData> IsLocked;
 
         /// <summary>지금 맵 번호 (1부터. 판 밖에서는 1). 상자 등급 확률이 맵마다 달라서 RunDirector가 알려 준다.</summary>
         public static int Map = 1;

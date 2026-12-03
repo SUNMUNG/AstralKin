@@ -96,6 +96,8 @@ namespace AstralKin.Map
         readonly NetworkVariable<bool> netPortal = new NetworkVariable<bool>(false);
         /// <summary>이번 맵에서 떠돌이 상인이 나타난 방 번호 (없으면 -1).</summary>
         readonly NetworkVariable<int> netMerchantRoom = new NetworkVariable<int>(-1);
+        /// <summary>이번 판의 승천 단계 (방장이 고른 값, Q29). 단계 N이면 규칙 1~N이 켜진다.</summary>
+        readonly NetworkVariable<int> netAscension = new NetworkVariable<int>(0);
 
         public static RunDirector Instance { get; private set; }
 
@@ -134,6 +136,10 @@ namespace AstralKin.Map
         public FloorLayout Layout => layout;
         /// <summary>지금 맵 번호 (1~5, 6은 블랙홀).</summary>
         public int Floor => netFloor.Value;
+        /// <summary>이번 판의 승천 단계 (0 = 없음).</summary>
+        public int Ascension => netAscension.Value;
+        /// <summary>방장만: 이번 판이 끝나는 맵 (방장에게 열린 마지막 맵. 시험용으로 더 뒤에서 시작했으면 그 맵).</summary>
+        int lastOpenFloor = FloorLayout.LastFloor;
         public bool IsBlackHole => FloorLayout.IsBlackHole(netFloor.Value);
         public Vector2 Origin => netOrigin.Value;
         /// <summary>지금 맵의 던전 테마 번호 (1맵 = 0번 … 블랙홀 = 5번).</summary>
@@ -260,7 +266,7 @@ namespace AstralKin.Map
         void ApplyScaling()
         {
             bool idle = netPhase.Value == Phase.Idle;
-            RunScaling.EnemyDamage = idle ? 1f : Pick(floorDamage, netFloor.Value);
+            RunScaling.EnemyDamage = idle ? 1f : Pick(floorDamage, netFloor.Value) * Meta.Ascension.EnemyDamage(netAscension.Value);
             AstralKin.Inventory.ItemDrops.Map = idle ? 1 : Mathf.Max(1, netFloor.Value); // 상자 등급 확률이 맵마다 다르다 (16-3)
         }
 
@@ -296,6 +302,9 @@ namespace AstralKin.Map
             int seed;
             do seed = UnityEngine.Random.Range(int.MinValue, int.MaxValue); while (seed == 0);
             netFloor.Value = Mathf.Clamp(floor, 1, FloorLayout.LastFloor);
+            // 열린 맵과 승천 단계는 방을 연 사람의 세이브를 따른다 (Q38). 열린 마지막 맵을 깨면 판이 끝난다 (Q1)
+            lastOpenFloor = Mathf.Clamp(Mathf.Max(netFloor.Value, Meta.MetaSave.OpenMaps), 1, FloorLayout.LastFloor);
+            netAscension.Value = Meta.MetaSave.RunAscension;
             netSeed.Value = seed;
             netRunStartedAt.Value = NetworkManager.ServerTime.Time;
             foreach (var p in PlayerNetwork.All) p.ServerResetFull(true);
@@ -332,7 +341,8 @@ namespace AstralKin.Map
             netMerchantRoom.Value = -1;
             if (layout == null) return;
 
-            float hp = Pick(floorHealth, netFloor.Value);
+            float hp = Pick(floorHealth, netFloor.Value) * Meta.Ascension.EnemyHealth(netAscension.Value);
+            float bossHp = hp * Meta.Ascension.BossHealth(netAscension.Value);
             var doorList = new List<Room.FloorDoor>();
             foreach (var r in layout.Rooms)
             {
@@ -352,7 +362,7 @@ namespace AstralKin.Map
 
                 var room = Instantiate(prefab, (Vector3)RoomCenter(r), Quaternion.identity);
                 room.name = $"{prefab.name} ({netFloor.Value}맵 {r.Index}번 {FloorMap.NameOf(r.Type)})";
-                room.ConfigureForFloor(r.Index, new Vector2Int(r.W, r.H), doorList, flags, r.Variant, hp, count);
+                room.ConfigureForFloor(r.Index, new Vector2Int(r.W, r.H), doorList, flags, r.Variant, r.Type == NodeType.Boss ? bossHp : hp, count);
                 room.NetworkObject.Spawn(true);
                 room.Cleared += OnRoomCleared;
                 rooms.Add(room);
@@ -414,18 +424,20 @@ namespace AstralKin.Map
         {
             // Q31: 방을 깨면 쓰러진 동료가 다시 일어난다
             foreach (var p in PlayerNetwork.All)
-                if (p != null && p.IsDown) p.ServerRevive(reviveOnClearRatio);
+                if (p != null && p.IsDown) p.ServerRevive(Meta.Ascension.ReviveOnClear(netAscension.Value, reviveOnClearRatio));
 
             if (layout == null) return;
             // Q25: 전투 방을 깨면 가끔 떠돌이 상인이 나타난다 (맵당 한 번)
             int index = room.FloorIndex;
             if (netMerchantRoom.Value < 0 && index >= 0 && index < layout.Rooms.Count && layout.Rooms[index].Type == NodeType.Combat
-                && UnityEngine.Random.value < merchantChance)
+                && UnityEngine.Random.value < merchantChance * Meta.Ascension.MerchantChance(netAscension.Value))
                 netMerchantRoom.Value = index;
 
             if (room.FloorIndex != layout.BossIndex) return;
-            if (IsBlackHole)
+            if (IsBlackHole || netFloor.Value >= lastOpenFloor)
             {
+                // 블랙홀을 깼거나, 열린 마지막 맵을 깼다: 판이 끝난다 (Q1 "열린 마지막 맵까지 한 번에")
+                if (!IsBlackHole) FloorClearedRpc();
                 netClearedAt.Value = NetworkManager.ServerTime.Time;
                 netPhase.Value = Phase.RunCleared;
                 RunClearedRpc();
@@ -480,6 +492,7 @@ namespace AstralKin.Map
         public void CheatNextFloor()
         {
             if (!IsServer || layout == null || netPhase.Value == Phase.Idle || IsBlackHole) return;
+            lastOpenFloor = Mathf.Max(lastOpenFloor, netFloor.Value + 1); // 치트는 잠긴 맵도 넘어간다
             NextFloor();
         }
 
@@ -888,7 +901,7 @@ namespace AstralKin.Map
         [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
         void RunClearedRpc()
         {
-            Debug.Log($"[RunDirector] 판 클리어! {FormatTime(RunElapsed)}");
+            Debug.Log($"[RunDirector] 판 클리어! ({(IsBlackHole ? "블랙홀" : netFloor.Value + "맵까지")}, 승천 {netAscension.Value}) {FormatTime(RunElapsed)}");
             RunCleared?.Invoke(this);
         }
 

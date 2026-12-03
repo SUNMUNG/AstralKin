@@ -84,7 +84,8 @@ namespace AstralKin.Shop
         {
             stock.Clear();
             if (config == null) return;
-            int count = IsMerchant ? config.merchantStock : config.stockCount;
+            // 선택지 해금 "상점 칸 +1"은 보통 상점에만 든다
+            int count = IsMerchant ? config.merchantStock : config.stockCount + AstralKin.Shared.RunModifiers.ExtraShopSlots;
             // 특별한 칸: 떠돌이 상인은 칸마다 신화·진화의 돌을 굴리고, 일반 상점은 진화의 돌이 가끔 한 칸에 놓인다
             if (IsMerchant)
             {

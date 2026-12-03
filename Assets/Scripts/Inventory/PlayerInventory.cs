@@ -91,6 +91,7 @@ namespace AstralKin.Inventory
             if (form != null) form.FormChanged += OnFormChanged;
             if (network != null) network.RunReset += ResetRun;
             WorldItem.LocalPickedUp += OnWorldItemPickedUp;
+            AstralKin.Shared.RunModifiers.Changed += OnModifiersChanged;
 
             // 진화의 돌을 진화 규칙(4단계에서 만든 연결 지점)에 연결한다.
             EvolutionRules.HasEvolutionStone = f => StonesOf(f) > 0;
@@ -123,6 +124,17 @@ namespace AstralKin.Inventory
             if (form != null) form.FormChanged -= OnFormChanged;
             if (network != null) network.RunReset -= ResetRun;
             WorldItem.LocalPickedUp -= OnWorldItemPickedUp;
+            AstralKin.Shared.RunModifiers.Changed -= OnModifiersChanged;
+        }
+
+        /// <summary>영구 강화나 승천 규칙이 바뀌었을 때 (이 PC가 조종하는 플레이어만 영구 강화를 받는다).</summary>
+        void OnModifiersChanged()
+        {
+            if (Local != this || motor == null) return;
+            float oldMax = health != null ? health.MaxHealth : 0f;
+            Recalculate();
+            // 판 밖(마을)에서 강화를 샀으면 늘어난 만큼 체력도 채운다
+            if (health != null && !health.IsDown && health.MaxHealth > oldMax) health.Heal(health.MaxHealth - oldMax);
         }
 
         void Update()
@@ -443,6 +455,14 @@ namespace AstralKin.Inventory
                         case ItemStat.StardustRegen: b.StardustRegenPercent += amount; break;
                     }
                 }
+            }
+            // 영구 수치 강화 (테스트 기획 Q26. 이 PC가 조종하는 플레이어만. 낮은 상한: 체력 +20%, 공격력 +15%, 별가루 +20)
+            if (Local == this)
+            {
+                b.MaxHealthBonus += motor.Config.maxHealth * AstralKin.Shared.RunModifiers.MaxHealthPercent / 100f;
+                b.PhysicalAttack *= 1f + AstralKin.Shared.RunModifiers.AttackPercent / 100f;
+                b.MagicAttack *= 1f + AstralKin.Shared.RunModifiers.AttackPercent / 100f;
+                b.StardustMaxBonus += AstralKin.Shared.RunModifiers.StardustMax;
             }
             // 줄기 끝 기본 스탯 (12/2 NK: 공속·물공·마공·방어·치확·행운)
             // TEMP: 물리·마법 공격력은 아이템 능력치까지 더한 값에 +%로 곱한다 (미정이라 임시값)

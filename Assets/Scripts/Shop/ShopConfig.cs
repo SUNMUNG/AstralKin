@@ -63,9 +63,12 @@ namespace AstralKin.Shop
         {
             if (item == null || itemPrice == null || itemPrice.Length == 0) return 0;
             if (item.kind == ItemKind.EvolutionStone)
-                return Mathf.RoundToInt(itemPrice[Mathf.Clamp((int)ItemGrade.Legendary, 0, itemPrice.Length - 1)] * stonePriceMultiplier);
-            return itemPrice[Mathf.Clamp((int)item.grade, 0, itemPrice.Length - 1)];
+                return Scaled(itemPrice[Mathf.Clamp((int)ItemGrade.Legendary, 0, itemPrice.Length - 1)] * stonePriceMultiplier);
+            return Scaled(itemPrice[Mathf.Clamp((int)item.grade, 0, itemPrice.Length - 1)]);
         }
+
+        /// <summary>승천 규칙 3(상점 값 +20%)을 넣은 값.</summary>
+        static int Scaled(float price) => Mathf.RoundToInt(price * AstralKin.Shared.RunModifiers.ShopPriceMultiplier);
 
         public int SellPriceOf(ItemData item)
         {
@@ -77,13 +80,21 @@ namespace AstralKin.Shop
         public int GachaCost(int pullsDone)
         {
             double cost = gachaBaseCost;
-            for (int i = 0; i < pullsDone; i++) cost *= Mathf.Max(1f, gachaMultiplier);
+            // 승천 규칙 9: 뽑기 값이 2배씩 오른다
+            float mul = Mathf.Max(1f, gachaMultiplier, AstralKin.Shared.RunModifiers.GachaMultiplierMin);
+            for (int i = 0; i < pullsDone; i++) cost *= mul;
             return (int)System.Math.Min(System.Math.Round(cost), 99999);
         }
 
         public int RerollCost(int rerollsDone)
         {
-            long cost = rerollBaseCost;
+            // 선택지 해금 "첫 리롤 무료": 첫 번째는 0, 그다음부터 원래 값으로 오른다
+            if (AstralKin.Shared.RunModifiers.FreeFirstReroll)
+            {
+                if (rerollsDone <= 0) return 0;
+                rerollsDone--;
+            }
+            long cost = Mathf.Max(rerollBaseCost, AstralKin.Shared.RunModifiers.RerollBaseMin); // 승천 규칙 13: 20부터
             for (int i = 0; i < rerollsDone; i++) cost *= Mathf.Max(1, rerollMultiplier);
             return (int)Mathf.Min(cost, 99999);
         }

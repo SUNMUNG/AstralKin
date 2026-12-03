@@ -167,7 +167,7 @@ namespace AstralKin.Enemies
                 float a = (startAngle + 360f * i / ringBullets) * Mathf.Deg2Rad;
                 var dir = new Vector2(Mathf.Cos(a), Mathf.Sin(a));
                 var p = Instantiate(projectilePrefab, from + dir * (config.bodyRadius * 0.6f), Quaternion.identity);
-                p.Launch(dir, config.projectileSpeed, config.projectileDamage, config.projectileKnockback, gameObject, authoritative);
+                p.Launch(dir, config.projectileSpeed * AstralKin.Shared.RunModifiers.EnemyProjectileSpeedMultiplier, config.projectileDamage, config.projectileKnockback, gameObject, authoritative);
             }
         }
 

@@ -105,7 +105,11 @@ namespace AstralKin.Meta
 
         void OnSpotUsed(HubSpot spot)
         {
+            // 테스트 기획 9장: 해금 장소는 영구 강화, 상점 장소는 선택지 해금, 게시판은 맵·승천과 도감 (임시 화면)
             if (spot.SpotKind == HubSpot.Kind.Portal) StartDungeons();
+            else if (spot.SpotKind == HubSpot.Kind.Unlock) MetaView.Open(MetaView.Tab.Upgrades);
+            else if (spot.SpotKind == HubSpot.Kind.Shop) MetaView.Open(MetaView.Tab.Unlocks);
+            else if (spot.SpotKind == HubSpot.Kind.Board) MetaView.Open(MetaView.Tab.Maps);
             else if (!string.IsNullOrEmpty(spot.NotReadyMessage)) Say(spot.NotReadyMessage);
         }
 

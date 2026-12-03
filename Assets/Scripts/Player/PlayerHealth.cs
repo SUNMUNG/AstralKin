@@ -155,6 +155,7 @@ namespace AstralKin.Player
         public void Heal(float amount)
         {
             if (IsDown || amount <= 0f || Health >= MaxHealth) return;
+            amount *= AstralKin.Shared.RunModifiers.HealMultiplier; // 영구 강화(회복량 +)와 승천 규칙(회복량 -)
             Health = Mathf.Min(MaxHealth, Health + amount);
             Changed?.Invoke();
         }

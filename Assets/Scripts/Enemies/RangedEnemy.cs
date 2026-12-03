@@ -31,7 +31,7 @@ namespace AstralKin.Enemies
             Vector2 move = Vector2.zero;
             if (dist < config.keepDistance - config.distanceSlack) move = -dir;
             else if (dist > config.keepDistance + config.distanceSlack) move = dir;
-            body.linearVelocity = move * config.moveSpeed;
+            body.linearVelocity = move * (config.moveSpeed * AstralKin.Shared.RunModifiers.EnemyMoveSpeedMultiplier);
 
             bool aimNow = aimTime > 0f && Time.time >= nextFire - aimTime;
             if (aimNow != aiming)
@@ -67,7 +67,7 @@ namespace AstralKin.Enemies
         {
             if (projectilePrefab == null) return;
             var p = Instantiate(projectilePrefab, from, Quaternion.identity);
-            p.Launch(dir, config.projectileSpeed, config.projectileDamage, config.projectileKnockback, gameObject, authoritative);
+            p.Launch(dir, config.projectileSpeed * AstralKin.Shared.RunModifiers.EnemyProjectileSpeedMultiplier, config.projectileDamage, config.projectileKnockback, gameObject, authoritative);
         }
     }
 }

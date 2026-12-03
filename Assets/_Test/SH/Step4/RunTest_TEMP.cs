@@ -19,6 +19,7 @@ namespace AstralKin.TestSH
     /// - 모두 쓰러지면 2초 뒤 판이 끝난다 (Q31: 방을 깨면 쓰러진 동료가 일어나고, 모두 쓰러지면 끝. 정산 화면은 아직 없음).
     /// 실행 인자(빌드 시험용): -shhost 방 열기, -shjoin 주소 참가, -shbot 자동 조종,
     /// -shstart N 방장이 N명이 모이면 자동으로 판 시작, -shfloor N 그 맵부터 시작 (6 = 블랙홀),
+    /// -shopen 맵을 모두 연 것으로 보고 블랙홀까지 이어 감 (없으면 세이브에 열린 맵까지만), -shasc N 승천 N단계로 시작, -savename 이름 세이브 파일을 따로 씀,
     /// -shorbit 자리 효과·신화 아이템을 주고 보관함 아이템을 궤도에 알아서 넣으며 궤도 상태를 로그로 남김 (4단계 시험),
     /// -shgod 내 캐릭터 무적 (봇이 끝까지 가는지 볼 때), -shstart로 시작한 판은 모두 쓰러지면 3초 뒤 다시 시작,
     /// -shform N 판이 시작되면 첫 갈래로 N번 바로 진화, -shhidden 히든 모두 해금 + 진화의 돌 1개 (히든 진화 시험),
@@ -91,6 +92,12 @@ namespace AstralKin.TestSH
                         break;
                     case "-shorbit":
                         orbitTest = true;
+                        break;
+                    case "-shopen":
+                        AstralKin.Meta.MetaSave.AllMapsOpenForTest = true;
+                        break;
+                    case "-shasc":
+                        if (i + 1 < args.Length && int.TryParse(args[i + 1], out int asc)) AstralKin.Meta.MetaSave.AscensionForTest = asc;
                         break;
                     case "-shlog":
                         logStatus = true;
