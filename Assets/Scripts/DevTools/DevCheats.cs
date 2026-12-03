@@ -15,7 +15,7 @@ namespace AstralKin.DevTools
     /// 기능을 볼 때마다 1맵 처음부터 돌지 않고 원하는 방·맵으로 바로 가서 그 기능만 확인하려고 만들었다 (11/30 요청).
     /// - 판: 원하는 맵부터 시작, 다음 맵, 판 끝내기 (방장만)
     /// - 방: 종류별 방으로 모두 옮기기, 지금 방 깨기, 지도 다 보기 (방장만)
-    /// - 나: 무적, 체력 가득, 재화 +100, 아이템 3개, 상자 조각 +1 (각자. 치트로 넣은 조각은 상자를 놓지 않고 숫자만 오른다)
+    /// - 나: 무적, 체력 가득, 재화 +100, 아이템 3개 (각자)
     /// - 궤도: 자리 효과 아이템 3개, 신화 1개, 일반 3개, 지금 행운 효과 보기 (각자)
     /// - 영구 진행: 별빛 +500, 맵 모두 열기(저장 안 됨), 승천 +1 열기, 아이템 묶음 모두 열기, 세이브 지우기 (각자)
     /// - 진화: 진화의 방 없이 다음 형태로 바로 진화, 히든 모두 해금, 진화의 돌 +1, 1단으로 되돌리기 (각자)
@@ -109,7 +109,6 @@ namespace AstralKin.DevTools
             GUILayout.BeginHorizontal();
             if (GUILayout.Button("재화 +100")) RunCurrency.Add(100);
             if (GUILayout.Button("아이템 3개")) GiveItems(3);
-            if (GUILayout.Button("조각 +1")) ChestPieces.Add(1);
             GUILayout.EndHorizontal();
             // 4단계 시험: 자리 효과 아이템, 신화(핵에 넣으면 깨어남), 행운 값
             GUILayout.BeginHorizontal();
@@ -118,7 +117,7 @@ namespace AstralKin.DevTools
             if (GUILayout.Button("일반 3개")) GiveWhere(3, it => it.IsOrbitItem && it.grade == ItemGrade.Common);
             GUILayout.EndHorizontal();
             var fx = ItemEffects.Local;
-            if (fx != null) GUILayout.Label($"행운: 등급 상승 +{fx.LuckGradeUpPercent:0.#}%, 조각 추가 +{fx.LuckPiecePercent:0.#}% · 상자 확률은 {ItemDrops.Map}맵 기준", label);
+            if (fx != null) GUILayout.Label($"행운: 등급 상승 +{fx.LuckGradeUpPercent:0.#}% · 상자 확률은 {ItemDrops.Map}맵 기준", label);
 
             // 진화 시험: 진화의 방 없이 바로 진화, 히든 해금, 진화의 돌
             var meNet = PlayerNetwork.LocalPlayer;

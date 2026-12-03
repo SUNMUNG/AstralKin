@@ -110,7 +110,6 @@ namespace AstralKin.Inventory
             }
             if (motor != null) motor.Dashed += OnDashed;
             ItemDrops.GradeUpChance = () => Local != null ? Local.GradeUpPercent : 0f;
-            AstralKin.Shop.ChestPieces.BonusChance = () => Local != null ? Local.LuckPiecePercent / 100f : 0f;
         }
 
         void OnDestroy()
@@ -176,16 +175,6 @@ namespace AstralKin.Inventory
             {
                 var config = inventory != null ? inventory.Config : null;
                 return Mathf.Min(config != null ? config.luckGradeUpCap : 30f, Luck * (config != null ? config.luckGradeUpPerPoint : 1f));
-            }
-        }
-
-        /// <summary>행운으로 상자 조각을 하나 더 받을 확률 (%). 행운 1당 +0.5%, 상한 15% (16-3).</summary>
-        public float LuckPiecePercent
-        {
-            get
-            {
-                var config = inventory != null ? inventory.Config : null;
-                return Mathf.Min(config != null ? config.luckPieceCap : 15f, Luck * (config != null ? config.luckPiecePerPoint : 0.5f));
             }
         }
 

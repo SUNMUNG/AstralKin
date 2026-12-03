@@ -847,7 +847,6 @@ namespace AstralKin.Map
         void RunStartedRpc()
         {
             RunCurrency.ResetRun();
-            ChestPieces.ResetRun();
             GachaState.ResetMap();
             RunStarted?.Invoke(this);
         }

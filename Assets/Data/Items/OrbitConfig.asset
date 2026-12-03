@@ -43,5 +43,3 @@ MonoBehaviour:
   - 0.1
   luckGradeUpPerPoint: 1
   luckGradeUpCap: 30
-  luckPiecePerPoint: 0.5
-  luckPieceCap: 15

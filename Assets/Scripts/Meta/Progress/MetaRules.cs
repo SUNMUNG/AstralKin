@@ -116,7 +116,7 @@ namespace AstralKin.Meta
             "엘리트의 패턴이 하나 더 늘어남",
             "상점 값 +20%",
             "적 피해 +15%",
-            "상자에 필요한 조각이 5개가 됨",
+            "(미정) 아직 정해지지 않은 규칙. 지금은 효과가 없음", // TEMP: 상자 조각을 없애서 비었다 (12/3 NK 결정: 방마다 항상 상자). 새 규칙이 필요하다
             "보스 체력 +25%",
             "회복량 -25%",
             "일반 몹의 이동 속도 +10%",
@@ -147,7 +147,6 @@ namespace AstralKin.Meta
         public static float EnemyDamage(int level) => (Has(level, 4) ? 1.15f : 1f) * (Has(level, 14) ? 1.15f : 1f);
         public static float BossHealth(int level) => (Has(level, 6) ? 1.25f : 1f) * (Has(level, 16) ? 1.25f : 1f);
         public static float ShopPrice(int level) => Has(level, 3) ? 1.2f : 1f;
-        public static int ChestPieces(int level) => Has(level, 5) ? 5 : 4;
         public static float Heal(int level) => Has(level, 7) ? 0.75f : 1f;
         public static float EnemyMoveSpeed(int level) => Has(level, 8) ? 1.1f : 1f;
         public static float GachaMultiplierMin(int level) => Has(level, 9) ? 2f : 0f;

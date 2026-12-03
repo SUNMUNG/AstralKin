@@ -816,7 +816,7 @@ namespace AstralKin.Inventory
             {
                 // 행운의 쓰임새 (테스트 기획 Q15)
                 var fx = inventory.GetComponent<ItemEffects>();
-                if (fx != null) text += $"\n행운: 보상이 한 등급 위로 나올 확률 +{fx.LuckGradeUpPercent:0.#}% (상한 30%), 상자 조각을 하나 더 받을 확률 +{fx.LuckPiecePercent:0.#}% (상한 15%)";
+                if (fx != null) text += $"\n행운: 보상이 한 등급 위로 나올 확률 +{fx.LuckGradeUpPercent:0.#}% (상한 30%)";
             }
             return text;
         }

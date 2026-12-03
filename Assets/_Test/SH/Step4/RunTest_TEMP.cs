@@ -328,7 +328,7 @@ namespace AstralKin.TestSH
             string axes = "";
             for (int a = 0; a < OrbitInventory.Spokes; a++) axes += (a > 0 ? "/" : "") + inv.AxisPercent((OrbitAxis)a).ToString("0.#");
             string line = $"아이템 {count}개, 자리 효과 받는 칸 {inv.Orbit.BoostedCellCount}, 핵 깨어남 {(inv.Orbit.CoreAwakened ? "예" : "아니오")}, " +
-                          $"행운 등급 +{(fx != null ? fx.LuckGradeUpPercent : 0f):0.#}% 조각 +{(fx != null ? fx.LuckPiecePercent : 0f):0.#}%, 줄기 {axes}";
+                          $"행운 등급 +{(fx != null ? fx.LuckGradeUpPercent : 0f):0.#}%, 줄기 {axes}";
             if (line == lastOrbitLine) return;
             lastOrbitLine = line;
             Debug.Log("[RunTest] 궤도: " + line);
