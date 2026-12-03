@@ -18,6 +18,9 @@ namespace AstralKin.TestSH
     /// - 모두 쓰러지면 2초 뒤 판이 끝난다 (Q31: 방을 깨면 쓰러진 동료가 일어나고, 모두 쓰러지면 끝. 정산 화면은 아직 없음).
     /// 실행 인자(빌드 시험용): -shhost 방 열기, -shjoin 주소 참가, -shbot 자동 조종,
     /// -shstart N 방장이 N명이 모이면 자동으로 판 시작, -shfloor N 그 맵부터 시작 (6 = 블랙홀),
+    /// -shgod 내 캐릭터 무적 (봇이 끝까지 가는지 볼 때), -shstart로 시작한 판은 모두 쓰러지면 3초 뒤 다시 시작,
+    /// -shform N 판이 시작되면 첫 갈래로 N번 바로 진화, -shhidden 히든 모두 해금 + 진화의 돌 1개 (히든 진화 시험),
+    /// -shmerchant 방장이 처음 깬 전투 방에 떠돌이 상인을 부름,
     /// -shlog 2초마다 상태와 방이 바뀔 때마다 로그, -shshot N N초마다 화면을 실행 파일 옆 Shots 폴더에 PNG로 저장.
     /// -shdashtest 8방향 대시를 하며 잔상 프레임을 PNG로 저장 (DashFxTest_TEMP), -shquit 다 찍으면 끄기.
     /// </summary>
@@ -34,6 +37,10 @@ namespace AstralKin.TestSH
         int autoStartPlayers;
         int startFloor = 1;
         float autoStartAt = -1f;
+        bool god;
+        int formSteps;
+        bool hiddenTest;
+        bool merchantTest;
         float shotEvery;
         float nextShot;
         int shotCount;
@@ -52,6 +59,7 @@ namespace AstralKin.TestSH
             // 방장 자신의 플레이어가 방이 생기기 전에 놓일 자리 (방은 (0,0)에 놓인다).
             if (session != null) session.SpawnPoint = i => new Vector3((i - 1.5f) * 1.5f, -2f, 0f);
             PlayerNetwork.AllPlayersDown += OnAllPlayersDown;
+            RunDirector.RunStarted += OnRunStarted;
 
             var args = System.Environment.GetCommandLineArgs();
             for (int i = 0; i < args.Length; i++)
@@ -62,6 +70,18 @@ namespace AstralKin.TestSH
                         if (GetComponent<RunBot_TEMP>() == null) gameObject.AddComponent<RunBot_TEMP>();
                         AstralKin.GameUI.ChoiceView.AutoPick = true; // 진화·보상 고르기를 자동으로
                         AstralKin.GameUI.ShopView.AutoBot = true; // 상점에서 하나 사고 닫기
+                        break;
+                    case "-shform":
+                        if (i + 1 < args.Length) int.TryParse(args[i + 1], out formSteps);
+                        break;
+                    case "-shhidden":
+                        hiddenTest = true;
+                        break;
+                    case "-shmerchant":
+                        merchantTest = true;
+                        break;
+                    case "-shgod":
+                        god = true;
                         break;
                     case "-shlog":
                         logStatus = true;
@@ -99,6 +119,34 @@ namespace AstralKin.TestSH
             var nm = NetworkManager.Singleton;
             if (nm != null) nm.OnServerStarted -= SpawnDirector;
             PlayerNetwork.AllPlayersDown -= OnAllPlayersDown;
+            RunDirector.RunStarted -= OnRunStarted;
+        }
+
+        void OnRunStarted(RunDirector run)
+        {
+            if (formSteps > 0 || hiddenTest) StartCoroutine(SetupFormTest());
+        }
+
+        /// <summary>TEMP 시험: 판이 시작되면 내 캐릭터를 바로 진화시키고(-shform), 히든 해금과 진화의 돌을 준다(-shhidden).</summary>
+        System.Collections.IEnumerator SetupFormTest()
+        {
+            yield return new WaitForSeconds(1.5f);
+            var me = PlayerNetwork.LocalPlayer;
+            var form = me != null ? me.Form : null;
+            if (form == null || form.Current == null) yield break;
+            for (int i = 0; i < formSteps && form.Current.next.Count > 0; i++)
+            {
+                form.Evolve(form.Current.next[0]);
+                yield return new WaitForSeconds(0.2f);
+            }
+            Debug.Log($"[RunTest] 시험 진화: {form.Current.displayName} ({form.Current.tier}단)");
+            if (!hiddenTest) yield break;
+            HiddenUnlocks.UnlockAll(form.Character);
+            var inv = AstralKin.Inventory.PlayerInventory.Local;
+            if (inv != null && inv.Database != null)
+                foreach (var it in inv.Database.items)
+                    if (it != null && it.kind == AstralKin.Inventory.ItemKind.EvolutionStone) { inv.Acquire(it); break; }
+            Debug.Log($"[RunTest] 히든 시험: 모두 해금, 진화의 돌 {(inv != null ? inv.EvolutionStones : 0)}개");
         }
 
         static bool IsServer => NetworkManager.Singleton != null && NetworkManager.Singleton.IsServer;
@@ -172,6 +220,10 @@ namespace AstralKin.TestSH
             var kb = Keyboard.current;
             if (IsServer && run != null && kb != null && kb.enterKey.wasPressedThisFrame) run.StartRunAt(startFloor);
             if (kb != null && kb.f7Key.wasPressedThisFrame) GiveTestItems_TEMP();
+            if (god && PlayerMotor.Local != null) PlayerMotor.Local.AddInvulnerable(0.5f);
+            if (merchantTest && IsServer && run != null && run.MerchantRoom < 0 && Room.Current != null && Room.Current.IsFloorRoom
+                && Room.Current.CurrentState == Room.State.Cleared && run.CurrentNode == NodeType.Combat)
+                run.CheatMerchant();
 
             if (IsServer && run != null && autoStartPlayers > 0 && !autoStarted && PlayerNetwork.All.Count >= autoStartPlayers)
             {
@@ -191,6 +243,7 @@ namespace AstralKin.TestSH
                 {
                     Debug.Log($"[RunTest] 모두 쓰러짐: 판 끝 ({(run.IsBlackHole ? "블랙홀" : run.Floor + "맵")}, 가 본 방 {run.VisitedCount}, {RunDirector.FormatTime(run.RunElapsed)})");
                     run.EndRun();
+                    if (autoStartPlayers > 0) autoStartAt = Time.time + 3f; // 자동 시험: 다시 시작
                 }
                 foreach (var p in PlayerNetwork.All) p.ServerResetFull();
             }

@@ -93,7 +93,10 @@ namespace AstralKin.Rooms
             var renderer = tmGo.AddComponent<TilemapRenderer>();
             renderer.sortingOrder = -32000;
 
-            int nx = (w + T) / T + 1, ny = (h + T) / T + 1;
+            // 층 배치 방은 이웃 방과 붙어 있어서, 벽 두께의 절반(반 칸)까지만 넘치게 칠한다 (이웃의 바닥을 덮지 않게).
+            // 방 높이 360픽셀은 11.25칸이라 위쪽은 8픽셀만 넘친다.
+            int nx = room.IsFloorRoom ? w / T + 1 : (w + T) / T + 1;
+            int ny = room.IsFloorRoom ? Mathf.CeilToInt((h + T / 2f) / T) : (h + T) / T + 1;
             var ctx = new char[16];
             var corners = new char[4];
             for (int j = 0; j < ny; j++)

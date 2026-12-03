@@ -115,6 +115,11 @@ namespace AstralKin.Map
         float gatherTimer;
         /// <summary>새 맵이 놓인 뒤 아직 시작 방에 도착하지 않은 사람들 (도착 전의 옛 위치로 방을 판정하지 않으려고).</summary>
         readonly HashSet<ulong> settling = new HashSet<ulong>();
+        /// <summary>방장: 곧 싸움을 시작할 방 번호와 그 시각 (들어온 사람이 그때도 안에 있어야 시작한다).</summary>
+        readonly Dictionary<int, float> pendingFights = new Dictionary<int, float>();
+        /// <summary>방장: 싸우는 중인데 안에 아무도 없는 방 번호와 비기 시작한 시각.</summary>
+        readonly Dictionary<int, float> emptySince = new Dictionary<int, float>();
+        readonly List<int> scratchRooms = new List<int>();
         float settleUntil;
 
         // 모든 PC
@@ -314,6 +319,8 @@ namespace AstralKin.Map
             RebuildLayout();
             netVisited.Clear();
             roomOf.Clear();
+            pendingFights.Clear();
+            emptySince.Clear();
             ClearFollow();
             SetGather(Gather.None, 0, 0);
             netPortal.Value = false;
@@ -494,6 +501,7 @@ namespace AstralKin.Map
             UpdateMerchant();
             if (!IsServer || netPhase.Value == Phase.Idle || layout == null) return;
             ServerTrackPlayers();
+            ServerCheckFights();
             ServerCheckFollow();
             ServerCheckGather();
         }
@@ -543,8 +551,52 @@ namespace AstralKin.Map
                 // Q21: 누가 새 방에 들어가면 3초 뒤 나머지도 그 방 입구로 옮겨진다 (혼자면 그냥 지나간다)
                 if (PlayerNetwork.All.Count > 1 && netFollowRoom.Value < 0) StartFollow(roomIndex, DoorFrom(roomIndex, previous));
             }
-            if (room.CurrentState == Room.State.Idle && !room.SealedUntilFight && !room.IsInvoking(nameof(Room.StartFight)))
-                room.Invoke(nameof(Room.StartFight), room.HasEnemies ? fightStartDelay : 0.05f);
+            if (room.CurrentState == Room.State.Idle && !room.SealedUntilFight && !pendingFights.ContainsKey(roomIndex))
+                pendingFights[roomIndex] = Time.time + (room.HasEnemies ? fightStartDelay : 0.05f);
+        }
+
+        /// <summary>그 방 안에 있는 사람 수 (쓰러진 사람 포함).</summary>
+        int PlayersIn(int roomIndex)
+        {
+            int n = 0;
+            foreach (var p in PlayerNetwork.All)
+                if (p != null && roomOf.TryGetValue(p.OwnerClientId, out int at) && at == roomIndex) n++;
+            return n;
+        }
+
+        /// <summary>
+        /// 들어온 뒤 잠깐 있다가 싸움을 시작한다. 그사이 모두 다른 방으로 옮겨졌으면(3초 따라가기) 시작하지 않는다:
+        /// 빈 방에서 싸움이 시작되면 문이 닫혀 그 방에 다시 들어갈 수 없게 된다.
+        /// 싸우는 중에 방이 비면(따라가기로 끌려 나감) 방을 처음 상태로 되돌려 다음에 들어올 때 다시 싸우게 한다.
+        /// </summary>
+        void ServerCheckFights()
+        {
+            scratchRooms.Clear();
+            foreach (var kv in pendingFights) if (Time.time >= kv.Value) scratchRooms.Add(kv.Key);
+            foreach (int index in scratchRooms)
+            {
+                pendingFights.Remove(index);
+                var room = index < rooms.Count ? rooms[index] : null;
+                if (room == null || room.CurrentState != Room.State.Idle) continue;
+                if (!room.HasEnemies || PlayersIn(index) > 0) room.StartFight();
+            }
+
+            for (int index = 0; index < rooms.Count; index++)
+            {
+                var room = rooms[index];
+                if (room == null || room.CurrentState != Room.State.Fighting || PlayersIn(index) > 0)
+                {
+                    emptySince.Remove(index);
+                    continue;
+                }
+                if (!emptySince.TryGetValue(index, out float since)) emptySince[index] = Time.time;
+                else if (Time.time - since > 1.5f)
+                {
+                    emptySince.Remove(index);
+                    Debug.Log($"[RunDirector] {index}번 방이 싸우는 중에 비어서 처음 상태로 되돌림");
+                    room.ResetRoom();
+                }
+            }
         }
 
         /// <summary>previous 방에서 roomIndex 방으로 들어올 때 지나는 문 (roomIndex 방의 문 번호, 모르면 0).</summary>

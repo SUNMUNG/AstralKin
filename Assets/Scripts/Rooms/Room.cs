@@ -779,7 +779,10 @@ namespace AstralKin.Rooms
                 bool horizontal = d.side == Side.North || d.side == Side.South;
                 float hw = horizontal ? DoorGapPx / 2f : wallPx / 2f;
                 float hh = horizontal ? wallPx / 2f : DoorGapPx / 2f;
-                if (x >= c.x - hw && x < c.x + hw && y >= c.y - hh && y < c.y + hh) return true;
+                // 방 바깥쪽으로는 이웃 방의 벽 두께만큼 더 뚫린 것으로 본다 (이웃 방도 같은 자리가 문 자리라서 그림이 이어진다)
+                float xMin = c.x - hw - (d.side == Side.West ? wallPx : 0), xMax = c.x + hw + (d.side == Side.East ? wallPx : 0);
+                float yMin = c.y - hh - (d.side == Side.South ? wallPx : 0), yMax = c.y + hh + (d.side == Side.North ? wallPx : 0);
+                if (x >= xMin && x < xMax && y >= yMin && y < yMax) return true;
             }
             return false;
         }
