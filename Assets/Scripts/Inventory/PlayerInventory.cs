@@ -43,6 +43,8 @@ namespace AstralKin.Inventory
         readonly List<ItemData> stash = new List<ItemData>();
         readonly ItemData[] consumables = new ItemData[ConsumableSlots];
         readonly int[] consumableCounts = new int[ConsumableSlots];
+        /// <summary>진화할 때 고른 바퀴살의 축 강화 (%, 축 번호 순. 테스트 기획 Q12).</summary>
+        readonly float[] axisBoost = new float[6];
 
         public ItemDatabase Database => database;
         public OrbitConfig Config => database != null ? database.config : null;
@@ -364,6 +366,7 @@ namespace AstralKin.Inventory
             Array.Clear(consumables, 0, ConsumableSlots);
             Array.Clear(consumableCounts, 0, ConsumableSlots);
             Orbit.Clear();
+            Array.Clear(axisBoost, 0, axisBoost.Length);
             if (form != null) Orbit.SetUnlocked(form.UnlockedOrbit);
             if (effects != null) effects.ResetRun();
             if (synergy != null) synergy.ResetRun();
@@ -376,7 +379,25 @@ namespace AstralKin.Inventory
         public float AxisPercent(OrbitAxis axis)
         {
             float sum = Orbit.AxisValueSum(axis, form != null ? form.Character : null);
-            return Config != null ? Config.AxisPercent(axis, sum) : sum;
+            float percent = Config != null ? Config.AxisPercent(axis, sum) : sum;
+            return percent * (1f + AxisBoost(axis) / 100f);
+        }
+
+        /// <summary>진화로 키운 그 축의 강화 (%).</summary>
+        public float AxisBoost(OrbitAxis axis)
+        {
+            int i = (int)axis;
+            return i >= 0 && i < axisBoost.Length ? axisBoost[i] : 0f;
+        }
+
+        /// <summary>진화할 때 고른 바퀴살의 축 효과를 키운다 (Q12: +25%, 히든 진화는 +50%).</summary>
+        public void AddAxisBoost(OrbitAxis axis, float percent)
+        {
+            int i = (int)axis;
+            if (i < 0 || i >= axisBoost.Length) return;
+            axisBoost[i] += percent;
+            Recalculate();
+            Changed?.Invoke();
         }
 
         /// <summary>특수 시너지의 지금 단계 (0 = 없음, 2~5). synergy는 시너지 번호 (0 별 … 5 공허).</summary>

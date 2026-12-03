@@ -39,7 +39,7 @@ namespace AstralKin.GameUI
         Sprite white;
 
         Image healthFill, shieldFill;
-        Text healthText, shieldText, dashText, currencyText, piecesText;
+        Text healthText, shieldText, dashText, currencyText, piecesText, noticeText;
         Image[] dashPips = new Image[0];
         Image dashRecharge;
         Slot qSlot, eSlot, rSlot;
@@ -92,6 +92,10 @@ namespace AstralKin.GameUI
             // 재화 왼쪽: 상자 조각 (테스트 기획 Q3)
             piecesText = Label(root, "PiecesText", new Vector2(RefWidth - 206, RefHeight - 20), new Vector2(92, 12), TextAnchor.MiddleRight);
 
+            // 위 가운데, 지도 안내 글 아래: 잠깐 뜨는 알림 (Notice)
+            noticeText = Label(root, "NoticeText", new Vector2(RefWidth / 2 - 200, RefHeight - 46), new Vector2(400, 12), TextAnchor.MiddleCenter);
+            noticeText.color = UltColor;
+
             // 아래 가운데: Q, E, R
             qSlot = SkillSlot(root, "Q", new Vector2(RefWidth / 2 - 44, 10), CooldownShade, true);
             eSlot = SkillSlot(root, "E", new Vector2(RefWidth / 2 - 12, 10), CooldownShade, true);
@@ -128,6 +132,7 @@ namespace AstralKin.GameUI
             if (!Mathf.Approximately(scaler.scaleFactor, scale)) scaler.scaleFactor = scale;
 
             UpdateBoss();
+            noticeText.text = AstralKin.Shared.Notice.Active ? AstralKin.Shared.Notice.Text : "";
             if (!Bind()) return;
             var cfg = motor.Config;
 

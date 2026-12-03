@@ -12,13 +12,20 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 27607dcfabe4b514f94f64a09cad91cc, type: 3}
   m_Name: StarChild_T2B_Form_TEMP
   m_EditorClassIdentifier: Assembly-CSharp::AstralKin.Player.CharacterForm
-  displayName: "2\uB2E8 B"
-  description: "TEMP: \uCCB4\uB825\xB7\uD53C\uD574 +20%\n\uAE30\uBCF8 \uACF5\uACA9\uC774 \uBE68\uB77C\uC9C0\uACE0 E \uB3CC\uC9C4 \uB05D\uC5D0 \uD3ED\uBC1C\uD55C\uB2E4"
+  displayName: "\uc0db\ubcc4 \uac80\uc0ac"
+  description: "\uc5f0\uc131: \ubaa8\ub4e0 \uacf5\uaca9\uc774 1\ubc88 \ub354 \uc774\uc5b4\uc9c4\ub2e4\n\uc774\uc5b4\uc9c0\ub294 \uacf5\uaca9\uc740 \ud53c\ud574 40%"
   tier: 2
   isHidden: 0
   config: {fileID: 11400000, guid: 10d3b0ae0da422742875d12a5e4ef7bc, type: 2}
   animSet: {fileID: 11400000, guid: 3362e0b6c6124ff18f3adc99d5262f81, type: 2}
   tint: {r: 0.68, g: 0.9, b: 1, a: 1}
+  keyword: 1
+  chainEchoes: 1
+  chainDamage: 0.4
+  chainMirror: 0
+  giantDamage: 1.5
+  giantArea: 1.3
+  giantSlow: 1.35
   next:
   - {fileID: 11400000, guid: fd82997a2d6b35b44b9b3ddfabaa4f48, type: 2}
   - {fileID: 11400000, guid: ce11c3cf91b1ea84aa1e274aa7b99ab6, type: 2}

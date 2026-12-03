@@ -211,6 +211,7 @@ namespace AstralKin.Map
             netFloor.OnValueChanged += OnMapChanged;
             netPhase.OnValueChanged += OnPhaseChanged;
             Room.Spawned += OnRoomSpawned;
+            EvolutionRoom.RewardRequested += OnEvolutionReward;
             DungeonSkin.ThemeOf = ThemeOfRoom;
             if (IsServer) netOrigin.Value = origin;
             RebuildLayout();
@@ -224,6 +225,7 @@ namespace AstralKin.Map
             netFloor.OnValueChanged -= OnMapChanged;
             netPhase.OnValueChanged -= OnPhaseChanged;
             Room.Spawned -= OnRoomSpawned;
+            EvolutionRoom.RewardRequested -= OnEvolutionReward;
             if (DungeonSkin.ThemeOf == (Func<Room, int>)ThemeOfRoom) DungeonSkin.ThemeOf = null;
             if (portalVisual != null) Destroy(portalVisual);
             RunScaling.EnemyDamage = 1f;
@@ -740,7 +742,20 @@ namespace AstralKin.Map
             var station = merchantObject.GetComponentInChildren<ShopStation>();
             if (station != null) station.SetupMerchant();
             merchantShownRoom = want;
+            Notice.Show("떠돌이 상인이 나타났어요");
             Debug.Log($"[RunDirector] 떠돌이 상인 등장: {netFloor.Value}맵 {want}번 방");
+        }
+
+        /// <summary>
+        /// 진화의 방이 보상 방이 됐을 때 (3·4맵에서 히든 진화를 못 하거나 5맵): 이 PC의 플레이어에게 보스 등급 아이템 하나를 준다.
+        /// TEMP: 보상 방의 내용은 기획서에 "보상 방"으로만 있어서 임시로 정했다.
+        /// </summary>
+        void OnEvolutionReward(EvolutionRoom room, PlayerForm who)
+        {
+            var me = PlayerNetwork.LocalPlayer;
+            if (me == null || who == null || who.gameObject != me.gameObject) return;
+            var item = AstralKin.Inventory.ItemDrops.GiveToLocalPlayer(AstralKin.Inventory.DropSource.Boss);
+            if (item != null) Notice.Show($"진화의 방 보상: {item.displayName}");
         }
 
         /// <summary>새 방이 이 PC에 생기면 테마로 칠하고, 보스 문을 꾸미고, 진화의 방에 맵 번호를 넣는다.</summary>
@@ -809,6 +824,7 @@ namespace AstralKin.Map
         void FloorClearedRpc()
         {
             Debug.Log($"[RunDirector] {netFloor.Value}맵 클리어! {FormatTime(RunElapsed)}");
+            HiddenUnlocks.OnBossDefeated(netFloor.Value); // Q27: 히든 진화 해금 조건
             FloorCleared?.Invoke(this);
         }
 

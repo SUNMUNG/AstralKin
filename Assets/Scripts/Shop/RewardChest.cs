@@ -25,6 +25,8 @@ namespace AstralKin.Shop
         [Tooltip("고르기 상자(엘리트·보스)의 색")]
         [SerializeField] Color choiceTint = new Color(1f, 0.9f, 0.55f, 1f);
         [SerializeField] int choiceCount = 3;
+        [Tooltip("보스 보상 선택지에 진화의 돌이 나올 확률 (0~1). 테스트 기획 Q11, 16-3")]
+        [Range(0f, 1f)] [SerializeField] float bossStoneChance = 0.2f;
 
         static readonly string[] GradeNames = { "일반", "희귀", "전설", "신화" };
         static readonly int[] GradeColors = { 0xC0C1DB, 0x6FA0E3, 0xF0BE55, 0xC683ED };
@@ -123,6 +125,16 @@ namespace AstralKin.Shop
             {
                 var it = ItemDrops.Roll(source);
                 if (it != null && !list.Contains(it)) list.Add(it);
+            }
+            // Q11: 보스 보상 선택지에 가끔 진화의 돌이 나와서 아이템 대신 고를 수 있다
+            if (source == DropSource.Boss && list.Count > 0 && Random.value < bossStoneChance && ItemDrops.Database != null)
+            {
+                foreach (var it in ItemDrops.Database.items)
+                {
+                    if (it == null || it.kind != ItemKind.EvolutionStone) continue;
+                    list[list.Count - 1] = it;
+                    break;
+                }
             }
             return list;
         }

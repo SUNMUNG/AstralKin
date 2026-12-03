@@ -163,6 +163,22 @@ namespace AstralKin.Player
         PlayerConfig Cfg => motor.Config;
         Vector2 Body => (Vector2)transform.position + Vector2.up * bodyHeight;
 
+        // ---- 키워드 규칙 (테스트 기획 Q6~Q8): 지금 형태의 규칙 하나가 모든 공격에 적용된다 ----
+        PlayerForm formHolder;
+        Vector2 eStartedAt;
+        CharacterForm Form => formHolder != null ? formHolder.Current : null;
+        /// <summary>연성: 모든 공격이 몇 번 더 이어지는지 (0이면 없음).</summary>
+        int Echoes => Form != null && Form.keyword == FormKeyword.Chain ? Mathf.Clamp(Form.chainEchoes, 0, 4) : 0;
+        float EchoDamage => Form != null ? Form.chainDamage : 0f;
+        bool EchoMirror => Form != null && Form.chainMirror;
+        bool IsGiant => Form != null && Form.keyword == FormKeyword.Giant;
+        /// <summary>거성: 피해·범위·느려짐 배율 (거성이 아니면 1).</summary>
+        float GiantDamage => IsGiant ? Mathf.Max(0.1f, Form.giantDamage) : 1f;
+        float GiantArea => IsGiant ? Mathf.Max(0.1f, Form.giantArea) : 1f;
+        float GiantSlow => IsGiant ? Mathf.Max(0.1f, Form.giantSlow) : 1f;
+        /// <summary>TEMP: 이어지는 공격 사이의 간격 (초).</summary>
+        const float EchoDelay = 0.14f;
+
         public float UltGauge { get; private set; }
         public float UltGaugeMax => Cfg.ultGaugeMax;
         public bool UltReady => UltGauge >= Cfg.ultGaugeMax;
@@ -189,6 +205,7 @@ namespace AstralKin.Player
         {
             if (motor == null) motor = GetComponent<PlayerMotor>();
             if (health == null) health = GetComponent<PlayerHealth>();
+            formHolder = GetComponent<PlayerForm>();
             motor.Dashed += OnDashed;
         }
 
@@ -221,16 +238,21 @@ namespace AstralKin.Player
         void TryAttack()
         {
             if (Time.time < nextAttack || motor.IsForcedMoving) return;
-            float interval = Cfg.attackInterval * motor.Bonuses.AttackIntervalMultiplier;
+            float interval = Cfg.attackInterval * motor.Bonuses.AttackIntervalMultiplier * GiantSlow;
             nextAttack = Time.time + interval;
             Hooks?.OnAttackUsed(false);
             Vector2 aim = motor.Aim;
             motor.PlayAction(PlayerAction.Attack, interval * 0.9f, Cfg.attackMoveMultiplier);
-            float damage = Cfg.attackDamage * (Hooks != null ? Hooks.BasicDamageMultiplier() : 1f);
-            StartCoroutine(HitAfter(Cfg.attackHitDelay, aim, Cfg.attackRange, Cfg.attackArc, damage, Cfg.attackKnockback, Cfg.attackHitStop, 1f, true));
+            float damage = Cfg.attackDamage * GiantDamage * (Hooks != null ? Hooks.BasicDamageMultiplier() : 1f);
+            float range = Cfg.attackRange * GiantArea;
+            float hitDelay = Cfg.attackHitDelay * GiantSlow;
+            StartCoroutine(HitAfter(hitDelay, aim, range, Cfg.attackArc, damage, Cfg.attackKnockback, Cfg.attackHitStop, GiantArea, true));
             // 아이템(쌍둥이별 펜던트): 확률로 한 번 더
             if (Hooks != null && Hooks.RollBasicRepeat())
-                StartCoroutine(HitAfter(Cfg.attackHitDelay + RepeatDelay, aim, Cfg.attackRange, Cfg.attackArc, Cfg.attackDamage, Cfg.attackKnockback, Cfg.attackHitStop, 0.85f, true));
+                StartCoroutine(HitAfter(hitDelay + RepeatDelay, aim, range, Cfg.attackArc, Cfg.attackDamage * GiantDamage, Cfg.attackKnockback, Cfg.attackHitStop, 0.85f * GiantArea, true));
+            // 키워드(연성): 기본 공격이 이어진다
+            for (int k = 1; k <= Echoes; k++)
+                StartCoroutine(HitAfter(hitDelay + EchoDelay * k, aim, range, Cfg.attackArc, damage * EchoDamage, Cfg.attackKnockback * 0.5f, Cfg.attackHitStop, 0.85f, true, EchoMirror));
         }
 
         /// <summary>TEMP: 기본 공격이 한 번 더 나갈 때의 간격 (초).</summary>
@@ -253,13 +275,19 @@ namespace AstralKin.Player
             {
                 float c = Charge01;
                 charging = false;
-                nextAttack = Time.time + Cfg.heavyRecovery;
+                float recovery = Cfg.heavyRecovery * GiantSlow;
+                nextAttack = Time.time + recovery;
                 Hooks?.OnAttackUsed(false);
                 Vector2 aim = motor.Aim;
-                float dmg = Mathf.Lerp(Cfg.heavyMinDamage, Cfg.heavyMaxDamage, c);
-                float range = Mathf.Lerp(Cfg.attackRange, Cfg.heavyRange, c) * (1f + motor.Bonuses.HeavyRangePercent / 100f);
-                motor.PlayAction(PlayerAction.Heavy, Cfg.heavyRecovery, Cfg.attackMoveMultiplier);
-                StartCoroutine(HitAfter(0.06f, aim, range, Cfg.heavyArc, dmg, Cfg.heavyKnockback * Mathf.Lerp(0.5f, 1f, c), Cfg.heavyHitStop, Mathf.Lerp(1.1f, 1.6f, c), false));
+                float dmg = Mathf.Lerp(Cfg.heavyMinDamage, Cfg.heavyMaxDamage, c) * GiantDamage;
+                float range = Mathf.Lerp(Cfg.attackRange, Cfg.heavyRange, c) * (1f + motor.Bonuses.HeavyRangePercent / 100f) * GiantArea;
+                float knock = Cfg.heavyKnockback * Mathf.Lerp(0.5f, 1f, c);
+                float vfx = Mathf.Lerp(1.1f, 1.6f, c) * GiantArea;
+                motor.PlayAction(PlayerAction.Heavy, recovery, Cfg.attackMoveMultiplier);
+                StartCoroutine(HitAfter(0.06f * GiantSlow, aim, range, Cfg.heavyArc, dmg, knock, Cfg.heavyHitStop, vfx, false));
+                // 키워드(연성): 강공격이 이어진다
+                for (int k = 1; k <= Echoes; k++)
+                    StartCoroutine(HitAfter(0.06f + EchoDelay * 1.2f * k, aim, range, Cfg.heavyArc, dmg * EchoDamage, knock * 0.5f, Cfg.heavyHitStop, vfx * 0.85f, false, EchoMirror));
             }
         }
 
@@ -267,13 +295,19 @@ namespace AstralKin.Player
         /// 베기 한 번: 이펙트를 보여 주고 범위 안의 적을 때린다.
         /// basic이면 기본 공격이다 (기본 공격 검기가 있는 형태는 여기서 검기도 나간다).
         /// </summary>
-        IEnumerator HitAfter(float delay, Vector2 aim, float range, float arc, float damage, float knockback, float hitStop, float vfxScale, bool basic)
+        IEnumerator HitAfter(float delay, Vector2 aim, float range, float arc, float damage, float knockback, float hitStop, float vfxScale, bool basic, bool mirror = false)
         {
             if (delay > 0f) yield return new WaitForSeconds(delay);
             if (health != null && health.IsDown) yield break;
 
             bool spin = arc >= SpinArc;
             Vector2 center = spin ? Body : Body + aim * reachOffset;
+            if (mirror && !spin)
+            {
+                // 키워드(연성·쌍둥이별): 맞은편의 분신이 이쪽을 보고 친다
+                center = Body + aim * (reachOffset + range * 1.5f);
+                aim = -aim;
+            }
             bool beam = basic && Hooks != null && Hooks.BeamActive;
             if (beam)
             {
@@ -440,17 +474,39 @@ namespace AstralKin.Player
             motor.PlayAction(PlayerAction.SkillQ, 0.3f, 0.3f);
             var power = Hooks != null ? Hooks.BeginSkill(SkillSlot.Q) : SkillPower.None;
             Hooks?.OnAttackUsed(true);
-            float qAmount = Outgoing(Cfg.qDamage + power.AddDamage, DamageKind.Magic) * power.DamageMul;
+            FireQ(from, aim, power, 1f);
+            // 키워드(연성): Q가 이어진다 (쌍둥이별은 검기가 닿는 끝에서 분신이 되받아친다)
+            for (int k = 1; k <= Echoes; k++) StartCoroutine(QEcho(EchoDelay * 1.5f * k, aim, power));
+            Hooks?.OnSkillUsed(SkillSlot.Q, from + aim * (Cfg.qRange * power.RangeMul * 0.6f), power);
+        }
+
+        /// <summary>Q 검기를 쏜다. 키워드(거성): 크고 느린 검기.</summary>
+        void FireQ(Vector2 from, Vector2 aim, SkillPower power, float damageMul)
+        {
+            float qAmount = Outgoing(Cfg.qDamage + power.AddDamage, DamageKind.Magic) * power.DamageMul * GiantDamage * damageMul;
+            float size = power.RangeMul * GiantArea;
             int count = Mathf.Max(1, Cfg.qWaveCount);
             for (int i = 0; i < count; i++)
             {
-                var wave = CrescentWave.Spawn(from, WaveDirection(aim, i, count), Cfg.qSpeed, Cfg.qRange * power.RangeMul, Cfg.qRadius * power.RangeMul,
+                var wave = CrescentWave.Spawn(from, WaveDirection(aim, i, count), Cfg.qSpeed / GiantSlow, Cfg.qRange * power.RangeMul, Cfg.qRadius * size,
                     new DamageInfo { Amount = qAmount, SourceTeam = Team.Player, Source = gameObject },
-                    Cfg.qKnockback, hits => { GainUlt(hits); Lifesteal(qAmount * hits); }, false, Cfg.skillColor, power.RangeMul);
+                    Cfg.qKnockback, hits => { GainUlt(hits); Lifesteal(qAmount * hits); }, false, Cfg.skillColor, size);
                 Attach(wave);
             }
             CastStarted?.Invoke(CastKind.CrescentWave, from, aim, 1f, 0);
-            Hooks?.OnSkillUsed(SkillSlot.Q, from + aim * (Cfg.qRange * power.RangeMul * 0.6f), power);
+        }
+
+        IEnumerator QEcho(float delay, Vector2 aim, SkillPower power)
+        {
+            yield return new WaitForSeconds(delay);
+            if (health != null && health.IsDown) yield break;
+            Vector2 from = Body + aim * reachOffset;
+            if (EchoMirror)
+            {
+                from = Body + aim * (Cfg.qRange * power.RangeMul);
+                aim = -aim;
+            }
+            FireQ(from, aim, power, EchoDamage);
         }
 
         /// <summary>검기가 여러 개일 때 i번째 검기의 방향 (가운데를 기준으로 부채꼴).</summary>
@@ -473,8 +529,10 @@ namespace AstralKin.Player
             Vector2 mid = Body + aim * (Cfg.eDistance * 0.5f);
             eHitOnce.Clear();
             eActive = true;
-            motor.StartForcedMove(aim, Cfg.eDistance, Cfg.eDuration, Cfg.eDuration + 0.1f, OnEDashEnded);
-            motor.PlayAction(PlayerAction.SkillE, Cfg.eDuration + 0.15f, 0f);
+            eStartedAt = Body;
+            float eTime = Cfg.eDuration * GiantSlow; // 키워드(거성): 돌진이 느리다
+            motor.StartForcedMove(aim, Cfg.eDistance, eTime, eTime + 0.1f, OnEDashEnded);
+            motor.PlayAction(PlayerAction.SkillE, eTime + 0.15f, 0f);
             SlashVfx.Spawn(mid, aim, 2.2f, Cfg.skillColor, 0.2f);
             CastStarted?.Invoke(CastKind.DashSlash, mid, aim, 2.2f, 0);
         }
@@ -496,6 +554,11 @@ namespace AstralKin.Player
             var power = ePower;
             ePower = SkillPower.None;
             if (health == null || !health.IsDown) Hooks?.OnSkillUsed(SkillSlot.E, Body, power);
+            // 키워드(연성): 돌진이 끝난 자리에서 한 번 더 벤다 (쌍둥이별은 돌진을 시작한 자리에서 분신이 벤다)
+            if (health == null || !health.IsDown)
+                for (int k = 1; k <= Echoes; k++)
+                    StartCoroutine(EchoBurst(EchoDelay * k, EchoMirror ? eStartedAt : Body, EchoMirror, Cfg.eRadius * 1.6f * power.RangeMul,
+                        (Cfg.eDamage + power.AddDamage) * power.DamageMul * EchoDamage, Cfg.eKnockback * 0.5f));
             if (Cfg.eBurstRadius <= 0f || (health != null && health.IsDown)) return;
             Vector2 at = Body;
             float burstRadius = Cfg.eBurstRadius * power.RangeMul;
@@ -525,6 +588,19 @@ namespace AstralKin.Player
             }
         }
 
+        /// <summary>키워드(연성)의 이어지는 E: 둥글게 한 번 더 벤다. fixedPoint가 아니면 그때의 몸 위치에서.</summary>
+        IEnumerator EchoBurst(float delay, Vector2 at, bool fixedPoint, float radius, float damage, float knockback)
+        {
+            yield return new WaitForSeconds(delay);
+            if (health != null && health.IsDown) yield break;
+            if (!fixedPoint) at = Body;
+            float size = radius * 2f;
+            RingBurstVfx.Spawn(at, size, Cfg.skillColor, 0.2f);
+            CastStarted?.Invoke(CastKind.Burst, at, motor.Aim, size, 0);
+            CombatQuery.FindTargets(at, radius, motor.Aim, 360f, Team.Player, targets);
+            DealToTargets(targets, damage, DamageKind.Magic, knockback, motor.Aim, Cfg.attackHitStop, false);
+        }
+
         // ---- 대시(Space) 피해: 대시로 지나간 적을 때리는 형태 ----
         void OnDashed(Vector2 dir)
         {
@@ -541,7 +617,7 @@ namespace AstralKin.Player
         void FixedUpdate()
         {
             if (motor.IsRemote) return;
-            if (eActive) Sweep(Cfg.eRadius * ePower.RangeMul, Cfg.eDamage + ePower.AddDamage, DamageKind.Magic, Cfg.eKnockback, eHitOnce, ePower.DamageMul);
+            if (eActive) Sweep(Cfg.eRadius * ePower.RangeMul * GiantArea, Cfg.eDamage + ePower.AddDamage, DamageKind.Magic, Cfg.eKnockback, eHitOnce, ePower.DamageMul * GiantDamage);
             else if (DashDamage > 0f && motor.IsDashing) Sweep(Cfg.dashHitRadius, DashDamage, DamageKind.Physical, Cfg.dashKnockback, dashHitOnce);
         }
 
@@ -590,26 +666,40 @@ namespace AstralKin.Player
             Hooks?.OnAttackUsed(true);
             SpawnMeteors(center, seed, false, power);
             CastStarted?.Invoke(CastKind.Meteors, center, motor.Aim, 1f, seed);
+            // 키워드(연성): 유성우가 한 차례 더 쏟아진다
+            for (int k = 1; k <= Echoes; k++) StartCoroutine(UltEcho((Cfg.ultDuration + 0.2f) * k, center, unchecked(seed + k * 7919), power));
             Hooks?.OnUlt(center, motor.Aim);
             Hooks?.OnSkillUsed(SkillSlot.R, center, power);
         }
 
-        /// <summary>같은 씨앗이면 모든 PC에서 같은 자리에 유성이 떨어진다.</summary>
+        IEnumerator UltEcho(float delay, Vector2 center, int seed, SkillPower power)
+        {
+            yield return new WaitForSeconds(delay);
+            if (health != null && health.IsDown) yield break;
+            if (power.RangeMul <= 0f) power = SkillPower.None;
+            if (EchoMirror) center = Body; // 쌍둥이별: 분신의 유성우는 지금 내 자리에 쏟아진다
+            power.DamageMul *= EchoDamage;
+            SpawnMeteors(center, seed, false, power);
+            CastStarted?.Invoke(CastKind.Meteors, center, motor.Aim, 1f, seed);
+        }
+
+        /// <summary>같은 씨앗이면 모든 PC에서 같은 자리에 유성이 떨어진다. 키워드(거성): 유성이 적고 크고 세다.</summary>
         void SpawnMeteors(Vector2 center, int seed, bool cosmetic, SkillPower power = default)
         {
             if (power.RangeMul <= 0f) power = SkillPower.None;
             var rng = new System.Random(seed);
-            float amount = cosmetic ? 0f : Outgoing(Cfg.ultDamage + power.AddDamage, DamageKind.Magic) * power.DamageMul;
+            float amount = cosmetic ? 0f : Outgoing(Cfg.ultDamage + power.AddDamage, DamageKind.Magic) * power.DamageMul * GiantDamage;
             var dmg = new DamageInfo { Amount = amount, SourceTeam = Team.Player, Source = gameObject };
             System.Action<int> onHit = null;
             if (!cosmetic) onHit = hits => Lifesteal(amount * hits);
-            for (int i = 0; i < Cfg.ultMeteorCount; i++)
+            int meteors = Mathf.Max(1, Mathf.RoundToInt(Cfg.ultMeteorCount / GiantDamage));
+            for (int i = 0; i < meteors; i++)
             {
                 float angle = (float)(rng.NextDouble() * Math.PI * 2.0);
                 float dist = Mathf.Sqrt((float)rng.NextDouble()) * Cfg.ultArea * power.RangeMul;
                 Vector2 p = center + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * dist;
-                float delay = Cfg.ultDuration * i / Mathf.Max(1, Cfg.ultMeteorCount);
-                var meteor = MeteorStrike.Spawn(p, delay, Cfg.ultTelegraph, Cfg.ultMeteorRadius * power.RangeMul, dmg, Cfg.ultKnockback, Cfg.ultHitStop, cosmetic, onHit);
+                float delay = Cfg.ultDuration * i / Mathf.Max(1, meteors);
+                var meteor = MeteorStrike.Spawn(p, delay, Cfg.ultTelegraph * GiantSlow, Cfg.ultMeteorRadius * power.RangeMul * GiantArea, dmg, Cfg.ultKnockback, Cfg.ultHitStop, cosmetic, onHit);
                 if (!cosmetic) meteor.TargetHit = (t, a) => Hooks?.OnDealtHit(t, a, false);
             }
         }
