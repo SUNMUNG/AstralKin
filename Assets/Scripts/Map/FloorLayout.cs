@@ -45,14 +45,16 @@ namespace AstralKin.Map
     }
 
     /// <summary>
-    /// 한 맵(층)의 방 배치 (테스트 기획 Q18~Q20, Q23, 분량표 16-1).
+    /// 한 맵(층)의 방 배치 (테스트 기획 Q18~Q20, Q23, 4장 "맵", 12/3 최종).
     /// - 세피리아 방식: 방들이 칸 격자 위에 실제로 붙어 있고, 문으로 옆방에 걸어간다. 노드 지도는 없다.
-    /// - 방 수: 시작 1 + 전투 7 + 엘리트 1(3맵부터 2) + 상점 1 + 보물 1 + 진화 1 + 보스 1.
-    /// - 방 크기: 한 화면(1×1), 가로 두 화면(2×1), 가로세로 두 화면(2×2). 전투 방만 6:3:1로 섞는다.
-    /// - 시작 방에서 전투 방 3~4개를 지나면 보스 방에 닿는다 (큰길). 나머지 전투 방과 특수 방은 가지로 붙는다.
+    /// - 방 수 12개: 일반 전투 6 + 엘리트 2 + 보물상자 2 + 상점 1 + 보스 1.
+    ///   첫 방은 전투로 고정이고 그 방이 시작 방이다 (0번 방, 한 화면 크기). 따로 쉬는 시작 방은 없다.
+    ///   1·2맵은 일반 전투 방 하나가 진화의 방으로 바뀐다 (전투 5 + 진화 1). 3맵부터는 진화의 방이 없다.
+    /// - 방 크기: 한 화면(1×1), 가로 두 화면(2×1), 가로세로 두 화면(2×2). 시작 방이 아닌 전투 방만 6:3:1로 섞는다.
+    /// - 시작 방에서 전투 방 2~3개를 더 지나면 보스 방에 닿는다 (큰길). 나머지 전투 방과 특수 방은 가지로 붙는다.
     ///   특수 방과 보스 방은 문이 하나뿐인 막다른 방이다. 보스 방은 찾으면 바로 들어갈 수 있다 (Q20).
     /// - 전투 방끼리는 가끔 문이 하나 더 나서 길이 돌아 이어진다.
-    /// - 블랙홀(6번째 층)은 시작 방과 보스 방만 있다 (TEMP: 기획서에 블랙홀 구성이 없다).
+    /// - 블랙홀(6번째 층)은 싸움이 없는 시작 방과 보스 방만 있다 (TEMP: 기획서의 블랙홀 방 구성은 아직 만들지 않았다).
     /// 같은 seed면 모든 PC에서 같은 배치가 나온다 (방장이 seed만 보내면 된다). 유니티 없이도 도는 순수 C#이다.
     /// TEMP: 큰길 길이, 가지가 붙는 규칙, 돌아 이어지는 문의 확률은 기획서에 없어서 임시로 정했다.
     /// </summary>
@@ -62,7 +64,14 @@ namespace AstralKin.Map
         public const int MapCount = 5;
         /// <summary>마지막 층 (블랙홀).</summary>
         public const int LastFloor = MapCount + 1;
-        public const int CombatRooms = 7;
+        /// <summary>한 맵의 방 수 (12/3 최종 기획서 4장).</summary>
+        public const int RoomsPerMap = 12;
+        /// <summary>일반 전투 방 수. 시작 방(첫 전투 방)을 포함한다. 1·2맵은 이 가운데 하나가 진화의 방으로 바뀐다.</summary>
+        public const int CombatRooms = 6;
+        public const int EliteRooms = 2;
+        public const int TreasureRooms = 2;
+        /// <summary>진화의 방이 있는 마지막 맵. 그다음 맵부터는 진화의 방이 없다.</summary>
+        public const int LastEvolutionFloor = 2;
 
         public readonly int Floor;
         public readonly int Seed;
@@ -79,7 +88,20 @@ namespace AstralKin.Map
         }
 
         public static bool IsBlackHole(int floor) => floor >= LastFloor;
-        public static int EliteCount(int floor) => floor >= 3 ? 2 : 1;
+        public static bool HasEvolutionRoom(int floor) => floor <= LastEvolutionFloor;
+        /// <summary>그 맵의 일반 전투 방 수 (시작 방 포함).</summary>
+        public static int CombatCount(int floor) => HasEvolutionRoom(floor) ? CombatRooms - 1 : CombatRooms;
+
+        /// <summary>그 맵의 특수 방들 (전투 방 뒤에 막다른 방으로 붙는다).</summary>
+        static List<NodeType> SpecialRooms(int floor)
+        {
+            var list = new List<NodeType>();
+            if (HasEvolutionRoom(floor)) list.Add(NodeType.Evolution);
+            list.Add(NodeType.Shop);
+            for (int i = 0; i < TreasureRooms; i++) list.Add(NodeType.Treasure);
+            for (int i = 0; i < EliteRooms; i++) list.Add(NodeType.Elite);
+            return list;
+        }
 
         /// <summary>그 칸에 있는 방 번호 (없으면 -1).</summary>
         public int RoomAtCell(int cx, int cy)
@@ -151,16 +173,20 @@ namespace AstralKin.Map
 
             public bool Build(int floor)
             {
-                Place(NodeType.Start, 0, 0, 1, 1);
                 if (IsBlackHole(floor))
                 {
+                    Place(NodeType.Start, 0, 0, 1, 1);
                     boss = Attach(NodeType.Boss, 1, 1, 0, true);
                     return boss >= 0;
                 }
 
-                // 큰길: 시작 → 전투 3~4개 → 보스
-                int mainLength = 3 + rng.Next(2);
-                var combats = new List<int>();
+                // 첫 방은 전투로 고정이고 그 방이 시작 방이다 (12/3). 한 화면 크기로 둔다.
+                Place(NodeType.Combat, 0, 0, 1, 1);
+                var combats = new List<int> { 0 };
+                int combatCount = CombatCount(floor);
+
+                // 큰길: 시작 방 → 전투 2~3개 → 보스
+                int mainLength = 2 + rng.Next(2);
                 int prev = 0;
                 for (int i = 0; i < mainLength; i++)
                 {
@@ -173,13 +199,12 @@ namespace AstralKin.Map
                 if (boss < 0) return false;
 
                 // 가지: 남은 전투 방
-                for (int i = mainLength; i < CombatRooms; i++)
+                for (int i = combats.Count; i < combatCount; i++)
                 {
                     int idx = -1;
                     for (int tries = 0; tries < 12 && idx < 0; tries++)
                     {
-                        // 시작 방에서도 가끔 가지가 난다
-                        int parent = rng.Next(6) == 0 ? 0 : combats[rng.Next(combats.Count)];
+                        int parent = combats[rng.Next(combats.Count)];
                         if (rooms[parent].Doors.Count >= 4) continue;
                         idx = AttachCombat(parent, false);
                     }
@@ -187,13 +212,11 @@ namespace AstralKin.Map
                     combats.Add(idx);
                 }
 
-                // 특수 방: 전투 방 뒤에 막다른 방으로 붙는다. 1맵의 진화의 방은 시작 방 가까이 (질답지 3-5).
-                var specials = new List<NodeType> { NodeType.Evolution, NodeType.Shop, NodeType.Treasure };
-                for (int i = 0; i < EliteCount(floor); i++) specials.Add(NodeType.Elite);
-                foreach (var type in specials)
+                // 특수 방: 전투 방 뒤에 막다른 방으로 붙는다. 1맵의 진화의 방은 시작 방 다음 전투 방 옆 (질답지 3-5 "시작 방 가까이").
+                foreach (var type in SpecialRooms(floor))
                 {
                     int idx = -1;
-                    if (type == NodeType.Evolution && floor == 1) idx = Attach(type, 1, 1, combats[0], false);
+                    if (type == NodeType.Evolution && floor == 1) idx = Attach(type, 1, 1, combats[1], false);
                     for (int tries = 0; tries < 20 && idx < 0; tries++)
                     {
                         int parent = combats[rng.Next(combats.Count)];
@@ -213,29 +236,31 @@ namespace AstralKin.Map
             {
                 rooms.Clear();
                 cells.Clear();
-                Place(NodeType.Start, 0, 0, 1, 1);
                 if (IsBlackHole(floor))
                 {
+                    Place(NodeType.Start, 0, 0, 1, 1);
                     boss = Place(NodeType.Boss, 0, 1, 1, 1);
                     Connect(0, 0, 0, boss, 2, 0);
                     return;
                 }
+                Place(NodeType.Combat, 0, 0, 1, 1);
                 int prev = 0;
-                var combats = new List<int>();
-                for (int i = 0; i < CombatRooms; i++)
+                var combats = new List<int> { 0 };
+                int combatCount = CombatCount(floor);
+                for (int i = 1; i < combatCount; i++)
                 {
-                    int idx = Place(NodeType.Combat, 0, i + 1, 1, 1);
+                    int idx = Place(NodeType.Combat, 0, i, 1, 1);
                     Connect(prev, 0, 0, idx, 2, 0);
                     combats.Add(idx);
                     prev = idx;
                 }
-                boss = Place(NodeType.Boss, 0, CombatRooms + 1, 1, 1);
+                boss = Place(NodeType.Boss, 0, combatCount, 1, 1);
                 Connect(prev, 0, 0, boss, 2, 0);
-                var specials = new List<NodeType> { NodeType.Evolution, NodeType.Shop, NodeType.Treasure };
-                for (int i = 0; i < EliteCount(floor); i++) specials.Add(NodeType.Elite);
+                // 특수 방은 전투 방의 양옆에 하나씩 (전투 방 하나에 둘까지)
+                var specials = SpecialRooms(floor);
                 for (int i = 0; i < specials.Count; i++)
                 {
-                    var parent = rooms[combats[i]];
+                    var parent = rooms[combats[i / 2]];
                     bool east = i % 2 == 0;
                     int idx = Place(specials[i], east ? 1 : -1, parent.Y, 1, 1);
                     Connect(parent.Index, east ? 1 : 3, 0, idx, east ? 3 : 1, 0);

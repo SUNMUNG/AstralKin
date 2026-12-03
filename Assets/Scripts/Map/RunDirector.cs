@@ -41,7 +41,7 @@ namespace AstralKin.Map
         [Header("방 프리팹 (모두 DefaultNetworkPrefabs에 들어 있어야 한다)")]
         [Tooltip("(쓰지 않음) NK 12/2의 넓은 전투 던전. 테스트 기획에서는 층 배치가 방 크기를 정한다.")]
         [SerializeField] Room[] combatDungeons = Array.Empty<Room>();
-        [Tooltip("한 화면 전투 방 배치들. 전투 방과 시작 방에 쓴다 (큰 방은 크기만 키우고 장애물을 새로 놓는다).")]
+        [Tooltip("한 화면 전투 방 배치들. 전투 방(시작 방 포함)과 블랙홀의 시작 방에 쓴다 (큰 방은 크기만 키우고 장애물을 새로 놓는다).")]
         [SerializeField] Room[] combatRooms = Array.Empty<Room>();
         [SerializeField] Room eliteRoom;
         [SerializeField] Room shopRoom;
@@ -52,6 +52,8 @@ namespace AstralKin.Map
         [Header("진행")]
         [Tooltip("방에 들어간 뒤 싸움을 시작할 때까지 (초). TEMP: 기획서에 없음.")]
         [SerializeField] float fightStartDelay = 0.8f;
+        [Tooltip("맵의 첫 방(시작 방)에서 싸움을 시작할 때까지 (초). 첫 방도 전투 방이라, 맵에 들어오자마자 싸우지 않게 조금 더 둔다. TEMP: 기획서에 없음.")]
+        [SerializeField] float startRoomFightDelay = 2f;
         [Tooltip("시작 방(칸 0,0)이 놓이는 자리")]
         [SerializeField] Vector2 origin = Vector2.zero;
 
@@ -368,7 +370,9 @@ namespace AstralKin.Map
             netPhase.Value = Phase.InRoom;
             ApplyScaling();
             MarkVisited(FloorLayout.StartIndex);
-            if (rooms.Count > 0 && rooms[0] != null) rooms[0].StartFight(); // 시작 방은 적이 없어서 바로 깬 방이 된다
+            // 1~5맵의 첫 방은 전투 방이다 (12/3: 첫 방은 전투로 고정, 그 방이 시작 방). 누가 들어오면 다른 방처럼 싸움이 시작된다.
+            // 블랙홀의 시작 방만 적이 없어서 바로 깬 방이 된다.
+            if (rooms.Count > 0 && rooms[0] != null && rooms[0].Peaceful) rooms[0].StartFight();
             FloorBuiltRpc();
         }
 
@@ -548,7 +552,7 @@ namespace AstralKin.Map
                 if (PlayerNetwork.All.Count > 1 && netFollowRoom.Value < 0) StartFollow(roomIndex, DoorFrom(roomIndex, previous));
             }
             if (room.CurrentState == Room.State.Idle && !room.SealedUntilFight && !pendingFights.ContainsKey(roomIndex))
-                pendingFights[roomIndex] = Time.time + (room.HasEnemies ? fightStartDelay : 0.05f);
+                pendingFights[roomIndex] = Time.time + (!room.HasEnemies ? 0.05f : roomIndex == FloorLayout.StartIndex ? startRoomFightDelay : fightStartDelay);
         }
 
         /// <summary>그 방 안에 있는 사람 수 (쓰러진 사람 포함).</summary>

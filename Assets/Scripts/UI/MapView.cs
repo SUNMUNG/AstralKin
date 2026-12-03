@@ -11,9 +11,9 @@ namespace AstralKin.GameUI
     /// <summary>
     /// 던전 안내와 미니맵 (테스트 기획 Q18~Q21, 세피리아 방식).
     /// - 화면 위 가운데: 맵 번호·방 종류·던전 테마, 판 시간, 안내 글(곧 동료에게 옮겨짐, 보스 문에 모이기, 포털).
-    /// - 오른쪽 위 미니맵: 가 본 방과 그 옆방만 보인다. 지금 있는 방은 금색 테두리, 특수 방과 보스 방은 색으로 구분한다.
-    ///   M을 누르고 있으면 맵 전체를 크게 본다 (아이콘 포함).
-    /// - 특수 방·보스 방으로 가는 문 앞에 방 종류를 띄운다 (질답지 3-6 "방 종류만 보여 준다"). 보스 문은 붉은 글씨.
+    /// - 오른쪽 위 미니맵: 가 본 방과 그 옆방만 보인다. 가 보지 않은 옆방은 있다는 것만 보이고, 방 종류는 들어가 봐야 안다 (Q19, 4장).
+    ///   지금 있는 방은 금색 테두리, 가 본 특수 방과 보스 방은 색으로 구분한다. M을 누르고 있으면 맵 전체를 크게 본다 (아이콘 포함).
+    /// - 가 본 특수 방으로 가는 문 앞에 방 종류를 띄운다. 보스 방은 가 보지 않아도 띄운다 (4장: 보스 방만 입구에 힌트). 보스 문은 붉은 글씨.
     /// - 맵을 깨면 큰 글자로 "1맵 클리어!".
     /// HUD와 같이 640×360 기준으로 그리고 Pixel Perfect Camera 배율로 키운다.
     /// TEMP: 글자 위치·색, 미니맵 모양은 UI 그림(별자리 선 UI, Q35)이 나오기 전까지 쓰는 임시 모양.
@@ -31,6 +31,8 @@ namespace AstralKin.GameUI
         static readonly Color Highlight = Hex(0xF2D768);
         static readonly Color Danger = Hex(0xED967D);
         static readonly Color PanelBack = new Color(0.004f, 0.016f, 0.08f, 0.6f);
+        /// <summary>가 보지 않은 옆방의 색 (종류를 알 수 없다). TEMP</summary>
+        static readonly Color Unknown = Hex(0x3F3E63);
 
         static readonly Vector2 MiniPos = new Vector2(RefWidth - 106, RefHeight - 92);
         static readonly Vector2 MiniSize = new Vector2(96, 60);
@@ -143,7 +145,18 @@ namespace AstralKin.GameUI
             return run.CurrentPhase == RunDirector.Phase.InRoom ? "M 지도" : "";
         }
 
-        /// <summary>특수 방·보스 방으로 가는 문 앞에 방 종류를 띄운다.</summary>
+        /// <summary>그 방의 i번째 문 너머 방을 누가 가 봤는지 (문 순서는 층 배치의 문 순서와 같다).</summary>
+        static bool DoorTargetVisited(Room room, int door)
+        {
+            var run = RunDirector.Instance;
+            var layout = run != null ? run.Layout : null;
+            int index = room.FloorIndex;
+            if (layout == null || index < 0 || index >= layout.Rooms.Count) return false;
+            var doors = layout.Rooms[index].Doors;
+            return door < doors.Count && run.IsVisited(doors[door].Target);
+        }
+
+        /// <summary>가 본 특수 방과 보스 방으로 가는 문 앞에 방 종류를 띄운다.</summary>
         void UpdateDoorLabels(Room room)
         {
             var cam = Camera.main;
@@ -153,6 +166,8 @@ namespace AstralKin.GameUI
                 var spec = room.FloorDoorSpec(i);
                 var type = (NodeType)spec.tag;
                 if (type == NodeType.Combat || type == NodeType.Start) continue;
+                // 가 보지 않은 방의 종류는 문 앞에서도 알려 주지 않는다 (Q19, 4장). 보스 방만 예외다
+                if (type != NodeType.Boss && !DoorTargetVisited(room, i)) continue;
                 if (used >= doorTexts.Count)
                 {
                     var made = Label(doorLabels, $"Door{used}", Vector2.zero, new Vector2(80, 12), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f));
@@ -249,13 +264,21 @@ namespace AstralKin.GameUI
                 }
 
                 if (r.Index == here) Box(content, "Here", Round(pos) - Vector2.one, size + Vector2.one * 2f, Highlight);
-                Color c = TypeColor(r.Type);
-                if (!visited) c = Color.Lerp(c, Frame, 0.55f);
-                else if (obj != null && obj.CurrentState == Room.State.Fighting) c = Danger;
-                else if (obj != null && obj.CurrentState == Room.State.Cleared && (r.Type == NodeType.Combat || r.Type == NodeType.Start)) c = Hex(0xD2E0EC);
+                // 가 보지 않은 옆방은 있다는 것만 보인다 (Q19, 4장): 종류를 알 수 없는 색, 큰 지도에서는 물음표
+                Color c = Unknown;
+                if (visited)
+                {
+                    c = TypeColor(r.Type);
+                    if (obj != null && obj.CurrentState == Room.State.Fighting) c = Danger;
+                    else if (obj != null && obj.CurrentState == Room.State.Cleared && (r.Type == NodeType.Combat || r.Type == NodeType.Start)) c = Hex(0xD2E0EC);
+                }
                 Box(content, $"Room{r.Index}", Round(pos), size, c);
 
-                if (icons && r.Type != NodeType.Combat && r.Type != NodeType.Start)
+                if (icons && !visited)
+                {
+                    Label(content, "Unknown", Round(pos), size, TextAnchor.MiddleCenter).text = "?";
+                }
+                else if (icons && r.Type != NodeType.Combat && r.Type != NodeType.Start)
                 {
                     var icon = art != null ? art.Icon(r.Type) : null;
                     if (icon != null)
