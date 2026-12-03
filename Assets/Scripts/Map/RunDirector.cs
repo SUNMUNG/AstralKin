@@ -129,6 +129,8 @@ namespace AstralKin.Map
         // 모든 PC
         FloorLayout layout;
         bool pendingStartTeleport;
+        /// <summary>시작 방으로 옮긴 직후, 자리가 동기화되는 동안 이 PC의 지금 방을 바꾸지 않는 시각.</summary>
+        float localSettleUntil;
         GameObject merchantObject;
         int merchantShownRoom = -1;
         GameObject portalVisual;
@@ -755,9 +757,12 @@ namespace AstralKin.Map
                     if (p != me && p.OwnerClientId < me.OwnerClientId) index++;
                 TeleportLocal(start.PlayerSpawnPoint(index));
                 Room.SetCurrent(start);
+                localSettleUntil = Time.unscaledTime + 1.5f;
                 return;
             }
             if (netPhase.Value == Phase.Idle) return;
+            // 옮긴 직후에는 참가자 쪽 자리가 옛 자리와 새 자리 사이를 잠깐 오간다: 그동안 지금 방이 깜빡이지 않게 한다
+            if (Time.unscaledTime < localSettleUntil) return;
             Vector2 pos = me.transform.position;
             var current = Room.Current;
             if (current != null && current.IsFloorRoom && current.WorldRect.Contains(pos)) return;
