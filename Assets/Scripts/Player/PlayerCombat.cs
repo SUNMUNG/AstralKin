@@ -10,7 +10,8 @@ namespace AstralKin.Player
 {
     /// <summary>
     /// 플레이어 공격: 기본 공격(좌클릭, 누르고 있으면 연속), 모아 베기(우클릭),
-    /// Q 초승달 검기, E 별빛 돌진 베기, R 유성우(적을 때려 게이지를 채워 사용).
+    /// Q 초승달 검기, E 회복(최대 체력의 20%), R 검기 강화(10초 동안 기본 공격마다 검기. 적을 때려 게이지를 채워 사용).
+    /// 기획서 12/3 Q9 구성이다. 예전 구성(E 별빛 돌진 베기, R 유성우)은 PlayerConfig의 eKind·ultKind로 남겨 두었고 지금은 꺼져 있다.
     /// 수치는 모두 PlayerConfig에서 읽는다. 형태(진화)마다 PlayerConfig가 달라서 아래 변화도 형태에 따라 달라진다:
     /// 이펙트 색, 검기 개수, 돌진 끝 폭발, 한 바퀴 회전 베기, 기본 공격 검기, E 연속 사용, 대시 피해.
     /// 아이템 보너스(PlayerMotor.Bonuses): 공격 %, 치명타 확률, 흡혈이 여기서 적용된다.
@@ -59,7 +60,14 @@ namespace AstralKin.Player
             /// <summary>잠깐 머무는 둥근 영역 (scale = 반지름, seed = 색 번호 * 100000 + 지속 ms)</summary>
             Area,
             /// <summary>퍼지는 고리 (scale = 지름, seed = 색 번호)</summary>
-            ItemRing
+            ItemRing,
+            // ---- 12/3 기획서 Q9: E 회복, R 검기 강화 ----
+            /// <summary>E 회복 (퍼지는 고리, scale = 지름)</summary>
+            Heal,
+            /// <summary>R 검기 강화 시작 (scale = 이어지는 시간 초)</summary>
+            UltBuff,
+            /// <summary>R 검기 강화 중 기본 공격에서 나가는 검기 (scale = 크기)</summary>
+            UltWave
         }
 
         /// <summary>아이템 이펙트 색 번호 (네트워크로 번호만 보낸다).</summary>
@@ -159,6 +167,9 @@ namespace AstralKin.Player
         float chargeStart;
         bool eActive;
         SkillPower ePower = SkillPower.None; // 지금 돌진 중인 E의 강화 (시너지)
+        float ultBuffUntil;   // R 검기 강화가 끝나는 시각. 다른 PC의 복사본도 표시용으로 가진다
+        float nextUltAuraAt;  // 강화 중 몸 주변 고리를 다음에 그릴 시각
+        SkillPower ultPower = SkillPower.None; // 지금 검기 강화에 걸린 강화 (시너지)
 
         PlayerConfig Cfg => motor.Config;
         Vector2 Body => (Vector2)transform.position + Vector2.up * bodyHeight;
@@ -182,6 +193,10 @@ namespace AstralKin.Player
         public float UltGauge { get; private set; }
         public float UltGaugeMax => Cfg.ultGaugeMax;
         public bool UltReady => UltGauge >= Cfg.ultGaugeMax;
+        /// <summary>R 검기 강화가 남은 시간 (초). 꺼져 있으면 0. HUD에서 쓸 수 있다.</summary>
+        public float UltBuffLeft => Mathf.Max(0f, ultBuffUntil - Time.time);
+        /// <summary>R 검기 강화 중인지.</summary>
+        public bool UltBuffActive => Time.time < ultBuffUntil;
         public float QCooldownLeft => Mathf.Max(0f, qReadyAt - Time.time);
 
         /// <summary>지금 스타더스트.</summary>
@@ -192,8 +207,8 @@ namespace AstralKin.Player
         float CooldownMultiplier => 1f - Mathf.Clamp(motor.Bonuses.SkillCooldownReductionPercent, 0f, 60f) / 100f;
         /// <summary>E를 쓸 수 있을 때까지 남은 시간. 남은 횟수가 있으면 0.</summary>
         public float ECooldownLeft => EChargesLeft > 0 ? 0f : Mathf.Max(0f, eRechargeLeft);
-        /// <summary>E를 연속으로 쓸 수 있는 최대 횟수 (형태마다 다름).</summary>
-        public int EChargesMax => Mathf.Max(1, Cfg.eCharges);
+        /// <summary>E를 연속으로 쓸 수 있는 최대 횟수. 회복은 늘 1번이고, 예전 구성(돌진 베기)만 형태마다 다르다.</summary>
+        public int EChargesMax => Cfg.eKind == SkillEKind.DashSlash ? Mathf.Max(1, Cfg.eCharges) : 1;
         /// <summary>지금 남은 E 횟수.</summary>
         public int EChargesLeft => Mathf.Max(0, EChargesMax - eUsed);
         public float Charge01 => charging ? Mathf.Clamp01((Time.time - chargeStart) / Cfg.heavyChargeTime) : 0f;
@@ -216,6 +231,7 @@ namespace AstralKin.Player
 
         void Update()
         {
+            TickUltBuff();
             if (motor.IsRemote) return;
             RechargeE();
             RegenStardust();
@@ -246,13 +262,13 @@ namespace AstralKin.Player
             float damage = Cfg.attackDamage * GiantDamage * (Hooks != null ? Hooks.BasicDamageMultiplier() : 1f);
             float range = Cfg.attackRange * GiantArea;
             float hitDelay = Cfg.attackHitDelay * GiantSlow;
-            StartCoroutine(HitAfter(hitDelay, aim, range, Cfg.attackArc, damage, Cfg.attackKnockback, Cfg.attackHitStop, GiantArea, true));
+            StartCoroutine(HitAfter(hitDelay, aim, range, Cfg.attackArc, damage, Cfg.attackKnockback, Cfg.attackHitStop, GiantArea, true, false, 1f));
             // 아이템(쌍둥이별 펜던트): 확률로 한 번 더
             if (Hooks != null && Hooks.RollBasicRepeat())
                 StartCoroutine(HitAfter(hitDelay + RepeatDelay, aim, range, Cfg.attackArc, Cfg.attackDamage * GiantDamage, Cfg.attackKnockback, Cfg.attackHitStop, 0.85f * GiantArea, true));
-            // 키워드(연성): 기본 공격이 이어진다
+            // 키워드(연성): 기본 공격이 이어진다 (R 검기 강화 중이면 이어지는 타격에도 검기가 나간다)
             for (int k = 1; k <= Echoes; k++)
-                StartCoroutine(HitAfter(hitDelay + EchoDelay * k, aim, range, Cfg.attackArc, damage * EchoDamage, Cfg.attackKnockback * 0.5f, Cfg.attackHitStop, 0.85f, true, EchoMirror));
+                StartCoroutine(HitAfter(hitDelay + EchoDelay * k, aim, range, Cfg.attackArc, damage * EchoDamage, Cfg.attackKnockback * 0.5f, Cfg.attackHitStop, 0.85f, true, EchoMirror, EchoDamage));
         }
 
         /// <summary>TEMP: 기본 공격이 한 번 더 나갈 때의 간격 (초).</summary>
@@ -294,20 +310,25 @@ namespace AstralKin.Player
         /// <summary>
         /// 베기 한 번: 이펙트를 보여 주고 범위 안의 적을 때린다.
         /// basic이면 기본 공격이다 (기본 공격 검기가 있는 형태는 여기서 검기도 나간다).
+        /// ultWaveMul이 0보다 크면 R 검기 강화 중일 때 검기가 하나 나간다 (검기 피해에 이 값을 곱한다).
+        /// 기본 공격의 첫 타는 1, 키워드(연성)의 이어지는 타격은 이어지는 피해 비율이다. 아이템의 한 번 더에는 나가지 않는다.
         /// </summary>
-        IEnumerator HitAfter(float delay, Vector2 aim, float range, float arc, float damage, float knockback, float hitStop, float vfxScale, bool basic, bool mirror = false)
+        IEnumerator HitAfter(float delay, Vector2 aim, float range, float arc, float damage, float knockback, float hitStop, float vfxScale, bool basic, bool mirror = false, float ultWaveMul = 0f)
         {
             if (delay > 0f) yield return new WaitForSeconds(delay);
             if (health != null && health.IsDown) yield break;
 
             bool spin = arc >= SpinArc;
             Vector2 center = spin ? Body : Body + aim * reachOffset;
+            Vector2 waveFrom = Body + aim * reachOffset;
             if (mirror && !spin)
             {
-                // 키워드(연성·쌍둥이별): 맞은편의 분신이 이쪽을 보고 친다
+                // 키워드(연성·은하 기사): 맞은편의 분신이 이쪽을 보고 친다 (R 검기도 분신이 쏜다)
                 center = Body + aim * (reachOffset + range * 1.5f);
                 aim = -aim;
+                waveFrom = center;
             }
+            if (ultWaveMul > 0f && UltBuffActive) FireUltWave(waveFrom, aim, ultWaveMul);
             bool beam = basic && Hooks != null && Hooks.BeamActive;
             if (beam)
             {
@@ -475,7 +496,7 @@ namespace AstralKin.Player
             var power = Hooks != null ? Hooks.BeginSkill(SkillSlot.Q) : SkillPower.None;
             Hooks?.OnAttackUsed(true);
             FireQ(from, aim, power, 1f);
-            // 키워드(연성): Q가 이어진다 (쌍둥이별은 검기가 닿는 끝에서 분신이 되받아친다)
+            // 키워드(연성): Q가 이어진다 (은하 기사는 검기가 닿는 끝에서 분신이 되받아친다)
             for (int k = 1; k <= Echoes; k++) StartCoroutine(QEcho(EchoDelay * 1.5f * k, aim, power));
             Hooks?.OnSkillUsed(SkillSlot.Q, from + aim * (Cfg.qRange * power.RangeMul * 0.6f), power);
         }
@@ -516,8 +537,41 @@ namespace AstralKin.Player
             return Quaternion.Euler(0f, 0f, angle) * aim;
         }
 
-        // ---- E: 별빛 돌진 베기 ----
+        // ---- E: 회복 (기획서 12/3 Q9) ----
         void TryE()
+        {
+            if (Cfg.eKind == SkillEKind.DashSlash) TryEDash();
+            else TryEHeal();
+        }
+
+        /// <summary>
+        /// E 회복: 최대 체력의 eHealPercent%를 회복한다. 쿨타임과 스타더스트를 둘 다 쓴다.
+        /// TEMP 규칙(미정): 체력이 가득이면 쓰지 않는다 (쿨타임·스타더스트도 쓰지 않는다). 시너지 강화 배율은 회복량에 넣지 않는다.
+        /// </summary>
+        void TryEHeal()
+        {
+            if (EChargesLeft <= 0 || motor.IsForcedMoving) return;
+            if (health == null || health.Health >= health.MaxHealth) return;
+            if (!SpendStardust(Cfg.eStardustCost)) return;
+            eUsed = 1;
+            eRechargeLeft = Cfg.eCooldown * CooldownMultiplier;
+            var power = Hooks != null ? Hooks.BeginSkill(SkillSlot.E) : SkillPower.None;
+            Hooks?.OnAttackUsed(true);
+            motor.PlayAction(PlayerAction.SkillE, Cfg.eHealCastTime, HealMoveMultiplier);
+            health.Heal(health.MaxHealth * Cfg.eHealPercent / 100f);
+            RingBurstVfx.Spawn(Body, HealRingSize, HealColor, HealRingLife);
+            CastStarted?.Invoke(CastKind.Heal, Body, motor.Aim, HealRingSize, 0);
+            Hooks?.OnSkillUsed(SkillSlot.E, Body, power);
+        }
+
+        // TEMP: 회복 이펙트(도형)와 동작 중 이동 속도 배율 (기획에 값 없음). 색은 공용 팔레트의 금색 #f2d768
+        static readonly Color HealColor = new Color(0.949f, 0.843f, 0.408f, 0.9f);
+        const float HealRingSize = 2.4f;
+        const float HealRingLife = 0.35f;
+        const float HealMoveMultiplier = 0.3f;
+
+        // ---- E: 별빛 돌진 베기 (예전 구성. eKind가 DashSlash일 때만) ----
+        void TryEDash()
         {
             if (EChargesLeft <= 0 || motor.IsForcedMoving) return;
             if (!SpendStardust(Cfg.eStardustCost)) return;
@@ -554,7 +608,7 @@ namespace AstralKin.Player
             var power = ePower;
             ePower = SkillPower.None;
             if (health == null || !health.IsDown) Hooks?.OnSkillUsed(SkillSlot.E, Body, power);
-            // 키워드(연성): 돌진이 끝난 자리에서 한 번 더 벤다 (쌍둥이별은 돌진을 시작한 자리에서 분신이 벤다)
+            // 키워드(연성): 돌진이 끝난 자리에서 한 번 더 벤다 (은하 기사는 돌진을 시작한 자리에서 분신이 벤다)
             if (health == null || !health.IsDown)
                 for (int k = 1; k <= Echoes; k++)
                     StartCoroutine(EchoBurst(EchoDelay * k, EchoMirror ? eStartedAt : Body, EchoMirror, Cfg.eRadius * 1.6f * power.RangeMul,
@@ -653,8 +707,84 @@ namespace AstralKin.Player
             }
         }
 
-        // ---- R: 유성우 ----
+        // ---- R: 검기 강화 (기획서 12/3 Q9) ----
         void TryUlt()
+        {
+            if (Cfg.ultKind == UltKind.Meteors) TryUltMeteors();
+            else TryUltBuff();
+        }
+
+        /// <summary>
+        /// R 검기 강화: ultBuffDuration초 동안 기본 공격을 할 때마다 검기가 나가 추가 피해를 준다.
+        /// 키워드 규칙도 검기에 적용된다 (NK 12/3): 연성은 이어지는 타격에도 검기가 나가고, 거성은 검기가 크고 세고 느리다.
+        /// TEMP 규칙(미정): 강화 중에는 R 게이지가 차지 않는다. 쓰러지면 강화가 끝난다.
+        /// </summary>
+        void TryUltBuff()
+        {
+            if (!UltReady || motor.IsForcedMoving) return;
+            UltGauge = 0f;
+            motor.PlayAction(PlayerAction.Ult, UltBuffCastTime, UltBuffMoveMultiplier);
+            var power = Hooks != null ? Hooks.BeginSkill(SkillSlot.R) : SkillPower.None;
+            Hooks?.OnAttackUsed(true);
+            Vector2 center = transform.position;
+            StartUltBuff(Cfg.ultBuffDuration);
+            ultPower = power;
+            CastStarted?.Invoke(CastKind.UltBuff, Body, motor.Aim, Cfg.ultBuffDuration, 0);
+            Hooks?.OnUlt(center, motor.Aim);
+            Hooks?.OnSkillUsed(SkillSlot.R, center, power);
+        }
+
+        /// <summary>검기 강화를 켠다 (시작 이펙트 포함). 다른 PC의 복사본에서도 표시용으로 부른다.</summary>
+        void StartUltBuff(float duration)
+        {
+            ultBuffUntil = Time.time + Mathf.Max(0f, duration);
+            nextUltAuraAt = Time.time + UltAuraInterval;
+            ultPower = SkillPower.None;
+            RingBurstVfx.Spawn(Body, UltStartRingSize, Cfg.skillColor, 0.35f);
+        }
+
+        /// <summary>검기 강화 중: 몸 주변에 고리를 주기적으로 그려 켜져 있음을 보여 준다 (모든 PC). 시간이 다 되거나 쓰러지면 끝낸다.</summary>
+        void TickUltBuff()
+        {
+            if (ultBuffUntil <= 0f) return;
+            if (Time.time >= ultBuffUntil || (health != null && health.IsDown))
+            {
+                ultBuffUntil = 0f;
+                ultPower = SkillPower.None;
+                return;
+            }
+            if (Time.time < nextUltAuraAt) return;
+            nextUltAuraAt = Time.time + UltAuraInterval;
+            RingBurstVfx.Spawn(Body, UltAuraRingSize, Cfg.skillColor, UltAuraInterval);
+        }
+
+        /// <summary>
+        /// 검기 강화 중 기본 공격에서 나가는 검기 하나. R이라서 피해는 마법공격력에 비례한다.
+        /// damageMul: 첫 타는 1, 키워드(연성)의 이어지는 타격은 이어지는 피해 비율. 키워드(거성): 크고 세고 느린 검기.
+        /// </summary>
+        void FireUltWave(Vector2 from, Vector2 aim, float damageMul)
+        {
+            var power = ultPower.RangeMul > 0f ? ultPower : SkillPower.None;
+            float amount = Outgoing(Cfg.ultWaveDamage + power.AddDamage, DamageKind.Magic) * power.DamageMul * GiantDamage * damageMul;
+            float size = UltWaveScale * power.RangeMul * GiantArea;
+            var wave = CrescentWave.Spawn(from, aim, Cfg.qSpeed / GiantSlow, Cfg.ultWaveRange * power.RangeMul, Cfg.ultWaveRadius * power.RangeMul * GiantArea,
+                new DamageInfo { Amount = amount, SourceTeam = Team.Player, Source = gameObject },
+                UltWaveKnockback, hits => Lifesteal(amount * hits), false, Cfg.skillColor, size);
+            Attach(wave, false);
+            CastStarted?.Invoke(CastKind.UltWave, from, aim, size, 0);
+        }
+
+        // TEMP: 검기 강화의 동작 시간과 이펙트(도형) 크기 (기획에 값 없음)
+        const float UltBuffCastTime = 0.4f;
+        const float UltBuffMoveMultiplier = 0.3f;
+        const float UltStartRingSize = 3.2f;
+        const float UltAuraRingSize = 1.6f;
+        const float UltAuraInterval = 0.5f;
+        const float UltWaveScale = 0.8f;
+        const float UltWaveKnockback = 0.2f;
+
+        // ---- R: 유성우 (예전 구성. ultKind가 Meteors일 때만) ----
+        void TryUltMeteors()
         {
             if (!UltReady || motor.IsForcedMoving) return;
             UltGauge = 0f;
@@ -677,7 +807,7 @@ namespace AstralKin.Player
             yield return new WaitForSeconds(delay);
             if (health != null && health.IsDown) yield break;
             if (power.RangeMul <= 0f) power = SkillPower.None;
-            if (EchoMirror) center = Body; // 쌍둥이별: 분신의 유성우는 지금 내 자리에 쏟아진다
+            if (EchoMirror) center = Body; // 은하 기사: 분신의 유성우는 지금 내 자리에 쏟아진다
             power.DamageMul *= EchoDamage;
             SpawnMeteors(center, seed, false, power);
             CastStarted?.Invoke(CastKind.Meteors, center, motor.Aim, 1f, seed);
@@ -760,6 +890,16 @@ namespace AstralKin.Player
                     break;
                 case CastKind.ItemRing:
                     RingBurstVfx.Spawn(position, scale, FxColorOf((FxColor)seed), 0.25f);
+                    break;
+                case CastKind.Heal:
+                    RingBurstVfx.Spawn(position, scale, HealColor, HealRingLife);
+                    break;
+                case CastKind.UltBuff:
+                    StartUltBuff(scale);
+                    break;
+                case CastKind.UltWave:
+                    CrescentWave.Spawn(position, aim, Cfg.qSpeed / GiantSlow, Cfg.ultWaveRange, Cfg.ultWaveRadius,
+                        new DamageInfo { SourceTeam = Team.Player }, 0f, null, true, Cfg.skillColor, scale);
                     break;
             }
         }
@@ -868,6 +1008,7 @@ namespace AstralKin.Player
 
         void GainUlt(int hits)
         {
+            if (UltBuffActive) return; // TEMP 규칙(미정): 검기 강화 중에는 R 게이지가 차지 않는다
             UltGauge = Mathf.Min(Cfg.ultGaugeMax, UltGauge + hits * Cfg.ultGainPerHit);
         }
 
