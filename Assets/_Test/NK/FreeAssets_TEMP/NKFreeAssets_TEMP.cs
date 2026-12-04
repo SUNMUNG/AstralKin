@@ -12,7 +12,8 @@ namespace AstralKin.TestNK
     /// - 전투 이펙트: 공격·스킬·대시·피격·진화·몹 피격·몹 처치·아이템 효과 때 무료 이펙트 애니메이션을 원래 임시 도형 위에 겹쳐 띄운다.
     /// 그림은 Resources/NKFree_TEMP에 있다. 그림이 없으면 아무 일도 하지 않는다.
     /// 실제 게임 프리팹과 NK 본 코드는 고치지 않았다. 최종 그림(SH)이 나오면 이 폴더째 지운다.
-    /// 소리와 2~5맵 몹은 SH의 FreeAssets_TEMP가 Resources/Free_TEMP/skins_TEMP.txt를 읽어 입힌다 (이 폴더에 같이 있다).
+    /// 소리와 1~5맵 몹은 SH의 FreeAssets_TEMP가 Resources/Free_TEMP/skins_TEMP.txt를 읽어 입힌다 (이 폴더에 같이 있다).
+    /// 던전 타일, 마을 땅·장식·NPC, 상점 주인은 NKWorldSkin_TEMP가 입힌다.
     /// </summary>
     public class NKFreeAssets_TEMP : MonoBehaviour
     {
