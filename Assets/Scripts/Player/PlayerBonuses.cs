@@ -91,6 +91,8 @@ namespace AstralKin.Player
         public float DashDistancePercent;
         /// <summary>대시 재사용 대기시간 -% (오로라)</summary>
         public float DashCooldownReductionPercent;
+        /// <summary>대시 재사용 대기시간 -% (별빛 나무, 인벤토리가 넣는다. 오로라와 더한다)</summary>
+        public float MetaDashCooldownReductionPercent;
         /// <summary>대시 횟수 최소값 (오로라 4단: 3회). 0이면 없음</summary>
         public int MinDashCharges;
         /// <summary>대시로 지나간 적에게 주는 피해 (물리공격력 %, 오로라). 아이템(혜성의 심장)과 더한다</summary>

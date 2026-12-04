@@ -74,6 +74,12 @@ namespace AstralKin.Enemies
         public bool CanBeHit => !IsDead;
         public virtual Vector2 HitPoint => (Vector2)transform.position + Vector2.up * 0.4f;
 
+        /// <summary>
+        /// 이 PC의 플레이어 편 공격이 적을 때릴 때 피해를 바꾼다 (NK 12/4: 별빛 나무의 보스 사냥꾼·끝장 내기 등).
+        /// 공격 판정은 때린 사람 PC에서 하므로, 여기서 바꾸면 그 사람의 영구 성장만 들어간다. 없으면 그대로.
+        /// </summary>
+        public static Func<Enemy, float, float> PlayerDamageModifier;
+
         /// <summary>맞았을 때 (방장·혼자일 때는 피해를 계산한 순간, 참가자 PC에서는 체력을 받은 순간).</summary>
         public event Action<Enemy> Damaged;
         /// <summary>죽었을 때 (한 번만). 방 클리어 판정용이라 방장·혼자일 때만 불린다.</summary>
@@ -194,6 +200,8 @@ namespace AstralKin.Enemies
         public void TakeDamage(in DamageInfo info)
         {
             if (!CanBeHit) return;
+            float amount = info.Amount;
+            if (info.SourceTeam == Team.Player && PlayerDamageModifier != null) amount = Mathf.Max(0f, PlayerDamageModifier(this, amount));
             if (!RunsLogic)
             {
                 if (!IsSpawned) return;
@@ -201,10 +209,10 @@ namespace AstralKin.Enemies
                 hitFlash?.Flash(0.15f);
                 localFlashAt = Time.time;
                 LastHurtTime = Time.time;
-                DamageServerRpc(info.Amount, info.Knockback, SourcePosition(info));
+                DamageServerRpc(amount, info.Knockback, SourcePosition(info));
                 return;
             }
-            ApplyDamage(info.Amount, info.Knockback, SourcePosition(info));
+            ApplyDamage(amount, info.Knockback, SourcePosition(info));
         }
 
         /// <summary>때린 쪽 위치. 때린 오브젝트가 없으면 넉백 반대쪽으로 친다.</summary>

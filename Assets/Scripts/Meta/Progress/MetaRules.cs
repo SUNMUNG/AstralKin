@@ -2,17 +2,6 @@ using UnityEngine;
 
 namespace AstralKin.Meta
 {
-    /// <summary>영구 수치 강화 6종 (테스트 기획 Q26, 16-3). 저장 순서라서 새 강화는 끝에 더한다.</summary>
-    public enum MetaUpgrade
-    {
-        MaxHealth = 0,
-        Attack = 1,
-        StartCurrency = 2,
-        StardustMax = 3,
-        Heal = 4,
-        Starlight = 5
-    }
-
     /// <summary>
     /// 판 밖 진행의 숫자와 목록 (테스트 기획 9장, 16-3).
     /// TEMP: 강화 값·해금 값처럼 기획서에 없는 숫자는 임시값이다 (주석에 TEMP).
@@ -28,71 +17,7 @@ namespace AstralKin.Meta
         public const int FirstBossKill = 30;
         public const int BlackHoleClear = 50;
 
-        // ---- 영구 수치 강화 (Q26) ----
-        public struct Upgrade
-        {
-            public string Name;
-            public float PerLevel;
-            public int MaxLevel;
-            public string Unit;
-        }
-
-        public static readonly Upgrade[] Upgrades =
-        {
-            new Upgrade { Name = "최대 체력", PerLevel = 5f, MaxLevel = 4, Unit = "%" },
-            new Upgrade { Name = "공격력", PerLevel = 3f, MaxLevel = 5, Unit = "%" },
-            new Upgrade { Name = "시작 재화", PerLevel = 20f, MaxLevel = 5, Unit = "" },
-            new Upgrade { Name = "별가루 최대", PerLevel = 5f, MaxLevel = 4, Unit = "" },
-            new Upgrade { Name = "회복량", PerLevel = 5f, MaxLevel = 4, Unit = "%" },
-            new Upgrade { Name = "별빛 획득", PerLevel = 5f, MaxLevel = 4, Unit = "%" }
-        };
-
-        /// <summary>TEMP: 다음 단계 값 (20, 40, 60, 80, 100). 기획서에 없어 넣은 임시값.</summary>
-        public static int UpgradeCost(int levelNow) => 20 + 20 * Mathf.Max(0, levelNow);
-
-        // ---- 선택지 해금 12개 (Q26, 16-3) ----
-        public struct Unlock
-        {
-            public string Id;
-            public string Name;
-            public string Description;
-            /// <summary>TEMP: 값은 기획서에 없어 넣은 임시값.</summary>
-            public int Cost;
-            /// <summary>아직 효과를 만들지 못한 해금이면 이유 (살 수 없다).</summary>
-            public string NotReady;
-            /// <summary>아이템 묶음이면 이 이름으로 시작하는 아이템(에셋 파일 이름)이 이 해금을 사야 나온다.</summary>
-            public string[] ItemPrefixes;
-        }
-
-        public const string StartItem = "start_item";
-        public const string FreeReroll = "free_reroll";
-        public const string ShopSlot = "shop_slot";
-        public const string EvoPreview = "evo_preview";
-        public const string TreasureChoice = "treasure_choice";
-        public const string SoloRevive = "solo_revive";
-
-        public static readonly Unlock[] Unlocks =
-        {
-            new Unlock { Id = StartItem, Name = "시작 아이템", Description = "판을 시작할 때 아이템 3개 중 1개를 고른다", Cost = 80 },
-            new Unlock { Id = FreeReroll, Name = "첫 리롤 무료", Description = "상점마다 첫 리롤이 무료다", Cost = 50 },
-            new Unlock { Id = ShopSlot, Name = "상점 칸 +1", Description = "상점에 물건이 하나 더 놓인다", Cost = 70 },
-            new Unlock { Id = EvoPreview, Name = "진화 미리 보기", Description = "맵을 시작할 때 다음 진화 선택지를 알려 준다", Cost = 40 },
-            new Unlock { Id = TreasureChoice, Name = "보물 선택지 +1", Description = "보물의 방에서 고를 아이템이 하나 더 나온다", Cost = 70,
-                NotReady = "고르기 화면이 카드 3장까지만 그려서 아직 만들지 못했다" },
-            new Unlock { Id = SoloRevive, Name = "혼자일 때 부활", Description = "혼자 하는 판에서 한 번, 쓰러지면 체력 50%로 일어난다", Cost = 90 },
-            new Unlock { Id = "bundle_pos1", Name = "아이템 묶음: 자리 효과 1", Description = "자리 효과 아이템 5개가 나오기 시작한다", Cost = 40,
-                ItemPrefixes = new[] { "Item_L11_", "Item_L12_", "Item_L13_", "Item_L14_", "Item_L15_" } },
-            new Unlock { Id = "bundle_pos2", Name = "아이템 묶음: 자리 효과 2", Description = "자리 효과 아이템 5개가 나오기 시작한다", Cost = 40,
-                ItemPrefixes = new[] { "Item_L16_", "Item_L17_", "Item_L18_", "Item_L19_", "Item_L20_" } },
-            new Unlock { Id = "bundle_pos3", Name = "아이템 묶음: 자리 효과 3", Description = "자리 효과 아이템 5개가 나오기 시작한다", Cost = 40,
-                ItemPrefixes = new[] { "Item_L21_", "Item_L22_", "Item_L23_", "Item_L24_", "Item_L25_" } },
-            new Unlock { Id = "bundle_pos4", Name = "아이템 묶음: 자리 효과 4", Description = "자리 효과 아이템 5개가 나오기 시작한다", Cost = 40,
-                ItemPrefixes = new[] { "Item_L26_", "Item_L27_", "Item_L28_", "Item_L29_", "Item_L30_" } },
-            new Unlock { Id = "bundle_legend", Name = "아이템 묶음: 전설", Description = "전설 아이템 6개가 나오기 시작한다", Cost = 60,
-                ItemPrefixes = new[] { "Item_L05_", "Item_L06_", "Item_L07_", "Item_L08_", "Item_L09_", "Item_L10_" } },
-            new Unlock { Id = "bundle_mythic", Name = "아이템 묶음: 신화", Description = "신화 아이템 4개가 나오기 시작한다 (핵에 넣으면 깨어난다)", Cost = 80,
-                ItemPrefixes = new[] { "Item_M04_", "Item_M05_", "Item_M06_", "Item_M07_" } }
-        };
+        // 영구 수치 강화와 선택지 해금은 별빛 나무(MetaTree)로 옮겼다 (12/4 NK).
 
         // ---- 맵 해금 (질답지 10, 16-3) ----
         /// <summary>처음부터 열려 있는 맵 수 (1~3맵).</summary>

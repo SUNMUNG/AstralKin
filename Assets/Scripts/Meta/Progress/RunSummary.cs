@@ -129,7 +129,7 @@ namespace AstralKin.Meta
             };
             r.BaseStarlight = maps * MetaRules.PerMapClear + bosses * MetaRules.PerBossKill + firstKills * MetaRules.FirstBossKill
                               + (blackHole ? MetaRules.BlackHoleClear : 0);
-            r.BonusStarlight = Mathf.RoundToInt(r.BaseStarlight * MetaSave.UpgradeValue(MetaUpgrade.Starlight) / 100f);
+            r.BonusStarlight = Mathf.RoundToInt(r.BaseStarlight * MetaTree.Value(TreeEffect.StarlightGain) / 100f);
             r.TotalStarlight = r.BaseStarlight + r.BonusStarlight;
 
             data.starlight += r.TotalStarlight;

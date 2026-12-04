@@ -20,6 +20,32 @@ namespace AstralKin.Shared
         /// <summary>회복량 배율 (영구 강화와 승천 규칙 7을 곱한 값)</summary>
         public static float HealMultiplier = 1f;
 
+        // ---- 별빛 나무 수치 (각자, 12/4 NK) ----
+        /// <summary>치명타 확률 +%</summary>
+        public static float CritChancePercent;
+        /// <summary>치명타 피해 +%</summary>
+        public static float CritDamagePercent;
+        /// <summary>공격 속도 +%</summary>
+        public static float AttackSpeedPercent;
+        /// <summary>이동 속도 +%</summary>
+        public static float MoveSpeedPercent;
+        /// <summary>받는 피해 -% (방어. 아이템 방어와 합쳐 상한을 넘지 않는다)</summary>
+        public static float DefensePercent;
+        /// <summary>별가루 재생 +%</summary>
+        public static float StardustRegenPercent;
+        /// <summary>Q·E 재사용 대기시간 -%</summary>
+        public static float SkillCooldownPercent;
+        /// <summary>대시 횟수 +</summary>
+        public static int ExtraDashCharges;
+        /// <summary>대시 재사용 대기시간 -%</summary>
+        public static float DashCooldownPercent;
+        /// <summary>행운 +</summary>
+        public static float Luck;
+        /// <summary>맞은 뒤 무적 시간 + (초)</summary>
+        public static float HurtInvulnerable;
+        /// <summary>재화를 주울 때 1개 더 나올 확률 %</summary>
+        public static float CoinFindPercent;
+
         // ---- 선택지 해금 (각자) ----
         /// <summary>상점마다 첫 리롤이 무료</summary>
         public static bool FreeFirstReroll;
@@ -47,6 +73,9 @@ namespace AstralKin.Shared
             HealMultiplier = ShopPriceMultiplier = EnemyMoveSpeedMultiplier = EnemyProjectileSpeedMultiplier = 1f;
             FreeFirstReroll = false;
             ExtraShopSlots = 0;
+            CritChancePercent = CritDamagePercent = AttackSpeedPercent = MoveSpeedPercent = DefensePercent = 0f;
+            StardustRegenPercent = SkillCooldownPercent = DashCooldownPercent = Luck = HurtInvulnerable = CoinFindPercent = 0f;
+            ExtraDashCharges = 0;
             GachaMultiplierMin = 0f;
             RerollBaseMin = 0;
             Changed = null;

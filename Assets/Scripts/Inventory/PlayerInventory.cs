@@ -456,14 +456,23 @@ namespace AstralKin.Inventory
                     }
                 }
             }
-            // 영구 수치 강화 (테스트 기획 Q26. 이 PC가 조종하는 플레이어만. 낮은 상한: 체력 +20%, 공격력 +15%, 별가루 +20)
-            if (Local == this)
+            // 영구 성장 (별빛 나무, 12/4 NK. 이 PC가 조종하는 플레이어만)
+            var meta = Local == this;
+            if (meta)
             {
                 b.MaxHealthBonus += motor.Config.maxHealth * AstralKin.Shared.RunModifiers.MaxHealthPercent / 100f;
                 b.PhysicalAttack *= 1f + AstralKin.Shared.RunModifiers.AttackPercent / 100f;
                 b.MagicAttack *= 1f + AstralKin.Shared.RunModifiers.AttackPercent / 100f;
                 b.StardustMaxBonus += AstralKin.Shared.RunModifiers.StardustMax;
+                b.CritChancePercent += AstralKin.Shared.RunModifiers.CritChancePercent;
+                b.CritDamagePercent += AstralKin.Shared.RunModifiers.CritDamagePercent;
+                b.AttackSpeedPercent += AstralKin.Shared.RunModifiers.AttackSpeedPercent;
+                b.MoveSpeedPercent += AstralKin.Shared.RunModifiers.MoveSpeedPercent;
+                b.StardustRegenPercent += AstralKin.Shared.RunModifiers.StardustRegenPercent;
+                b.Luck += AstralKin.Shared.RunModifiers.Luck;
+                defense += AstralKin.Shared.RunModifiers.DefensePercent;
             }
+            b.MetaDashCooldownReductionPercent = meta ? AstralKin.Shared.RunModifiers.DashCooldownPercent : 0f;
             // 줄기 끝 기본 스탯 (12/2 NK: 공속·물공·마공·방어·치확·행운)
             // TEMP: 물리·마법 공격력은 아이템 능력치까지 더한 값에 +%로 곱한다 (미정이라 임시값)
             b.AttackSpeedPercent += AxisPercent(OrbitAxis.AttackSpeed);
@@ -507,6 +516,12 @@ namespace AstralKin.Inventory
                         b.HeavyIceShardPercent += item.specialValue;
                         break;
                 }
+            }
+            if (meta)
+            {
+                b.SkillCooldownReductionPercent += AstralKin.Shared.RunModifiers.SkillCooldownPercent;
+                b.ExtraDashCharges += AstralKin.Shared.RunModifiers.ExtraDashCharges;
+                b.ExtraHurtInvulnerable += AstralKin.Shared.RunModifiers.HurtInvulnerable;
             }
             if (effects != null) effects.Rebuild(Orbit.ActiveItems());
             if (synergy != null) synergy.Rebuild(Orbit);
