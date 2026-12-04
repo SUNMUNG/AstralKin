@@ -471,8 +471,14 @@ namespace AstralKin.Inventory
                 b.StardustRegenPercent += AstralKin.Shared.RunModifiers.StardustRegenPercent;
                 b.Luck += AstralKin.Shared.RunModifiers.Luck;
                 defense += AstralKin.Shared.RunModifiers.DefensePercent;
+                // 2차 노드 (흡혈·재생·물공·마공)
+                b.LifestealPercent += AstralKin.Shared.RunModifiers.LifestealPercent;
+                b.HealthRegenPer5s += AstralKin.Shared.RunModifiers.HealthRegenPer5s;
+                b.PhysicalAttack *= 1f + AstralKin.Shared.RunModifiers.PhysicalAttackPercent / 100f;
+                b.MagicAttack *= 1f + AstralKin.Shared.RunModifiers.MagicAttackPercent / 100f;
             }
             b.MetaDashCooldownReductionPercent = meta ? AstralKin.Shared.RunModifiers.DashCooldownPercent : 0f;
+            b.MetaDashDistancePercent = meta ? AstralKin.Shared.RunModifiers.DashDistancePercent : 0f;
             // 줄기 끝 기본 스탯 (12/2 NK: 공속·물공·마공·방어·치확·행운)
             // TEMP: 물리·마법 공격력은 아이템 능력치까지 더한 값에 +%로 곱한다 (미정이라 임시값)
             b.AttackSpeedPercent += AxisPercent(OrbitAxis.AttackSpeed);
