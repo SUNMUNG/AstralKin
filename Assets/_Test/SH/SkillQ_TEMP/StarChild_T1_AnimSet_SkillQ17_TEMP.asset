@@ -13,11 +13,11 @@ MonoBehaviour:
   m_Name: StarChild_T1_AnimSet_SkillQ17_TEMP
   m_EditorClassIdentifier: Assembly-CSharp::AstralKin.Player.CharacterAnimSet
   rotations:
-  - {fileID: 21300000, guid: 92b69697c86f453788466ad4afde7ee5, type: 3}
-  - {fileID: 21300000, guid: c46c9d89c717495db71418f237367309, type: 3}
-  - {fileID: 21300000, guid: fc9c581e38d449259ccd06b4d7813138, type: 3}
-  - {fileID: 21300000, guid: 16432e49a8d242c3a8933b26b6f8ae8a, type: 3}
-  - {fileID: 21300000, guid: b13e854103634dd586568359b13a6a7b, type: 3}
+  - {fileID: 21300000, guid: caca2c22891c47158749e59195cb489c, type: 3}
+  - {fileID: 21300000, guid: 53cd8915f44a4794ad376f99c058960d, type: 3}
+  - {fileID: 21300000, guid: f27d2c3de22d4a75aecf778ff566096b, type: 3}
+  - {fileID: 21300000, guid: 8d87b782f5324cc8beff922eebe02070, type: 3}
+  - {fileID: 21300000, guid: a7113c3c2af64d739b3ddc0f415568ea, type: 3}
   clips:
   - action: 1
     fps: 30

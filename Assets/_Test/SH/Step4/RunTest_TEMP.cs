@@ -34,6 +34,9 @@ namespace AstralKin.TestSH
         [SerializeField] CharacterAnimSet comboHit3_TEMP;
         [Tooltip("TEMP: 별의 아이 Q 초승달 검기 그림 묶음 12장·8장·17장 (StarChildSkillQ_TEMP가 쓴다, 0 키로 바꾸기).")]
         [SerializeField] CharacterAnimSet[] skillQSets_TEMP;
+        [Tooltip("TEMP: 이 그림 묶음(별의 아이 1단 기본)을 쓰는 플레이어는 대기 그림을 검 없는 맨손으로 바꾼 아래 묶음을 대신 쓴다.")]
+        [SerializeField] CharacterAnimSet emptyHandFrom_TEMP;
+        [SerializeField] CharacterAnimSet emptyHandSet_TEMP;
         [Tooltip("TEMP: 이 테스트 씬에서만 쓰는 기본 공격 간격(초). 0이면 NK 설정 그대로. 모션을 보기 쉽게 늦춘 임시값.")]
         [SerializeField] float attackIntervalOverride_TEMP = 0.5f;
 
@@ -186,13 +189,15 @@ namespace AstralKin.TestSH
                 var form = p.Form != null ? p.Form.Current : null;
                 var animator = p.GetComponentInChildren<DirectionalSpriteAnimator>();
                 if (form == null || form.animSet == null || animator == null) continue;
-                if (animator.AnimSet != form.animSet) animator.AnimSet = form.animSet;
+                // TEMP: 별의 아이 1단이면 대기 그림이 맨손인 묶음을 쓴다 (EmptyHand_TEMP 폴더 참고).
+                var baseSet = emptyHandSet_TEMP != null && form.animSet == emptyHandFrom_TEMP ? emptyHandSet_TEMP : form.animSet;
+                if (animator.AnimSet != baseSet) animator.AnimSet = baseSet;
                 // TEMP: 내 플레이어에 1~3타 콤보 그림 연결 (Combo_TEMP 폴더 참고).
                 if (p.IsOwner && comboHit2_TEMP != null && p.GetComponent<StarChildCombo_TEMP>() == null)
-                    p.gameObject.AddComponent<StarChildCombo_TEMP>().Init(p.Motor, animator, form.animSet, comboHit2_TEMP, comboHit3_TEMP);
+                    p.gameObject.AddComponent<StarChildCombo_TEMP>().Init(p.Motor, animator, baseSet, comboHit2_TEMP, comboHit3_TEMP);
                 // TEMP: 내 플레이어에 Q 초승달 검기 그림 연결 (SkillQ_TEMP 폴더 참고).
                 if (p.IsOwner && skillQSets_TEMP != null && skillQSets_TEMP.Length > 0 && p.GetComponent<StarChildSkillQ_TEMP>() == null)
-                    p.gameObject.AddComponent<StarChildSkillQ_TEMP>().Init(p.Motor, animator, skillQSets_TEMP, form.animSet, comboHit2_TEMP, comboHit3_TEMP);
+                    p.gameObject.AddComponent<StarChildSkillQ_TEMP>().Init(p.Motor, animator, skillQSets_TEMP, baseSet, comboHit2_TEMP, comboHit3_TEMP);
                 // TEMP: 공격 간격을 늦춰 모션을 보기 쉽게 한다. NK 설정 에셋은 건드리지 않고 복사본만 바꾼다 (진화하면 원래 수치로 돌아간다).
                 if (p.IsOwner && attackIntervalOverride_TEMP > 0f && p.Motor != null && p.Motor.Config != null)
                 {
