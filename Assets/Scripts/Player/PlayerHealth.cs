@@ -96,6 +96,7 @@ namespace AstralKin.Player
             // 테스트 기획 16-3: 맵이 오를수록 적의 피해가 는다 (RunScaling.EnemyDamage, RunDirector가 정한다)
             float scaled = info.SourceTeam == Team.Enemy ? info.Amount * RunScaling.EnemyDamage : info.Amount;
             float dmg = scaled * (1f - reduction / 100f);
+            if (DamageTakenModifier != null) dmg = Mathf.Max(0f, DamageTakenModifier(this, dmg));
             float taken = dmg;
             if (Absorb != null) dmg = Mathf.Max(0f, Absorb(dmg));
             float absorbed = Mathf.Min(Shield, dmg);
@@ -122,6 +123,12 @@ namespace AstralKin.Player
             }
             Hurt?.Invoke(taken);
         }
+
+        /// <summary>
+        /// 이 PC가 조종하는 플레이어가 받는 피해를 바꾼다 (NK 12/4: 별빛 나무의 위기 감각·별빛 방패·불굴).
+        /// 방어를 뺀 뒤, 아이템 흡수·방어막 전에 부른다. 받는 피해 계산은 주인 PC에서만 하므로 그 사람의 영구 성장만 들어간다.
+        /// </summary>
+        public static System.Func<PlayerHealth, float, float> DamageTakenModifier;
 
         /// <summary>TEMP: 받는 피해 감소의 합 상한 (%). 미정이라 임시값.</summary>
         const float MaxTotalReduction = 80f;

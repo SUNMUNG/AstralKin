@@ -93,6 +93,10 @@ namespace AstralKin.Player
         public float DashCooldownReductionPercent;
         /// <summary>대시 재사용 대기시간 -% (별빛 나무, 인벤토리가 넣는다. 오로라와 더한다)</summary>
         public float MetaDashCooldownReductionPercent;
+        /// <summary>대시 거리 +% (별빛 나무 "긴 도약", 인벤토리가 넣는다. 오로라는 DashDistancePercent를 매 프레임 덮어써서 따로 둔다)</summary>
+        public float MetaDashDistancePercent;
+        /// <summary>잠깐 오르는 공격 속도 +% (별빛 나무 "별의 메아리", MetaHooks가 넣고 뺀다)</summary>
+        public float MetaTempAttackSpeedPercent;
         /// <summary>대시 횟수 최소값 (오로라 4단: 3회). 0이면 없음</summary>
         public int MinDashCharges;
         /// <summary>대시로 지나간 적에게 주는 피해 (물리공격력 %, 오로라). 아이템(혜성의 심장)과 더한다</summary>
@@ -109,7 +113,7 @@ namespace AstralKin.Player
         /// <summary>치명타피해까지 넣은 치명타 배율.</summary>
         public float TotalCritMultiplier => CritMultiplier + (CritDamagePercent + SynergyCritDamagePercent) / 100f;
         /// <summary>공격 간격에 곱하는 값 (공격속도가 오르면 작아진다).</summary>
-        public float AttackIntervalMultiplier => 1f / (1f + UnityEngine.Mathf.Max(-50f, AttackSpeedPercent + TempAttackSpeedPercent) / 100f);
+        public float AttackIntervalMultiplier => 1f / (1f + UnityEngine.Mathf.Max(-50f, AttackSpeedPercent + TempAttackSpeedPercent + MetaTempAttackSpeedPercent) / 100f);
 
         public void Clear()
         {

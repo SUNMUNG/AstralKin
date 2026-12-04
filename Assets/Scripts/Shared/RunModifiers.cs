@@ -45,6 +45,16 @@ namespace AstralKin.Shared
         public static float HurtInvulnerable;
         /// <summary>재화를 주울 때 1개 더 나올 확률 %</summary>
         public static float CoinFindPercent;
+        /// <summary>흡혈 +% (2차 노드 "별의 갈증")</summary>
+        public static float LifestealPercent;
+        /// <summary>5초마다 체력 회복 + (2차 노드 "별빛 호흡")</summary>
+        public static float HealthRegenPer5s;
+        /// <summary>물리 공격력 +% (2차 선택 "검의 길")</summary>
+        public static float PhysicalAttackPercent;
+        /// <summary>마법 공격력 +% (2차 선택 "별의 길")</summary>
+        public static float MagicAttackPercent;
+        /// <summary>대시 거리 +% (2차 노드 "긴 도약")</summary>
+        public static float DashDistancePercent;
 
         // ---- 선택지 해금 (각자) ----
         /// <summary>상점마다 첫 리롤이 무료</summary>
@@ -76,6 +86,7 @@ namespace AstralKin.Shared
             CritChancePercent = CritDamagePercent = AttackSpeedPercent = MoveSpeedPercent = DefensePercent = 0f;
             StardustRegenPercent = SkillCooldownPercent = DashCooldownPercent = Luck = HurtInvulnerable = CoinFindPercent = 0f;
             ExtraDashCharges = 0;
+            LifestealPercent = HealthRegenPer5s = PhysicalAttackPercent = MagicAttackPercent = DashDistancePercent = 0f;
             GachaMultiplierMin = 0f;
             RerollBaseMin = 0;
             Changed = null;
