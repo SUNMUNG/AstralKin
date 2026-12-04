@@ -42,10 +42,11 @@ namespace AstralKin.Player
         public static int FootRingRaisePx = 2;
         /// <summary>TEMP: 고리 안쪽 1px 테두리 색 (공용 팔레트 #151342, 밝은 바닥에서도 고리가 보이게).</summary>
         static readonly Color32 FootRingInnerColor = new Color32(0x15, 0x13, 0x42, 255);
-        /// <summary>TEMP: 고리 바깥 1px 밝은 줄 색, 자리 P1~P4 (공용 팔레트에서 플레이어 색보다 한 단계 밝은 색, 기획에 값 없음).</summary>
+        /// <summary>TEMP: 고리 바깥 1px 밝은 줄 색, 자리 P1~P4 (공용 팔레트에서 플레이어 색보다 한 단계 밝은 색, 기획에 값 없음).
+        /// P1 은백은 이미 가장 밝은 색이라 더 밝은 줄이 구분되지 않아 넣지 않는다 (알파 0).</summary>
         static readonly Color32[] FootRingOuterColors =
         {
-            new Color32(0xD2, 0xE0, 0xEC, 255), // P1 → #d2e0ec
+            new Color32(0, 0, 0, 0),            // P1 은백 → 바깥 줄 없음
             new Color32(0xF2, 0xD7, 0x68, 255), // P2 금 → #f2d768
             new Color32(0xCB, 0xCF, 0xE0, 255), // P3 연보라 → #cbcfe0
             new Color32(0xF6, 0xFD, 0xFD, 255), // P4 민트 → #f6fdfd
