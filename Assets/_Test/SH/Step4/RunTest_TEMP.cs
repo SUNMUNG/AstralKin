@@ -41,6 +41,8 @@ namespace AstralKin.TestSH
         [SerializeField] float attackIntervalOverride_TEMP = 0.5f;
         [Tooltip("TEMP: 이 테스트 씬에서만 쓰는 대시 시간(초). 0이면 NK 설정 그대로. 구르기 그림은 대시가 끝날 때 마지막 장에 닿게 맞춘다 (0.4면 구르기 0.4초). 미정이라 임시값.")]
         [SerializeField] float dashDurationOverride_TEMP = 0.4f;
+        [Tooltip("TEMP: 대시 잔상(DashAfterimage)을 붙일지. 구르기와 안 어울려서 지금은 끔. 나중에 구르기용 이펙트를 만들거나 잔상을 다른 이펙트에 쓴다.")]
+        [SerializeField] bool dashAfterimage_TEMP = false;
 
         string joinAddress = "127.0.0.1";
         int autoStartPlayers;
@@ -226,8 +228,10 @@ namespace AstralKin.TestSH
         }
 
         // TEMP: 대시 잔상(SH 이펙트)을 플레이어에 붙인다. NK가 플레이어 프리팹에 DashAfterimage를 붙이면 지운다.
+        // 대시가 맨손 구르기가 되면서 잔상이 구르는 공을 그대로 찍어 지저분해서, 지금은 끈다 (잔상 코드는 남겨 둠).
         void AttachDashAfterimage_TEMP()
         {
+            if (!dashAfterimage_TEMP) return;
             foreach (var p in PlayerNetwork.All)
             {
                 if (p == null) continue;
