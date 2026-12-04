@@ -39,6 +39,8 @@ namespace AstralKin.TestSH
         [SerializeField] CharacterAnimSet emptyHandSet_TEMP;
         [Tooltip("TEMP: 이 테스트 씬에서만 쓰는 기본 공격 간격(초). 0이면 NK 설정 그대로. 모션을 보기 쉽게 늦춘 임시값.")]
         [SerializeField] float attackIntervalOverride_TEMP = 0.5f;
+        [Tooltip("TEMP: 이 테스트 씬에서만 쓰는 대시 시간(초). 0이면 NK 설정 그대로. 구르기 그림은 대시가 끝날 때 마지막 장에 닿게 맞춘다 (0.4면 구르기 0.4초). 미정이라 임시값.")]
+        [SerializeField] float dashDurationOverride_TEMP = 0.4f;
 
         string joinAddress = "127.0.0.1";
         int autoStartPlayers;
@@ -198,12 +200,25 @@ namespace AstralKin.TestSH
                 // TEMP: 내 플레이어에 Q 초승달 검기 그림 연결 (SkillQ_TEMP 폴더 참고).
                 if (p.IsOwner && skillQSets_TEMP != null && skillQSets_TEMP.Length > 0 && p.GetComponent<StarChildSkillQ_TEMP>() == null)
                     p.gameObject.AddComponent<StarChildSkillQ_TEMP>().Init(p.Motor, animator, skillQSets_TEMP, baseSet, comboHit2_TEMP, comboHit3_TEMP);
-                // TEMP: 공격 간격을 늦춰 모션을 보기 쉽게 한다. NK 설정 에셋은 건드리지 않고 복사본만 바꾼다 (진화하면 원래 수치로 돌아간다).
-                if (p.IsOwner && attackIntervalOverride_TEMP > 0f && p.Motor != null && p.Motor.Config != null)
+                // TEMP: 공격 간격을 늦춰 모션을 보기 쉽게 하고, 대시 시간을 구르기 그림 길이에 맞춘다.
+                // NK 설정 에셋은 건드리지 않고 복사본만 바꾼다 (진화하면 원래 수치로 돌아간다).
+                if (p.IsOwner && (attackIntervalOverride_TEMP > 0f || dashDurationOverride_TEMP > 0f) && p.Motor != null && p.Motor.Config != null)
                 {
                     var cfg = Instantiate(p.Motor.Config);
-                    cfg.attackInterval = attackIntervalOverride_TEMP;
+                    if (attackIntervalOverride_TEMP > 0f) cfg.attackInterval = attackIntervalOverride_TEMP;
+                    if (dashDurationOverride_TEMP > 0f) cfg.dashDuration = dashDurationOverride_TEMP;
                     p.Motor.SetConfig(cfg);
+                }
+                // TEMP: NK 코드는 대시 그림을 '대시 시간+0.1초'로 늘리지만, 대시(밀려 움직이기)가 끝나면 바로 대기·달리기로 바뀌어
+                // 구르기 마지막 장(일어서기)이 잘린다. 이 테스트 씬에서만 대시 그림을 대시 시간에 딱 맞춰 다시 튼다.
+                if (p.IsOwner && p.Motor != null)
+                {
+                    var motor = p.Motor;
+                    motor.ActionPlayed += (action, dir, length) =>
+                    {
+                        if (action == PlayerAction.Dash && motor.Config != null && motor.Animator != null)
+                            motor.Animator.Play(PlayerAction.Dash, dir, true, motor.Config.dashDuration);
+                    };
                 }
                 formArtApplied.Add(p);
             }
