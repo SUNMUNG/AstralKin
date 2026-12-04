@@ -3,7 +3,7 @@ using UnityEngine;
 namespace AstralKin.Player
 {
     /// <summary>
-    /// 플레이어 자리(P1~P4)마다 정해진 색이다. 실루엣, 쓰러짐 표시, (나중에) 발밑 고리가 같은 색을 쓴다.
+    /// 플레이어 자리(P1~P4)마다 정해진 색이다. 실루엣, 쓰러짐 표시, 발밑 고리(PlayerVisibility)가 같은 색을 쓴다.
     /// 색은 기획(플레이어가 잘 보이게 하는 방법 1번)에 정해진 값이다. 위험 예고 산호색과 겹치지 않게 골랐다.
     /// </summary>
     public static class PlayerColors
