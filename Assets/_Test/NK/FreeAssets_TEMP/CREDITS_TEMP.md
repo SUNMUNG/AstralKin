@@ -23,4 +23,4 @@ Kenney Interface Sounds, 85 Music Jingles, 50 RPG sound effects (CC0), yd "Obser
 
 - 파일 이름에 `_TEMP`를 붙였다. 그림 내용은 바꾸지 않았다 (Foozle 포털만 낱장을 한 줄 띠로 이어 붙였다).
 - 몹은 16px 그림을 원래 몹 그림 키에 맞춰 늘려 그린다 (정수배가 아니라 픽셀이 고르지 않을 수 있다).
-- 전사는 2배(PPU 16)로 그린다.
+- 전사는 원래 그림 크기(PPU 32, 1배)로 그린다.

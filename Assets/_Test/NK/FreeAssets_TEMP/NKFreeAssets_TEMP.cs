@@ -8,7 +8,7 @@ namespace AstralKin.TestNK
     /// <summary>
     /// TEMP (NK 12/4): 임시 무료 에셋을 플레이어 쪽에 입힌다. 출처와 라이선스는 같은 폴더의 CREDITS_TEMP.md.
     /// - 별의 아이 모션: 모든 플레이어의 그림을 무료 전사(Tiny Questers Free Warrior)로 바꾼다. 형태가 바뀌어도 다시 입힌다.
-    ///   그림 크기는 2배(PPU 16)로 별의 아이 키에 가깝게, 발 위치는 별의 아이와 같게(기준점 아래 0.75유닛) 맞췄다.
+    ///   그림 크기는 원래 그림 크기(PPU 32, 1배)로 그리고, 발 위치는 별의 아이와 같게(기준점 아래 0.75유닛) 맞췄다.
     /// - 전투 이펙트: 공격·스킬·대시·피격·진화·몹 피격·몹 처치·아이템 효과 때 무료 이펙트 애니메이션을 원래 임시 도형 위에 겹쳐 띄운다.
     /// 그림은 Resources/NKFree_TEMP에 있다. 그림이 없으면 아무 일도 하지 않는다.
     /// 실제 게임 프리팹과 NK 본 코드는 고치지 않았다. 최종 그림(SH)이 나오면 이 폴더째 지운다.
@@ -17,8 +17,8 @@ namespace AstralKin.TestNK
     public class NKFreeAssets_TEMP : MonoBehaviour
     {
         const string Root = "NKFree_TEMP/";
-        /// <summary>전사 그림 1픽셀 = 1/16유닛 (원래 그림의 2배). 별의 아이는 PPU 32에 키 약 54px, 전사는 키 약 23px이다.</summary>
-        const float WarriorPpu = 16f;
+        /// <summary>전사 그림 1픽셀 = 1/32유닛 (원래 그림 크기, 게임 기준 PPU와 같다). 2배로 키웠더니 너무 커 보여서 1배로 되돌렸다.</summary>
+        const float WarriorPpu = 32f;
         /// <summary>별의 아이 그림의 발은 기준점보다 0.75유닛 아래에 있다. 전사도 같게 맞춘다.</summary>
         const float FeetBelowPivot = 0.75f;
         /// <summary>이펙트 그림 1픽셀 = 1/32유닛 (게임과 같은 크기).</summary>
