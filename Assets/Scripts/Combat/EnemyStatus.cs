@@ -10,6 +10,7 @@ namespace AstralKin.Combat
     /// 그래서 기절은 움직임만 멈춘다 (TEMP: 공격 예고는 그대로 진행된다).
     /// 멀티: 적은 방장이 움직이므로 방장 PC에서만 효과가 있다. 참가자가 걸면 PlayerNetwork가 방장에게 보낸다.
     /// SH의 적(Enemy)과 NK 시험용 적(StubEnemy) 모두에 쓸 수 있게, Rigidbody2D가 있는 적 편 대상이면 건다.
+    /// 끌어당기기·밀치기는 밀리는 적(Dynamic 몸)에게만 듣는다.
     /// </summary>
     [DefaultExecutionOrder(1000)]
     public class EnemyStatus : MonoBehaviour
@@ -100,7 +101,9 @@ namespace AstralKin.Combat
             {
                 body.linearVelocity *= slowFactor;
             }
-            if (now < pullUntil)
+            // 움직이지 않는 적(보스, 보스 기믹의 빛 열매 등 Kinematic 몸)은 끌거나 밀지 않는다.
+            // Kinematic 몸에 속도를 주면 벽을 뚫고 지나가서, 열매가 방 밖으로 나가 보호막이 안 풀리는 버그가 있었다.
+            if (now < pullUntil && body.bodyType == RigidbodyType2D.Dynamic)
             {
                 Vector2 to = pullPoint - (Vector2)transform.position;
                 if (pullSpeed < 0f || to.sqrMagnitude > 0.09f)
