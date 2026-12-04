@@ -221,6 +221,8 @@ namespace AstralKin.TestSH
                         if (action == PlayerAction.Dash && motor.Config != null && motor.Animator != null)
                             motor.Animator.Play(PlayerAction.Dash, dir, true, motor.Config.dashDuration);
                     };
+                    // TEMP: 구르기 시험 이펙트 (RollFx_TEMP 폴더 참고, F4로 끔/A/B).
+                    if (p.GetComponent<RollFx_TEMP>() == null) p.gameObject.AddComponent<RollFx_TEMP>().Init(motor, animator);
                 }
                 formArtApplied.Add(p);
             }
