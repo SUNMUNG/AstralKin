@@ -56,7 +56,6 @@ namespace AstralKin.Enemies
         protected override void Think()
         {
             body.linearVelocity = Vector2.zero;
-            UpdateFruits();
             if (ringVolleysLeft > 0 && Time.time >= nextVolley) FireRing();
             if (Time.time < nextPattern) return;
 
@@ -237,6 +236,9 @@ namespace AstralKin.Enemies
         protected override void Update()
         {
             base.Update();
+            // 열매를 다 부쉈는지는 매 프레임 본다. Think()는 노릴 플레이어가 없으면(은신·모두 쓰러짐) 불리지 않아서,
+            // 거기서만 보면 그동안 보호막이 풀리지 않았다.
+            if (RunsLogic && !IsDead) UpdateFruits();
             // TEMP: 보호막은 몸을 하늘색으로 물들여서 보여 준다.
             if (visual != null && !IsDead) SetTint(IsInvulnerable ? new Color(0.57f, 0.91f, 0.98f, 1f) : Color.white);
         }
