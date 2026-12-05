@@ -212,6 +212,15 @@ namespace AstralKin.Player
         /// <summary>지금 남은 E 횟수.</summary>
         public int EChargesLeft => Mathf.Max(0, EChargesMax - eUsed);
         public float Charge01 => charging ? Mathf.Clamp01((Time.time - chargeStart) / Cfg.heavyChargeTime) : 0f;
+        /// <summary>강공격을 모으는 중인지 (버튼을 누르고 있는 동안).</summary>
+        public bool IsCharging => charging;
+        /// <summary>
+        /// true면 내 화면에서 기본 베기 이펙트(SlashVfx)를 그리지 않는다. 다른 이펙트가 대신 그릴 때 켠다.
+        /// 다른 PC로 보내는 신호(CastStarted)는 그대로 나간다.
+        /// </summary>
+        public bool HideLocalSlashVfx { get; set; }
+        /// <summary>근접 타격(기본 공격, 강공격)이 대상에 맞았을 때: 맞은 위치, 기본 공격인지.</summary>
+        public event Action<Vector2, bool> MeleeHitLanded;
 
         /// <summary>이펙트가 나올 때: 종류, 위치, 방향, 크기, 난수 씨앗. 멀티에서 다른 PC에 보내는 데 쓴다.</summary>
         public event Action<CastKind, Vector2, Vector2, float, int> CastStarted;
@@ -351,7 +360,7 @@ namespace AstralKin.Player
             else
             {
                 vfxScale *= Cfg.slashVfxScale;
-                SlashVfx.Spawn(center, aim, vfxScale, Cfg.slashColor, 0.12f);
+                if (!HideLocalSlashVfx) SlashVfx.Spawn(center, aim, vfxScale, Cfg.slashColor, 0.12f);
                 CastStarted?.Invoke(CastKind.Slash, center, aim, vfxScale, 0);
             }
 
@@ -407,6 +416,7 @@ namespace AstralKin.Player
             foreach (var t in list)
             {
                 Vector2 dir = t.HitPoint - Body;
+                MeleeHitLanded?.Invoke(t.HitPoint, basic);
                 float amount = Outgoing(damage, kind) * (Hooks != null ? Hooks.MeleeTargetMultiplier(t) : 1f);
                 dealt += amount;
                 Deal(t, new DamageInfo
