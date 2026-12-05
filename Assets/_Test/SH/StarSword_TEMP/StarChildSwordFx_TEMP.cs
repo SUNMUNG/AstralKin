@@ -247,7 +247,9 @@ namespace AstralKin.TestSH
                 VfxFlipbook fb = null;
                 foreach (var b in bursts) if (b != null && !b.Playing) { fb = b; break; }
                 if (fb == null) { fb = VfxFlipbook.Create(null, "StarSwordFx_TEMP hit"); bursts.Add(fb); }
-                fb.Play(hitBurst, 1f / Tick, at, body.sortingLayerID, 5000, false, Vector3.zero);
+                // 맞은 적보다는 앞, 그 적보다 화면 아래쪽(앞)에 선 캐릭터보다는 뒤에 그린다 (YSort와 같은 식, 1칸 아래 기준).
+                int order = Mathf.RoundToInt(-(at.y - 1f) * 32f) + 2;
+                fb.Play(hitBurst, 1f / Tick, at, body.sortingLayerID, order, false, Vector3.zero);
             }
         }
 
