@@ -8,7 +8,8 @@ using UnityEngine.UI;
 namespace AstralKin.GameUI
 {
     /// <summary>
-    /// 전투 HUD: 체력, 방어막, 대시 충전 수, Q·E 쿨타임, R 궁극기 게이지, 판 안 재화, 보스 체력.
+    /// 전투 HUD: 체력, 별가루(스타더스트), 대시 충전 수, Q·E 쿨타임, R 궁극기 게이지, 판 안 재화, 보스 체력.
+    /// (12/5 NK: 체력바 아래 방어막 칸을 별가루 칸으로 바꿨다. Q·E가 별가루를 쓰고, 모자라서 안 나가면 칸이 깜빡인다.)
     /// 값은 NK의 플레이어 컴포넌트(PlayerHealth, PlayerCombat, PlayerMotor)에서 매 프레임 그대로 읽는다.
     ///
     /// 화면은 게임 내부 해상도(640×360) 기준 픽셀로 배치하고, Pixel Perfect Camera와 같은 정수 배율로 키운다.
@@ -26,7 +27,9 @@ namespace AstralKin.GameUI
         static readonly Color Back = Hex(0x151342);
         static readonly Color Frame = Hex(0x010407);
         static readonly Color HealthColor = Hex(0xC9695B);
-        static readonly Color ShieldColor = Hex(0x7BBDF2);
+        // TEMP: 별가루 칸 색 (연보라), 모자랄 때 깜빡이는 색 (최종 색은 SH)
+        static readonly Color StardustColor = Hex(0xB49CF6);
+        static readonly Color StardustShortColor = Hex(0xE0605A);
         static readonly Color DashColor = Hex(0x92E8FA);
         static readonly Color CooldownShade = new Color(0.004f, 0.016f, 0.03f, 0.75f);
         static readonly Color UltColor = Hex(0xF0BE55);
@@ -38,8 +41,8 @@ namespace AstralKin.GameUI
         Font font;
         Sprite white;
 
-        Image healthFill, shieldFill;
-        Text healthText, shieldText, dashText, currencyText, noticeText;
+        Image healthFill, stardustFill;
+        Text healthText, stardustText, dashText, currencyText, noticeText;
         Image[] dashPips = new Image[0];
         Image dashRecharge;
         Slot qSlot, eSlot, rSlot;
@@ -50,6 +53,12 @@ namespace AstralKin.GameUI
         PlayerMotor motor;
         PlayerHealth health;
         PlayerCombat combat;
+        PlayerCombat hookedCombat;
+        float shortFlashUntil = -1f;
+        PlayerCombat.SkillSlot shortSlot;
+
+        /// <summary>TEMP: 별가루가 모자랄 때 깜빡이는 시간 (초).</summary>
+        const float ShortFlashSeconds = 0.45f;
 
         class Slot
         {
@@ -80,11 +89,11 @@ namespace AstralKin.GameUI
             root.anchorMin = root.anchorMax = new Vector2(0.5f, 0.5f);
             root.sizeDelta = new Vector2(RefWidth, RefHeight);
 
-            // 왼쪽 위: 체력, 방어막, 대시
+            // 왼쪽 위: 체력, 별가루, 대시
             healthFill = Bar(root, "Health", new Vector2(10, RefHeight - 18), new Vector2(100, 8), HealthColor);
             healthText = Label(root, "HealthText", new Vector2(114, RefHeight - 20), new Vector2(80, 12), TextAnchor.MiddleLeft);
-            shieldFill = Bar(root, "Shield", new Vector2(10, RefHeight - 26), new Vector2(100, 5), ShieldColor);
-            shieldText = Label(root, "ShieldText", new Vector2(114, RefHeight - 30), new Vector2(80, 12), TextAnchor.MiddleLeft);
+            stardustFill = Bar(root, "Stardust", new Vector2(10, RefHeight - 26), new Vector2(100, 5), StardustColor);
+            stardustText = Label(root, "StardustText", new Vector2(114, RefHeight - 30), new Vector2(120, 12), TextAnchor.MiddleLeft);
             dashText = Label(root, "DashText", new Vector2(32, RefHeight - 42), new Vector2(40, 12), TextAnchor.MiddleLeft);
 
             // 오른쪽 위: 재화
@@ -137,13 +146,14 @@ namespace AstralKin.GameUI
 
             healthFill.fillAmount = Ratio(health.Health, health.MaxHealth);
             healthText.text = $"{Mathf.CeilToInt(health.Health)}/{Mathf.CeilToInt(health.MaxHealth)}";
-            shieldFill.fillAmount = Ratio(health.Shield, health.MaxShield);
-            shieldText.text = $"{Mathf.CeilToInt(health.Shield)}/{Mathf.CeilToInt(health.MaxShield)}";
+            UpdateStardust(cfg);
 
             UpdateDash(motor.DashCharges, cfg.dashCharges, motor.DashRechargeProgress);
 
             UpdateCooldown(qSlot, combat.QCooldownLeft, cfg.qCooldown);
             UpdateCooldown(eSlot, combat.ECooldownLeft, cfg.eCooldown);
+            ShowCostIfShort(qSlot, combat.QCooldownLeft, cfg.qStardustCost, PlayerCombat.SkillSlot.Q);
+            ShowCostIfShort(eSlot, combat.ECooldownLeft, cfg.eStardustCost, PlayerCombat.SkillSlot.E);
 
             rSlot.Fill.fillAmount = Ratio(combat.UltGauge, combat.UltGaugeMax);
             rSlot.Value.text = combat.UltReady ? "R!" : $"{Mathf.FloorToInt(combat.UltGauge)}";
@@ -159,7 +169,50 @@ namespace AstralKin.GameUI
             if (motor == null) return false;
             health = motor.GetComponent<PlayerHealth>();
             combat = motor.GetComponent<PlayerCombat>();
+            if (hookedCombat != combat)
+            {
+                if (hookedCombat != null) hookedCombat.StardustShort -= OnStardustShort;
+                hookedCombat = combat;
+                if (hookedCombat != null) hookedCombat.StardustShort += OnStardustShort;
+            }
             return health != null && combat != null;
+        }
+
+        void OnDestroy()
+        {
+            if (hookedCombat != null) hookedCombat.StardustShort -= OnStardustShort;
+        }
+
+        void OnStardustShort(PlayerCombat.SkillSlot slot)
+        {
+            shortFlashUntil = Time.unscaledTime + ShortFlashSeconds;
+            shortSlot = slot;
+        }
+
+        /// <summary>별가루 칸: 지금/최대. 모자라서 스킬이 안 나갔으면 잠깐 붉게 깜빡인다.</summary>
+        void UpdateStardust(PlayerConfig cfg)
+        {
+            stardustFill.fillAmount = Ratio(combat.Stardust, combat.StardustMax);
+            bool flashing = Time.unscaledTime < shortFlashUntil;
+            bool blinkOn = flashing && Mathf.FloorToInt((shortFlashUntil - Time.unscaledTime) * 12f) % 2 == 0;
+            stardustFill.color = blinkOn ? StardustShortColor : StardustColor;
+            string text = $"별가루 {Mathf.FloorToInt(combat.Stardust)}/{Mathf.CeilToInt(combat.StardustMax)}";
+            if (flashing)
+            {
+                float cost = shortSlot == PlayerCombat.SkillSlot.Q ? cfg.qStardustCost : cfg.eStardustCost;
+                text += $" (부족: {cost:0} 필요)";
+            }
+            stardustText.text = text;
+            stardustText.color = flashing ? StardustShortColor : TextColor;
+        }
+
+        /// <summary>쿨타임이 아닌데 별가루가 모자라면 스킬 칸에 드는 양을 붉게 보여 준다.</summary>
+        void ShowCostIfShort(Slot slot, float cooldownLeft, float cost, PlayerCombat.SkillSlot which)
+        {
+            bool shortNow = cooldownLeft <= 0f && cost > 0f && combat.Stardust < cost;
+            if (shortNow) slot.Value.text = $"{cost:0}";
+            slot.Value.color = shortNow ? StardustShortColor : TextColor;
+            slot.Frame.color = shortNow && Time.unscaledTime < shortFlashUntil && shortSlot == which ? StardustShortColor : Frame;
         }
 
         void UpdateDash(int charges, int max, float rechargeProgress)
