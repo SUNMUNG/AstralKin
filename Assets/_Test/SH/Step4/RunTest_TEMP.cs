@@ -189,12 +189,16 @@ namespace AstralKin.TestSH
         {
             foreach (var p in PlayerNetwork.All)
             {
-                if (p == null || formArtApplied.Contains(p)) continue;
+                if (p == null) continue;
                 var form = p.Form != null ? p.Form.Current : null;
                 var animator = p.GetComponentInChildren<DirectionalSpriteAnimator>();
                 if (form == null || form.animSet == null || animator == null) continue;
                 // TEMP: 별의 아이 1단이면 대기 그림이 맨손인 묶음을 쓴다 (EmptyHand_TEMP 폴더 참고).
                 var baseSet = emptyHandSet_TEMP != null && form.animSet == emptyHandFrom_TEMP ? emptyHandSet_TEMP : form.animSet;
+                // PlayerForm.Start()나 새 판 시작(ResetToBase)이 그림 묶음을 형태의 원래 묶음으로 되돌리면 다시 맨손 묶음으로 바꾼다.
+                // 이게 없으면 플레이어가 생긴 프레임의 순서에 따라 맨손 묶음이 한 번 덮어씌워진 뒤 돌아오지 않아, 예전 검 든 그림만 보인다.
+                if (baseSet != form.animSet && animator.AnimSet == form.animSet) animator.AnimSet = baseSet;
+                if (formArtApplied.Contains(p)) continue;
                 if (animator.AnimSet != baseSet) animator.AnimSet = baseSet;
                 // TEMP: 맨손 별의 아이면 내 플레이어에 별자리 검 기본 공격 1~3타와 강공격을 연결한다 (StarSword_TEMP 폴더 참고).
                 // 이게 붙으면 예전 콤보 그림(검을 든 몸) 연결은 쓰지 않는다.
