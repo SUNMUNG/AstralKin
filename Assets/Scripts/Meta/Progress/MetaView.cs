@@ -7,9 +7,10 @@ using UnityEngine.InputSystem;
 namespace AstralKin.Meta
 {
     /// <summary>
-    /// TEMP: 거점의 영구 강화·해금·맵과 승천·도감 화면, 그리고 판이 끝났을 때의 결과 화면 (테스트 기획 9장, Q28, Q31).
+    /// TEMP: 거점의 맵과 승천·도감 화면, 그리고 판이 끝났을 때의 결과 화면 (테스트 기획 9장, Q28, Q31).
     /// 임시 화면이라 IMGUI로 그린다. 정식 화면(픽셀 UI)은 6단계 UI 작업에서 바꾼다.
-    /// - F2로 열고 닫는다. 마을에서는 해금·상점·게시판 장소에서 F로도 열린다.
+    /// - 영구 강화와 선택지 해금은 픽셀 UI 별빛 나무(MetaTreeView)로 옮겼다 (12/4 NK). Upgrades·Unlocks 탭으로 열면 나무가 열린다.
+    /// - F2로 별빛 나무를 열고 닫는다. 마을에서는 해금·상점(나무), 게시판(맵과 승천) 장소에서 F로도 열린다.
     /// - 사는 것은 판 밖(마을, 판 시작 전)에서만 된다. 판 중에는 보기만 한다.
     /// - 결과 화면은 판이 끝나면 모든 PC에 뜨고, 각자 받은 별빛을 보여 준다.
     /// </summary>
@@ -18,7 +19,7 @@ namespace AstralKin.Meta
         public enum Tab { Upgrades, Unlocks, Maps, Codex }
 
         static MetaView instance;
-        static readonly string[] TabNames = { "영구 강화", "선택지 해금", "맵과 승천", "도감" };
+        static readonly string[] TabNames = { "별빛 나무", "", "맵과 승천", "도감" };
 
         bool open;
         Tab tab;
@@ -41,11 +42,19 @@ namespace AstralKin.Meta
         public static void Open(Tab tab)
         {
             if (instance == null) return;
+            // 영구 강화·선택지 해금은 별빛 나무 화면이다
+            if (tab == Tab.Upgrades || tab == Tab.Unlocks)
+            {
+                instance.SetOpen(false);
+                MetaTreeView.Open();
+                return;
+            }
+            MetaTreeView.Close();
             instance.tab = tab;
             instance.SetOpen(true);
         }
 
-        public static bool IsOpen => instance != null && (instance.open || instance.result != null);
+        public static bool IsOpen => instance != null && (instance.open || instance.result != null) || MetaTreeView.IsOpen;
 
         void OnEnable() => RunSummary.Settled += OnSettled;
         void OnDisable() => RunSummary.Settled -= OnSettled;
@@ -111,7 +120,13 @@ namespace AstralKin.Meta
         void Update()
         {
             var kb = Keyboard.current;
-            if (kb != null && kb.f2Key.wasPressedThisFrame) SetOpen(!open);
+            // F2: 이 화면이 열려 있으면 닫고, 아니면 별빛 나무를 열고 닫는다
+            if (kb != null && kb.f2Key.wasPressedThisFrame)
+            {
+                if (open) SetOpen(false);
+                else if (MetaTreeView.IsOpen) MetaTreeView.Close();
+                else MetaTreeView.Open();
+            }
             // 결과 화면: 자동 시험(봇)이면 4초 뒤, 아니면 30초 뒤 스스로 닫힌다
             if (result != null && Time.unscaledTime - resultShownAt > (ChoiceView.AutoPick ? 4f : 30f)) result = null;
         }
@@ -152,8 +167,14 @@ namespace AstralKin.Meta
             GUILayout.BeginHorizontal();
             for (int i = 0; i < TabNames.Length; i++)
             {
+                if (TabNames[i].Length == 0) continue;
                 GUI.enabled = (int)tab != i;
-                if (GUILayout.Button(TabNames[i], GUILayout.Height(30f))) { tab = (Tab)i; scroll = Vector2.zero; }
+                if (GUILayout.Button(TabNames[i], GUILayout.Height(30f)))
+                {
+                    if ((Tab)i == Tab.Upgrades) { Open(Tab.Upgrades); GUILayout.EndHorizontal(); GUILayout.EndArea(); return; }
+                    tab = (Tab)i;
+                    scroll = Vector2.zero;
+                }
             }
             GUI.enabled = true;
             if (GUILayout.Button("닫기 (F2)", GUILayout.Height(30f), GUILayout.Width(100f))) SetOpen(false);
@@ -163,50 +184,11 @@ namespace AstralKin.Meta
             scroll = GUILayout.BeginScrollView(scroll);
             switch (tab)
             {
-                case Tab.Upgrades: DrawUpgrades(canBuy); break;
-                case Tab.Unlocks: DrawUnlocks(canBuy); break;
                 case Tab.Maps: DrawMaps(canBuy); break;
                 case Tab.Codex: DrawCodex(); break;
             }
             GUILayout.EndScrollView();
             GUILayout.EndArea();
-        }
-
-        void DrawUpgrades(bool canBuy)
-        {
-            GUILayout.Label("수치 강화는 낮은 상한까지만 있다. 그 뒤로는 선택지 해금에 별빛을 쓴다.", small);
-            for (int i = 0; i < MetaRules.Upgrades.Length; i++)
-            {
-                var def = MetaRules.Upgrades[i];
-                int level = MetaSave.UpgradeLevel((MetaUpgrade)i);
-                bool max = level >= def.MaxLevel;
-                int cost = MetaRules.UpgradeCost(level);
-                GUILayout.BeginHorizontal(GUILayout.Height(34f));
-                GUILayout.Label($"{def.Name}  {level}/{def.MaxLevel}단계   지금 +{level * def.PerLevel:0.#}{def.Unit}" +
-                                (max ? "" : $"  →  +{(level + 1) * def.PerLevel:0.#}{def.Unit}"), label, GUILayout.Width(500f));
-                GUI.enabled = canBuy && !max && MetaSave.Starlight >= cost;
-                if (GUILayout.Button(max ? "최대" : $"강화 ({cost})", GUILayout.Width(150f), GUILayout.Height(30f))) MetaSave.TryBuyUpgrade((MetaUpgrade)i);
-                GUI.enabled = true;
-                GUILayout.EndHorizontal();
-            }
-        }
-
-        void DrawUnlocks(bool canBuy)
-        {
-            foreach (var u in MetaRules.Unlocks)
-            {
-                bool owned = MetaSave.HasUnlock(u.Id);
-                bool ready = string.IsNullOrEmpty(u.NotReady);
-                GUILayout.BeginHorizontal(GUILayout.Height(40f));
-                GUILayout.BeginVertical(GUILayout.Width(540f));
-                GUILayout.Label(u.Name, owned ? good : label);
-                GUILayout.Label(ready ? u.Description : $"{u.Description} (준비 중: {u.NotReady})", small);
-                GUILayout.EndVertical();
-                GUI.enabled = canBuy && !owned && ready && MetaSave.Starlight >= u.Cost;
-                if (GUILayout.Button(owned ? "열림" : !ready ? "준비 중" : $"열기 ({u.Cost})", GUILayout.Width(130f), GUILayout.Height(34f))) MetaSave.TryBuyUnlock(u.Id);
-                GUI.enabled = true;
-                GUILayout.EndHorizontal();
-            }
         }
 
         void DrawMaps(bool canBuy)

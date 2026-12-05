@@ -163,8 +163,13 @@ namespace AstralKin.DevTools
             GUILayout.BeginHorizontal();
             if (GUILayout.Button("아이템 묶음 모두 열기"))
             {
-                foreach (var u in MetaRules.Unlocks)
-                    if (u.ItemPrefixes != null && !MetaSave.HasUnlock(u.Id)) MetaSave.Data.unlocks.Add(u.Id);
+                // 별빛 나무의 도감 노드를 모두 최대 단계로 (시험용)
+                foreach (var node in MetaTree.Nodes)
+                {
+                    if (node.Bundles == null) continue;
+                    MetaSave.Data.tree.RemoveAll(e => e.id == node.Id);
+                    MetaSave.Data.tree.Add(new TreeLevel { id = node.Id, level = node.MaxLevel });
+                }
                 MetaSave.Commit();
             }
             if (GUILayout.Button("세이브 지우기")) MetaSave.Wipe();

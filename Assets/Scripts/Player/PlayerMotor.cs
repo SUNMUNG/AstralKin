@@ -52,9 +52,9 @@ namespace AstralKin.Player
         /// <summary>대시 최대 횟수 (형태 수치 + 아이템).</summary>
         public int MaxDashCharges => Mathf.Max(1, Mathf.Max(config.dashCharges + Bonuses.ExtraDashCharges, Bonuses.MinDashCharges));
         /// <summary>대시 재사용 대기시간 (시너지 오로라로 줄어든다).</summary>
-        float DashCooldown => config.dashCooldown * (1f - Mathf.Clamp(Bonuses.DashCooldownReductionPercent, 0f, 80f) / 100f);
+        float DashCooldown => config.dashCooldown * (1f - Mathf.Clamp(Bonuses.DashCooldownReductionPercent + Bonuses.MetaDashCooldownReductionPercent, 0f, 80f) / 100f);
         /// <summary>대시 거리 (시너지 오로라로 늘어난다).</summary>
-        float DashDistance => config.dashDistance * (1f + Mathf.Max(-50f, Bonuses.DashDistancePercent) / 100f);
+        float DashDistance => config.dashDistance * (1f + Mathf.Max(-50f, Bonuses.DashDistancePercent + Bonuses.MetaDashDistancePercent) / 100f);
         /// <summary>적이 이 플레이어를 노리지 않는다 (시너지 달 은신). 멀티에서는 PlayerNetwork가 다른 PC에 보낸다.</summary>
         public bool HiddenFromEnemies { get; set; }
         public float DashRechargeProgress => DashCooldown <= 0f ? 1f : 1f - dashRechargeTimer / DashCooldown;

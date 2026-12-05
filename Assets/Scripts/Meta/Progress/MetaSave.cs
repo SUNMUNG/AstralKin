@@ -6,17 +6,29 @@ using UnityEngine;
 
 namespace AstralKin.Meta
 {
+    /// <summary>별빛 나무 노드 하나의 단계 (저장용).</summary>
+    [Serializable]
+    public class TreeLevel
+    {
+        public string id;
+        public int level;
+    }
+
     /// <summary>저장 파일 내용 (테스트 기획 Q38, 16-3 "저장 파일에 넣는 것"). 판 중간 상태는 넣지 않는다 (Q1).</summary>
     [Serializable]
     public class MetaData
     {
-        /// <summary>저장 형식 버전.</summary>
-        public int version = 1;
+        /// <summary>저장 형식 버전. 2부터 별빛 나무 (12/4 NK).</summary>
+        public int version = 2;
         /// <summary>영구 화폐 (별빛).</summary>
         public int starlight;
-        /// <summary>영구 수치 강화 단계 (MetaUpgrade 순서).</summary>
+        /// <summary>별빛 나무 노드 단계 (MetaTree 노드 id). 뿌리는 적지 않는다 (늘 1단계).</summary>
+        public List<TreeLevel> tree = new List<TreeLevel>();
+        /// <summary>고르기 노드에서 켠 쪽 ("짝:노드 id").</summary>
+        public List<string> treeChoices = new List<string>();
+        /// <summary>예전(버전 1) 영구 수치 강화 단계. 버전 2로 옮길 때만 읽고, 지우지 않고 남겨 둔다.</summary>
         public int[] upgrades = new int[6];
-        /// <summary>산 선택지 해금 (MetaRules.Unlocks의 Id).</summary>
+        /// <summary>예전(버전 1) 선택지 해금 id. 버전 2로 옮길 때만 읽고, 지우지 않고 남겨 둔다.</summary>
         public List<string> unlocks = new List<string>();
         /// <summary>열린 마지막 맵 (3 = 1~3맵, 6 = 블랙홀까지).</summary>
         public int openMaps = MetaRules.BaseOpenMaps;
@@ -40,14 +52,19 @@ namespace AstralKin.Meta
         /// <summary>파일이 낡았거나 값이 비어 있을 때 쓸 수 있는 모양으로 고친다.</summary>
         public void Fix()
         {
-            if (upgrades == null || upgrades.Length != MetaRules.Upgrades.Length)
-            {
-                var old = upgrades ?? new int[0];
-                upgrades = new int[MetaRules.Upgrades.Length];
-                for (int i = 0; i < upgrades.Length && i < old.Length; i++) upgrades[i] = old[i];
-            }
-            for (int i = 0; i < upgrades.Length; i++) upgrades[i] = Mathf.Clamp(upgrades[i], 0, MetaRules.Upgrades[i].MaxLevel);
+            upgrades ??= new int[0];
             unlocks ??= new List<string>();
+            tree ??= new List<TreeLevel>();
+            treeChoices ??= new List<string>();
+            if (version < 2) MigrateToTree();
+            // 나무: 모르는 노드는 두고(다음 버전용), 아는 노드는 단계를 0~최대로 맞춘다
+            tree.RemoveAll(e => e == null || string.IsNullOrEmpty(e.id) || e.level <= 0);
+            foreach (var e in tree)
+            {
+                var node = MetaTree.Find(e.id);
+                if (node != null) e.level = Mathf.Clamp(e.level, 0, node.MaxLevel);
+            }
+            treeChoices.RemoveAll(c => string.IsNullOrEmpty(c) || c.IndexOf(':') < 0);
             hiddenForms ??= new List<string>();
             bossFirstKills ??= new List<int>();
             seenItems ??= new List<string>();
@@ -57,11 +74,38 @@ namespace AstralKin.Meta
             ascension = Mathf.Clamp(ascension, 0, MetaRules.MaxAscension);
             ascensionSelected = Mathf.Clamp(ascensionSelected, 0, ascension);
         }
+
+        /// <summary>
+        /// 버전 1 → 2: 예전 영구 강화 6종과 선택지 해금을 같은 노드로 옮긴다 (산 단계·해금은 그대로 이어진다).
+        /// 자리 효과 묶음 4개는 한 노드(4단계)가 되어서, 산 묶음 수만큼 단계를 준다 (앞 묶음부터 열린다).
+        /// </summary>
+        void MigrateToTree()
+        {
+            string[] oldUpgradeIds = { "hp", "atk", "start_currency", "stardust", "heal", "starlight" };
+            for (int i = 0; i < oldUpgradeIds.Length && i < upgrades.Length; i++)
+                if (upgrades[i] > 0) SetTree(oldUpgradeIds[i], upgrades[i]);
+            int positionBundles = 0;
+            foreach (var id in unlocks)
+            {
+                if (id != null && id.StartsWith("bundle_pos")) positionBundles++;
+                else if (MetaTree.Find(id) != null) SetTree(id, 1);
+            }
+            if (positionBundles > 0) SetTree("bundle_pos", positionBundles);
+            version = 2;
+            Debug.Log($"[MetaSave] 예전 영구 강화·해금을 별빛 나무로 옮겼다: 노드 {tree.Count}개");
+        }
+
+        void SetTree(string id, int level)
+        {
+            foreach (var e in tree)
+                if (e.id == id) { e.level = Mathf.Max(e.level, level); return; }
+            tree.Add(new TreeLevel { id = id, level = level });
+        }
     }
 
     /// <summary>
     /// 영구 진행 저장 (테스트 기획 Q38): 영구 화폐, 강화, 해금, 승천, 도감만 각자 컴퓨터에 JSON 한 파일로 둔다.
-    /// 위치는 Application.persistentDataPath 아래. 스팀 자동 클라우드는 스팀웍스 설정에서 이 폴더를 지정하면 되고 코드는 필요 없다.
+    /// 영구 성장은 별빛 나무 노드 단계로 둔다 (MetaTree, 버전 2). 위치는 Application.persistentDataPath 아래. 스팀 자동 클라우드는 스팀웍스 설정에서 이 폴더를 지정하면 되고 코드는 필요 없다.
     /// 협동에서는 각자 자기 진행을 저장한다. 열린 맵과 승천 단계는 방을 연 사람의 것을 따른다.
     /// TEMP: 테스트 기획 구현이라 파일 이름을 testplan_save.json으로 둔다 (실행 인자 -savename 이름 으로 바꿀 수 있다. 한 PC에서 창 두 개를 띄울 때 쓴다).
     /// </summary>
@@ -174,51 +218,118 @@ namespace AstralKin.Meta
             return true;
         }
 
-        // ---- 영구 수치 강화 ----
+        // ---- 별빛 나무 ----
 
-        public static int UpgradeLevel(MetaUpgrade upgrade) => Data.upgrades[(int)upgrade];
-
-        /// <summary>그 강화의 지금 효과 (단계 × 단계당 값).</summary>
-        public static float UpgradeValue(MetaUpgrade upgrade) => UpgradeLevel(upgrade) * MetaRules.Upgrades[(int)upgrade].PerLevel;
-
-        public static bool TryBuyUpgrade(MetaUpgrade upgrade)
+        /// <summary>노드의 산 단계 (뿌리는 늘 1).</summary>
+        public static int NodeLevel(string id)
         {
-            int i = (int)upgrade;
-            int level = Data.upgrades[i];
-            if (level >= MetaRules.Upgrades[i].MaxLevel || !TrySpend(MetaRules.UpgradeCost(level))) return false;
-            Data.upgrades[i] = level + 1;
-            Debug.Log($"[Meta] 영구 강화: {MetaRules.Upgrades[i].Name} {level + 1}단계, 남은 {MetaRules.Currency} {Data.starlight}");
+            if (id == MetaTree.RootId) return 1;
+            foreach (var e in Data.tree)
+                if (e.id == id) return e.level;
+            return 0;
+        }
+
+        /// <summary>효과가 켜져 있는 단계: 준비 중인 노드는 0, 고르기 노드는 고른 쪽만.</summary>
+        public static int ActiveLevel(TreeNode node)
+        {
+            if (node == null || !string.IsNullOrEmpty(node.NotReady)) return 0;
+            int level = NodeLevel(node.Id);
+            if (level <= 0) return 0;
+            if (node.Kind == TreeNodeKind.Choice && Chosen(node.Pair) != node.Id) return 0;
+            return level;
+        }
+
+        /// <summary>그 짝(고르기)을 연 적이 있는지 (둘 중 하나라도 샀는지).</summary>
+        public static bool PairOwned(string pair)
+        {
+            foreach (var n in MetaTree.PairNodes(pair)) if (NodeLevel(n.Id) > 0) return true;
+            return false;
+        }
+
+        /// <summary>그 짝에서 지금 켠 노드 id (없으면 null).</summary>
+        public static string Chosen(string pair)
+        {
+            if (string.IsNullOrEmpty(pair)) return null;
+            string prefix = pair + ":";
+            foreach (var c in Data.treeChoices)
+                if (c.StartsWith(prefix, StringComparison.Ordinal)) return c.Substring(prefix.Length);
+            return null;
+        }
+
+        static void SetChosen(string pair, string id)
+        {
+            Data.treeChoices.RemoveAll(c => c.StartsWith(pair + ":", StringComparison.Ordinal));
+            Data.treeChoices.Add(pair + ":" + id);
+        }
+
+        /// <summary>앞 노드를 샀는지 (앞이 짝 이름이면 그 짝을 열었는지).</summary>
+        public static bool ParentOwned(TreeNode node)
+        {
+            if (node == null || string.IsNullOrEmpty(node.Parent)) return true;
+            return MetaTree.Find(node.Parent) != null ? NodeLevel(node.Parent) > 0 : PairOwned(node.Parent);
+        }
+
+        /// <summary>지금 한 단계 살 수 있는지. 못 사면 이유를 돌려준다 (별빛 부족도 이유).</summary>
+        public static bool CanBuyNode(TreeNode node, out string reason)
+        {
+            reason = "";
+            if (node == null || node.Kind == TreeNodeKind.Root) { reason = "뿌리는 처음부터 있다"; return false; }
+            if (!string.IsNullOrEmpty(node.NotReady)) { reason = "준비 중: " + node.NotReady; return false; }
+            int level = NodeLevel(node.Id);
+            if (level >= node.MaxLevel) { reason = "최대 단계"; return false; }
+            if (!ParentOwned(node))
+            {
+                var parent = MetaTree.Find(node.Parent);
+                reason = parent != null ? $"'{parent.Name}'을(를) 먼저 열어야 한다" : "앞의 고르기 노드를 먼저 열어야 한다";
+                return false;
+            }
+            if (node.Kind == TreeNodeKind.Choice && PairOwned(node.Pair)) { reason = "이미 연 고르기다. 마을에서 무료로 바꿀 수 있다"; return false; }
+            if (Data.starlight < node.Cost(level)) { reason = $"{MetaRules.Currency}이 모자라다"; return false; }
+            return true;
+        }
+
+        public static bool TryBuyNode(string id)
+        {
+            var node = MetaTree.Find(id);
+            if (!CanBuyNode(node, out _)) return false;
+            int level = NodeLevel(id);
+            if (!TrySpend(node.Cost(level))) return false;
+            bool found = false;
+            foreach (var e in Data.tree)
+                if (e.id == id) { e.level = level + 1; found = true; break; }
+            if (!found) Data.tree.Add(new TreeLevel { id = id, level = level + 1 });
+            if (node.Kind == TreeNodeKind.Choice) SetChosen(node.Pair, id);
+            Debug.Log($"[Meta] 별빛 나무: {node.Name} {level + 1}/{node.MaxLevel}단계, 남은 {MetaRules.Currency} {Data.starlight}");
             Commit();
             return true;
         }
 
-        // ---- 선택지 해금 ----
-
-        public static bool HasUnlock(string id) => Data.unlocks.Contains(id);
-
-        public static bool TryBuyUnlock(string id)
+        /// <summary>고르기 노드: 연 짝에서 다른 쪽으로 바꾼다 (무료). 판 밖에서만 부른다.</summary>
+        public static bool TrySwitchChoice(string id)
         {
-            foreach (var u in MetaRules.Unlocks)
-            {
-                if (u.Id != id) continue;
-                if (HasUnlock(id) || !string.IsNullOrEmpty(u.NotReady) || !TrySpend(u.Cost)) return false;
-                Data.unlocks.Add(id);
-                Debug.Log($"[Meta] 해금: {u.Name}, 남은 {MetaRules.Currency} {Data.starlight}");
-                Commit();
-                return true;
-            }
-            return false;
+            var node = MetaTree.Find(id);
+            if (node == null || node.Kind != TreeNodeKind.Choice || !PairOwned(node.Pair) || Chosen(node.Pair) == id) return false;
+            // 바꾼 쪽도 산 것으로 둔다 (단계 1)
+            if (NodeLevel(id) <= 0) Data.tree.Add(new TreeLevel { id = id, level = 1 });
+            SetChosen(node.Pair, id);
+            Debug.Log($"[Meta] 별빛 나무 고르기 바꿈: {node.Name}");
+            Commit();
+            return true;
         }
 
-        /// <summary>그 아이템(에셋 파일 이름)이 아직 사지 않은 묶음에 들어 있는지.</summary>
+        /// <summary>예전 해금 id로 켜져 있는지 (해금은 같은 id의 노드다).</summary>
+        public static bool HasUnlock(string id) => ActiveLevel(MetaTree.Find(id)) > 0;
+
+        /// <summary>그 아이템(에셋 파일 이름)이 아직 열지 않은 도감 묶음에 들어 있는지.</summary>
         public static bool IsItemLocked(string itemId)
         {
             if (string.IsNullOrEmpty(itemId)) return false;
-            foreach (var u in MetaRules.Unlocks)
+            foreach (var node in MetaTree.Nodes)
             {
-                if (u.ItemPrefixes == null) continue;
-                foreach (var prefix in u.ItemPrefixes)
-                    if (itemId.StartsWith(prefix, StringComparison.Ordinal)) return !HasUnlock(u.Id);
+                if (node.Bundles == null) continue;
+                for (int k = 0; k < node.Bundles.Length; k++)
+                    foreach (var prefix in node.Bundles[k])
+                        if (itemId.StartsWith(prefix, StringComparison.Ordinal)) return NodeLevel(node.Id) <= k;
             }
             return false;
         }
