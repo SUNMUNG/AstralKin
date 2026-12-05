@@ -14,6 +14,7 @@ namespace AstralKin.Meta
     /// - 아래 뿌리(별의 씨앗)에서 줄기가 자라 공격·생존·탐험·기술 4갈래로 갈라진다. 노드를 누르면 아래 칸에 설명과 사기 버튼이 나온다.
     /// - 노드 모양: 원 = 수치(여러 단계), 네모 = 해금, 마름모 = 고르기(짝 중 하나), 큰 팔각 = 큰 별.
     /// - 사는 것과 고르기 바꾸기는 판 밖(마을)에서만 된다. 판 중에는 보기만 한다.
+    /// - 나무가 화면보다 높아서(2차 노드) 나무 칸은 위아래로 굴린다 (마우스 휠·끌기). 열면 뿌리(아래)부터 보인다.
     /// - F2(별빛 제단 MetaView가 받아서 연다), 마을의 별 관측소·상점 장소에서 열린다. ESC나 F2로 닫는다.
     /// TEMP: 색, 노드 크기, 위치는 느낌 보기용 임시값이다. 노드 아이콘은 아이템 아이콘을 빌려 쓴다 (최종 아이콘은 SH).
     /// </summary>
@@ -22,7 +23,7 @@ namespace AstralKin.Meta
         static MetaTreeView instance;
 
         // 화면 배치 (640×360 기준 px)
-        const float TreeX = 10f, TreeY = 72f, TreeW = 620f, TreeH = 262f;
+        const float TreeX = 10f, TreeY = 72f, TreeW = 620f, TreeH = 250f; // 위 머리줄(제목·버튼)과 겹치지 않게 (2차에서 262 → 250)
         const float CellX = 44.5f, CellY = 34f, OffsetX = 24f, OffsetY = 12f;
 
         static readonly Color Wood = new Color(0.78f, 0.6f, 0.38f);
@@ -66,6 +67,8 @@ namespace AstralKin.Meta
         TreeNode selected;
         bool open;
         PlayerMotor lockedMotor;
+        ScrollRect scroll;
+        bool scrolledOnce;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
@@ -111,6 +114,12 @@ namespace AstralKin.Meta
                 canvasGo.SetActive(true);
                 if (selected == null) selected = MetaTree.Find("atk");
                 Refresh();
+                if (!scrolledOnce && scroll != null)
+                {
+                    scrolledOnce = true;
+                    Canvas.ForceUpdateCanvases();
+                    scroll.verticalNormalizedPosition = 0f; // 처음 열면 뿌리부터
+                }
                 var motor = PlayerMotor.Local;
                 if (motor != null && motor.InputEnabled)
                 {
@@ -155,9 +164,25 @@ namespace AstralKin.Meta
             kit.Button(root, "Codex", new Vector2(474, 329), new Vector2(64, 20), "도감", () => { SetOpen(false); MetaView.Open(MetaView.Tab.Codex); });
             kit.Button(root, "Close", new Vector2(542, 329), new Vector2(82, 20), "닫기 (F2)", () => SetOpen(false));
 
-            var tree = kit.Rect(root, "Tree", new Vector2(TreeX, TreeY), new Vector2(TreeW, TreeH));
-            var lineLayer = kit.Rect(tree, "Lines", Vector2.zero, new Vector2(TreeW, TreeH));
-            var nodeLayer = kit.Rect(tree, "Nodes", Vector2.zero, new Vector2(TreeW, TreeH));
+            // 나무 칸: 보이는 창(viewport) 안에서 나무(content)를 위아래로 굴린다
+            var viewport = kit.Rect(root, "TreeView", new Vector2(TreeX, TreeY), new Vector2(TreeW, TreeH));
+            viewport.gameObject.AddComponent<RectMask2D>();
+            var catcher = viewport.gameObject.AddComponent<Image>(); // 빈 곳에서도 휠·끌기를 받는다
+            catcher.color = Color.clear;
+            float contentH = ContentHeight();
+            var tree = kit.Rect(viewport, "Tree", Vector2.zero, new Vector2(TreeW, contentH));
+            scroll = viewport.gameObject.AddComponent<ScrollRect>();
+            scroll.viewport = viewport;
+            scroll.content = tree;
+            scroll.horizontal = false;
+            scroll.vertical = true;
+            scroll.movementType = ScrollRect.MovementType.Clamped;
+            scroll.inertia = false;
+            scroll.scrollSensitivity = ScrollStep;
+            if (contentH > TreeH)
+                kit.Label(root, "ScrollHint", new Vector2(300, 334), new Vector2(94, 14), "휠·끌기: 위아래", TextAnchor.MiddleRight, 8, MenuKit.DimText);
+            var lineLayer = kit.Rect(tree, "Lines", Vector2.zero, new Vector2(TreeW, contentH));
+            var nodeLayer = kit.Rect(tree, "Nodes", Vector2.zero, new Vector2(TreeW, contentH));
 
             // 갈래 이름
             BranchLabel(tree, TreeBranch.Tech, new Vector2(1.1f, 2.45f));
@@ -220,6 +245,17 @@ namespace AstralKin.Meta
         }
 
         static Vector2 NodePos(Vector2 cell) => new Vector2(OffsetX + cell.x * CellX, OffsetY + cell.y * CellY);
+
+        /// <summary>TEMP: 휠 한 칸에 굴리는 양(px), 나무 맨 위 여백.</summary>
+        const float ScrollStep = 24f, TopMargin = 26f;
+
+        /// <summary>나무 전체 높이 (가장 높은 노드 + 여백). 보이는 칸보다 작으면 칸 높이.</summary>
+        static float ContentHeight()
+        {
+            float top = 0f;
+            foreach (var n in MetaTree.Nodes) top = Mathf.Max(top, NodePos(n.Pos).y);
+            return Mathf.Max(TreeH, top + TopMargin);
+        }
 
         Image Line(Transform parent, Vector2 a, Vector2 b, float thick)
         {
