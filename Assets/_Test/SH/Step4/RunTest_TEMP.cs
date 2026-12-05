@@ -196,8 +196,17 @@ namespace AstralKin.TestSH
                 // TEMP: 별의 아이 1단이면 대기 그림이 맨손인 묶음을 쓴다 (EmptyHand_TEMP 폴더 참고).
                 var baseSet = emptyHandSet_TEMP != null && form.animSet == emptyHandFrom_TEMP ? emptyHandSet_TEMP : form.animSet;
                 if (animator.AnimSet != baseSet) animator.AnimSet = baseSet;
+                // TEMP: 맨손 별의 아이면 내 플레이어에 별자리 검 기본 공격 1~3타와 강공격을 연결한다 (StarSword_TEMP 폴더 참고).
+                // 이게 붙으면 예전 콤보 그림(검을 든 몸) 연결은 쓰지 않는다.
+                bool swordFx = p.GetComponent<StarChildSwordFx_TEMP>() != null;
+                if (p.IsOwner && !swordFx && emptyHandSet_TEMP != null && baseSet == emptyHandSet_TEMP && p.Motor != null && p.Combat != null)
+                {
+                    var fx = p.gameObject.AddComponent<StarChildSwordFx_TEMP>();
+                    swordFx = fx.Init(p.Motor, p.Combat, animator, baseSet);
+                    if (!swordFx) Destroy(fx);
+                }
                 // TEMP: 내 플레이어에 1~3타 콤보 그림 연결 (Combo_TEMP 폴더 참고).
-                if (p.IsOwner && comboHit2_TEMP != null && p.GetComponent<StarChildCombo_TEMP>() == null)
+                if (!swordFx && p.IsOwner && comboHit2_TEMP != null && p.GetComponent<StarChildCombo_TEMP>() == null)
                     p.gameObject.AddComponent<StarChildCombo_TEMP>().Init(p.Motor, animator, baseSet, comboHit2_TEMP, comboHit3_TEMP);
                 // TEMP: 내 플레이어에 Q 초승달 검기 그림 연결 (SkillQ_TEMP 폴더 참고).
                 if (p.IsOwner && skillQSets_TEMP != null && skillQSets_TEMP.Length > 0 && p.GetComponent<StarChildSkillQ_TEMP>() == null)
