@@ -32,8 +32,17 @@ namespace AstralKin.TestSH
         [Tooltip("TEMP: 별의 아이 기본 공격 2타·3타 그림 묶음 (StarChildCombo_TEMP가 쓴다).")]
         [SerializeField] CharacterAnimSet comboHit2_TEMP;
         [SerializeField] CharacterAnimSet comboHit3_TEMP;
+        [Tooltip("TEMP: 별의 아이 Q 초승달 검기 그림 묶음 12장·8장·17장 (StarChildSkillQ_TEMP가 쓴다, 0 키로 바꾸기).")]
+        [SerializeField] CharacterAnimSet[] skillQSets_TEMP;
+        [Tooltip("TEMP: 이 그림 묶음(별의 아이 1단 기본)을 쓰는 플레이어는 대기 그림을 검 없는 맨손으로 바꾼 아래 묶음을 대신 쓴다.")]
+        [SerializeField] CharacterAnimSet emptyHandFrom_TEMP;
+        [SerializeField] CharacterAnimSet emptyHandSet_TEMP;
         [Tooltip("TEMP: 이 테스트 씬에서만 쓰는 기본 공격 간격(초). 0이면 NK 설정 그대로. 모션을 보기 쉽게 늦춘 임시값.")]
         [SerializeField] float attackIntervalOverride_TEMP = 0.5f;
+        [Tooltip("TEMP: 이 테스트 씬에서만 쓰는 대시 시간(초). 0이면 NK 설정 그대로. 구르기 그림은 대시가 끝날 때 마지막 장에 닿게 맞춘다 (0.4면 구르기 0.4초). 미정이라 임시값.")]
+        [SerializeField] float dashDurationOverride_TEMP = 0.4f;
+        [Tooltip("TEMP: 대시 잔상(DashAfterimage)을 붙일지. 구르기와 안 어울려서 지금은 끔. 나중에 구르기용 이펙트를 만들거나 잔상을 다른 이펙트에 쓴다.")]
+        [SerializeField] bool dashAfterimage_TEMP = false;
 
         string joinAddress = "127.0.0.1";
         int autoStartPlayers;
@@ -184,16 +193,36 @@ namespace AstralKin.TestSH
                 var form = p.Form != null ? p.Form.Current : null;
                 var animator = p.GetComponentInChildren<DirectionalSpriteAnimator>();
                 if (form == null || form.animSet == null || animator == null) continue;
-                if (animator.AnimSet != form.animSet) animator.AnimSet = form.animSet;
+                // TEMP: 별의 아이 1단이면 대기 그림이 맨손인 묶음을 쓴다 (EmptyHand_TEMP 폴더 참고).
+                var baseSet = emptyHandSet_TEMP != null && form.animSet == emptyHandFrom_TEMP ? emptyHandSet_TEMP : form.animSet;
+                if (animator.AnimSet != baseSet) animator.AnimSet = baseSet;
                 // TEMP: 내 플레이어에 1~3타 콤보 그림 연결 (Combo_TEMP 폴더 참고).
                 if (p.IsOwner && comboHit2_TEMP != null && p.GetComponent<StarChildCombo_TEMP>() == null)
-                    p.gameObject.AddComponent<StarChildCombo_TEMP>().Init(p.Motor, animator, form.animSet, comboHit2_TEMP, comboHit3_TEMP);
-                // TEMP: 공격 간격을 늦춰 모션을 보기 쉽게 한다. NK 설정 에셋은 건드리지 않고 복사본만 바꾼다 (진화하면 원래 수치로 돌아간다).
-                if (p.IsOwner && attackIntervalOverride_TEMP > 0f && p.Motor != null && p.Motor.Config != null)
+                    p.gameObject.AddComponent<StarChildCombo_TEMP>().Init(p.Motor, animator, baseSet, comboHit2_TEMP, comboHit3_TEMP);
+                // TEMP: 내 플레이어에 Q 초승달 검기 그림 연결 (SkillQ_TEMP 폴더 참고).
+                if (p.IsOwner && skillQSets_TEMP != null && skillQSets_TEMP.Length > 0 && p.GetComponent<StarChildSkillQ_TEMP>() == null)
+                    p.gameObject.AddComponent<StarChildSkillQ_TEMP>().Init(p.Motor, animator, skillQSets_TEMP, baseSet, comboHit2_TEMP, comboHit3_TEMP);
+                // TEMP: 공격 간격을 늦춰 모션을 보기 쉽게 하고, 대시 시간을 구르기 그림 길이에 맞춘다.
+                // NK 설정 에셋은 건드리지 않고 복사본만 바꾼다 (진화하면 원래 수치로 돌아간다).
+                if (p.IsOwner && (attackIntervalOverride_TEMP > 0f || dashDurationOverride_TEMP > 0f) && p.Motor != null && p.Motor.Config != null)
                 {
                     var cfg = Instantiate(p.Motor.Config);
-                    cfg.attackInterval = attackIntervalOverride_TEMP;
+                    if (attackIntervalOverride_TEMP > 0f) cfg.attackInterval = attackIntervalOverride_TEMP;
+                    if (dashDurationOverride_TEMP > 0f) cfg.dashDuration = dashDurationOverride_TEMP;
                     p.Motor.SetConfig(cfg);
+                }
+                // TEMP: NK 코드는 대시 그림을 '대시 시간+0.1초'로 늘리지만, 대시(밀려 움직이기)가 끝나면 바로 대기·달리기로 바뀌어
+                // 구르기 마지막 장(일어서기)이 잘린다. 이 테스트 씬에서만 대시 그림을 대시 시간에 딱 맞춰 다시 튼다.
+                if (p.IsOwner && p.Motor != null)
+                {
+                    var motor = p.Motor;
+                    motor.ActionPlayed += (action, dir, length) =>
+                    {
+                        if (action == PlayerAction.Dash && motor.Config != null && motor.Animator != null)
+                            motor.Animator.Play(PlayerAction.Dash, dir, true, motor.Config.dashDuration);
+                    };
+                    // TEMP: 구르기 시험 이펙트, 별가루 + 무적 테두리 (RollFx_TEMP 폴더 참고, F4로 끔/켬).
+                    if (p.GetComponent<RollFx_TEMP>() == null) p.gameObject.AddComponent<RollFx_TEMP>().Init(motor, animator);
                 }
                 formArtApplied.Add(p);
             }
@@ -201,8 +230,10 @@ namespace AstralKin.TestSH
         }
 
         // TEMP: 대시 잔상(SH 이펙트)을 플레이어에 붙인다. NK가 플레이어 프리팹에 DashAfterimage를 붙이면 지운다.
+        // 대시가 맨손 구르기가 되면서 잔상이 구르는 공을 그대로 찍어 지저분해서, 지금은 끈다 (잔상 코드는 남겨 둠).
         void AttachDashAfterimage_TEMP()
         {
+            if (!dashAfterimage_TEMP) return;
             foreach (var p in PlayerNetwork.All)
             {
                 if (p == null) continue;
