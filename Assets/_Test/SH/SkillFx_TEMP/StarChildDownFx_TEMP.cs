@@ -56,7 +56,8 @@ namespace AstralKin.TestSH
             if (sheet != null && se != null && se.Length > 0 && se[0] != null)
             {
                 collapseSE = new Sprite[3];
-                var pv = new Vector2(se[0].pivot.x / W, se[0].pivot.y / W);
+                // 대기 그림이 80x80보다 작으면(지금 남동은 76x76, 80x80 가운데를 자른 것) 잘린 만큼 기준점을 옮긴다. 안 하면 무너지는 그림이 2px 뜨고 2px 오른쪽으로 밀린다.
+                var pv = new Vector2((se[0].pivot.x + (W - se[0].rect.width) * 0.5f) / W, (se[0].pivot.y + (W - se[0].rect.height) * 0.5f) / W);
                 for (int i = 0; i < 3; i++)
                 {
                     collapseSE[i] = Sprite.Create(sheet, new Rect(i * W, 0, W, W), pv, PPU, 0, SpriteMeshType.FullRect);
@@ -260,7 +261,11 @@ namespace AstralKin.TestSH
             Star(cx, cy, tr < 0.1f ? 5 : Rd(3f * (1f - a)));
         }
 
-        /// <summary>몸 그림 한 장의 점 목록을 만든다 (한 번 만들어 두고 다시 쓴다). 80x80이 아니거나 읽을 수 없는 그림이면 null.</summary>
+        /// <summary>
+        /// 몸 그림 한 장의 점 목록을 만든다 (한 번 만들어 두고 다시 쓴다). 80x80보다 크거나 읽을 수 없는 그림이면 null.
+        /// 80x80보다 작은 그림(지금 남동 대기·달리기는 76x76)은 80x80 판 가운데에 놓고 기준점도 그만큼 옮긴다.
+        /// 예전에는 80x80만 받아서, 남동·남서를 보고 일어나면 부활 연출 없이 그냥 일어났다.
+        /// </summary>
         Prep Get(Sprite s)
         {
             if (s == null) return null;
@@ -268,20 +273,24 @@ namespace AstralKin.TestSH
             Prep result = null;
             var t = s.texture;
             var rc = s.rect;
-            if (t != null && t.isReadable && !s.packed && Mathf.RoundToInt(rc.width) == W && Mathf.RoundToInt(rc.height) == W)
+            int rw = Mathf.RoundToInt(rc.width), rh = Mathf.RoundToInt(rc.height);
+            if (t != null && t.isReadable && !s.packed && rw <= W && rh <= W)
             {
                 try
                 {
                     var src = t.GetPixels32();
                     int x0 = Mathf.RoundToInt(rc.x), y0 = Mathf.RoundToInt(rc.y), tw = t.width;
-                    int cx = Mathf.RoundToInt(s.pivot.x), cy = Mathf.RoundToInt(W - s.pivot.y) + 1; // 가슴 자리 (화면 방식 좌표: 위가 0)
+                    int ol = (W - rw) / 2, ob = (W - rh) / 2;      // 판 안에서 그림 왼쪽·아래 여백
+                    var pivot = new Vector2(s.pivot.x + ol, s.pivot.y + ob);
+                    int cx = Mathf.RoundToInt(pivot.x), cy = Mathf.RoundToInt(W - pivot.y) + 1; // 가슴 자리 (화면 방식 좌표: 위가 0)
                     var list = new List<Px>(1600);
                     float dm = 0.0001f;
-                    for (int y = 0; y < W; y++)
-                        for (int x = 0; x < W; x++)
+                    for (int ry = 0; ry < rh; ry++)
+                        for (int rx = 0; rx < rw; rx++)
                         {
-                            Color32 c = src[(y0 + W - 1 - y) * tw + x0 + x];
+                            Color32 c = src[(y0 + rh - 1 - ry) * tw + x0 + rx];
                             if (c.a == 0) continue;
+                            int x = rx + ol, y = ry + (W - rh - ob);
                             c.a = 255;
                             float dist = Mathf.Sqrt((x - cx) * (x - cx) + (y - cy) * (y - cy));
                             if (dist > dm) dm = dist;
@@ -294,7 +303,7 @@ namespace AstralKin.TestSH
                         }
                     var px = list.ToArray();
                     for (int i = 0; i < px.Length; i++) px[i].k = 0.65f * (px[i].k / dm) + 0.35f * px[i].n;
-                    result = new Prep { px = px, cx = cx, cy = cy, pivot = s.pivot };
+                    result = new Prep { px = px, cx = cx, cy = cy, pivot = pivot };
                 }
                 catch (System.Exception) { result = null; }
             }

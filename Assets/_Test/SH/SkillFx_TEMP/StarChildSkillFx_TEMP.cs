@@ -73,8 +73,13 @@ namespace AstralKin.TestSH
             idleClip = baseSet.Find(PlayerAction.Idle);
             runClip = baseSet.Find(PlayerAction.Run);
             var seIdle = idleClip != null ? idleClip.Get(Dir5.SE) : null;
-            float pivotFromBottom = seIdle != null && seIdle.Length > 0 && seIdle[0] != null ? seIdle[0].pivot.y : 36.84f;
-            castBody = Slice("fx_rcast_body_se_TEMP", 96, 112, CastTicks, new Vector2(0.5f, (pivotFromBottom + 8f) / 112f));
+            // 대기 그림이 80x80보다 작으면(지금 남동은 76x76, 80x80 가운데를 자른 것) 잘린 만큼 기준점을 80x80 칸 기준으로 옮긴다.
+            // 이걸 빼면 시전 몸 그림이 대기 그림보다 2px 떠서 시작·끝에 몸이 튄다 (Unity에서 발 줄을 재서 확인).
+            float pivotFromBottom = seIdle != null && seIdle.Length > 0 && seIdle[0] != null
+                ? seIdle[0].pivot.y + (80f - seIdle[0].rect.height) * 0.5f : 36.84f;
+            // 몸 그림 자리에 들어가므로 원래 몸 그림처럼 Tight 메시로 만든다. 발밑 고리(PlayerVisibility)가 메시 맨 아래로 발을 찾아서,
+            // FullRect면 시전하는 동안 고리가 발보다 19px 아래로 내려갔다 (Unity에서 잼).
+            castBody = Slice("fx_rcast_body_se_TEMP", 96, 112, CastTicks, new Vector2(0.5f, (pivotFromBottom + 8f) / 112f), true);
 
             castBackR = MakeLayer("SkillFx_TEMP cast back");
             castFrontR = MakeLayer("SkillFx_TEMP cast front");
@@ -85,7 +90,7 @@ namespace AstralKin.TestSH
             combat.WaveSpawned += OnWaveSpawned;
         }
 
-        Sprite[] Slice(string name, int fw, int fh, int count, Vector2 pivot)
+        Sprite[] Slice(string name, int fw, int fh, int count, Vector2 pivot, bool tight = false)
         {
             var tex = Resources.Load<Texture2D>(Res + name);
             if (tex == null) { Debug.LogWarning("[StarChildSkillFx_TEMP] 이펙트 시트가 없다: " + name); return null; }
@@ -93,7 +98,7 @@ namespace AstralKin.TestSH
             var frames = new Sprite[count];
             for (int f = 0; f < count; f++)
             {
-                frames[f] = Sprite.Create(tex, new Rect(f % cols * fw, tex.height - (f / cols + 1) * fh, fw, fh), pivot, PPU, 0, SpriteMeshType.FullRect);
+                frames[f] = Sprite.Create(tex, new Rect(f % cols * fw, tex.height - (f / cols + 1) * fh, fw, fh), pivot, PPU, tight ? 1u : 0u, tight ? SpriteMeshType.Tight : SpriteMeshType.FullRect);
                 frames[f].hideFlags = HideFlags.HideAndDontSave;
                 made.Add(frames[f]);
             }

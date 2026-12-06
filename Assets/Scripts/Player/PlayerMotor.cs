@@ -24,6 +24,7 @@ namespace AstralKin.Player
         float dashRechargeTimer;
         float dashUntil;
         float dashStart;
+        float dashFirstStep_TEMP = -1f; // TEMP(시험): 이번 구르기의 첫 물리 한 칸 시각 (속도 곡선을 한 칸 단위로 맞추려고)
         float dashWantUntil; // TEMP(시험): 기억해 둔 구르기 입력이 살아 있는 시각
 
         Vector2 forcedVelocity;
@@ -224,7 +225,10 @@ namespace AstralKin.Player
         float DashCurve_TEMP()
         {
             float length = Mathf.Max(0.01f, dashUntil - dashStart);
-            float t = Mathf.Clamp01((Time.time - dashStart + Time.fixedDeltaTime * 0.5f) / length);
+            // 구르기를 누른 시각(Update)과 물리 한 칸의 시각이 어긋난 정도가 매번 달라서, 누른 시각으로 재면
+            // 거리가 2.79~3.18로 흔들렸다 (Unity에서 잼). 첫 물리 한 칸부터 한 칸씩 세고 각 칸의 가운데 값을 쓰면 항상 3.0이다.
+            if (dashFirstStep_TEMP < dashStart) dashFirstStep_TEMP = Time.time;
+            float t = Mathf.Clamp01((Time.time - dashFirstStep_TEMP + Time.fixedDeltaTime * 0.5f) / length);
             return 1.6f - 1.2f * t;
         }
 
