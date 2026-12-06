@@ -273,6 +273,17 @@ namespace AstralKin.Player
             HitPaused_TEMP?.Invoke(add);
         }
 
+        /// <summary>
+        /// TEMP(시험): 멈춘 동안 새 동작(구르기, 공격·스킬, 피격)이 시작되면 남은 멈춤을 푼다.
+        /// 안 풀면 구르기 앞부분이 제자리에서 첫 장으로 멈춰 있다가 끝이 잘리고, 스킬 그림도 멈춘 만큼 끝이 잘렸다 (Unity에서 잼).
+        /// </summary>
+        void CancelHitPause_TEMP()
+        {
+            if (hitPauseUntil <= Time.time) return;
+            hitPauseUntil = 0f;
+            animator.Resume_TEMP();
+        }
+
         /// <summary>지금 재생 중인 동작이 only일 때만 그 동작 상태를 끝낸다 (이동이 바로 풀리고 대기·달리기 그림으로 돌아간다).</summary>
         public void CancelAction(PlayerAction only)
         {
@@ -304,6 +315,7 @@ namespace AstralKin.Player
         /// <summary>정해진 방향·거리·시간으로 밀어서 움직인다 (대시, 돌진 스킬).</summary>
         public void StartForcedMove(Vector2 dir, float distance, float duration, float invulnerable, Action onEnd = null)
         {
+            CancelHitPause_TEMP();
             duration = Mathf.Max(0.01f, duration);
             forcedVelocity = dir.normalized * (distance / duration);
             forcedUntil = Time.time + duration;
@@ -320,6 +332,7 @@ namespace AstralKin.Player
         /// <param name="hold">동작 그림이 끝난 뒤에도 이만큼 더 동작 상태(이동 느려짐, 마지막 장 유지)로 둔다. 기본 0.</param>
         public void PlayAction(PlayerAction action, float duration, float moveMul, float hold = 0f)
         {
+            CancelHitPause_TEMP();
             actionUntil = Time.time + duration + Mathf.Max(0f, hold);
             // TEMP(시험): 스킬 동작 중 이동 배율을 올려 본다 (SkillMoveMul_TEMP가 0이면 그대로).
             if (SkillMoveMul_TEMP > 0f && (action == PlayerAction.SkillQ || action == PlayerAction.SkillE || action == PlayerAction.Ult))

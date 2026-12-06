@@ -67,6 +67,7 @@ namespace AstralKin.TestSH
         int step;                   // 지금(마지막) 기본 공격이 몇 타인지 (0 = 아직 없음)
         float lastAttack = -99f;
         float tlStart, tlTick = Tick;
+        float tlHoldUntil = -1f, tlHoldAt;   // TEMP(시험): 히트스톱으로 시간표를 멈춰 둔 끝 시각과, 멈춘 순간의 지난 시간
         int tlLen, dirIdx;
         bool tlFlip;
         float lastCharge, heavyCharge, heavyAt = -99f, fullSince = -1f;
@@ -298,7 +299,7 @@ namespace AstralKin.TestSH
         {
             // TEMP(시험): 휘두르기 전에 구르기로 끊은 타는 세지 않는다 (판정도 안 나갔으므로 다음 공격이 같은 타부터 다시 나온다).
             if (action == PlayerAction.Dash && mode == Mode.Basic && step > 0 && motor.MoveAttackFix_TEMP
-                && Time.time - tlStart < HitTick(step, Data.Atk[dirIdx]) * Tick + 0.02f)
+                && TlElapsed < HitTick(step, Data.Atk[dirIdx]) * Tick + 0.02f)
             {
                 step--;
                 if (step == 0) lastAttack = -99f;
@@ -341,17 +342,27 @@ namespace AstralKin.TestSH
             }
         }
 
-        // TEMP(시험): 내 캐릭터만 멈추는 히트스톱이 걸리면 공격 시간표도 그만큼 미룬다 (몸과 검이 같은 장에서 같이 멈춘다).
+        // TEMP(시험): 내 캐릭터만 멈추는 히트스톱이 걸리면 공격 시간표를 지금 장에서 멈췄다가, 풀리면 그만큼 늦게 이어 간다 (몸과 검이 같은 장에서 같이 멈춘다).
+        // tlStart만 미루면 멈추는 순간 그림이 1~2장 뒤로 감겼다가 다시 나왔다 (Unity에서 잼: 1타 휘두름 장 → 앞 장, 강공격 휘두름 → 준비 자세).
         void OnHitPaused_TEMP(float seconds)
         {
-            if (mode != Mode.None) tlStart += seconds;
+            if (mode != Mode.None)
+            {
+                if (Time.time >= tlHoldUntil) tlHoldAt = Time.time - tlStart;
+                tlHoldUntil = Mathf.Max(tlHoldUntil, Time.time) + seconds;
+                tlStart += seconds;
+            }
             lastAttack += seconds;
         }
+
+        /// <summary>시간표가 시작된 뒤 지난 시간. 히트스톱으로 멈춘 동안은 멈춘 순간 값 그대로다.</summary>
+        float TlElapsed => Time.time < tlHoldUntil ? tlHoldAt : Time.time - tlStart;
 
         void StartTimeline(Mode m, float duration)
         {
             mode = m;
             tlStart = Time.time;
+            tlHoldUntil = -1f;
             // 동작 길이 안에 모든 장이 들어가게 한다 (공격 속도가 빨라지면 장도 같이 빨라진다). 기본은 1장 0.04초.
             tlTick = duration > 0f ? Mathf.Min(Tick, duration / tlLen) : Tick;
             lastKey = long.MinValue;
@@ -387,7 +398,7 @@ namespace AstralKin.TestSH
             if (mode != Mode.None)
             {
                 // 마지막 장은 동작이 끝나 대기·달리기로 넘어갈 때까지 붙잡는다 (그 사이에 예전 공격 그림이 한 프레임 비치지 않게).
-                tick = Mathf.Clamp(Mathf.FloorToInt((Time.time - tlStart) / tlTick), 0, tlLen - 1);
+                tick = Mathf.Clamp(Mathf.FloorToInt(TlElapsed / tlTick), 0, tlLen - 1);
                 var want = mode == Mode.Basic ? PlayerAction.Attack : PlayerAction.Heavy;
                 if (animator.Current != want || !Active) { mode = Mode.None; tick = -1; }
             }

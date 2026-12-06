@@ -62,6 +62,9 @@ namespace AstralKin.Player
             pausedUntil = Mathf.Max(pausedUntil, Time.time) + Mathf.Max(0f, seconds);
         }
 
+        /// <summary>TEMP(시험): 멈춤을 바로 푼다 (멈춘 동안 새 동작이 시작되면 PlayerMotor가 부른다).</summary>
+        public void Resume_TEMP() => pausedUntil = 0f;
+
         public void SetFacing(Vector2 facing)
         {
             if (facing.sqrMagnitude > 0.0001f) LastFacing = facing.normalized;
