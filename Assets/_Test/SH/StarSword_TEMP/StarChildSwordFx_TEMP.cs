@@ -868,11 +868,12 @@ namespace AstralKin.TestSH
             if (cache.TryGetValue(s, out var done)) return done;
             Sprite result = null;
             var tex = s.texture;
-            if (tex != null && tex.isReadable)
+            if (tex != null && tex.isReadable && !s.packed)
             {
                 try
                 {
-                    var rc = s.textureRect;
+                    // 그림 전체 칸(80x80)을 읽는다. textureRect는 투명한 가장자리를 잘라 낸 칸이라, 그대로 쓰면 원래 기준점과 어긋나 몸이 옆·아래로 밀려 그려진다.
+                    var rc = s.rect;
                     int w = Mathf.RoundToInt(rc.width), h = Mathf.RoundToInt(rc.height), x0 = Mathf.RoundToInt(rc.x), y0 = Mathf.RoundToInt(rc.y), tw = tex.width;
                     var src = tex.GetPixels32();
                     var dst = new Color32[w * h];
@@ -894,7 +895,8 @@ namespace AstralKin.TestSH
                     var t2 = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };
                     t2.SetPixels32(dst);
                     t2.Apply(false);
-                    result = Sprite.Create(t2, new Rect(0, 0, w, h), new Vector2(s.pivot.x / w, s.pivot.y / h), s.pixelsPerUnit, 0, SpriteMeshType.FullRect);
+                    // 원래 그림처럼 Tight 메시(가장자리 1칸)로 만든다. 발밑 고리(PlayerVisibility)가 메시의 맨 아래로 발 위치를 찾기 때문에, FullRect면 고리가 발보다 아래로 내려간다.
+                    result = Sprite.Create(t2, new Rect(0, 0, w, h), new Vector2(s.pivot.x / w, s.pivot.y / h), s.pixelsPerUnit, 1, SpriteMeshType.Tight);
                     result.hideFlags = HideFlags.HideAndDontSave;
                     made.Add(t2);
                     made.Add(result);
