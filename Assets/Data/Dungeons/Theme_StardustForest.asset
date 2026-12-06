@@ -223,3 +223,7 @@ MonoBehaviour:
   - {fileID: 21300000, guid: d8391032ac4d2b1560e09f0abd7447dd, type: 3}
   - {fileID: 21300000, guid: 64654f40a353d1c1f16eae78d06d540d, type: 3}
   decalsPerScreen: 2
+  motesPerScreen: 14
+  moteColor: {r: 0.85, g: 1, b: 0.6, a: 0.9}
+  moteDrift: 0.25
+  moteWind: {x: 0, y: 0}

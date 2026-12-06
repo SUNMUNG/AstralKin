@@ -85,5 +85,13 @@ namespace AstralKin.Rooms
         [Tooltip("바닥에 납작하게 까는 무늬 (룬, 꽃잎, 돌길). 소품보다 아래에 그린다")]
         public Sprite[] decals = new Sprite[0];
         public float decalsPerScreen = 2f;
+
+        [Header("떠다니는 빛 입자 (반딧불, 재, 별가루). 0이면 없음")]
+        public float motesPerScreen = 0f;
+        public Color moteColor = new Color(0.85f, 1f, 0.6f, 0.9f);
+        [Tooltip("입자가 제자리에서 떠도는 정도 (유닛/초)")]
+        public float moteDrift = 0.25f;
+        [Tooltip("입자가 한 방향으로 흘러가는 속도 (유닛/초). 재 날림·빨려 드는 별가루용")]
+        public Vector2 moteWind = Vector2.zero;
     }
 }

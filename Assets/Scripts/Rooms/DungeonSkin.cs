@@ -155,6 +155,7 @@ namespace AstralKin.Rooms
             dressing.Decals();
             dressing.MidProps();
             PlaceDecor(theme, w, h, InWallAll);
+            AmbientMotes.Spawn(layer.transform, theme, w, h, seed);
         }
 
         /// <summary>
