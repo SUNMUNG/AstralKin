@@ -52,11 +52,11 @@ MonoBehaviour:
   wallPx: 32
   obstaclesPx:
   - x: -128
-    y: -48
+    y: -52
     width: 32
     height: 128
   - x: 96
-    y: -48
+    y: -52
     width: 32
     height: 128
   features: []

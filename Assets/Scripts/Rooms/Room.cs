@@ -858,7 +858,8 @@ namespace AstralKin.Rooms
             for (int cy = 0; cy < cellsY; cy++)
             for (int cx = 0; cx < cellsX; cx++)
             {
-                int originX = -size.x / 2 + cx * ScreenWidthPx, originY = -size.y / 2 + cy * ScreenHeightPx;
+                // 장애물은 그림 타일 칸(32픽셀)에 맞춰야 화면에 제대로 그려진다. 한 화면 높이 360은 32의 배수가 아니라서 칸 단위로 내린다.
+                int originX = -size.x / 2 + cx * ScreenWidthPx, originY = -size.y / 2 + (cy * ScreenHeightPx / T) * T;
                 int count = 1 + rng.Next(2);
                 int used = 0;
                 for (int n = 0; n < count; n++)

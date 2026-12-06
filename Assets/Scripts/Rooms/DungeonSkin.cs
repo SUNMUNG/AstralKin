@@ -64,6 +64,13 @@ namespace AstralKin.Rooms
             int h = Mathf.RoundToInt(room.SizeUnits.y * T);
             int wall = Mathf.RoundToInt(room.WallUnits * T);
             var obstacles = room.ObstaclesPx;
+            // 벽 타일은 32픽셀 칸 꼭짓점에 맞춰 칠한다. 칸에 안 맞거나 높이가 두 칸보다 낮은 장애물은 화면에 안 그려지고 충돌만 남는다.
+            foreach (var o in obstacles)
+            {
+                int ox = w / 2 + o.x, oy = h / 2 + o.y;
+                if (ox % T != 0 || oy % T != 0 || o.width % T != 0 || o.height % T != 0 || o.height < 2 * T)
+                    Debug.LogWarning($"[DungeonSkin] {room.name}: 장애물 ({o.x}, {o.y}, {o.width}x{o.height})이 타일 칸에 안 맞아 그림이 어긋난다. 방 왼쪽 아래 기준 32픽셀 칸에 맞추고 높이는 64 이상으로.", room);
+            }
 
             bool InWall(int x, int y)
             {
@@ -207,8 +214,15 @@ namespace AstralKin.Rooms
                 key[3] = patch[i + 1, j] ? 'u' : 'l';
                 if (key[0] == 'l' && key[1] == 'l' && key[2] == 'l' && key[3] == 'l') continue;
                 string k = new string(key);
+                var cell = new Vector3Int(i, j, 0);
                 foreach (var t in theme.patchTiles)
-                    if (t != null && t.tile != null && t.corners == k) { map.SetTile(new Vector3Int(i, j, 0), t.tile); break; }
+                    if (t != null && t.tile != null && t.corners == k) { map.SetTile(cell, t.tile); break; }
+                if (!theme.mirrorTiles || !map.HasTile(cell)) continue;
+                // 무늬 덩어리 안쪽이 같은 그림으로 반복돼 보이지 않게, 좌우(위아래)가 같은 모양인 칸은 무작위로 뒤집는다.
+                int hsh = CellHash(i, j, seed ^ 0x51ed);
+                bool fx = key[0] == key[1] && key[2] == key[3] && (hsh & 1) == 1;
+                bool fy = key[0] == key[2] && key[1] == key[3] && (hsh & 2) == 2;
+                if (fx || fy) map.SetTransformMatrix(cell, Matrix4x4.Scale(new Vector3(fx ? -1f : 1f, fy ? -1f : 1f, 1f)));
             }
         }
 
@@ -325,8 +339,8 @@ namespace AstralKin.Rooms
                 if (sprite == null) continue;
                 int sw = Mathf.CeilToInt(sprite.rect.width), sh = Mathf.CeilToInt(sprite.rect.height);
                 int x = rng.Next(T, w - T), y = rng.Next(T, h - T);
-                // 발밑 둘레가 모두 바닥이어야 한다 (벽 앞면에 걸치지 않게 한 칸 여유).
-                if (inWall(x, y) || inWall(x - sw / 2, y) || inWall(x + sw / 2, y) || inWall(x, y - T / 2) || inWall(x, y + T)) continue;
+                // 발밑 둘레가 모두 바닥이어야 한다. 위쪽은 소품 머리까지 벽 앞면(충돌 경계보다 12~16픽셀 아래로 내려온다)에 걸치지 않게 한다.
+                if (inWall(x, y) || inWall(x - sw / 2, y) || inWall(x + sw / 2, y) || inWall(x, y - T / 2) || inWall(x, y + Mathf.Max(T, sh + T / 2))) continue;
                 bool nearDoor = false;
                 foreach (var d in doorSpots) if (Vector2.Distance(d, new Vector2(x, y)) < 3.5f * T) { nearDoor = true; break; }
                 if (nearDoor) continue;
