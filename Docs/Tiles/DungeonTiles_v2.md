@@ -49,3 +49,15 @@
 - 너비·높이가 32의 배수, 높이는 64 이상
 이어야 화면에 충돌과 같은 모양으로 그려진다. 맞지 않으면 `DungeonSkin`이 콘솔에 경고를 남긴다.
 한 화면짜리 전투 방(Room_Battle_02~10, Room_Elite_TEMP)의 장애물은 이 규칙에 맞게 옮겼다 (32px 높이 → 64px, 최대 16px 이동).
+
+## 방 꾸미기 (12/6, 1맵 먼저)
+
+방이 단조로워 보이는 문제 때문에 `RoomDressing`(DungeonSkin이 부름)을 더했다. 테마(`DungeonTheme`)의 '방 꾸미기' 칸이 비어 있으면 아무것도 안 한다.
+- 큰 장식물(`landmarks`, 70~90px): 64px 높이·64~96px 너비 장애물 중 `landmarkObstacleChance` 비율을 벽 덩어리 대신 이 그림으로 그린다. 충돌은 장애물 그대로.
+- 벽 장식(`wallHangings`): 두꺼운 위쪽 벽 앞면에 건다 (아래 끝 = 벽 앞면 아래 끝). 층 배치 방은 위로 반 칸만 칠하니 56px 이하로 자른다.
+- 바닥 무늬(`decals`): 바닥 위·소품 아래 납작한 그림 (룬, 꽃잎, 돌길). 외곽선 없음.
+- 중간 소품(`midProps`, 40~56px): 발밑 그림자, 충돌 없음.
+- 빛: 항목마다 색·반지름을 주면 둘레에 은은한 빛 타원을 깐다.
+- 방마다 목록의 `roomPickFraction`(기본 절반)만 골라 써서 같은 맵 안에서도 방마다 분위기가 다르다.
+
+1맵 그림: `Assets/Art/Props/Dungeon/Dressing/StardustForest_*` (픽셀랩 pro flash 192x192 4장, 스타일 = 1맵 컨셉 gallery c2fe0704). 장애물·소품은 1px 남색 외곽선을 덧그렸고 장식물은 47색으로 줄였다. 시안 합성 스크립트: `Docs/Tiles/tools/dressing_mock.py`.

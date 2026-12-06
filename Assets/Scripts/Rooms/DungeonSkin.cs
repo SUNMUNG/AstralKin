@@ -72,16 +72,22 @@ namespace AstralKin.Rooms
                     Debug.LogWarning($"[DungeonSkin] {room.name}: 장애물 ({o.x}, {o.y}, {o.width}x{o.height})이 타일 칸에 안 맞아 그림이 어긋난다. 방 왼쪽 아래 기준 32픽셀 칸에 맞추고 높이는 64 이상으로.", room);
             }
 
-            bool InWall(int x, int y)
+            // 큰 장식물로 그릴 장애물 (벽 타일로는 칠하지 않는다, 충돌은 그대로)
+            var asLandmark = new HashSet<int>();
+            bool InWallImpl(int x, int y, bool skipLandmarks)
             {
                 if (!(x >= wall && x < w - wall && y >= wall && y < h - wall)) return !room.InDoorGapPx(x, y); // 문 자리는 바닥
-                foreach (var o in obstacles)
+                for (int n = 0; n < obstacles.Count; n++)
                 {
+                    if (skipLandmarks && asLandmark.Contains(n)) continue;
+                    var o = obstacles[n];
                     int ox = w / 2 + o.x, oy = h / 2 + o.y;
                     if (x >= ox && x < ox + o.width && y >= oy && y < oy + o.height) return true;
                 }
                 return false;
             }
+            bool InWall(int x, int y) => InWallImpl(x, y, true);       // 벽 타일로 칠하는 곳
+            bool InWallAll(int x, int y) => InWallImpl(x, y, false);   // 막힌 곳 전부 (소품 자리 고르기용)
             // 벽 윗면: 벽이고 한 칸 아래도 벽인 곳. 벽 맨 아래 줄은 앞면(t)이 된다.
             bool Up(int x, int y) => InWall(x, y) && InWall(x, y - T);
             char Vertex(int x, int y) => Up(x, y) ? 'u' : Up(x, y + T) ? 't' : 'l';
@@ -110,6 +116,17 @@ namespace AstralKin.Rooms
             var cellKey = new string[nx, ny];
             ulong roomId = room.IsSpawned ? room.NetworkObjectId : 0;
             int seed = (int)(roomId * 7919 % int.MaxValue) ^ StableHash(theme.displayName);
+            if (theme.landmarks != null && theme.landmarks.Length > 0 && theme.landmarkObstacleChance > 0f)
+            {
+                var lrng = new System.Random(seed ^ 0x1a2b);
+                for (int n = 0; n < obstacles.Count; n++)
+                {
+                    var o = obstacles[n];
+                    // 장식물 그림(70~90픽셀)과 크기가 비슷한 장애물만
+                    if (o.width < 2 * T || o.width > 3 * T || o.height != 2 * T) continue;
+                    if (lrng.NextDouble() < theme.landmarkObstacleChance) asLandmark.Add(n);
+                }
+            }
             for (int j = 0; j < ny; j++)
             for (int i = 0; i < nx; i++)
             {
@@ -132,7 +149,12 @@ namespace AstralKin.Rooms
 
             PaintPatches(theme, layer.transform, tmGo.transform.localPosition, nx, ny, floorCell, seed);
             PaintWallShadow(theme, layer.transform, tmGo.transform.localPosition, nx, ny, cellKey);
-            PlaceDecor(theme, w, h, InWall);
+            var dressing = new RoomDressing(this, theme, layer.transform, w, h, seed, InWallAll);
+            dressing.Landmarks(obstacles, asLandmark);
+            dressing.WallHangings(nx, ny, cellKey);
+            dressing.Decals();
+            dressing.MidProps();
+            PlaceDecor(theme, w, h, InWallAll);
         }
 
         /// <summary>
@@ -308,15 +330,9 @@ namespace AstralKin.Rooms
             return h;
         }
 
-        void PlaceDecor(DungeonTheme theme, int w, int h, Func<int, int, bool> inWall)
+        /// <summary>문 자리 (방 왼쪽 아래 기준 픽셀). 소품이 문을 막지 않게 피하는 데 쓴다.</summary>
+        internal List<Vector2> DoorSpotsPx(int w, int h)
         {
-            if (theme.decor == null || theme.decor.Length == 0) return;
-            float screens = (w * h) / (640f * 360f);
-            int count = Mathf.RoundToInt(theme.decorPerScreen * screens);
-            ulong id = room.IsSpawned ? room.NetworkObjectId : 0;
-            var rng = new System.Random((int)(id * 7919 % int.MaxValue) ^ StableHash(theme.displayName));
-            var parent = new GameObject("Decor").transform;
-            parent.SetParent(layer.transform, false);
             var doorSpots = new List<Vector2>();
             if (room.IsFloorRoom)
             {
@@ -332,6 +348,19 @@ namespace AstralKin.Rooms
                     doorSpots.Add(new Vector2(w / 2f + dir.x * w / 2f, h / 2f + dir.y * h / 2f));
                 }
             }
+            return doorSpots;
+        }
+
+        void PlaceDecor(DungeonTheme theme, int w, int h, Func<int, int, bool> inWall)
+        {
+            if (theme.decor == null || theme.decor.Length == 0) return;
+            float screens = (w * h) / (640f * 360f);
+            int count = Mathf.RoundToInt(theme.decorPerScreen * screens);
+            ulong id = room.IsSpawned ? room.NetworkObjectId : 0;
+            var rng = new System.Random((int)(id * 7919 % int.MaxValue) ^ StableHash(theme.displayName));
+            var parent = new GameObject("Decor").transform;
+            parent.SetParent(layer.transform, false);
+            var doorSpots = DoorSpotsPx(w, h);
 
             for (int n = 0, tries = 0; n < count && tries < count * 20; tries++)
             {
