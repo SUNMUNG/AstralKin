@@ -137,4 +137,4 @@ MonoBehaviour:
   patchesPerScreen: 5
   mirrorTiles: 1
   wallShadow: 0.45
-  wallShadowLiftPx: 2
+  wallShadowLiftPx: 4
