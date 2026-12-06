@@ -219,6 +219,8 @@ namespace AstralKin.Player
         /// 다른 PC로 보내는 신호(CastStarted)는 그대로 나간다.
         /// </summary>
         public bool HideLocalSlashVfx { get; set; }
+        /// <summary>TEMP: 켜면 내 화면에서 E 회복의 기본 고리 이펙트를 그리지 않는다 (다른 그림으로 대신 그릴 때). 네트워크로 보내는 것은 그대로다.</summary>
+        public bool HideLocalHealVfx { get; set; }
         /// <summary>근접 타격(기본 공격, 강공격)이 대상에 맞았을 때: 맞은 위치, 기본 공격인지.</summary>
         public event Action<Vector2, bool> MeleeHitLanded;
 
@@ -581,7 +583,7 @@ namespace AstralKin.Player
             Hooks?.OnAttackUsed(true);
             motor.PlayAction(PlayerAction.SkillE, Cfg.eHealCastTime, HealMoveMultiplier);
             health.Heal(health.MaxHealth * Cfg.eHealPercent / 100f);
-            RingBurstVfx.Spawn(Body, HealRingSize, HealColor, HealRingLife);
+            if (!HideLocalHealVfx) RingBurstVfx.Spawn(Body, HealRingSize, HealColor, HealRingLife);
             CastStarted?.Invoke(CastKind.Heal, Body, motor.Aim, HealRingSize, 0);
             Hooks?.OnSkillUsed(SkillSlot.E, Body, power);
         }

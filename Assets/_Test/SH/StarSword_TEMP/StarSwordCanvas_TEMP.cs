@@ -18,7 +18,7 @@ namespace AstralKin.TestSH
 
         static Color32 Hex(uint h) => new Color32((byte)(h >> 16), (byte)(h >> 8), (byte)h, 255);
         public static readonly Color32 N = Hex(0x010421), P = Hex(0x525994), Q = Hex(0x3a3971), B7 = Hex(0x7bbdf2), Wh = Hex(0xf6fdfd),
-            L = Hex(0xc0c1db), B = Hex(0x92cbf6), Cy = Hex(0x92e8fa), D = Hex(0x7073c7), V = Hex(0xa094c7), G = Hex(0xf2d768), O = Hex(0xf0be55);
+            L = Hex(0xc0c1db), B = Hex(0x92cbf6), Cy = Hex(0x92e8fa), D = Hex(0x7073c7), V = Hex(0xa094c7), G = Hex(0xf2d768), O = Hex(0xf0be55), D3 = Hex(0x5c67ad);
         static readonly Color32 Clear = new Color32(0, 0, 0, 0);
 
         /// <summary>별자리 검 모양. n = 별(검 기준 좌표: a는 주먹에서 칼끝 쪽, b는 옆), l = 별을 잇는 선.</summary>

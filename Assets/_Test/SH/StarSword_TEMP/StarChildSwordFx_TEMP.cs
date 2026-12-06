@@ -76,7 +76,47 @@ namespace AstralKin.TestSH
         float seenMoveMul;
 
         // TEMP(시험, 미정이라 임시값): 움직이며 공격 고침이 켜져 있을 때, 이동 키를 누른 채 공격하면 그 방향으로 내딛는 한 걸음 (유닛, 초).
-        const float StepDist = 0.25f, StepDist3 = 0.3f, StepDistHeavy = 0.3f, StepTime = 0.08f;
+        // 1·2타는 준비 장 동안 한 걸음, 3타(찌르기)는 조금 더 길게 내딛는다. 옆으로는 60%만, 조준 반대쪽으로는 내딛지 않는다.
+        const float StepDist = 0.45f, StepDist3 = 0.6f, StepDistHeavy = 0.35f, SideStepMul = 0.6f;
+        const float StepTime = 0.1f, StepTime3 = 0.14f, StepTimeHeavy = 0.08f;
+
+        // TEMP(시험): 달리던 방향과 공격 방향이 80도 넘게 다르면 첫 장(0.04초)에 그 사이 방향의 서 있는 그림을 끼워, 몸이 한 장 만에 확 돌지 않게 한다.
+        Vector2 locoFacing = Vector2.down;
+        int turnTicks;
+        Sprite turnSprite;
+        bool turnFlip;
+
+        // ---- E 회복 (확정 시안 v2, EmptyHand_TEMP/Heal/_tools~/healmock_v2.js를 옮긴 것). 시전 자세 없이 대기 그림 그대로, 이펙트 12장(0.48초).
+        const int HealTicks = 12, HealFy = 155, HealCy = 131;   // 판 좌표: 발 선, 몸 가운데
+        static readonly int[] HealFx = { 127, 128, 125, 126, 127 };   // 방향별 몸 가운데 x (S, SE, E, NE, N)
+        float healStart = -1f;
+        bool healLifted;
+        CharacterAnimSet.Clip idleClip, runClip;
+        readonly Dictionary<Sprite, Sprite> flashCache = new Dictionary<Sprite, Sprite>(), glowCache = new Dictionary<Sprite, Sprite>();
+        readonly List<Object> made = new List<Object>();
+
+        // 모으는 동안 손의 별빛을 놓을 자리: 대기·달리기 그림 한 장마다의 오른손 주먹 (판 좌표, 그림에서 살색 덩어리 중심을 잰 값).
+        // 북쪽 달리기 0~2장은 주먹이 몸에 가려 안 보여서 가려지기 직전 자리를 쓴다.
+        static readonly int[,] IdleHand =
+        {
+            { 114, 139, 114, 140, 114, 140, 114, 138, 114, 138, 114, 139, 114, 138, 114, 139 },
+            { 119, 141, 119, 141, 119, 141, 119, 140, 119, 140, 119, 140, 119, 140, 119, 141 },
+            { 126, 140, 126, 140, 126, 140, 126, 140, 126, 140, 126, 140, 126, 140, 126, 140 },
+            { 137, 141, 137, 141, 137, 141, 137, 140, 137, 140, 137, 140, 137, 140, 137, 141 },
+            { 141, 140, 141, 140, 141, 141, 142, 140, 142, 140, 141, 139, 141, 139, 141, 140 }
+        };
+        static readonly int[,] RunHand =
+        {
+            { 114, 140, 116, 136, 116, 134, 116, 136, 117, 137, 121, 134, 122, 133, 120, 136 },
+            { 123, 140, 128, 138, 131, 137, 129, 139, 124, 139, 119, 138, 117, 137, 115, 136 },
+            { 132, 137, 137, 132, 136, 134, 132, 139, 124, 138, 119, 135, 119, 137, 122, 140 },
+            { 141, 137, 141, 132, 138, 134, 134, 136, 134, 137, 138, 137, 141, 130, 141, 127 },
+            { 140, 140, 140, 140, 140, 140, 140, 141, 140, 141, 139, 136, 140, 138, 140, 139 }
+        };
+        readonly Dictionary<Sprite, Vector2> handOf = new Dictionary<Sprite, Vector2>();
+
+        // 공용 팔레트 41색 + 별의 아이 44색 (Docs/ArtStyle). 번쩍일 때 밝힌 색을 이 안의 가장 가까운 색으로 맞춘다.
+        static readonly int[] Palette = { 0x000000, 0x010407, 0x010421, 0x06072c, 0x151342, 0x2a2760, 0x3a3971, 0x484a80, 0x525994, 0x7073c7, 0x3e0e27, 0x4a2b7b, 0x60469a, 0x7061af, 0x7d52b7, 0x8a75b3, 0x9787c0, 0xa08ae2, 0xc683ed, 0xa094c7, 0xb1acd1, 0xc0c1db, 0xcbcfe0, 0xd2e0ec, 0xe6ecf7, 0xf6fdfd, 0x6fa0e3, 0x7bbdf2, 0x92cbf6, 0xb25654, 0xc9695b, 0xe07e6c, 0xed967d, 0xf3ad92, 0xf7caaa, 0x264969, 0x4fa5cc, 0x92e8fa, 0xe59936, 0xf0be55, 0xf2d768, 0x05052b, 0x06061d, 0x09060a, 0x11103e, 0x272459, 0x39396c, 0x494d8a, 0x545a9b, 0x5c67ad, 0x657bbd, 0x3a1f69, 0x503780, 0x5e498d, 0x6b4da0, 0x7f66a5, 0x8c64c2, 0xa17dd2, 0xb28ede, 0x878fad, 0x9084bf, 0x9c95c4, 0xaaa6cc, 0xb5b4d0, 0xbfc1d8, 0xd4dce8, 0xe8eaf2, 0xf8f8f9, 0xfefefd, 0x6c8ecd, 0x6da2d7, 0x7ab2e1, 0x7cc3ea, 0x82d4ee, 0x622731, 0x974b53, 0xc16d69, 0xd38577, 0xe59c87, 0xf5ccab, 0x854928, 0xb27242, 0xd99d55, 0xf4c676, 0xfeedd0 };
 
         struct Mark { public Vector2 world; public int born; }
         readonly List<Mark> marks = new List<Mark>();
@@ -115,6 +155,18 @@ namespace AstralKin.TestSH
                 }
             }
 
+            idleClip = baseSet.Find(PlayerAction.Idle);
+            runClip = baseSet.Find(PlayerAction.Run);
+            for (int di = 0; di < 5; di++)
+            {
+                var fi = idleClip != null ? idleClip.Get((Dir5)di) : null;
+                for (int i = 0; fi != null && i < fi.Length; i++)
+                    if (fi[i] != null) handOf[fi[i]] = new Vector2(IdleHand[di, i % 8 * 2], IdleHand[di, i % 8 * 2 + 1]);
+                var fr = runClip != null ? runClip.Get((Dir5)di) : null;
+                for (int i = 0; fr != null && i < fr.Length; i++)
+                    if (fr[i] != null) handOf[fr[i]] = new Vector2(RunHand[di, i % 8 * 2], RunHand[di, i % 8 * 2 + 1]);
+            }
+
             canvas = new Cv();
             frontR = MakeLayer("StarSwordFx_TEMP front", canvas.SpriteFront);
             backR = MakeLayer("StarSwordFx_TEMP back", canvas.SpriteBack);
@@ -150,7 +202,9 @@ namespace AstralKin.TestSH
         void OnDestroy()
         {
             if (motor != null) motor.ActionPlayed -= OnActionPlayed;
-            if (combat != null) { combat.MeleeHitLanded -= OnMeleeHit; combat.HideLocalSlashVfx = false; }
+            if (combat != null) { combat.MeleeHitLanded -= OnMeleeHit; combat.HideLocalSlashVfx = false; combat.HideLocalHealVfx = false; }
+            if (healLifted && body != null) body.transform.localPosition -= new Vector3(0f, 1f / Cv.PPU, 0f);
+            foreach (var o in made) if (o != null) Destroy(o);
             if (frontR != null) Destroy(frontR.gameObject);
             if (backR != null) Destroy(backR.gameObject);
             foreach (var b in bursts) if (b != null) Destroy(b.gameObject);
@@ -176,6 +230,7 @@ namespace AstralKin.TestSH
             if (combat == null) return;
             bool active = Active;
             combat.HideLocalSlashVfx = active;
+            combat.HideLocalHealVfx = active;
             if (!active) { lastCharge = 0f; return; }
 
             // 다음 기본 공격의 간격과 명중 시점을 그 타의 그림 길이에 맞춘다. 원본 수치 에셋은 건드리지 않고 복사본만 바꾼다.
@@ -205,14 +260,33 @@ namespace AstralKin.TestSH
         }
 
         /// <summary>TEMP(시험): 이동 키를 누른 채 공격하면 그 방향으로 짧게 한 걸음 내딛는다. 그 뒤에는 동작이 끝날 때까지 제자리.</summary>
-        void Step_TEMP(float dist)
+        void Step_TEMP(float dist, float time)
         {
             if (!motor.MoveAttackFix_TEMP || motor.IsRemote || !motor.IsMoving) return;
             Vector2 move = motor.Input.Move;
             if (move.sqrMagnitude <= 0.01f) return;
             // 조준 반대쪽으로 물러나는 중이면 내딛지 않는다 (앞으로 베는 자세로 뒤로 밀려나 보인다).
-            if (Vector2.Dot(move.normalized, motor.Aim) < -0.3f) return;
-            motor.ApplyKnockback(move.normalized * dist, StepTime);
+            float dot = Vector2.Dot(move.normalized, motor.Aim);
+            if (dot < -0.3f) return;
+            if (dot < 0.5f) dist *= SideStepMul;
+            motor.ApplyKnockback(move.normalized * dist, time);
+        }
+
+        /// <summary>TEMP(시험): 달리던 방향과 공격 방향이 크게 다르면 첫 장에 끼울 '돌아서는 그림'을 정한다.</summary>
+        void SetupTurn_TEMP(Vector2 facing)
+        {
+            turnTicks = 0;
+            if (motor.MoveAttackFix_TEMP && !motor.IsRemote && locoFacing.sqrMagnitude > 0.01f)
+            {
+                float ang = Vector2.SignedAngle(locoFacing, facing);
+                if (Mathf.Abs(ang) >= 80f)
+                {
+                    Vector2 mid = Quaternion.Euler(0f, 0f, ang * 0.5f) * (Vector3)locoFacing;
+                    turnSprite = baseSet.Rotation(Facing.ToDir5(mid, out turnFlip));
+                    if (turnSprite != null) turnTicks = 1;
+                }
+            }
+            locoFacing = facing;
         }
 
         void OnActionPlayed(PlayerAction action, Vector2 facing, float duration)
@@ -237,7 +311,8 @@ namespace AstralKin.TestSH
                 dirIdx = (int)Facing.ToDir5(facing, out tlFlip);
                 tlLen = StepTicks(step, Data.Atk[dirIdx]);
                 StartTimeline(Mode.Basic, duration);
-                Step_TEMP(step == 3 ? StepDist3 : StepDist);
+                SetupTurn_TEMP(facing);
+                Step_TEMP(step == 3 ? StepDist3 : StepDist, step == 3 ? StepTime3 : StepTime);
             }
             else if (action == PlayerAction.Heavy)
             {
@@ -248,7 +323,14 @@ namespace AstralKin.TestSH
                 dirIdx = (int)Facing.ToDir5(facing, out tlFlip);
                 tlLen = HeavyT.Length;
                 StartTimeline(Mode.Heavy, duration);
-                Step_TEMP(StepDistHeavy);
+                SetupTurn_TEMP(facing);
+                Step_TEMP(StepDistHeavy, StepTimeHeavy);
+            }
+            else if (action == PlayerAction.SkillE && motor.Config != null && motor.Config.eKind == SkillEKind.Heal)
+            {
+                // E 회복: 이펙트만 시작한다. 몸은 LateUpdate에서 대기 그림으로 바꾼다 (맨손 묶음에 E 그림이 없어 구르기 그림이 대신 나오기 때문).
+                healStart = Time.time;
+                lastKey = long.MinValue;
             }
         }
 
@@ -296,34 +378,73 @@ namespace AstralKin.TestSH
                 if (animator.Current != want || !Active) { mode = Mode.None; tick = -1; }
             }
 
+            if (mode == Mode.None && (animator.Current == PlayerAction.Idle || animator.Current == PlayerAction.Run)) locoFacing = animator.LastFacing;
+
+            // E 회복 이펙트가 몇 장째인지 (-1 = 없음)
+            int ht = -1;
+            if (healStart >= 0f)
+            {
+                ht = Mathf.FloorToInt((Time.time - healStart) / Tick);
+                if (ht < 0 || ht >= HealTicks || !Active) { ht = -1; healStart = -1f; }
+            }
+
             // 구르는 동안에는 손의 별빛을 그리지 않는다 (구르는 몸 위에 떠 보인다).
             bool charging = mode == Mode.None && Active && combat.IsCharging && !motor.IsForcedMoving;
-            bool flip = mode != Mode.None ? tlFlip : body.flipX;
+            bool turning = mode != Mode.None && tick < turnTicks;
             if (mode != Mode.None)
             {
-                var s = BodyFrame(tick);
+                var s = turning ? turnSprite : BodyFrame(tick);
                 if (s != null) body.sprite = s;
-                body.flipX = tlFlip;
+                body.flipX = turning ? turnFlip : tlFlip;
             }
+            else if (Active && animator.Current == PlayerAction.SkillE && motor.Config != null && motor.Config.eKind == SkillEKind.Heal)
+            {
+                // E 회복은 시전 자세가 없다: 구르기 그림(E 그림이 없을 때의 대체) 대신 대기 그림을, 걷는 중이면 달리기 그림을 보인다.
+                var clip = motor.IsMoving && runClip != null ? runClip : idleClip;
+                var d5 = Facing.ToDir5(animator.LastFacing, out bool fl);
+                var fr = clip != null ? clip.Get(d5) : null;
+                if (fr != null && fr.Length > 0)
+                {
+                    body.sprite = fr[Mathf.FloorToInt(Time.time * Mathf.Max(1f, clip.fps)) % fr.Length];
+                    body.flipX = fl;
+                }
+            }
+            // 회복 순간(5장)에는 몸이 하얗게 번쩍이고, 다음 장에는 약하게 빛난다. 3~5장에는 몸이 1px 떠오른다.
+            if (ht >= 0 && mode == Mode.None && (ht == 5 || ht == 6))
+            {
+                var lit = Lit(body.sprite, ht == 5);
+                if (lit != null) body.sprite = lit;
+            }
+            bool lift = ht >= 3 && ht <= 5 && mode == Mode.None && body.transform != motor.transform;
+            if (lift != healLifted)
+            {
+                healLifted = lift;
+                body.transform.localPosition += new Vector3(0f, (lift ? 1f : -1f) / Cv.PPU, 0f);
+                var keep = new Vector3(0f, lift ? -1f / Cv.PPU : 0f, 0f);   // 발밑 원은 같이 떠오르지 않는다
+                frontR.transform.localPosition = keep;
+                backR.transform.localPosition = keep;
+            }
+            bool flip = mode != Mode.None ? tlFlip : body.flipX;
 
             // 다시 그릴 필요가 있을 때만 그린다: 장이 바뀌었거나, 반짝이는 것이 있을 때는 0.04초마다.
             int gt = GlobalTick;
             bool anim = charging || marks.Count > 0;
-            long key = ((long)mode << 40) | ((long)(tick + 1) << 28) | (flip ? 1L << 27 : 0) | (charging ? 1L << 26 : 0) | (uint)(anim ? gt & 0xffffff : 0);
-            if (mode == Mode.None && !anim) key = 0;
+            long key = ((long)(ht + 1) << 48) | ((long)mode << 40) | ((long)(tick + 1) << 28) | (flip ? 1L << 27 : 0) | (charging ? 1L << 26 : 0) | (uint)(anim ? gt & 0xffffff : 0);
+            if (mode == Mode.None && !anim && ht < 0) key = 0;
             // 적에게 남긴 별은 월드에 붙어 있어서, 내가 움직이면 판 안에서의 자리가 매 프레임 바뀐다.
             if (key != lastKey || marks.Count > 0)
             {
                 lastKey = key;
                 canvas.Begin();
                 canvas.Twinkle = gt;
-                if (mode == Mode.Basic) DrawBasic(tick, flip, gt);
-                else if (mode == Mode.Heavy) DrawHeavy(tick);
+                if (mode == Mode.Basic && !turning) DrawBasic(tick, flip, gt);
+                else if (mode == Mode.Heavy && !turning) DrawHeavy(tick);
                 else
                 {
                     if (charging) DrawCharging(gt);
                     if (marks.Count > 0) { canvas.Layer(false); DrawMarks(flip, gt, false); }
                 }
+                if (ht >= 0) DrawHeal(ht, (int)Facing.ToDir5(animator.LastFacing, out _));
                 canvas.End();
             }
 
@@ -562,7 +683,7 @@ namespace AstralKin.TestSH
             {
                 // 검은 놓는 순간, 팔을 당기는 그림에서 한 번 하얗게 번쩍이며 생긴다 (대기 자세에서는 검이 없다).
                 case HP.Wind: HeavyBlade(d.wind ? d.wf : d.fa, d.wind ? d.wdeg : d.th + d.w0, full, 2); break;
-                case HP.Swing: HeavyBlade(d.fa, d.th - 35f, full); break;
+                case HP.Swing: HeavyBlade(d.fa, d.th - 35f, full, turnTicks > 0 ? 2 : 3); break;   // 첫 장이 돌아서는 그림이었으면 여기서 번쩍이며 생긴다
                 case HP.Stop: HeavyBlade(d.fa, d.th - 72f, full); break;
                 case HP.Follow: HeavyBlade(d.fa, d.th - 72f, false); break;
                 case HP.Follow2: HeavyBlade(d.fb, d.th - 58f, false); break;
@@ -593,6 +714,8 @@ namespace AstralKin.TestSH
             var d = Data.Hv[(int)Facing.ToDir5(animator.LastFacing, out _)];
             var c = canvas;
             float hx = Cv.OX + d.hand.x, hy = Cv.OY + d.hand.y;
+            // 지금 보이는 대기·달리기 그림의 주먹 자리에 맞춘다 (걸으면 주먹을 따라 움직인다).
+            if (body.sprite != null && handOf.TryGetValue(body.sprite, out var hp)) { hx = hp.x; hy = hp.y; }
             c.Layer(false);
             if (lastCharge < 1f)
             {
@@ -608,6 +731,178 @@ namespace AstralKin.TestSH
             c.Plus(hx, hy, 1, Cv.Wh);
             c.Gold(hx, hy, 2);
             if (wide) c.Gold(hx, hy, 3);
+        }
+
+        // ---- E 회복 이펙트 ----
+        static readonly int[] DustA = new int[10], DustR = new int[10], DustH = new int[10];
+        static readonly int[] RiseX = { -10, 9, -3, 13, -14 }, RiseY = { -30, -36, -44, -24, -20 }, RiseS = { 0, 1, 0, 2, 1 };
+        static readonly bool[] RiseBig = { false, true, false, false, true };
+        static readonly int[] RingRx = { 16, 22, 28, 33 }, RingRy = { 7, 9, 11, 13 };
+        readonly float[] nodeX = new float[5], nodeY = new float[5];
+
+        static StarChildSwordFx_TEMP()
+        {
+            for (int i = 0; i < 10; i++) { DustA[i] = i * 97 % 360; DustR[i] = 16 + i * 7 % 9; DustH[i] = 30 + i * 13 % 14; }
+        }
+
+        /// <summary>발 선보다 위쪽 점은 몸 뒤에, 아래쪽 점은 발 앞에 찍는다.</summary>
+        void GSet(float x, float y, Color32 col)
+        {
+            canvas.Layer(Mathf.FloorToInt(y + 0.5f) < HealFy);
+            canvas.Set(x, y, col);
+        }
+
+        void GLine(float x0, float y0, float x1, float y1, Color32 col, int every)
+        {
+            int n = Mathf.Max(1, Mathf.FloorToInt(Mathf.Max(Mathf.Abs(x1 - x0), Mathf.Abs(y1 - y0)) + 0.5f));
+            for (int i = 0; i <= n; i++)
+            {
+                if (every > 0 && i % every != 0) continue;
+                GSet(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n, col);
+            }
+        }
+
+        void Sq(float x, float y, Color32 a, Color32 b)
+        {
+            canvas.Set(x, y, a); canvas.Set(x + 1, y, b); canvas.Set(x, y + 1, b); canvas.Set(x + 1, y + 1, b);
+        }
+
+        /// <summary>E 회복 h장째(0~11): 발밑 별자리 원, 모이는 별가루, 퍼지는 별빛 고리, 올라가는 별.</summary>
+        void DrawHeal(int h, int dir)
+        {
+            var c = canvas;
+            float FX = HealFx[Mathf.Clamp(dir, 0, 4)], FY = HealFy, CY = HealCy;
+            // 1) 발밑 별자리 원 (0~9장): 별 5개를 잇는 선과 둘레 점. 0~3장에 그려지고 7~9장에 흐려진다.
+            if (h <= 9)
+            {
+                const float rx = 19f, ry = 7f;
+                float prog = Mathf.Min(1f, (h + 1) / 4f);
+                Color32 col = h <= 5 ? Cv.B : h <= 7 ? Cv.D : Cv.D3;
+                int every = h >= 8 ? 2 : 0;
+                for (int i = 0; i < 5; i++) { nodeX[i] = FX + rx * Cos(i * 72 - 90); nodeY[i] = FY + ry * Sin(i * 72 - 90); }
+                for (int i = 0; i < 5 * prog; i++)
+                {
+                    int q = (i + 2) % 5;
+                    float part = Mathf.Min(1f, 5 * prog - i);
+                    GLine(nodeX[i], nodeY[i], nodeX[i] + (nodeX[q] - nodeX[i]) * part, nodeY[i] + (nodeY[q] - nodeY[i]) * part, col, every);
+                }
+                for (int d = 0; d < 360 * prog; d += 10)
+                    if (h < 8 || d % 20 == 0) GSet(FX + rx * Cos(d - 90), FY + ry * Sin(d - 90), h <= 5 ? Cv.D : Cv.D3);
+                for (int i = 0; i < 5; i++)
+                {
+                    if (i >= 5 * prog + 0.5f) continue;
+                    c.Layer(Mathf.FloorToInt(nodeY[i] + 0.5f) < HealFy);
+                    c.Plus(nodeX[i], nodeY[i], h == 5 ? 1 : 0, h <= 6 ? Cv.Wh : Cv.D, Cv.L);
+                }
+            }
+            // 2) 위에서 몸으로 모이는 별가루 (0~4장)
+            if (h <= 4)
+            {
+                c.Layer(false);
+                for (int i = 0; i < 10; i++)
+                {
+                    float k = (h + i % 3 * 0.5f) / 5f;
+                    if (k > 1f) continue;
+                    float r = DustR[i] * (1f - k), yy = CY - DustH[i] * (1f - k);
+                    float x = FX + r * Cos(DustA[i]), y = yy + r * 0.4f * Sin(DustA[i]);
+                    Color32 col = k > 0.6f ? Cv.Wh : i % 3 == 0 ? Cv.G : Cv.B;
+                    if (i % 4 == 0 && k < 0.7f) c.Plus(x, y, 1, Cv.Wh, col);
+                    else Sq(x, y, Cv.Wh, col);
+                }
+            }
+            // 3) 퍼지는 별빛 고리 (5~8장): 하양, 하늘색, 보라, 남색
+            if (h >= 5 && h <= 8)
+            {
+                int k = h - 5;
+                Color32 col = k == 0 ? Cv.Wh : k == 1 ? Cv.B : k == 2 ? Cv.D : Cv.D3;
+                int stepDeg = k < 2 ? 8 : 16;
+                for (int d = 0; d < 360; d += stepDeg)
+                {
+                    float x = FX + RingRx[k] * Cos(d), y = FY - 2 + RingRy[k] * Sin(d);
+                    c.Layer(Sin(d) < 0f);
+                    if (k == 0 && d % 24 == 0) c.Plus(x, y, 1, Cv.Wh, Cv.L);
+                    else c.Set(x, y, col);
+                }
+            }
+            // 4) 올라가며 사라지는 별 5개 (5~11장)
+            if (h >= 5)
+            {
+                c.Layer(false);
+                for (int i = 0; i < 5; i++)
+                {
+                    int k = h - 5 - RiseS[i];
+                    if (k < 0 || k > 5) continue;
+                    bool gold = i == 1 || i == 4;
+                    Color32 own = gold ? Cv.G : i == 2 ? Cv.Cy : Cv.B;
+                    float x = FX + RiseX[i], y = CY + RiseY[i] * 0.6f - k * 3;
+                    if (k < 2) c.Plus(x, y, RiseBig[i] ? 2 : 1, Cv.Wh, RiseBig[i] && k == 0 ? own : k < 1 ? Cv.L : own);
+                    else if (k < 4) c.Plus(x, y, 1, own, gold ? Cv.O : Cv.D);
+                    else Sq(x, y, Cv.D, Cv.D);
+                }
+            }
+        }
+
+        static Color32 Lighten(Color32 p, float k)
+        {
+            float r = p.r + (246 - p.r) * k, g = p.g + (253 - p.g) * k, b = p.b + (253 - p.b) * k;
+            int best = Palette[0];
+            float bd = float.MaxValue;
+            for (int i = 0; i < Palette.Length; i++)
+            {
+                int q = Palette[i];
+                float dr = ((q >> 16) & 255) - r, dg = ((q >> 8) & 255) - g, db = (q & 255) - b;
+                float dd = dr * dr + dg * dg + db * db;
+                if (dd < bd) { bd = dd; best = q; }
+            }
+            return new Color32((byte)(best >> 16), (byte)(best >> 8), (byte)best, 255);
+        }
+
+        /// <summary>
+        /// 회복 순간의 몸 그림을 만든다 (한 번 만들어 두고 다시 쓴다). flash: 45% 밝히고 바깥 외곽선은 하늘색. 아니면 20% 밝히고 위쪽 외곽선만 보라.
+        /// 그림을 읽을 수 없으면(Read/Write 꺼짐) null을 돌려주고, 그때는 번쩍임 없이 이펙트만 나온다.
+        /// </summary>
+        Sprite Lit(Sprite s, bool flash)
+        {
+            if (s == null) return null;
+            var cache = flash ? flashCache : glowCache;
+            if (cache.TryGetValue(s, out var done)) return done;
+            Sprite result = null;
+            var tex = s.texture;
+            if (tex != null && tex.isReadable)
+            {
+                try
+                {
+                    var rc = s.textureRect;
+                    int w = Mathf.RoundToInt(rc.width), h = Mathf.RoundToInt(rc.height), x0 = Mathf.RoundToInt(rc.x), y0 = Mathf.RoundToInt(rc.y), tw = tex.width;
+                    var src = tex.GetPixels32();
+                    var dst = new Color32[w * h];
+                    for (int y = 0; y < h; y++)
+                        for (int x = 0; x < w; x++)
+                        {
+                            Color32 p = src[(y0 + y) * tw + x0 + x];
+                            if (p.a == 0) continue;
+                            bool edge = x == 0 || y == 0 || x == w - 1 || y == h - 1
+                                || src[(y0 + y) * tw + x0 + x - 1].a == 0 || src[(y0 + y) * tw + x0 + x + 1].a == 0
+                                || src[(y0 + y - 1) * tw + x0 + x].a == 0 || src[(y0 + y + 1) * tw + x0 + x].a == 0;
+                            int lum = (p.r + p.g + p.b) / 3;
+                            bool upper = h - 1 - y < h * 0.55f;   // 그림의 위쪽 (텍스처는 아래 줄부터)
+                            if (flash) { if (edge && lum < 40) p = Cv.B; else if (lum >= 40) p = Lighten(p, 0.45f); }
+                            else { if (edge && lum < 40 && upper) p = Cv.D; else if (lum >= 40) p = Lighten(p, 0.2f); }
+                            p.a = 255;
+                            dst[y * w + x] = p;
+                        }
+                    var t2 = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };
+                    t2.SetPixels32(dst);
+                    t2.Apply(false);
+                    result = Sprite.Create(t2, new Rect(0, 0, w, h), new Vector2(s.pivot.x / w, s.pivot.y / h), s.pixelsPerUnit, 0, SpriteMeshType.FullRect);
+                    result.hideFlags = HideFlags.HideAndDontSave;
+                    made.Add(t2);
+                    made.Add(result);
+                }
+                catch (System.Exception) { result = null; }
+            }
+            cache[s] = result;
+            return result;
         }
     }
 }
