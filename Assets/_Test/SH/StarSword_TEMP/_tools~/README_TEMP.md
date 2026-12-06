@@ -47,5 +47,5 @@
 
 - 사용자 의견: 기본 공격은 타격 이펙트와 흔들림이 부족하고, 강공격은 타격 이펙트가 과하다.
 - `fx_hit_TEMP.png` (강공격 명중, 104x97 칸 8장, 칸 배치는 그대로): 큰 번쩍임 원반·광선·고리를 빼고 0.7배로 줄임. PixelLab My effects "AstralKin heavy hit v2 TEMP" (예전 것은 "AstralKin heavy hit TEMP"로 남아 있음).
-- `fx_hit_basic_TEMP.png` (기본 공격 명중, 39x37 칸 6장, 3칸 x 2줄, 기준점 (16,17)): 위 그림을 다시 0.62배로 줄인 작은 별. My effects "AstralKin basic hit TEMP".
+- `fx_hit_basic_TEMP.png` (기본 공격 명중, 68x51 칸 6장, 3칸 x 2줄, 기준점 (33,23)): 위 그림의 0.92배 크기에 불꽃 수를 줄인 것 (처음엔 0.62배였는데 게임에서 잘 안 보여 키움). My effects "AstralKin basic hit TEMP".
 - 둘 다 PixelLab 이펙트 도구(vfx_workbench)로 만들었고 생성 횟수는 쓰지 않았다. 색은 공용 팔레트에 맞췄다.

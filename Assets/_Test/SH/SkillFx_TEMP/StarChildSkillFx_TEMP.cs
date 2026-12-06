@@ -34,11 +34,14 @@ namespace AstralKin.TestSH
         DirectionalSpriteAnimator animator;
         CharacterAnimSet baseSet;
         StarChildSwordFx_TEMP sword;
-        SpriteRenderer body, castBackR, castFrontR, auraBackR, auraFrontR;
+        SpriteRenderer body, castBackR, castFrontR, auraBackR, auraFrontR, healBackR, healFrontR;
         CharacterAnimSet.Clip idleClip, runClip;
 
         readonly Sprite[][] qWave = new Sprite[4][], rWave = new Sprite[4][];
-        Sprite[] hitFrames, castBack, castFront, auraBack, auraFront, castBody;
+        Sprite[] hitFrames, castBack, castFront, auraBack, auraFront, castBody, healBack, healFront;
+        float healStart = -1f;
+        const int HealFrames = 14;
+        const float HealFps = 20f;   // TEMP(미정이라 임시값): 14장을 0.7초에 재생
         readonly List<VfxFlipbook> hits = new List<VfxFlipbook>();
         readonly List<Object> made = new List<Object>();
 
@@ -69,6 +72,11 @@ namespace AstralKin.TestSH
             var auraPivot = new Vector2(0.5f, (103f - (88f - FootBelowPivot)) / 103f);
             auraBack = Slice("fx_raura_back_TEMP", 68, 103, 12, auraPivot);
             auraFront = Slice("fx_raura_front_TEMP", 68, 103, 12, auraPivot);
+            // E 회복: 73x91 칸 14장 (4칸씩), 발 줄 75. 몸 뒤(빛기둥, 발밑 고리)와 몸 앞(올라가는 고리, 별가루, 금빛 반짝임).
+            var healPivot = new Vector2(0.5f, (91f - (75f - FootBelowPivot)) / 91f);
+            healBack = Slice("fx_eheal_back_TEMP", 73, 91, HealFrames, healPivot);
+            healFront = Slice("fx_eheal_front_TEMP", 73, 91, HealFrames, healPivot);
+            if (sword != null) sword.HealArt_TEMP = healBack != null && healFront != null;
             // 시전 몸 그림(남동): 96x112 칸. 대기 그림(80x80)의 (0,0)이 칸의 (8,24)에 오므로 기준점도 그만큼 옮긴다.
             idleClip = baseSet.Find(PlayerAction.Idle);
             runClip = baseSet.Find(PlayerAction.Run);
@@ -85,6 +93,8 @@ namespace AstralKin.TestSH
             castFrontR = MakeLayer("SkillFx_TEMP cast front");
             auraBackR = MakeLayer("SkillFx_TEMP aura back");
             auraFrontR = MakeLayer("SkillFx_TEMP aura front");
+            healBackR = MakeLayer("SkillFx_TEMP heal back");
+            healFrontR = MakeLayer("SkillFx_TEMP heal front");
 
             motor.ActionPlayed += OnActionPlayed;
             combat.WaveSpawned += OnWaveSpawned;
@@ -118,7 +128,7 @@ namespace AstralKin.TestSH
         {
             if (motor != null) motor.ActionPlayed -= OnActionPlayed;
             if (combat != null) { combat.WaveSpawned -= OnWaveSpawned; combat.HideLocalUltVfx = false; combat.QFireDelay_TEMP = 0f; }
-            foreach (var r in new[] { castBackR, castFrontR, auraBackR, auraFrontR }) if (r != null) Destroy(r.gameObject);
+            foreach (var r in new[] { castBackR, castFrontR, auraBackR, auraFrontR, healBackR, healFrontR }) if (r != null) Destroy(r.gameObject);
             foreach (var h in hits) if (h != null) Destroy(h.gameObject);
             foreach (var o in made) if (o != null) Destroy(o);
         }
@@ -134,6 +144,8 @@ namespace AstralKin.TestSH
 
         void OnActionPlayed(PlayerAction action, Vector2 facing, float duration)
         {
+            if (action == PlayerAction.SkillE && active && healBack != null && motor.Config != null && motor.Config.eKind == SkillEKind.Heal)
+                healStart = Time.time;
             if (action == PlayerAction.Ult && active && motor.Config != null && motor.Config.ultKind == UltKind.BladeWaves)
             {
                 castStart = Time.time;
@@ -261,6 +273,20 @@ namespace AstralKin.TestSH
                 castFrontR.transform.localPosition = new Vector3(cx + (shift ? (flip ? -8f : 8f) / PPU : 0f), shift ? -14f / PPU : 0f, 0f);
                 Place(castBackR, -2, flip);
                 Place(castFrontR, 2, flip);
+            }
+
+            // E 회복: 누른 순간부터 14장 (0.7초). 회복 동작(0.3초)이 끝나도 끝까지 재생하고, 걸어가면 따라온다.
+            int hf = healStart >= 0f ? Mathf.FloorToInt((Time.time - healStart) * HealFps) : -1;
+            bool healOn = hf >= 0 && hf < HealFrames && healBack != null && healFront != null && !motor.IsDowned;
+            if (!healOn && (hf >= HealFrames || motor.IsDowned)) healStart = -1f;
+            healBackR.enabled = healFrontR.enabled = healOn;
+            if (healOn)
+            {
+                healBackR.sprite = healBack[hf];
+                healFrontR.sprite = healFront[hf];
+                healBackR.transform.localPosition = healFrontR.transform.localPosition = new Vector3(cx, 0f, 0f);
+                Place(healBackR, -2, flip);
+                Place(healFrontR, 2, flip);
             }
 
             // 강화 중 오라: 빛기둥이 터진 다음 장부터. 끝나기 0.32초 전부터는 한 장 걸러 꺼져서 깜빡인다.

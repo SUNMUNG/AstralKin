@@ -96,6 +96,8 @@ namespace AstralKin.TestSH
         const int HealTicks = 12, HealFy = 155, HealCy = 131;   // 판 좌표: 발 선, 몸 가운데
         static readonly int[] HealFx = { 127, 128, 125, 126, 127 };   // 방향별 몸 가운데 x (S, SE, E, NE, N)
         float healStart = -1f;
+        /// <summary>TEMP: 회복 이펙트를 그림 시트로 그리는 쪽(StarChildSkillFx_TEMP)이 켠다. 켜지면 여기서는 점·선 이펙트를 그리지 않는다.</summary>
+        public bool HealArt_TEMP;
         bool healLifted;
         CharacterAnimSet.Clip idleClip, runClip;
         readonly Dictionary<Sprite, Sprite> flashCache = new Dictionary<Sprite, Sprite>(), glowCache = new Dictionary<Sprite, Sprite>();
@@ -163,13 +165,13 @@ namespace AstralKin.TestSH
                     hitBurst[i] = cells[f];
                 }
             }
-            // TEMP(시험, 미정이라 임시값): 기본 공격 명중 그림 39x37, 6장 (3칸 x 2줄), 기준점 (16,17). 강공격 명중 그림을 줄여 만든 것.
+            // TEMP(시험, 미정이라 임시값): 기본 공격 명중 그림 68x51, 6장 (3칸 x 2줄), 기준점 (33,23). 강공격 명중 그림보다 조금 작고 불꽃이 적다.
             var basicTex = Resources.Load<Texture2D>("StarSword_TEMP/fx_hit_basic_TEMP");
             if (basicTex != null)
             {
                 basicHit = new Sprite[6];
                 for (int i = 0; i < 6; i++)
-                    basicHit[i] = Sprite.Create(basicTex, new Rect(i % 3 * 39, basicTex.height - (i / 3 + 1) * 37, 39, 37), new Vector2(16.5f / 39f, 1f - 17.5f / 37f), Cv.PPU, 0, SpriteMeshType.FullRect);
+                    basicHit[i] = Sprite.Create(basicTex, new Rect(i % 3 * 68, basicTex.height - (i / 3 + 1) * 51, 68, 51), new Vector2(33.5f / 68f, 1f - 23.5f / 51f), Cv.PPU, 0, SpriteMeshType.FullRect);
             }
 
             idleClip = baseSet.Find(PlayerAction.Idle);
@@ -407,9 +409,9 @@ namespace AstralKin.TestSH
                 marks.Add(new Mark { world = at + (step == 1 ? new Vector2(-5f, 6f) : new Vector2(6f, -3f)) / Cv.PPU, born = GlobalTick });
                 lastKey = long.MinValue;
             }
-            else if (Time.time - heavyAt < 0.5f && hitBurst != null && heavyBursts < 3)
+            else if (Time.time - heavyAt < 0.5f && hitBurst != null && heavyBursts < 2)
             {
-                // TEMP(시험): 강공격 명중 그림은 한 번에 3개까지 (6개에서 줄임), 그림도 작은 것으로 바꿨다 (큰 번쩍임 원반과 고리를 뺌).
+                // TEMP(시험): 강공격 명중 그림은 한 번에 2개까지 (6개에서 줄임), 그림도 작은 것으로 바꿨다 (큰 번쩍임 원반과 고리를 뺌).
                 heavyBursts++;
                 Burst(hitBurst, 1f / Tick, at);
             }
@@ -503,7 +505,8 @@ namespace AstralKin.TestSH
                     if (charging) DrawCharging(gt);
                     if (marks.Count > 0) { canvas.Layer(false); DrawMarks(flip, gt, false); }
                 }
-                if (ht >= 0) DrawHeal(ht, (int)Facing.ToDir5(animator.LastFacing, out _));
+                // 회복 이펙트 그림(SkillFx_TEMP)이 있으면 점과 선으로 그리던 예전 이펙트는 그리지 않는다 (몸 번쩍임과 1px 뜨는 것만 남긴다).
+                if (ht >= 0 && !HealArt_TEMP) DrawHeal(ht, (int)Facing.ToDir5(animator.LastFacing, out _));
                 canvas.End();
             }
 
