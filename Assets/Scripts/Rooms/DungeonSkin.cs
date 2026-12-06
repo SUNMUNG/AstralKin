@@ -99,6 +99,9 @@ namespace AstralKin.Rooms
             int ny = room.IsFloorRoom ? Mathf.CeilToInt((h + T / 2f) / T) : (h + T) / T + 1;
             var ctx = new char[16];
             var corners = new char[4];
+            var floorCell = new bool[nx, ny];
+            ulong roomId = room.IsSpawned ? room.NetworkObjectId : 0;
+            int seed = (int)(roomId * 7919 % int.MaxValue) ^ StableHash(theme.displayName);
             for (int j = 0; j < ny; j++)
             for (int i = 0; i < nx; i++)
             {
@@ -111,10 +114,135 @@ namespace AstralKin.Rooms
                 for (int k = 0; k < 4; k++)
                     ctx[r * 4 + k] = Vertex(x0 + T * (k - 1), y0 + T * (2 - r));
                 var tile = Choose(theme, corners, ctx);
-                if (tile != null) map.SetTile(new Vector3Int(i, j, 0), tile);
+                if (tile == null) continue;
+                var cell = new Vector3Int(i, j, 0);
+                map.SetTile(cell, tile);
+                floorCell[i, j] = corners[0] == 'l' && corners[1] == 'l' && corners[2] == 'l' && corners[3] == 'l';
+                if (theme.mirrorTiles) Mirror(map, cell, corners, ctx, seed);
             }
 
+            PaintPatches(theme, layer.transform, tmGo.transform.localPosition, nx, ny, floorCell, seed);
+            PaintWallShadow(theme, layer.transform, tmGo.transform.localPosition, nx, ny, floorCell);
             PlaceDecor(theme, w, h, InWall);
+        }
+
+        /// <summary>
+        /// 좌우가 같은 자리(긴 벽 앞면, 넓은 바닥, 벽 윗면 한가운데)의 타일을 칸마다 무작위로 좌우 뒤집는다.
+        /// 벽 윗면 한가운데(둘레가 모두 벽)는 위아래도 뒤집는다. 같은 무늬가 32픽셀마다 반복돼 보이는 것을 줄인다.
+        /// 뒤집은 타일끼리 만나는 곳은 거울처럼 이어져서 이음매가 안 생긴다.
+        /// </summary>
+        static void Mirror(Tilemap map, Vector3Int cell, char[] corners, char[] ctx, int seed)
+        {
+            if (corners[0] != corners[1] || corners[2] != corners[3]) return;
+            for (int r = 0; r < 4; r++)
+                if (ctx[r * 4] != ctx[r * 4 + 3] || ctx[r * 4 + 1] != ctx[r * 4 + 2]) return;
+            int h = CellHash(cell.x, cell.y, seed);
+            bool flipX = (h & 1) == 1;
+            bool allWall = true;
+            foreach (var c in ctx) if (c != 'u') { allWall = false; break; }
+            bool flipY = allWall && (h & 2) == 2;
+            if (!flipX && !flipY) return;
+            map.SetTransformMatrix(cell, Matrix4x4.Scale(new Vector3(flipX ? -1f : 1f, flipY ? -1f : 1f, 1f)));
+        }
+
+        static int CellHash(int x, int y, int seed)
+        {
+            unchecked
+            {
+                int h = seed ^ (x * 73856093) ^ (y * 19349663);
+                h ^= h >> 13; h *= 0x5bd1e995; h ^= h >> 15;
+                return h & 0x7fffffff;
+            }
+        }
+
+        /// <summary>
+        /// 바닥에 두 번째 바닥 무늬(이끼 덩어리, 재 웅덩이 등)를 덩어리로 깐다. 같은 바닥 타일 반복을 깨는 용도.
+        /// 무늬 꼭짓점은 벽에서 한 칸 떨어진 바닥에만 두어서, 무늬가 벽에 잘려 보이지 않게 한다. 방 번호로 정해서 모든 PC에서 같다.
+        /// </summary>
+        void PaintPatches(DungeonTheme theme, Transform parent, Vector3 origin, int nx, int ny, bool[,] floorCell, int seed)
+        {
+            if (theme.patchTiles == null || theme.patchTiles.Length == 0 || theme.patchesPerScreen <= 0f) return;
+            // 꼭짓점 (i, j) = 칸 (i-1..i, j-1..j)의 공통 꼭짓점. 둘레 네 칸이 모두 바닥이어야 무늬를 둘 수 있다.
+            bool CanPatch(int i, int j)
+            {
+                for (int a = i - 1; a <= i; a++)
+                for (int b = j - 1; b <= j; b++)
+                    if (a < 0 || b < 0 || a >= nx || b >= ny || !floorCell[a, b]) return false;
+                return true;
+            }
+            var patch = new bool[nx + 1, ny + 1];
+            var rng = new System.Random(seed ^ 0x2f6b);
+            int count = Mathf.RoundToInt(theme.patchesPerScreen * nx * ny / (20f * 11.25f));
+            for (int n = 0; n < count; n++)
+            {
+                float cx = (float)(rng.NextDouble() * nx), cy = (float)(rng.NextDouble() * ny);
+                float rx = 0.9f + (float)rng.NextDouble() * 1.1f, ry = 0.7f + (float)rng.NextDouble() * 0.8f;
+                for (int i = Mathf.FloorToInt(cx - rx); i <= Mathf.CeilToInt(cx + rx); i++)
+                for (int j = Mathf.FloorToInt(cy - ry); j <= Mathf.CeilToInt(cy + ry); j++)
+                {
+                    if (i < 0 || j < 0 || i > nx || j > ny) continue;
+                    float dx = (i - cx) / rx, dy = (j - cy) / ry;
+                    if (dx * dx + dy * dy <= 1f && CanPatch(i, j)) patch[i, j] = true;
+                }
+            }
+
+            var go = new GameObject("Patches");
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = origin;
+            var map = go.AddComponent<Tilemap>();
+            map.color = theme.groundTint;
+            var renderer = go.AddComponent<TilemapRenderer>();
+            renderer.sortingOrder = -31999;
+            var key = new char[4];
+            for (int j = 0; j < ny; j++)
+            for (int i = 0; i < nx; i++)
+            {
+                if (!floorCell[i, j]) continue;
+                // 칸 (i, j)의 꼭짓점: NW (i, j+1), NE (i+1, j+1), SW (i, j), SE (i+1, j)
+                key[0] = patch[i, j + 1] ? 'u' : 'l';
+                key[1] = patch[i + 1, j + 1] ? 'u' : 'l';
+                key[2] = patch[i, j] ? 'u' : 'l';
+                key[3] = patch[i + 1, j] ? 'u' : 'l';
+                if (key[0] == 'l' && key[1] == 'l' && key[2] == 'l' && key[3] == 'l') continue;
+                string k = new string(key);
+                foreach (var t in theme.patchTiles)
+                    if (t != null && t.tile != null && t.corners == k) { map.SetTile(new Vector3Int(i, j, 0), t.tile); break; }
+            }
+        }
+
+        static Tile shadowTile;
+
+        /// <summary>벽 앞면 바로 아래 바닥 칸 윗부분에 남색 그림자 띠(3단)를 깐다. 벽이 바닥에 붙어 보이게 한다.</summary>
+        void PaintWallShadow(DungeonTheme theme, Transform parent, Vector3 origin, int nx, int ny, bool[,] floorCell)
+        {
+            if (theme.wallShadow <= 0f) return;
+            if (shadowTile == null)
+            {
+                var tex = new Texture2D(T, T, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+                var px = new Color32[T * T];
+                for (int y = 0; y < T; y++)
+                {
+                    int fromTop = T - 1 - y;
+                    float a = fromTop < 3 ? 1f : fromTop < 6 ? 0.62f : fromTop < 8 ? 0.31f : 0f;
+                    for (int x = 0; x < T; x++) px[y * T + x] = new Color32(6, 6, 29, (byte)(a * 255));
+                }
+                tex.SetPixels32(px);
+                tex.Apply();
+                shadowTile = ScriptableObject.CreateInstance<Tile>();
+                shadowTile.sprite = Sprite.Create(tex, new Rect(0, 0, T, T), new Vector2(0.5f, 0.5f), T);
+                shadowTile.name = "WallShadow (runtime)";
+            }
+            var go = new GameObject("WallShadow");
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = origin;
+            var map = go.AddComponent<Tilemap>();
+            map.color = new Color(1f, 1f, 1f, theme.wallShadow);
+            var renderer = go.AddComponent<TilemapRenderer>();
+            renderer.sortingOrder = -31998;
+            for (int j = 0; j < ny - 1; j++)
+            for (int i = 0; i < nx; i++)
+                if (floorCell[i, j] && !floorCell[i, j + 1])
+                    map.SetTile(new Vector3Int(i, j, 0), shadowTile);
         }
 
         static TileBase Choose(DungeonTheme theme, char[] corners, char[] ctx)

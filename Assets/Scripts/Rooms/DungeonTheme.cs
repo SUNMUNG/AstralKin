@@ -5,10 +5,10 @@ using UnityEngine.Tilemaps;
 namespace AstralKin.Rooms
 {
     /// <summary>
-    /// 던전 테마 하나: 이름, 바닥·벽 Wang 타일 (픽셀랩 타일셋), 바닥에 흩뿌리는 소품.
+    /// 던전 테마 하나: 이름, 바닥·벽 Wang 타일 (픽셀랩 타일셋), 바닥에 흩뿌리는 소품, 바닥 무늬·그림자 설정.
     /// DungeonSkin이 방(Room)의 벽·장애물 모양대로 이 타일을 칠한다.
     /// 타일은 꼭짓점 네 개(NW NE SW SE)의 땅 종류로 고른다: l = 바닥(걷는 곳), u = 벽 윗면, t = 벽 앞면(절벽).
-    /// TEMP (NK 12/2): 그림은 픽셀랩으로 뽑은 임시 그림이다 (Art/Tiles/Dungeon). 최종 타일은 SH가 정한다.
+    /// 그림 (SH 12/6): 별의 아이 기준으로 다시 뽑은 픽셀랩 타일셋 (Art/Tiles/Dungeon, 원본·만드는 법은 Docs/Tiles/DungeonTiles_v2.md).
     /// </summary>
     [CreateAssetMenu(menuName = "AstralKin/Dungeon Theme", fileName = "DungeonTheme")]
     public class DungeonTheme : ScriptableObject
@@ -20,6 +20,15 @@ namespace AstralKin.Rooms
             public string corners = "llll";
             [Tooltip("주변 4×4 꼭짓점 (위 줄부터, 0 바닥 1 벽 2 앞면 255 상관없음). 비어 있으면 꼭짓점만 본다")]
             public int[] pattern = new int[0];
+            public TileBase tile;
+        }
+
+        /// <summary>바닥 무늬 타일 하나: 꼭짓점 네 개(NW NE SW SE)가 l = 기본 바닥, u = 무늬.</summary>
+        [Serializable]
+        public class PatchTile
+        {
+            [Tooltip("꼭짓점 NW NE SW SE (l 기본 바닥 / u 무늬)")]
+            public string corners = "llll";
             public TileBase tile;
         }
 
@@ -35,5 +44,15 @@ namespace AstralKin.Rooms
         public Sprite[] decor = new Sprite[0];
         [Tooltip("화면 한 장 넓이에 놓는 소품 수")]
         public float decorPerScreen = 5f;
+
+        [Header("바닥 다듬기")]
+        [Tooltip("바닥 무늬(두 번째 바닥) Wang 타일 16장. 비어 있으면 무늬를 깔지 않는다")]
+        public PatchTile[] patchTiles = new PatchTile[0];
+        [Tooltip("화면 한 장 넓이에 놓는 바닥 무늬 덩어리 수")]
+        public float patchesPerScreen = 5f;
+        [Tooltip("좌우가 같은 모양인 타일(긴 벽 앞면, 넓은 바닥)을 칸마다 무작위로 뒤집어 같은 무늬 반복을 줄인다")]
+        public bool mirrorTiles = true;
+        [Tooltip("벽 바로 아래 바닥에 까는 그림자 진하기 (0이면 없음)")]
+        [Range(0f, 1f)] public float wallShadow = 0.45f;
     }
 }

@@ -93,6 +93,47 @@ MonoBehaviour:
     pattern: ff0000000000000001000000ff000000ff0000000100000002000000ff000000ff0000000100000000000000ff000000ff000000ff000000ff000000ff000000i
     tile: {fileID: 11400000, guid: a29530fa3c03eb7419fee0d0a81f7594, type: 2}
   decor:
-  - {fileID: 21300000, guid: b8dd49b471fc7284f9a54845c8dc2e4d, type: 3}
-  - {fileID: 21300000, guid: 10c1f0a8ff247d043b14bf624b31b7e1, type: 3}
-  decorPerScreen: 5
+  - {fileID: 21300000, guid: f727e1f02f8c3ccd49862d01f4eaf46d, type: 3}
+  - {fileID: 21300000, guid: fb173fe6d70956c837a21271720a0236, type: 3}
+  - {fileID: 21300000, guid: ac5c837d1cf2f610fba3f81897506d34, type: 3}
+  - {fileID: 21300000, guid: c2e234ecce49c7f4d6fa45f68c7b7855, type: 3}
+  - {fileID: 21300000, guid: 38d8f46a9169f3068a0c4dfc679dc581, type: 3}
+  - {fileID: 21300000, guid: 7c8f54cc076faa858baaa2f5314f1d5b, type: 3}
+  - {fileID: 21300000, guid: a73139a4e144d402376c0feba4c542ec, type: 3}
+  - {fileID: 21300000, guid: c72b937622de59c61b525b22138967c7, type: 3}
+  - {fileID: 21300000, guid: f85e3aa408c09494f7d575401c36449f, type: 3}
+  decorPerScreen: 8
+  patchTiles:
+  - corners: lllu
+    tile: {fileID: 11400000, guid: ec69b5e86438680b0a8daa410434dd56, type: 2}
+  - corners: llul
+    tile: {fileID: 11400000, guid: 8175e0ef8488cc61002e74855c226283, type: 2}
+  - corners: lluu
+    tile: {fileID: 11400000, guid: ce4eb56f464d4a28f6a344b3a55256f0, type: 2}
+  - corners: lull
+    tile: {fileID: 11400000, guid: f44c40a2e0f40c8a2e3fa00f557cb4af, type: 2}
+  - corners: lulu
+    tile: {fileID: 11400000, guid: 8c90b1ef60c94679e8292ba01b4c6b46, type: 2}
+  - corners: luul
+    tile: {fileID: 11400000, guid: 513b4580fd7c379ad9056c5cfa66bd0c, type: 2}
+  - corners: luuu
+    tile: {fileID: 11400000, guid: 8cb7cf67da6d4cda0ef3d8ffa10e22e7, type: 2}
+  - corners: ulll
+    tile: {fileID: 11400000, guid: fe598d94fe46842c03a8af87a246700b, type: 2}
+  - corners: ullu
+    tile: {fileID: 11400000, guid: 8975db9d708671e351d5db2e5218ef2e, type: 2}
+  - corners: ulul
+    tile: {fileID: 11400000, guid: d4f850e221d984b9886a4cab3ec52fac, type: 2}
+  - corners: uluu
+    tile: {fileID: 11400000, guid: ff561f5e92ac1cc25cb5ec985bfa8aad, type: 2}
+  - corners: uull
+    tile: {fileID: 11400000, guid: 981d85e98ddf25a8b8baa90b08a92851, type: 2}
+  - corners: uulu
+    tile: {fileID: 11400000, guid: 1f48ccbd1a5da9f7c7eccb7fff24a80b, type: 2}
+  - corners: uuul
+    tile: {fileID: 11400000, guid: 720057a637c555463d999152bd2817c3, type: 2}
+  - corners: uuuu
+    tile: {fileID: 11400000, guid: 6cf1f41e5a27839b4956515c8334714b, type: 2}
+  patchesPerScreen: 5
+  mirrorTiles: 1
+  wallShadow: 0.45
