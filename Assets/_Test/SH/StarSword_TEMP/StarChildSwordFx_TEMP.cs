@@ -72,6 +72,11 @@ namespace AstralKin.TestSH
         int heavyBursts;
         bool markedThisStep;
         long lastKey = long.MinValue;
+        PlayerConfig seenCfg;       // 공격 중 이동 배율의 원래 값을 기억해 둔 수치 에셋
+        float seenMoveMul;
+
+        // TEMP(시험, 미정이라 임시값): 움직이며 공격 고침이 켜져 있을 때, 이동 키를 누른 채 공격하면 그 방향으로 내딛는 한 걸음 (유닛, 초).
+        const float StepDist = 0.25f, StepDist3 = 0.3f, StepDistHeavy = 0.3f, StepTime = 0.08f;
 
         struct Mark { public Vector2 world; public int born; }
         readonly List<Mark> marks = new List<Mark>();
@@ -182,6 +187,10 @@ namespace AstralKin.TestSH
                 int next = NextStep;
                 cfg.attackInterval = StepTicks(next, g) * Tick / 0.9f;
                 cfg.attackHitDelay = HitTick(next, g) * Tick + 0.02f;
+                // TEMP(시험): 움직이며 공격 고침이 켜져 있으면 공격·강공격 동작 중에는 제자리에 선다 (발을 디딘 자세가 미끄러지지 않게).
+                // 꺼지면 원래 배율로 돌아간다.
+                if (cfg != seenCfg) { seenCfg = cfg; seenMoveMul = cfg.attackMoveMultiplier; }
+                cfg.attackMoveMultiplier = motor.MoveAttackFix_TEMP ? 0f : seenMoveMul;
             }
 
             if (combat.IsCharging)
@@ -195,8 +204,23 @@ namespace AstralKin.TestSH
             if (marks.Count > 0 && mode != Mode.Basic && Time.time - lastAttack > resetAfter) marks.Clear();
         }
 
+        /// <summary>TEMP(시험): 이동 키를 누른 채 공격하면 그 방향으로 짧게 한 걸음 내딛는다. 그 뒤에는 동작이 끝날 때까지 제자리.</summary>
+        void Step_TEMP(float dist)
+        {
+            if (!motor.MoveAttackFix_TEMP || motor.IsRemote || !motor.IsMoving) return;
+            Vector2 move = motor.Input.Move;
+            if (move.sqrMagnitude > 0.01f) motor.ApplyKnockback(move.normalized * dist, StepTime);
+        }
+
         void OnActionPlayed(PlayerAction action, Vector2 facing, float duration)
         {
+            // TEMP(시험): 휘두르기 전에 구르기로 끊은 타는 세지 않는다 (판정도 안 나갔으므로 다음 공격이 같은 타부터 다시 나온다).
+            if (action == PlayerAction.Dash && mode == Mode.Basic && step > 0 && motor.MoveAttackFix_TEMP
+                && Time.time - tlStart < HitTick(step, Data.Atk[dirIdx]) * Tick + 0.02f)
+            {
+                step--;
+                if (step == 0) lastAttack = -99f;
+            }
             mode = Mode.None;
             if (!Active) return;
             if (action == PlayerAction.Attack)
@@ -208,6 +232,7 @@ namespace AstralKin.TestSH
                 dirIdx = (int)Facing.ToDir5(facing, out tlFlip);
                 tlLen = StepTicks(step, Data.Atk[dirIdx]);
                 StartTimeline(Mode.Basic, duration);
+                Step_TEMP(step == 3 ? StepDist3 : StepDist);
             }
             else if (action == PlayerAction.Heavy)
             {
@@ -218,6 +243,7 @@ namespace AstralKin.TestSH
                 dirIdx = (int)Facing.ToDir5(facing, out tlFlip);
                 tlLen = HeavyT.Length;
                 StartTimeline(Mode.Heavy, duration);
+                Step_TEMP(StepDistHeavy);
             }
         }
 
@@ -265,7 +291,8 @@ namespace AstralKin.TestSH
                 if (animator.Current != want || !Active) { mode = Mode.None; tick = -1; }
             }
 
-            bool charging = mode == Mode.None && Active && combat.IsCharging;
+            // 구르는 동안에는 손의 별빛을 그리지 않는다 (구르는 몸 위에 떠 보인다).
+            bool charging = mode == Mode.None && Active && combat.IsCharging && !motor.IsForcedMoving;
             bool flip = mode != Mode.None ? tlFlip : body.flipX;
             if (mode != Mode.None)
             {

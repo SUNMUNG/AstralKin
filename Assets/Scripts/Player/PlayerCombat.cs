@@ -267,7 +267,8 @@ namespace AstralKin.Player
             nextAttack = Time.time + interval;
             Hooks?.OnAttackUsed(false);
             Vector2 aim = motor.Aim;
-            motor.PlayAction(PlayerAction.Attack, interval * 0.9f, Cfg.attackMoveMultiplier);
+            // TEMP(시험): 켜져 있으면 다음 타가 나갈 수 있는 때를 조금 지날 때까지 공격 동작을 이어 둔다 (타 사이에 달리기 그림과 속도 튐이 끼지 않게).
+            motor.PlayAction(PlayerAction.Attack, interval * 0.9f, Cfg.attackMoveMultiplier, motor.MoveAttackFix_TEMP ? interval * 0.1f + 0.04f : 0f);
             float damage = Cfg.attackDamage * GiantDamage * (Hooks != null ? Hooks.BasicDamageMultiplier() : 1f);
             float range = Cfg.attackRange * GiantArea;
             float hitDelay = Cfg.attackHitDelay * GiantSlow;
@@ -294,8 +295,17 @@ namespace AstralKin.Player
                 chargeStart = Time.time;
             }
             if (!charging) return;
+            if (motor.MoveAttackFix_TEMP && motor.IsForcedMoving)
+            {
+                // TEMP(시험): 구르는(밀려 움직이는) 동안에는 모으기가 멈추고, 그동안 버튼을 떼면 강공격 없이 취소된다.
+                // (꺼져 있으면 예전대로 구르는 중에도 계속 모이고, 떼면 구르기 그림이 강공격 자세로 바뀐 채 미끄러진다.)
+                chargeStart += Time.deltaTime;
+                if (input.HeavyReleased || !input.HeavyHeld) charging = false;
+                return;
+            }
             motor.SlowMove(Cfg.heavyChargeMoveMultiplier, 0.1f);
-            motor.Animator.SetFacing(motor.Aim);
+            // TEMP(시험): 켜져 있고 걷는 중이면 몸은 이동 방향을 본다 (PlayerMotor가 정한다). 서 있으면 조준 쪽.
+            if (!(motor.MoveAttackFix_TEMP && motor.IsMoving)) motor.Animator.SetFacing(motor.Aim);
             if (input.HeavyReleased || !input.HeavyHeld)
             {
                 float c = Charge01;
@@ -326,6 +336,8 @@ namespace AstralKin.Player
         {
             if (delay > 0f) yield return new WaitForSeconds(delay);
             if (health != null && health.IsDown) yield break;
+            // TEMP(시험): 켜져 있으면, 휘두르다가 구르기로 끊은 기본 공격·강공격은 판정도 나가지 않는다 (구르는 중에 보이지 않는 타격이 나가지 않게).
+            if (motor.MoveAttackFix_TEMP && motor.IsDashing) yield break;
 
             bool spin = arc >= SpinArc;
             Vector2 center = spin ? Body : Body + aim * reachOffset;

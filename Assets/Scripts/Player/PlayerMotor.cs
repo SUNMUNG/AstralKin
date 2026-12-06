@@ -63,6 +63,13 @@ namespace AstralKin.Player
         public bool IsDashing => Time.time < dashUntil;
         public bool IsInvulnerable => Time.time < invulnerableUntil;
         public bool IsBusy => Time.time < actionUntil || IsForcedMoving;
+
+        /// <summary>
+        /// TEMP(시험): 움직이며 공격할 때의 어색함을 고쳐 보는 옵션. 기본은 꺼짐(예전 동작 그대로)이고, 지금은 SH 시험 씬(RunTest_TEMP)만 켠다.
+        /// 켜면 달리기 그림이 조준이 아니라 이동 방향을 보고(뒷걸음질 없음), 기본 공격 동작이 다음 타가 나갈 때까지 이어져 타 사이에 달리기 그림이 끼지 않는다.
+        /// PlayerCombat도 이 값을 보고 구르는 중의 강공격 모으기·발동과 숨은 판정을 막는다. 미정이라 임시.
+        /// </summary>
+        public bool MoveAttackFix_TEMP { get; set; }
         public bool InputEnabled { get; set; } = true;
 
         /// <summary>다른 사람이 조종하는 플레이어 (이 PC에서는 보여 주기만 한다).</summary>
@@ -220,9 +227,10 @@ namespace AstralKin.Player
         }
 
         /// <summary>공격·스킬 동작을 재생하고, 그동안 이동 애니메이션이 덮어쓰지 않게 한다.</summary>
-        public void PlayAction(PlayerAction action, float duration, float moveMul)
+        /// <param name="hold">동작 그림이 끝난 뒤에도 이만큼 더 동작 상태(이동 느려짐, 마지막 장 유지)로 둔다. 기본 0.</param>
+        public void PlayAction(PlayerAction action, float duration, float moveMul, float hold = 0f)
         {
-            actionUntil = Time.time + duration;
+            actionUntil = Time.time + duration + Mathf.Max(0f, hold);
             moveMultiplier = moveMul;
             moveMultiplierUntil = actionUntil;
             animator.Play(action, Aim, true, duration);
@@ -292,7 +300,9 @@ namespace AstralKin.Player
                 if (!IsRemote) animator.SetFacing(Aim);
                 return;
             }
-            animator.Play(IsMoving ? PlayerAction.Run : PlayerAction.Idle, Aim);
+            // TEMP(시험): 켜져 있으면 내 캐릭터의 달리기 그림은 이동 방향을 본다 (조준 쪽을 보며 뒷걸음질·게걸음 하지 않게).
+            bool faceMove = MoveAttackFix_TEMP && !IsRemote && IsMoving;
+            animator.Play(IsMoving ? PlayerAction.Run : PlayerAction.Idle, faceMove ? Input.Move : Aim);
         }
     }
 }

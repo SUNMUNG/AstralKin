@@ -43,6 +43,8 @@ namespace AstralKin.TestSH
         [SerializeField] float dashDurationOverride_TEMP = 0.4f;
         [Tooltip("TEMP: 대시 잔상(DashAfterimage)을 붙일지. 구르기와 안 어울려서 지금은 끔. 나중에 구르기용 이펙트를 만들거나 잔상을 다른 이펙트에 쓴다.")]
         [SerializeField] bool dashAfterimage_TEMP = false;
+        [Tooltip("TEMP: 움직이며 공격할 때의 어색함 고침(PlayerMotor.MoveAttackFix_TEMP)을 이 테스트 씬에서만 켠다. 플레이 중 F6으로 켜고 끈다. 미정이라 임시.")]
+        [SerializeField] bool moveAttackFix_TEMP = true;
 
         string joinAddress = "127.0.0.1";
         int autoStartPlayers;
@@ -276,6 +278,9 @@ namespace AstralKin.TestSH
             var kb = Keyboard.current;
             if (IsServer && run != null && kb != null && kb.enterKey.wasPressedThisFrame) run.StartRunAt(startFloor);
             if (kb != null && kb.f7Key.wasPressedThisFrame) GiveTestItems_TEMP();
+            // TEMP: 움직이며 공격 고침을 내 캐릭터에만 켠다 (F6으로 켜고 끄며 느낌을 비교한다).
+            if (kb != null && kb.f6Key.wasPressedThisFrame) moveAttackFix_TEMP = !moveAttackFix_TEMP;
+            if (PlayerMotor.Local != null) PlayerMotor.Local.MoveAttackFix_TEMP = moveAttackFix_TEMP;
             if (god && PlayerMotor.Local != null) PlayerMotor.Local.AddInvulnerable(0.5f);
 
             if (IsServer && run != null && autoStartPlayers > 0 && !autoStarted && PlayerNetwork.All.Count >= autoStartPlayers)
@@ -438,7 +443,8 @@ namespace AstralKin.TestSH
                 if (!string.IsNullOrEmpty(session.LastDisconnectReason)) Line(ref y, "끊김: " + session.LastDisconnectReason);
                 return;
             }
-            y = Screen.height - 48f;
+            y = Screen.height - 66f;
+            Line(ref y, "[F6] 움직이며 공격 고침 (TEMP): " + (moveAttackFix_TEMP ? "켬" : "끔 (예전 동작)"));
             Line(ref y, StatusLine());
             Line(ref y, IsServer ? "[Enter] 판 시작 / 처음부터   [M] 큰 지도   [F1] 치트   [F7] 아이템 3개 (TEMP)" : "[M] 큰 지도   [F1] 치트   [F7] 아이템 3개 (TEMP)   판 시작은 방장이 합니다");
             if (session != null && GUI.Button(new Rect(Screen.width - 90f, Screen.height - 32f, 80f, 24f), "나가기")) session.Leave();
