@@ -471,7 +471,7 @@ namespace AstralKin.Rooms
                 return door + inward * 1.4f + lateral * offset;
             }
             if (playerSpawns == null || playerSpawns.Length == 0) return Center;
-            return Center + playerSpawns[Mathf.Abs(index) % playerSpawns.Length];
+            return Center + Mirrored(playerSpawns[Mathf.Abs(index) % playerSpawns.Length]);
         }
 
         /// <summary>싸움 시작: 문을 닫고 첫 웨이브를 부른다. 적이 없는 방이면 바로 클리어. 방장·혼자일 때만 동작한다.</summary>
@@ -536,7 +536,7 @@ namespace AstralKin.Rooms
                 // 큰 방은 넓이만큼 적이 는다 (층 배치)
                 if (!entry.fixedPoint && count > 0 && floorCount != 1f) count = Mathf.Max(1, Mathf.RoundToInt(count * floorCount));
                 for (int i = 0; i < count; i++)
-                    Spawn(entry.prefab, hp, entry.fixedPoint ? Snap(Center + entry.point) : PickSpawnPoint());
+                    Spawn(entry.prefab, hp, entry.fixedPoint ? Snap(Center + Mirrored(entry.point)) : PickSpawnPoint());
             }
             SyncAlive();
             WaveStarted?.Invoke(this, waveIndex);
@@ -743,11 +743,25 @@ namespace AstralKin.Rooms
             appliedVariant = variant;
 
             var want = new Vector2Int(size >> 16, size & 0xFFFF);
-            if (want != sizePx)
+            if (prefabObstacles == null)
+            {
+                prefabObstacles = obstaclesPx;
+                prefabSize = sizePx;
+            }
+            mirroredX = false;
+            if (want != prefabSize)
             {
                 // 큰 방(가로 두 화면, 가로세로 두 화면)은 프리팹의 한 화면 배치 대신 장애물을 새로 놓는다
                 sizePx = want;
                 obstaclesPx = GenerateObstacles(want, variant);
+            }
+            else
+            {
+                // 프리팹 크기 그대로인 방은 층 배치 값에 따라 장애물 배치를 좌우로 뒤집어, 같은 배치가 덜 반복돼 보이게 한다 (SH 12/6).
+                // 가로 640은 32의 배수라 뒤집어도 타일 칸에 맞는다. 세로는 360이 32의 배수가 아니라서 뒤집지 않는다.
+                sizePx = want;
+                mirroredX = ((variant >> 3) & 1) == 1;
+                obstaclesPx = mirroredX ? MirrorX(prefabObstacles) : prefabObstacles;
             }
 
             floorDoorList.Clear();
@@ -849,6 +863,20 @@ namespace AstralKin.Rooms
         /// 큰 방의 장애물: 화면 한 장 칸마다 네 귀퉁이 구역 중 1~2곳에 바위를 놓는다. 칸 가운데 십자(문 앞 길)는 늘 비운다.
         /// 같은 variant면 모든 PC에서 같은 배치가 나온다. TEMP: 방 틀(분량표 16-1)이 나오기 전까지 쓰는 임시 배치.
         /// </summary>
+        ObstaclePx[] prefabObstacles; // 프리팹의 원래 장애물 배치 (층 배치가 바꾸기 전)
+        Vector2Int prefabSize;
+        bool mirroredX;                // 층 배치에서 장애물 배치를 좌우로 뒤집었는지
+
+        static ObstaclePx[] MirrorX(ObstaclePx[] src)
+        {
+            var dst = new ObstaclePx[src.Length];
+            for (int i = 0; i < src.Length; i++) dst[i] = new ObstaclePx(-src[i].x - src[i].width, src[i].y, src[i].width, src[i].height);
+            return dst;
+        }
+
+        /// <summary>프리팹에 적힌 방 안 위치(가운데 기준)를, 배치를 좌우로 뒤집었으면 같이 뒤집는다.</summary>
+        Vector2 Mirrored(Vector2 p) => mirroredX ? new Vector2(-p.x, p.y) : p;
+
         static ObstaclePx[] GenerateObstacles(Vector2Int size, int variant)
         {
             const int T = PixelsPerUnit;

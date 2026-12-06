@@ -32,6 +32,19 @@ namespace AstralKin.Rooms
             public TileBase tile;
         }
 
+        /// <summary>방 꾸미기 그림 하나와 그 둘레에 까는 은은한 빛.</summary>
+        [Serializable]
+        public class DressingItem
+        {
+            public Sprite sprite;
+            [Tooltip("빛 색 (알파가 진하기, 0이면 빛 없음)")]
+            public Color glow = new Color(0f, 0f, 0f, 0f);
+            [Tooltip("빛 반지름 (유닛)")]
+            public float glowRadius = 1f;
+            [Tooltip("빛 가운데 위치 (그림 발밑 기준, 유닛)")]
+            public Vector2 glowOffset = new Vector2(0f, 0.3f);
+        }
+
         public string displayName = "";
         [Tooltip("지도 화면에 쓰는 짧은 이름")]
         public string shortName = "";
@@ -56,5 +69,29 @@ namespace AstralKin.Rooms
         [Range(0f, 1f)] public float wallShadow = 0.45f;
         [Tooltip("그림자 띠를 올리는 픽셀 수. 벽 앞면 타일 아래쪽에 그려진 바닥 줄 수와 같게 둔다 (타일셋마다 다름)")]
         [Range(0, 16)] public int wallShadowLiftPx = 4;
+
+        [Header("방 꾸미기 (SH 12/6, 비어 있으면 안 쓴다)")]
+        [Tooltip("방마다 아래 목록에서 이 비율만큼만 골라 써서, 같은 맵이라도 방마다 분위기가 다르게 한다")]
+        [Range(0.2f, 1f)] public float roomPickFraction = 0.5f;
+        [Tooltip("중간 크기 소품 (40~56픽셀, 충돌 없음, 발밑 그림자)")]
+        public DressingItem[] midProps = new DressingItem[0];
+        public float midPropsPerScreen = 4f;
+        [Tooltip("큰 장식물 (70~90픽셀). 장애물 일부를 벽 덩어리 대신 이 그림으로 그린다. 충돌은 장애물 그대로")]
+        public DressingItem[] landmarks = new DressingItem[0];
+        [Range(0f, 1f)] public float landmarkObstacleChance = 0.5f;
+        [Tooltip("위쪽 벽 앞면에 거는 장식 (아래쪽 끝이 벽 앞면 아래에 오게 건다)")]
+        public DressingItem[] wallHangings = new DressingItem[0];
+        public float wallHangingsPerScreen = 4f;
+        [Tooltip("바닥에 납작하게 까는 무늬 (룬, 꽃잎, 돌길). 소품보다 아래에 그린다")]
+        public Sprite[] decals = new Sprite[0];
+        public float decalsPerScreen = 2f;
+
+        [Header("떠다니는 빛 입자 (반딧불, 재, 별가루). 0이면 없음")]
+        public float motesPerScreen = 0f;
+        public Color moteColor = new Color(0.85f, 1f, 0.6f, 0.9f);
+        [Tooltip("입자가 제자리에서 떠도는 정도 (유닛/초)")]
+        public float moteDrift = 0.25f;
+        [Tooltip("입자가 한 방향으로 흘러가는 속도 (유닛/초). 재 날림·빨려 드는 별가루용")]
+        public Vector2 moteWind = Vector2.zero;
     }
 }

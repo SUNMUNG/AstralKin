@@ -1,0 +1,248 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace AstralKin.Rooms
+{
+    /// <summary>
+    /// 방 꾸미기 (SH 12/6): 큰 장식물(장애물 그림), 벽 앞면에 거는 장식, 바닥 무늬(데칼), 중간 크기 소품, 은은한 빛.
+    /// DungeonSkin이 벽·바닥 타일을 칠한 다음 부른다. 모든 자리는 방 번호로 정해서 모든 PC에서 같다. 충돌은 만들지 않는다.
+    /// 방마다 테마 목록에서 일부(roomPickFraction)만 골라 써서, 같은 맵 안에서도 방마다 분위기가 달라진다.
+    /// 좌표는 방 왼쪽 아래 기준 픽셀.
+    /// </summary>
+    class RoomDressing
+    {
+        const int T = Room.PixelsPerUnit;
+        const int OrderDecal = -31997;
+        const int OrderGlow = -31996;
+
+        readonly DungeonTheme theme;
+        readonly Transform parent;
+        readonly int w, h;
+        readonly System.Random rng;
+        readonly Func<int, int, bool> blocked;
+        readonly List<Vector2> doorSpots;
+        readonly List<Vector3> taken = new List<Vector3>(); // x, y, 반지름 (픽셀)
+
+        static Sprite glowSprite, shadowSprite;
+
+        public RoomDressing(DungeonSkin skin, DungeonTheme theme, Transform layer, int w, int h, int seed, Func<int, int, bool> blocked)
+        {
+            this.theme = theme;
+            this.w = w;
+            this.h = h;
+            this.blocked = blocked;
+            rng = new System.Random(seed ^ 0x6d2f);
+            doorSpots = skin.DoorSpotsPx(w, h);
+            parent = new GameObject("Dressing").transform;
+            parent.SetParent(layer, false);
+        }
+
+        float Screens => (w * h) / (640f * 360f);
+
+        /// <summary>목록에서 이 방이 쓸 것만 고른다 (최소 하나).</summary>
+        List<T_> Pick<T_>(T_[] all)
+        {
+            var list = new List<T_>();
+            if (all == null) return list;
+            foreach (var a in all) if (a != null) list.Add(a);
+            for (int i = list.Count - 1; i > 0; i--)
+            {
+                int k = rng.Next(i + 1);
+                (list[i], list[k]) = (list[k], list[i]);
+            }
+            int keep = Mathf.Clamp(Mathf.CeilToInt(list.Count * theme.roomPickFraction), 1, Mathf.Max(1, list.Count));
+            if (list.Count > keep) list.RemoveRange(keep, list.Count - keep);
+            return list;
+        }
+
+        Vector3 Local(float x, float y) => new Vector3((x - w / 2f) / T, (y - h / 2f) / T, 0f);
+
+        SpriteRenderer Put(string name, Sprite sprite, float x, float y, int order, bool flip)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = Local(x, y);
+            var sr = go.AddComponent<SpriteRenderer>();
+            sr.sprite = sprite;
+            sr.flipX = flip;
+            sr.sortingOrder = order;
+            return sr;
+        }
+
+        static int OrderAt(Transform t) => Mathf.RoundToInt(-t.position.y * T);
+
+        void Glow(DungeonTheme.DressingItem item, float x, float y, bool flip)
+        {
+            if (item.glow.a <= 0f || item.glowRadius <= 0f) return;
+            if (glowSprite == null)
+            {
+                const int S = 64;
+                var tex = new Texture2D(S, S, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+                var px = new Color32[S * S];
+                for (int j = 0; j < S; j++)
+                for (int i = 0; i < S; i++)
+                {
+                    float dx = (i + 0.5f - S / 2f) / (S / 2f), dy = (j + 0.5f - S / 2f) / (S / 2f) / 0.6f;
+                    float d = Mathf.Sqrt(dx * dx + dy * dy);
+                    float a = Mathf.Pow(Mathf.Clamp01(1f - d), 1.6f);
+                    px[j * S + i] = new Color32(255, 255, 255, (byte)(a * 255));
+                }
+                tex.SetPixels32(px);
+                tex.Apply();
+                glowSprite = Sprite.Create(tex, new Rect(0, 0, S, S), new Vector2(0.5f, 0.5f), S / 2f);
+                glowSprite.name = "DressingGlow (runtime)";
+            }
+            float ox = item.glowOffset.x * T * (flip ? -1 : 1), oy = item.glowOffset.y * T;
+            var sr = Put("Glow", glowSprite, x + ox, y + oy, OrderGlow, false);
+            sr.color = item.glow;
+            sr.transform.localScale = Vector3.one * item.glowRadius;
+        }
+
+        void Shadow(float x, float y, float width, int order)
+        {
+            if (shadowSprite == null)
+            {
+                const int W = 32, H = 12;
+                var tex = new Texture2D(W, H, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+                var px = new Color32[W * H];
+                for (int j = 0; j < H; j++)
+                for (int i = 0; i < W; i++)
+                {
+                    float dx = (i + 0.5f - W / 2f) / (W / 2f), dy = (j + 0.5f - H / 2f) / (H / 2f);
+                    px[j * W + i] = new Color32(6, 6, 29, (byte)(dx * dx + dy * dy <= 1f ? 110 : 0));
+                }
+                tex.SetPixels32(px);
+                tex.Apply();
+                shadowSprite = Sprite.Create(tex, new Rect(0, 0, W, H), new Vector2(0.5f, 0.5f), T);
+                shadowSprite.name = "DressingShadow (runtime)";
+            }
+            var sr = Put("Shadow", shadowSprite, x, y + 1, order - 1, false);
+            sr.transform.localScale = new Vector3(width * 0.85f / 32f, 1f, 1f);
+        }
+
+        bool NearDoor(float x, float y)
+        {
+            foreach (var d in doorSpots) if (Vector2.Distance(d, new Vector2(x, y)) < 3.5f * T) return true;
+            return false;
+        }
+
+        bool Overlaps(float x, float y, float r)
+        {
+            foreach (var t in taken) if (new Vector2(t.x - x, t.y - y).magnitude < t.z + r) return true;
+            return false;
+        }
+
+        /// <summary>발밑 x, y에 너비 sw, 키 sh인 그림을 놓을 수 있는지 (발 둘레가 바닥, 머리가 벽 앞면에 안 걸림).</summary>
+        bool FitsFloor(int x, int y, int sw, int sh)
+        {
+            int half = sw / 2;
+            return !blocked(x, y) && !blocked(x - half, y) && !blocked(x + half, y)
+                && !blocked(x, y - T / 2) && !blocked(x - half, y + sh / 2) && !blocked(x + half, y + sh / 2)
+                && !blocked(x, y + Mathf.Max(T, sh + T / 2));
+        }
+
+        /// <summary>장애물 일부를 큰 장식물 그림으로 그린다 (벽 타일은 DungeonSkin이 이미 비워 둠).</summary>
+        public void Landmarks(IReadOnlyList<Room.ObstaclePx> obstacles, HashSet<int> which)
+        {
+            if (which.Count == 0) return;
+            var items = Pick(theme.landmarks);
+            if (items.Count == 0) return;
+            int n = 0;
+            foreach (int idx in which)
+            {
+                var o = obstacles[idx];
+                var item = items[n++ % items.Count];
+                if (item.sprite == null) continue;
+                float x = w / 2f + o.x + o.width / 2f, y = h / 2f + o.y;
+                bool flip = rng.Next(2) == 0;
+                var sr = Put(item.sprite.name, item.sprite, x, y - 2, 0, flip);
+                sr.sortingOrder = OrderAt(sr.transform);
+                Shadow(x, y - 2, Mathf.Max(o.width, item.sprite.rect.width), sr.sortingOrder);
+                Glow(item, x, y, flip);
+                taken.Add(new Vector3(x, y + o.height / 2f, Mathf.Max(o.width, o.height) * 0.6f));
+            }
+        }
+
+        /// <summary>위쪽 벽 앞면에 장식을 건다. 그림 아래 끝이 벽 앞면 아래 끝에 온다.</summary>
+        public void WallHangings(int nx, int ny, string[,] cellKey)
+        {
+            var items = Pick(theme.wallHangings);
+            if (items.Count == 0 || theme.wallHangingsPerScreen <= 0f) return;
+            var spots = new List<int>();
+            for (int j = 0; j < ny - 1; j++)
+            for (int i = 0; i < nx; i++)
+            {
+                // 두꺼운 벽(위로 벽이 이어지는 곳)의 앞면 맨 아래 칸만. 장애물 앞면에는 걸지 않는다.
+                if (cellKey[i, j] != "ttll" || cellKey[i, j + 1] != "uutt") continue;
+                string above2 = j + 2 < ny ? cellKey[i, j + 2] : null;
+                if (above2 != null && above2.IndexOf('l') >= 0) continue;
+                spots.Add(j * nx + i);
+            }
+            int count = Mathf.RoundToInt(theme.wallHangingsPerScreen * w / 640f);
+            var used = new List<int>();
+            for (int tries = 0; used.Count < count && tries < count * 20 && spots.Count > 0; tries++)
+            {
+                int s = spots[rng.Next(spots.Count)];
+                int i = s % nx, j = s / nx;
+                bool close = false;
+                foreach (int u in used) if (u / nx == j && Mathf.Abs(u % nx - i) < 3) { close = true; break; }
+                if (close) continue;
+                var item = items[rng.Next(items.Count)];
+                if (item.sprite == null) continue;
+                float x = T * i;                                   // 칸 가운데 (칸 왼쪽 = -16 + 32i)
+                float y = -T / 2 + T * j + theme.wallShadowLiftPx; // 벽 앞면 아래 끝
+                // 층 배치 방은 위로 반 칸만 칠하니, 그림 머리가 그 위로 나가지 않게
+                if (y + item.sprite.rect.height > -T / 2 + T * ny) continue;
+                bool flip = rng.Next(2) == 0;
+                var sr = Put(item.sprite.name, item.sprite, x, y, 0, flip);
+                sr.sortingOrder = OrderAt(sr.transform);
+                Glow(item, x, y, flip);
+                used.Add(s);
+            }
+        }
+
+        /// <summary>바닥 무늬 (룬, 꽃잎, 돌길). 납작해서 소품·캐릭터보다 아래, 바닥 무늬보다 위에 그린다.</summary>
+        public void Decals()
+        {
+            var items = Pick(theme.decals);
+            if (items.Count == 0 || theme.decalsPerScreen <= 0f) return;
+            int count = Mathf.RoundToInt(theme.decalsPerScreen * Screens);
+            for (int n = 0, tries = 0; n < count && tries < count * 30; tries++)
+            {
+                var sp = items[rng.Next(items.Count)];
+                int sw = Mathf.CeilToInt(sp.rect.width), sh = Mathf.CeilToInt(sp.rect.height);
+                int x = rng.Next(T + sw / 2, w - T - sw / 2), y = rng.Next(T + sh / 2, h - T - sh / 2);
+                int hw = sw / 2 - 4, hh = sh / 2 - 4;
+                if (blocked(x - hw, y - hh) || blocked(x + hw, y - hh) || blocked(x - hw, y + hh) || blocked(x + hw, y + hh) || blocked(x, y)) continue;
+                if (NearDoor(x, y) || Overlaps(x, y, sw * 0.5f)) continue;
+                Put(sp.name, sp, x, y, OrderDecal, rng.Next(2) == 0);
+                taken.Add(new Vector3(x, y, sw * 0.4f));
+                n++;
+            }
+        }
+
+        /// <summary>중간 크기 소품 (덤불, 바위, 그루터기...). 발밑 그림자와 빛.</summary>
+        public void MidProps()
+        {
+            var items = Pick(theme.midProps);
+            if (items.Count == 0 || theme.midPropsPerScreen <= 0f) return;
+            int count = Mathf.RoundToInt(theme.midPropsPerScreen * Screens);
+            for (int n = 0, tries = 0; n < count && tries < count * 30; tries++)
+            {
+                var item = items[rng.Next(items.Count)];
+                if (item.sprite == null) continue;
+                int sw = Mathf.CeilToInt(item.sprite.rect.width), sh = Mathf.CeilToInt(item.sprite.rect.height);
+                int x = rng.Next(T, w - T), y = rng.Next(T, h - T);
+                if (!FitsFloor(x, y, sw, sh) || NearDoor(x, y) || Overlaps(x, y, sw * 0.6f)) continue;
+                bool flip = rng.Next(2) == 0;
+                var sr = Put(item.sprite.name, item.sprite, x, y, 0, flip);
+                sr.sortingOrder = OrderAt(sr.transform);
+                Shadow(x, y, sw, sr.sortingOrder);
+                Glow(item, x, y, flip);
+                taken.Add(new Vector3(x, y, sw * 0.6f));
+                n++;
+            }
+        }
+    }
+}
