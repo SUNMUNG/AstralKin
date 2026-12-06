@@ -108,7 +108,8 @@ namespace AstralKin.Player
 
             hitFlash?.Flash(invulnerable);
             motor.ApplyKnockback(info.Knockback);
-            if (!bonus.NoHurtStagger) HitStop.Do(hurtHitStop); // 시너지(오로라): 맞아도 히트스톱이 없다
+            // TEMP(시험): HitStop.LocalOnly_TEMP가 켜져 있으면 게임 전체 대신 맞은 내 캐릭터만 멈춘다 (아래에서, 피격 동작을 건 뒤에).
+            if (!bonus.NoHurtStagger && !HitStop.LocalOnly_TEMP) HitStop.Do(hurtHitStop); // 시너지(오로라): 맞아도 히트스톱이 없다
 
             if (IsDown)
             {
@@ -119,6 +120,11 @@ namespace AstralKin.Player
             else
             {
                 if (!bonus.NoHurtStagger) motor.PlayAction(PlayerAction.Hurt, 0.25f, 0.5f); // 시너지(오로라): 경직 없음
+                if (!bonus.NoHurtStagger && HitStop.LocalOnly_TEMP && HitStop.Enabled)
+                {
+                    motor.HitPause_TEMP(hurtHitStop);
+                    HitStop.Shake_TEMP(gameObject, hurtHitStop);
+                }
                 Changed?.Invoke();
             }
             Hurt?.Invoke(taken);

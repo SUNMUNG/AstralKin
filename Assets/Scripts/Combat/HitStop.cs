@@ -18,7 +18,60 @@ namespace AstralKin.Combat
         /// </summary>
         public static bool SuppressFreeze;
 
+        /// <summary>
+        /// TEMP(시험): 켜면 히트스톱이 게임 전체를 멈추지 않는다. 때린 쪽(PlayerCombat)과 맞은 쪽(PlayerHealth)이 자기 동작만 잠깐 멈추고,
+        /// 맞은 대상의 그림이 그 시간 동안 좌우로 1px 떤다 (Shake_TEMP). 다른 적, 탄, 다른 플레이어는 계속 움직인다.
+        /// 기본은 꺼짐(예전 동작 그대로)이고, 지금은 SH 시험 씬(RunTest_TEMP)만 켠다. 미정이라 임시.
+        /// </summary>
+        public static bool LocalOnly_TEMP;
+
         static Runner runner;
+
+        /// <summary>TEMP(시험): 대상의 그림을 seconds 동안 좌우로 1px 떤다. 그림이 대상의 자식 오브젝트일 때만 (몸통째 움직이지 않게).</summary>
+        public static void Shake_TEMP(GameObject target, float seconds)
+        {
+            if (!Enabled || target == null || seconds <= 0f) return;
+            var s = target.GetComponent<Shaker>();
+            if (s == null) s = target.AddComponent<Shaker>();
+            s.Begin(seconds);
+        }
+
+        [DefaultExecutionOrder(20000)]
+        class Shaker : MonoBehaviour
+        {
+            Transform visual;
+            float until, applied;
+
+            public void Begin(float seconds)
+            {
+                if (visual == null)
+                {
+                    var sr = GetComponentInChildren<SpriteRenderer>();
+                    visual = sr != null && sr.transform != transform ? sr.transform : null;
+                }
+                until = Mathf.Max(until, Time.time + seconds);
+                enabled = visual != null;
+            }
+
+            void LateUpdate()
+            {
+                if (visual == null) { enabled = false; return; }
+                bool on = Time.time < until;
+                float want = on ? (Mathf.FloorToInt(Time.time / 0.02f) % 2 == 0 ? 1f : -1f) / 32f : 0f;
+                if (want != applied)
+                {
+                    visual.localPosition += new Vector3(want - applied, 0f, 0f);
+                    applied = want;
+                }
+                if (!on) enabled = false;
+            }
+
+            void OnDisable()
+            {
+                if (visual != null && applied != 0f) visual.localPosition -= new Vector3(applied, 0f, 0f);
+                applied = 0f;
+            }
+        }
 
         public static void Do(float seconds)
         {

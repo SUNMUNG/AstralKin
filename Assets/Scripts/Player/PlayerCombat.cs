@@ -174,6 +174,8 @@ namespace AstralKin.Player
         // TEMP(시험): 조작감 옵션(PlayerMotor.ControlFeel_TEMP)이 켜져 있을 때만 쓴다.
         float qWantUntil, eWantUntil, ultWantUntil; // 기억해 둔 스킬 입력이 살아 있는 시각
         bool heavyWant;                             // 강공격을 못 모으는 순간에 눌러서 기억해 둔 상태
+        bool attackWasHeld;                         // 지난 프레임에 공격 버튼이 눌려 있었는지 (누른 순간을 알려고)
+        float attackWantUntil;                      // 기억해 둔 공격 클릭이 살아 있는 시각
         float heavyWantUntil;
         float moveCancelFrom;                       // 이 시각부터 이동으로 공격 뒷동작을 끊을 수 있다 (0이면 없음)
         PlayerAction moveCancelAction;
@@ -250,11 +252,39 @@ namespace AstralKin.Player
             if (health == null) health = GetComponent<PlayerHealth>();
             formHolder = GetComponent<PlayerForm>();
             motor.Dashed += OnDashed;
+            motor.HitPaused_TEMP += OnHitPaused_TEMP;
+        }
+
+        /// <summary>TEMP(시험): 내 캐릭터만 멈추는 히트스톱이 걸리면, 다음 공격이 나갈 수 있는 시각과 뒷동작을 끊을 수 있는 시각도 그만큼 미룬다.</summary>
+        void OnHitPaused_TEMP(float seconds)
+        {
+            if (nextAttack > Time.time) nextAttack += seconds;
+            if (moveCancelFrom > 0f) moveCancelFrom += seconds;
+        }
+
+        /// <summary>
+        /// 역경직. 보통은 게임 전체를 잠깐 멈춘다 (HitStop.Do).
+        /// TEMP(시험): HitStop.LocalOnly_TEMP가 켜져 있으면 게임은 멈추지 않고, 내 캐릭터의 동작만 멈추고 맞은 대상의 그림이 떤다.
+        /// </summary>
+        void DoHitStop(float seconds, List<IDamageable> hit)
+        {
+            if (!HitStop.LocalOnly_TEMP) { HitStop.Do(seconds); return; }
+            if (!HitStop.Enabled || seconds <= 0f) return;
+            motor.HitPause_TEMP(seconds);
+            if (hit == null) return;
+            foreach (var t in hit)
+                if (t is Component c && c != null) HitStop.Shake_TEMP(c.gameObject, seconds);
+        }
+
+        /// <summary>TEMP(시험): 조작감 옵션이 켜져 있을 때, 다음 기본 공격이 나갈 수 있는 시각을 seconds만큼 당긴다 (3타의 마무리 장을 다음 공격으로 끊을 수 있게, 별자리 검 컴포넌트가 부른다).</summary>
+        public void ShortenAttackLock_TEMP(float seconds)
+        {
+            if (motor.ControlFeel_TEMP && seconds > 0f) nextAttack -= seconds;
         }
 
         void OnDestroy()
         {
-            if (motor != null) motor.Dashed -= OnDashed;
+            if (motor != null) { motor.Dashed -= OnDashed; motor.HitPaused_TEMP -= OnHitPaused_TEMP; }
         }
 
         void Update()
@@ -282,7 +312,21 @@ namespace AstralKin.Player
             }
 
             UpdateHeavy(input);
-            if (!charging && input.AttackHeld) TryAttack();
+            bool wantAttack = input.AttackHeld;
+            if (motor.ControlFeel_TEMP)
+            {
+                // TEMP(시험): 못 치는 순간에 한 번 클릭한 공격도 0.15초 기억했다가 칠 수 있게 되면 바로 친다 (누르고 있을 때는 원래도 이어진다).
+                if (input.AttackHeld && !attackWasHeld) attackWantUntil = Time.time + PlayerMotor.InputBuffer_TEMP;
+                if (Time.time < attackWantUntil) wantAttack = true;
+            }
+            else attackWantUntil = 0f;
+            attackWasHeld = input.AttackHeld;
+            if (!charging && wantAttack)
+            {
+                float before = nextAttack;
+                TryAttack();
+                if (nextAttack != before) attackWantUntil = 0f;
+            }
         }
 
         /// <summary>
@@ -528,7 +572,7 @@ namespace AstralKin.Player
             {
                 GainUlt(list.Count);
                 Lifesteal(dealt);
-                HitStop.Do(hitStop);
+                DoHitStop(hitStop, list);
             }
         }
 
@@ -757,7 +801,7 @@ namespace AstralKin.Player
             {
                 GainUlt(targets.Count);
                 Lifesteal(dealt);
-                HitStop.Do(Cfg.heavyHitStop);
+                DoHitStop(Cfg.heavyHitStop, targets);
             }
         }
 
@@ -822,7 +866,7 @@ namespace AstralKin.Player
             {
                 GainUlt(hits);
                 Lifesteal(dealt);
-                HitStop.Do(Cfg.attackHitStop);
+                DoHitStop(Cfg.attackHitStop, targets);
             }
         }
 

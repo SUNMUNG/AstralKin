@@ -26,6 +26,7 @@ namespace AstralKin.Player
         float dashStart;
         float dashFirstStep_TEMP = -1f; // TEMP(시험): 이번 구르기의 첫 물리 한 칸 시각 (속도 곡선을 한 칸 단위로 맞추려고)
         float dashWantUntil; // TEMP(시험): 기억해 둔 구르기 입력이 살아 있는 시각
+        float hitPauseUntil; // TEMP(시험): 내 캐릭터만 멈추는 히트스톱이 끝나는 시각
 
         Vector2 forcedVelocity;
         float forcedUntil;
@@ -81,6 +82,10 @@ namespace AstralKin.Player
         /// (3) 구르기가 처음에 빠르고 끝에 느려진다. PlayerCombat도 이 값을 본다. 수치는 모두 미정이라 임시.
         /// </summary>
         public bool ControlFeel_TEMP { get; set; }
+        /// <summary>TEMP(시험, 미정이라 임시값): 0보다 크면 스킬 Q·E·R 동작 중 이동 배율이 적어도 이 값이 된다 (지금 코드는 0.3배). 기본 0 = 그대로.</summary>
+        public float SkillMoveMul_TEMP { get; set; }
+        /// <summary>TEMP(시험): 내 캐릭터만 멈추는 히트스톱이 걸렸을 때 (늘어난 시간, 초). 시간표를 따로 가진 쪽(PlayerCombat, 별자리 검)이 같이 미룬다.</summary>
+        public event Action<float> HitPaused_TEMP;
         /// <summary>TEMP(시험, 미정이라 임시값): 누른 입력을 기억해 두는 시간 (초).</summary>
         public const float InputBuffer_TEMP = 0.15f;
         /// <summary>TEMP(시험, 미정이라 임시값): 구르기의 마지막 이만큼(초)은 공격·스킬로 끊고 넘어갈 수 있다.</summary>
@@ -183,6 +188,11 @@ namespace AstralKin.Player
         void FixedUpdate()
         {
             if (IsRemote) return;
+            if (Time.time < hitPauseUntil)
+            {
+                body.linearVelocity = Vector2.zero; // TEMP(시험): 내 캐릭터만 멈추는 히트스톱
+                return;
+            }
             if (Time.time < knockbackUntil)
             {
                 body.linearVelocity = knockbackVelocity;
@@ -243,6 +253,26 @@ namespace AstralKin.Player
             dashUntil = 0f;
         }
 
+        /// <summary>
+        /// TEMP(시험): 내 캐릭터만 seconds 동안 멈춘다 (HitStop.LocalOnly_TEMP일 때 게임 전체를 멈추는 대신 쓴다).
+        /// 몸이 멈추고 그림이 그 장에서 멈추며, 진행 중이던 동작·이동 느려짐·밀림의 끝나는 시각을 그만큼 미룬다.
+        /// 구르기나 돌진 중에는 멈추지 않는다 (흐름이 끊기지 않게). 이미 멈춰 있으면 모자란 만큼만 늘린다.
+        /// </summary>
+        public void HitPause_TEMP(float seconds)
+        {
+            if (IsRemote || IsDowned || IsForcedMoving || seconds <= 0f) return;
+            float now = Time.time;
+            float from = Mathf.Max(hitPauseUntil, now);
+            float add = now + seconds - from;
+            if (add <= 0f) return;
+            hitPauseUntil = from + add;
+            if (actionUntil > now) actionUntil += add;
+            if (moveMultiplierUntil > now) moveMultiplierUntil += add;
+            if (knockbackUntil > now) knockbackUntil += add;
+            animator.Pause(add);
+            HitPaused_TEMP?.Invoke(add);
+        }
+
         /// <summary>지금 재생 중인 동작이 only일 때만 그 동작 상태를 끝낸다 (이동이 바로 풀리고 대기·달리기 그림으로 돌아간다).</summary>
         public void CancelAction(PlayerAction only)
         {
@@ -291,6 +321,9 @@ namespace AstralKin.Player
         public void PlayAction(PlayerAction action, float duration, float moveMul, float hold = 0f)
         {
             actionUntil = Time.time + duration + Mathf.Max(0f, hold);
+            // TEMP(시험): 스킬 동작 중 이동 배율을 올려 본다 (SkillMoveMul_TEMP가 0이면 그대로).
+            if (SkillMoveMul_TEMP > 0f && (action == PlayerAction.SkillQ || action == PlayerAction.SkillE || action == PlayerAction.Ult))
+                moveMul = Mathf.Max(moveMul, SkillMoveMul_TEMP);
             moveMultiplier = moveMul;
             moveMultiplierUntil = actionUntil;
             animator.Play(action, Aim, true, duration);

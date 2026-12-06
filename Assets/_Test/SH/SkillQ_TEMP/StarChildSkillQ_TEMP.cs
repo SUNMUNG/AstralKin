@@ -77,7 +77,7 @@ namespace AstralKin.TestSH
         {
             if (Time.time > labelUntil) return;
             int n = pick < Counts.Length ? Counts[pick] : 0;
-            GUI.Label(new Rect(20, Screen.height - 60, 400, 30), $"TEMP Q 그림: {n}장 (0 키로 바꾸기)");
+            GUI.Label(new Rect(20, Screen.height - 160, 400, 30), $"TEMP Q 그림: {n}장 (0 키로 바꾸기)");
         }
     }
 }

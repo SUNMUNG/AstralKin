@@ -17,6 +17,7 @@ namespace AstralKin.Player
         float time;
         float fps = 10f;
         bool loop = true;
+        float pausedUntil; // TEMP(시험): 이 시각까지 그림을 넘기지 않는다 (내 캐릭터만 멈추는 히트스톱)
 
         public PlayerAction Current => current;
         public bool Finished { get; private set; }
@@ -55,6 +56,12 @@ namespace AstralKin.Player
             Apply();
         }
 
+        /// <summary>TEMP(시험): seconds 동안 지금 장에서 멈춘다 (내 캐릭터만 멈추는 히트스톱, PlayerMotor.HitPause_TEMP가 부른다).</summary>
+        public void Pause(float seconds)
+        {
+            pausedUntil = Mathf.Max(pausedUntil, Time.time) + Mathf.Max(0f, seconds);
+        }
+
         public void SetFacing(Vector2 facing)
         {
             if (facing.sqrMagnitude > 0.0001f) LastFacing = facing.normalized;
@@ -63,6 +70,7 @@ namespace AstralKin.Player
 
         void Update()
         {
+            if (Time.time < pausedUntil) return;
             time += Time.deltaTime;
             Apply();
         }

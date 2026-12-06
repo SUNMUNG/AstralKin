@@ -46,6 +46,7 @@ namespace AstralKin.TestSH
             new HTick(HP.Wind, 0), new HTick(HP.Swing, 0), new HTick(HP.Stop, 0), new HTick(HP.Stop, 1),
             new HTick(HP.Follow, 0), new HTick(HP.Follow, 1), new HTick(HP.Follow, 2), new HTick(HP.Follow2, 0), new HTick(HP.Follow2, 1), new HTick(HP.Out, 0),
         };
+        const int Hit3LockTicks = 9;   // 3타에서 터짐이 끝나는 장 (Hit3 표에서 P3.End가 시작하는 자리)
         static readonly int[] HitBurstFrames = { 0, 0, 1, 2, 3, 3, 4, 5, 6, 7, 7 };
 
         PlayerMotor motor;
@@ -174,6 +175,7 @@ namespace AstralKin.TestSH
             frontR = MakeLayer("StarSwordFx_TEMP front", canvas.SpriteFront);
             backR = MakeLayer("StarSwordFx_TEMP back", canvas.SpriteBack);
             motor.ActionPlayed += OnActionPlayed;
+            motor.HitPaused_TEMP += OnHitPaused_TEMP;
             combat.MeleeHitLanded += OnMeleeHit;
             return true;
         }
@@ -204,7 +206,7 @@ namespace AstralKin.TestSH
 
         void OnDestroy()
         {
-            if (motor != null) motor.ActionPlayed -= OnActionPlayed;
+            if (motor != null) { motor.ActionPlayed -= OnActionPlayed; motor.HitPaused_TEMP -= OnHitPaused_TEMP; }
             if (combat != null) { combat.MeleeHitLanded -= OnMeleeHit; combat.HideLocalSlashVfx = false; combat.HideLocalHealVfx = false; }
             if (healLifted && body != null) body.transform.localPosition -= new Vector3(0f, 1f / Cv.PPU, 0f);
             foreach (var o in made) if (o != null) Destroy(o);
@@ -314,6 +316,8 @@ namespace AstralKin.TestSH
                 dirIdx = (int)Facing.ToDir5(facing, out tlFlip);
                 tlLen = StepTicks(step, Data.Atk[dirIdx]);
                 StartTimeline(Mode.Basic, duration);
+                // TEMP(시험, 미정이라 임시값): 조작감 옵션이 켜져 있으면 3타는 터지는 장(9장째, 0.36초)까지만 붙잡고, 마무리 4장은 다음 공격으로 끊을 수 있다.
+                if (step == 3) combat.ShortenAttackLock_TEMP(duration / 0.9f - Hit3LockTicks * tlTick);
                 SetupTurn_TEMP(facing);
                 Step_TEMP(step == 3 ? StepDist3 : StepDist, step == 3 ? StepTime3 : StepTime);
             }
@@ -335,6 +339,13 @@ namespace AstralKin.TestSH
                 healStart = Time.time;
                 lastKey = long.MinValue;
             }
+        }
+
+        // TEMP(시험): 내 캐릭터만 멈추는 히트스톱이 걸리면 공격 시간표도 그만큼 미룬다 (몸과 검이 같은 장에서 같이 멈춘다).
+        void OnHitPaused_TEMP(float seconds)
+        {
+            if (mode != Mode.None) tlStart += seconds;
+            lastAttack += seconds;
         }
 
         void StartTimeline(Mode m, float duration)

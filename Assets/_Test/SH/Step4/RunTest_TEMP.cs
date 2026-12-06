@@ -51,7 +51,15 @@ namespace AstralKin.TestSH
         [SerializeField] float feelDashDuration_TEMP = 0.3f;
         [SerializeField] float feelDashInvulnerable_TEMP = 0.25f;
         PlayerConfig feelCfg_TEMP;
-        float feelBaseDash_TEMP, feelBaseInvulnerable_TEMP;
+        float feelBaseDash_TEMP, feelBaseInvulnerable_TEMP, feelBaseSpeed_TEMP;
+        [Tooltip("TEMP: 히트스톱이 게임 전체 대신 때린 쪽·맞은 쪽만 멈추게 한다 (HitStop.LocalOnly_TEMP). 이 테스트 씬에서만. 플레이 중 H로 켜고 끈다. 미정이라 임시.")]
+        [SerializeField] bool localHitStop_TEMP = true;
+        [Tooltip("TEMP: 이동 반응 옵션 (물리 간격 0.01초, 스킬 중 이동 0.6배, 이동 속도 1.1배). 이 테스트 씬에서만. 플레이 중 J로 켜고 끈다. 미정이라 임시.")]
+        [SerializeField] bool moveResponse_TEMP = true;
+        [SerializeField] float responseFixedStep_TEMP = 0.01f;
+        [SerializeField] float responseSkillMoveMul_TEMP = 0.6f;
+        [SerializeField] float responseSpeedMul_TEMP = 1.1f;
+        float baseFixedStep_TEMP = -1f;
 
         string joinAddress = "127.0.0.1";
         int autoStartPlayers;
@@ -145,6 +153,9 @@ namespace AstralKin.TestSH
 
         void OnDestroy()
         {
+            // TEMP: 씬 전체에 걸어 둔 시험 설정을 되돌린다 (히트스톱 방식, 물리 간격).
+            AstralKin.Combat.HitStop.LocalOnly_TEMP = false;
+            if (baseFixedStep_TEMP > 0f) Time.fixedDeltaTime = baseFixedStep_TEMP;
             var nm = NetworkManager.Singleton;
             if (nm != null) nm.OnServerStarted -= SpawnDirector;
             PlayerNetwork.AllPlayersDown -= OnAllPlayersDown;
@@ -275,9 +286,16 @@ namespace AstralKin.TestSH
         // 구르기가 0.3초·무적 0.25초가 된다 (수치 복사본만 바꾼다. 끄면 이 씬의 원래 값 0.4초·원래 무적으로 돌아간다).
         void ApplyControlFeel_TEMP()
         {
+            // 히트스톱 방식과 물리 간격은 씬 전체 설정이다. 이 씬을 나갈 때 OnDestroy에서 되돌린다.
+            AstralKin.Combat.HitStop.LocalOnly_TEMP = localHitStop_TEMP;
+            if (baseFixedStep_TEMP < 0f) baseFixedStep_TEMP = Time.fixedDeltaTime;
+            float step = moveResponse_TEMP && responseFixedStep_TEMP > 0f ? responseFixedStep_TEMP : baseFixedStep_TEMP;
+            if (!Mathf.Approximately(Time.fixedDeltaTime, step)) Time.fixedDeltaTime = step;
+
             var motor = PlayerMotor.Local;
             if (motor == null) return;
             motor.ControlFeel_TEMP = controlFeel_TEMP;
+            motor.SkillMoveMul_TEMP = moveResponse_TEMP ? responseSkillMoveMul_TEMP : 0f;
             var cfg = motor.Config;
             if (cfg == null || !cfg.name.EndsWith("(Clone)")) return; // 원본 수치 에셋은 건드리지 않는다
             if (cfg != feelCfg_TEMP)
@@ -285,7 +303,9 @@ namespace AstralKin.TestSH
                 feelCfg_TEMP = cfg;
                 feelBaseDash_TEMP = cfg.dashDuration;
                 feelBaseInvulnerable_TEMP = cfg.dashInvulnerable;
+                feelBaseSpeed_TEMP = cfg.moveSpeed;
             }
+            cfg.moveSpeed = moveResponse_TEMP ? feelBaseSpeed_TEMP * responseSpeedMul_TEMP : feelBaseSpeed_TEMP;
             cfg.dashDuration = controlFeel_TEMP ? feelDashDuration_TEMP : feelBaseDash_TEMP;
             cfg.dashInvulnerable = controlFeel_TEMP ? feelDashInvulnerable_TEMP : feelBaseInvulnerable_TEMP;
         }
@@ -315,6 +335,8 @@ namespace AstralKin.TestSH
             if (PlayerMotor.Local != null) PlayerMotor.Local.MoveAttackFix_TEMP = moveAttackFix_TEMP;
             // TEMP: 조작감 옵션을 내 캐릭터에만 켠다 (F3으로 켜고 끄며 느낌을 비교한다).
             if (kb != null && kb.f3Key.wasPressedThisFrame) controlFeel_TEMP = !controlFeel_TEMP;
+            if (kb != null && kb.hKey.wasPressedThisFrame) localHitStop_TEMP = !localHitStop_TEMP;
+            if (kb != null && kb.jKey.wasPressedThisFrame) moveResponse_TEMP = !moveResponse_TEMP;
             ApplyControlFeel_TEMP();
             if (god && PlayerMotor.Local != null) PlayerMotor.Local.AddInvulnerable(0.5f);
 
@@ -478,7 +500,9 @@ namespace AstralKin.TestSH
                 if (!string.IsNullOrEmpty(session.LastDisconnectReason)) Line(ref y, "끊김: " + session.LastDisconnectReason);
                 return;
             }
-            y = Screen.height - 84f;
+            y = Screen.height - 120f;
+            Line(ref y, "[H] 히트스톱 (TEMP): " + (localHitStop_TEMP ? "때린 쪽·맞은 쪽만 멈춤" : "게임 전체 멈춤 (예전 동작)"));
+            Line(ref y, "[J] 이동 반응 (TEMP: 물리 0.01초, 스킬 중 이동 0.6배, 속도 1.1배): " + (moveResponse_TEMP ? "켬" : "끔 (예전 동작)"));
             Line(ref y, "[F3] 조작감 옵션 (TEMP: 입력 기억, 뒷동작 끊기, 구르기 0.3초): " + (controlFeel_TEMP ? "켬" : "끔 (예전 동작)"));
             Line(ref y, "[F6] 움직이며 공격 고침 (TEMP): " + (moveAttackFix_TEMP ? "켬" : "끔 (예전 동작)"));
             Line(ref y, StatusLine());
