@@ -13,7 +13,7 @@ namespace AstralKin.TestSH
     /// - R 검기 강화(목업 v3): 시전 0.4초 동안 발밑 시전 그림(14장, 20fps), 남동·남서를 볼 때는 주먹을 들어 별의 검이 맺히는 몸 그림 10장,
     ///   강화 중에는 몸 앞뒤의 별빛 오라(12장, 12fps, 끝나기 0.32초 전부터 깜빡임), 기본 공격마다 나가는 하늘색 초승달 검기.
     /// - 검기가 적에게 맞으면 그 자리에 명중 그림 8장(16fps).
-    /// 판정, 데미지, 쿨타임, 네트워크는 PlayerCombat 그대로다. Q만 검기가 0.08초 늦게 나가게 한다 (몸이 검을 휘두르는 순간에 맞춤, 미정이라 임시값).
+    /// 판정, 데미지, 쿨타임, 네트워크는 PlayerCombat 그대로다. Q만 검기가 0.1초 늦게 나가게 한다 (몸이 검을 휘두르는 순간에 맞춤, 미정이라 임시값).
     /// 한계: 내 캐릭터에만 붙는다. 다른 사람 화면에는 예전 도형 이펙트가 보인다. R 시전 몸 그림은 남동(뒤집어서 남서)만 있다.
     /// 그림은 PixelLab 이펙트 도구(vfx_workbench)로 만든 TEMP 그림이고 Resources/SkillFx_TEMP에 있다. 최종 그림이 오면 이 폴더째 지운다.
     /// </summary>
@@ -27,7 +27,7 @@ namespace AstralKin.TestSH
         const int CastStrikeTick = 5;    // 빛기둥이 터지는 장: 몸이 번쩍이고 그 다음 장부터 오라가 켜진다
 
         [Tooltip("TEMP(미정이라 임시값): Q를 누른 뒤 검기가 나갈 때까지 (초). 몸이 검을 휘두르는 순간에 맞춘다.")]
-        public float qFireDelay = 0.08f;
+        public float qFireDelay = 0.1f;
 
         PlayerMotor motor;
         PlayerCombat combat;
