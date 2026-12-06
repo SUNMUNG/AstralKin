@@ -282,6 +282,16 @@ namespace AstralKin.Player
             if (motor.ControlFeel_TEMP && seconds > 0f) nextAttack -= seconds;
         }
 
+        /// <summary>
+        /// TEMP(시험, 미정이라 임시값): 조작감 옵션이 켜져 있으면 Q·R 시전 동작이 끝나기 직전(마지막 0.02초)까지는
+        /// 기본 공격과 강공격 모으기가 그 동작을 끊고 나가지 않는다 (공격을 꾹 누른 채 스킬을 쓰면 시전 동작이 중간에 잘리던 것).
+        /// 옵션이 꺼져 있으면 원래대로 공격이 시전 동작을 끊는다.
+        /// </summary>
+        void HoldAttackForCast_TEMP(float castTime)
+        {
+            if (motor.ControlFeel_TEMP) nextAttack = Mathf.Max(nextAttack, Time.time + castTime - 0.02f);
+        }
+
         void OnDestroy()
         {
             if (motor != null) { motor.Dashed -= OnDashed; motor.HitPaused_TEMP -= OnHitPaused_TEMP; }
@@ -645,6 +655,7 @@ namespace AstralKin.Player
             Vector2 aim = motor.Aim;
             Vector2 from = Body + aim * reachOffset;
             motor.PlayAction(PlayerAction.SkillQ, 0.3f, 0.3f);
+            HoldAttackForCast_TEMP(0.3f);
             var power = Hooks != null ? Hooks.BeginSkill(SkillSlot.Q) : SkillPower.None;
             Hooks?.OnAttackUsed(true);
             if (QFireDelay_TEMP > 0f) StartCoroutine(FireQAfter_TEMP(QFireDelay_TEMP, aim, power));
@@ -888,6 +899,7 @@ namespace AstralKin.Player
             motor.EndDash_TEMP(); // TEMP(시험): 구르기의 끝부분이면 구르기를 끝내고 바로 쓴다
             UltGauge = 0f;
             motor.PlayAction(PlayerAction.Ult, UltBuffCastTime, UltBuffMoveMultiplier);
+            HoldAttackForCast_TEMP(UltBuffCastTime);
             var power = Hooks != null ? Hooks.BeginSkill(SkillSlot.R) : SkillPower.None;
             Hooks?.OnAttackUsed(true);
             Vector2 center = transform.position;

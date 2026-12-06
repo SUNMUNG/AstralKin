@@ -53,6 +53,7 @@ namespace AstralKin.TestSH
         PlayerCombat combat;
         DirectionalSpriteAnimator animator;
         CharacterAnimSet baseSet;
+        StarChildSkillQ_TEMP skillQ; // Q 그림 묶음을 끼우는 쪽 (나중에 붙으므로 쓸 때 찾는다)
         SpriteRenderer body, frontR, backR;
         Cv canvas;
         CharacterAnimSet.Clip hit1, hit2, hit3, heavy;
@@ -307,6 +308,14 @@ namespace AstralKin.TestSH
             // TEMP(시험): 공격을 구르기로 끊으면 '공격 중 제자리'가 구른 뒤까지 남지 않게 푼다 (구른 직후 제자리 달리기가 된다).
             if (action == PlayerAction.Dash && motor.MoveAttackFix_TEMP && !motor.IsRemote) motor.SlowMove(1f, 0f);
             mode = Mode.None;
+            // TEMP: Q 그림 묶음이 끼워진 채로 다른 동작이 시작되면 먼저 맨손 묶음으로 되돌린다.
+            // 이게 없으면 Q 동작 중에 나간 공격(공격을 꾹 누르고 있을 때)이 '맨손 묶음이 아님'으로 걸러져 예전 검 든 공격 그림이 나왔고,
+            // 타 사이에 대기·달리기가 끼지 않으니 버튼을 뗄 때까지 계속 그랬다.
+            if (action != PlayerAction.SkillQ && !Active)
+            {
+                if (skillQ == null) skillQ = GetComponent<StarChildSkillQ_TEMP>();
+                if (skillQ != null && skillQ.RestoreNow_TEMP()) animator.Play(action, facing, true, duration);
+            }
             if (!Active) return;
             if (action == PlayerAction.Attack)
             {
