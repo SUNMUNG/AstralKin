@@ -25,6 +25,8 @@ namespace AstralKin.Combat
         public System.Action<IDamageable, float> TargetHit;
         /// <summary>적을 따라가는 세기 (초당 도). 0이면 곧게 간다.</summary>
         public float Homing;
+        /// <summary>지금 날아가는 속도 (방향 포함). 그림을 따로 그리는 쪽이 방향을 맞추는 데 쓴다.</summary>
+        public Vector2 Velocity => velocity;
 
         public static CrescentWave Spawn(Vector2 position, Vector2 dir, float speed, float range, float radius, DamageInfo damage, float knockback, System.Action<int> onHit, bool cosmetic = false, Color? color = null, float scale = 1f)
         {

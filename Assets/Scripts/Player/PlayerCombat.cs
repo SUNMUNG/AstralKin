@@ -171,6 +171,19 @@ namespace AstralKin.Player
         float nextUltAuraAt;  // 강화 중 몸 주변 고리를 다음에 그릴 시각
         SkillPower ultPower = SkillPower.None; // 지금 검기 강화에 걸린 강화 (시너지)
 
+        // TEMP(시험): 조작감 옵션(PlayerMotor.ControlFeel_TEMP)이 켜져 있을 때만 쓴다.
+        float qWantUntil, eWantUntil, ultWantUntil; // 기억해 둔 스킬 입력이 살아 있는 시각
+        bool heavyWant;                             // 강공격을 못 모으는 순간에 눌러서 기억해 둔 상태
+        bool attackWasHeld;                         // 지난 프레임에 공격 버튼이 눌려 있었는지 (누른 순간을 알려고)
+        float attackWantUntil;                      // 기억해 둔 공격 클릭이 살아 있는 시각
+        float heavyWantUntil;
+        float moveCancelFrom;                       // 이 시각부터 이동으로 공격 뒷동작을 끊을 수 있다 (0이면 없음)
+        PlayerAction moveCancelAction;
+        /// <summary>TEMP(시험, 미정이라 임시값): 기본 공격·강공격이 맞는 순간부터 이만큼(초) 지나면 이동으로 뒷동작을 끊을 수 있다.</summary>
+        const float MoveCancelAfterHit_TEMP = 0.1f, MoveCancelAfterHeavy_TEMP = 0.18f;
+        /// <summary>밀려 움직이는 중이라 행동을 못 하는가. TEMP(시험): 조작감 옵션이 켜져 있으면 구르기의 끝부분은 막지 않는다 (행동하는 쪽이 motor.EndDash_TEMP()로 구르기를 끝낸다).</summary>
+        bool ForcedBlock => motor.IsForcedMoving && !motor.CanCancelDash_TEMP;
+
         PlayerConfig Cfg => motor.Config;
         Vector2 Body => (Vector2)transform.position + Vector2.up * bodyHeight;
 
@@ -212,6 +225,23 @@ namespace AstralKin.Player
         /// <summary>지금 남은 E 횟수.</summary>
         public int EChargesLeft => Mathf.Max(0, EChargesMax - eUsed);
         public float Charge01 => charging ? Mathf.Clamp01((Time.time - chargeStart) / Cfg.heavyChargeTime) : 0f;
+        /// <summary>강공격을 모으는 중인지 (버튼을 누르고 있는 동안).</summary>
+        public bool IsCharging => charging;
+        /// <summary>
+        /// true면 내 화면에서 기본 베기 이펙트(SlashVfx)를 그리지 않는다. 다른 이펙트가 대신 그릴 때 켠다.
+        /// 다른 PC로 보내는 신호(CastStarted)는 그대로 나간다.
+        /// </summary>
+        public bool HideLocalSlashVfx { get; set; }
+        /// <summary>TEMP: 켜면 내 화면에서 E 회복의 기본 고리 이펙트를 그리지 않는다 (다른 그림으로 대신 그릴 때). 네트워크로 보내는 것은 그대로다.</summary>
+        public bool HideLocalHealVfx { get; set; }
+        /// <summary>TEMP(시험): 켜면 이 PC에서 R 검기 강화의 도형 이펙트(시작 고리, 몸 주변 고리)를 그리지 않는다. 강화 자체와 네트워크는 그대로다.</summary>
+        public bool HideLocalUltVfx { get; set; }
+        /// <summary>TEMP(시험): 0보다 크면 Q 검기가 누른 순간이 아니라 이만큼(초) 뒤에 나간다 (몸동작에서 검을 휘두르는 순간에 맞추려고). 쿨타임·스타더스트는 누른 순간에 쓴다.</summary>
+        public float QFireDelay_TEMP { get; set; }
+        /// <summary>내가 검기를 하나 쏠 때마다: 검기, 종류(CrescentWave = Q, UltWave = R 강화 중 기본 공격). 그림을 따로 그리는 쪽이 듣는다.</summary>
+        public event Action<CrescentWave, CastKind> WaveSpawned;
+        /// <summary>근접 타격(기본 공격, 강공격)이 대상에 맞았을 때: 맞은 위치, 기본 공격인지.</summary>
+        public event Action<Vector2, bool> MeleeHitLanded;
 
         /// <summary>이펙트가 나올 때: 종류, 위치, 방향, 크기, 난수 씨앗. 멀티에서 다른 PC에 보내는 데 쓴다.</summary>
         public event Action<CastKind, Vector2, Vector2, float, int> CastStarted;
@@ -222,11 +252,52 @@ namespace AstralKin.Player
             if (health == null) health = GetComponent<PlayerHealth>();
             formHolder = GetComponent<PlayerForm>();
             motor.Dashed += OnDashed;
+            motor.HitPaused_TEMP += OnHitPaused_TEMP;
+        }
+
+        /// <summary>TEMP(시험): 내 캐릭터만 멈추는 히트스톱이 걸리면, 다음 공격이 나갈 수 있는 시각과 뒷동작을 끊을 수 있는 시각도 그만큼 미룬다.</summary>
+        void OnHitPaused_TEMP(float seconds)
+        {
+            if (nextAttack > Time.time) nextAttack += seconds;
+            if (moveCancelFrom > 0f) moveCancelFrom += seconds;
+        }
+
+        /// <summary>
+        /// 역경직. 보통은 게임 전체를 잠깐 멈춘다 (HitStop.Do).
+        /// TEMP(시험): HitStop.LocalOnly_TEMP가 켜져 있으면 게임은 멈추지 않고, 내 캐릭터의 동작만 멈추고 맞은 대상의 그림이 떤다.
+        /// </summary>
+        void DoHitStop(float seconds, List<IDamageable> hit)
+        {
+            bool local = HitStop.LocalOnly_TEMP;
+            if (!local) HitStop.Do(seconds);
+            if (!HitStop.Enabled || seconds <= 0f) return;
+            if (local) motor.HitPause_TEMP(seconds);
+            // 맞은 대상의 그림 떨림: 내 캐릭터만 멈추는 방식일 때, 또는 TEMP(시험) HitStop.ShakeMin_TEMP가 켜져 있을 때.
+            float shake = HitStop.ShakeMin_TEMP > 0f ? Mathf.Max(seconds, HitStop.ShakeMin_TEMP) : local ? seconds : 0f;
+            if (hit == null || shake <= 0f) return;
+            foreach (var t in hit)
+                if (t is Component c && c != null) HitStop.Shake_TEMP(c.gameObject, shake);
+        }
+
+        /// <summary>TEMP(시험): 조작감 옵션이 켜져 있을 때, 다음 기본 공격이 나갈 수 있는 시각을 seconds만큼 당긴다 (3타의 마무리 장을 다음 공격으로 끊을 수 있게, 별자리 검 컴포넌트가 부른다).</summary>
+        public void ShortenAttackLock_TEMP(float seconds)
+        {
+            if (motor.ControlFeel_TEMP && seconds > 0f) nextAttack -= seconds;
+        }
+
+        /// <summary>
+        /// TEMP(시험, 미정이라 임시값): 조작감 옵션이 켜져 있으면 Q·R 시전 동작이 끝나기 직전(마지막 0.02초)까지는
+        /// 기본 공격과 강공격 모으기가 그 동작을 끊고 나가지 않는다 (공격을 꾹 누른 채 스킬을 쓰면 시전 동작이 중간에 잘리던 것).
+        /// 옵션이 꺼져 있으면 원래대로 공격이 시전 동작을 끊는다.
+        /// </summary>
+        void HoldAttackForCast_TEMP(float castTime)
+        {
+            if (motor.ControlFeel_TEMP) nextAttack = Mathf.Max(nextAttack, Time.time + castTime - 0.02f);
         }
 
         void OnDestroy()
         {
-            if (motor != null) motor.Dashed -= OnDashed;
+            if (motor != null) { motor.Dashed -= OnDashed; motor.HitPaused_TEMP -= OnHitPaused_TEMP; }
         }
 
         void Update()
@@ -242,23 +313,92 @@ namespace AstralKin.Player
             }
             var input = motor.Input;
 
-            if (input.UltPressed) TryUlt();
-            if (input.SkillEPressed) TryE();
-            if (input.SkillQPressed) TryQ();
+            if (motor.ControlFeel_TEMP) UpdateBufferedSkills_TEMP(input);
+            else
+            {
+                qWantUntil = eWantUntil = ultWantUntil = 0f;
+                heavyWant = false;
+                moveCancelFrom = 0f;
+                if (input.UltPressed) TryUlt();
+                if (input.SkillEPressed) TryE();
+                if (input.SkillQPressed) TryQ();
+            }
 
             UpdateHeavy(input);
-            if (!charging && input.AttackHeld) TryAttack();
+            bool wantAttack = input.AttackHeld;
+            if (motor.ControlFeel_TEMP)
+            {
+                // TEMP(시험): 못 치는 순간에 한 번 클릭한 공격도 0.15초 기억했다가 칠 수 있게 되면 바로 친다 (누르고 있을 때는 원래도 이어진다).
+                if (input.AttackHeld && !attackWasHeld) attackWantUntil = Time.time + PlayerMotor.InputBuffer_TEMP;
+                if (Time.time < attackWantUntil) wantAttack = true;
+            }
+            else attackWantUntil = 0f;
+            attackWasHeld = input.AttackHeld;
+            if (!charging && wantAttack)
+            {
+                float before = nextAttack;
+                TryAttack();
+                if (nextAttack != before) attackWantUntil = 0f;
+            }
+        }
+
+        /// <summary>
+        /// TEMP(시험): 조작감 옵션이 켜져 있을 때의 스킬 입력과 뒷동작 끊기.
+        /// - Q·E·R을 못 쓰는 순간(구르는 중, 쿨타임이 조금 남음)에 눌러도 0.15초 동안 기억했다가 쓸 수 있게 되면 바로 쓴다.
+        ///   새로 누른 것이 먼저다: 다른 스킬이나 구르기를 새로 누르면 앞서 기억한 것은 지운다.
+        /// - 기본 공격·강공격이 맞은 뒤, 공격 버튼을 떼고 이동 키를 누르고 있으면 남은 뒷동작을 끊고 바로 걷는다 (맞기 전에는 구르기로만 끊는다).
+        /// </summary>
+        void UpdateBufferedSkills_TEMP(PlayerInputReader input)
+        {
+            float until = Time.time + PlayerMotor.InputBuffer_TEMP;
+            if (input.DashPressed) qWantUntil = eWantUntil = ultWantUntil = 0f;
+            if (input.UltPressed) { ultWantUntil = until; qWantUntil = eWantUntil = 0f; motor.ClearDashBuffer_TEMP(); }
+            if (input.SkillEPressed) { eWantUntil = until; qWantUntil = ultWantUntil = 0f; motor.ClearDashBuffer_TEMP(); }
+            if (input.SkillQPressed) { qWantUntil = until; eWantUntil = ultWantUntil = 0f; motor.ClearDashBuffer_TEMP(); }
+
+            if (Time.time < ultWantUntil)
+            {
+                bool ready = UltReady;
+                TryUlt();
+                if (ready && !UltReady) ultWantUntil = 0f;
+            }
+            if (Time.time < eWantUntil)
+            {
+                int used = eUsed;
+                TryE();
+                if (eUsed != used) eWantUntil = 0f;
+            }
+            if (Time.time < qWantUntil)
+            {
+                float readyAt = qReadyAt;
+                TryQ();
+                if (qReadyAt != readyAt) qWantUntil = 0f;
+            }
+
+            if (moveCancelFrom > 0f && Time.time >= moveCancelFrom)
+            {
+                if (Time.time > moveCancelFrom + 2f) moveCancelFrom = 0f;
+                else if (motor.IsMoving && !input.AttackHeld && !charging)
+                {
+                    motor.CancelAction(moveCancelAction);
+                    moveCancelFrom = 0f;
+                }
+            }
         }
 
         // ---- 기본 공격 ----
         void TryAttack()
         {
-            if (Time.time < nextAttack || motor.IsForcedMoving) return;
+            if (Time.time < nextAttack || ForcedBlock) return;
+            motor.EndDash_TEMP(); // TEMP(시험): 구르기의 끝부분이면 구르기를 끝내고 바로 공격한다 (옵션이 꺼져 있으면 아무 일도 없다)
             float interval = Cfg.attackInterval * motor.Bonuses.AttackIntervalMultiplier * GiantSlow;
             nextAttack = Time.time + interval;
             Hooks?.OnAttackUsed(false);
             Vector2 aim = motor.Aim;
-            motor.PlayAction(PlayerAction.Attack, interval * 0.9f, Cfg.attackMoveMultiplier);
+            moveCancelFrom = Time.time + Cfg.attackHitDelay * GiantSlow + MoveCancelAfterHit_TEMP;
+            moveCancelAction = PlayerAction.Attack;
+            // TEMP(시험): 켜져 있으면 다음 타가 나갈 수 있는 때를 조금 지날 때까지 공격 동작을 이어 둔다 (타 사이에 달리기 그림과 속도 튐이 끼지 않게).
+            motor.PlayAction(PlayerAction.Attack, interval * 0.9f, Cfg.attackMoveMultiplier, motor.MoveAttackFix_TEMP ? interval * 0.1f + 0.04f : 0f);
             float damage = Cfg.attackDamage * GiantDamage * (Hooks != null ? Hooks.BasicDamageMultiplier() : 1f);
             float range = Cfg.attackRange * GiantArea;
             float hitDelay = Cfg.attackHitDelay * GiantSlow;
@@ -279,14 +419,33 @@ namespace AstralKin.Player
         // ---- 강공격: 모아 베기 ----
         void UpdateHeavy(PlayerInputReader input)
         {
-            if (input.HeavyPressed && !motor.IsForcedMoving && Time.time >= nextAttack)
+            bool wantHeavy = input.HeavyPressed;
+            if (motor.ControlFeel_TEMP)
+            {
+                // TEMP(시험): 못 모으는 순간(공격 뒷동작, 구르는 중)에 눌렀으면 기억해 둔다. 누른 채로 있으면 가능해지는 순간 모으기 시작하고,
+                // 눌렀다 바로 뗐어도 0.15초 안에 가능해지면 모으지 않은 강공격이 나간다.
+                if (input.HeavyPressed) { heavyWant = true; heavyWantUntil = Time.time + PlayerMotor.InputBuffer_TEMP; }
+                if (heavyWant && !input.HeavyHeld && Time.time >= heavyWantUntil) heavyWant = false;
+                wantHeavy = heavyWant && !charging;
+            }
+            if (wantHeavy && !motor.IsForcedMoving && Time.time >= nextAttack)
             {
                 charging = true;
                 chargeStart = Time.time;
+                heavyWant = false;
             }
             if (!charging) return;
+            if (motor.MoveAttackFix_TEMP && motor.IsForcedMoving)
+            {
+                // TEMP(시험): 구르는(밀려 움직이는) 동안에는 모으기가 멈추고, 그동안 버튼을 떼면 강공격 없이 취소된다.
+                // (꺼져 있으면 예전대로 구르는 중에도 계속 모이고, 떼면 구르기 그림이 강공격 자세로 바뀐 채 미끄러진다.)
+                chargeStart += Time.deltaTime;
+                if (input.HeavyReleased || !input.HeavyHeld) charging = false;
+                return;
+            }
             motor.SlowMove(Cfg.heavyChargeMoveMultiplier, 0.1f);
-            motor.Animator.SetFacing(motor.Aim);
+            // TEMP(시험): 켜져 있고 걷는 중이면 몸은 이동 방향을 본다 (PlayerMotor가 정한다). 서 있으면 조준 쪽.
+            if (!(motor.MoveAttackFix_TEMP && motor.IsMoving)) motor.Animator.SetFacing(motor.Aim);
             if (input.HeavyReleased || !input.HeavyHeld)
             {
                 float c = Charge01;
@@ -300,6 +459,8 @@ namespace AstralKin.Player
                 float knock = Cfg.heavyKnockback * Mathf.Lerp(0.5f, 1f, c);
                 float vfx = Mathf.Lerp(1.1f, 1.6f, c) * GiantArea;
                 motor.PlayAction(PlayerAction.Heavy, recovery, Cfg.attackMoveMultiplier);
+                moveCancelFrom = Time.time + 0.06f * GiantSlow + MoveCancelAfterHeavy_TEMP;
+                moveCancelAction = PlayerAction.Heavy;
                 StartCoroutine(HitAfter(0.06f * GiantSlow, aim, range, Cfg.heavyArc, dmg, knock, Cfg.heavyHitStop, vfx, false));
                 // 키워드(연성): 강공격이 이어진다
                 for (int k = 1; k <= Echoes; k++)
@@ -317,6 +478,8 @@ namespace AstralKin.Player
         {
             if (delay > 0f) yield return new WaitForSeconds(delay);
             if (health != null && health.IsDown) yield break;
+            // TEMP(시험): 켜져 있으면, 휘두르다가 구르기로 끊은 기본 공격·강공격은 판정도 나가지 않는다 (구르는 중에 보이지 않는 타격이 나가지 않게).
+            if (motor.MoveAttackFix_TEMP && motor.IsDashing) yield break;
 
             bool spin = arc >= SpinArc;
             Vector2 center = spin ? Body : Body + aim * reachOffset;
@@ -351,7 +514,7 @@ namespace AstralKin.Player
             else
             {
                 vfxScale *= Cfg.slashVfxScale;
-                SlashVfx.Spawn(center, aim, vfxScale, Cfg.slashColor, 0.12f);
+                if (!HideLocalSlashVfx) SlashVfx.Spawn(center, aim, vfxScale, Cfg.slashColor, 0.12f);
                 CastStarted?.Invoke(CastKind.Slash, center, aim, vfxScale, 0);
             }
 
@@ -407,6 +570,7 @@ namespace AstralKin.Player
             foreach (var t in list)
             {
                 Vector2 dir = t.HitPoint - Body;
+                MeleeHitLanded?.Invoke(t.HitPoint, basic);
                 float amount = Outgoing(damage, kind) * (Hooks != null ? Hooks.MeleeTargetMultiplier(t) : 1f);
                 dealt += amount;
                 Deal(t, new DamageInfo
@@ -421,7 +585,7 @@ namespace AstralKin.Player
             {
                 GainUlt(list.Count);
                 Lifesteal(dealt);
-                HitStop.Do(hitStop);
+                DoHitStop(hitStop, list);
             }
         }
 
@@ -487,18 +651,29 @@ namespace AstralKin.Player
         // ---- Q: 초승달 검기 ----
         void TryQ()
         {
-            if (Time.time < qReadyAt || motor.IsForcedMoving) return;
+            if (Time.time < qReadyAt || ForcedBlock) return;
             if (!SpendStardust(Cfg.qStardustCost)) return;
+            motor.EndDash_TEMP(); // TEMP(시험): 구르기의 끝부분이면 구르기를 끝내고 바로 쓴다
             qReadyAt = Time.time + Cfg.qCooldown * CooldownMultiplier;
             Vector2 aim = motor.Aim;
             Vector2 from = Body + aim * reachOffset;
             motor.PlayAction(PlayerAction.SkillQ, 0.3f, 0.3f);
+            HoldAttackForCast_TEMP(0.3f);
             var power = Hooks != null ? Hooks.BeginSkill(SkillSlot.Q) : SkillPower.None;
             Hooks?.OnAttackUsed(true);
-            FireQ(from, aim, power, 1f);
+            if (QFireDelay_TEMP > 0f) StartCoroutine(FireQAfter_TEMP(QFireDelay_TEMP, aim, power));
+            else FireQ(from, aim, power, 1f);
             // 키워드(연성): Q가 이어진다 (은하 기사는 검기가 닿는 끝에서 분신이 되받아친다)
             for (int k = 1; k <= Echoes; k++) StartCoroutine(QEcho(EchoDelay * 1.5f * k, aim, power));
             Hooks?.OnSkillUsed(SkillSlot.Q, from + aim * (Cfg.qRange * power.RangeMul * 0.6f), power);
+        }
+
+        /// <summary>TEMP(시험): Q 검기를 조금 늦게 쏜다 (QFireDelay_TEMP). 그 사이 쓰러지면 나가지 않는다.</summary>
+        IEnumerator FireQAfter_TEMP(float delay, Vector2 aim, SkillPower power)
+        {
+            yield return new WaitForSeconds(delay);
+            if (health != null && health.IsDown) yield break;
+            FireQ(Body + aim * reachOffset, aim, power, 1f);
         }
 
         /// <summary>Q 검기를 쏜다. 키워드(거성): 크고 느린 검기.</summary>
@@ -513,6 +688,7 @@ namespace AstralKin.Player
                     new DamageInfo { Amount = qAmount, SourceTeam = Team.Player, Source = gameObject },
                     Cfg.qKnockback, hits => { GainUlt(hits); Lifesteal(qAmount * hits); }, false, Cfg.skillColor, size);
                 Attach(wave);
+                WaveSpawned?.Invoke(wave, CastKind.CrescentWave);
             }
             CastStarted?.Invoke(CastKind.CrescentWave, from, aim, 1f, 0);
         }
@@ -550,16 +726,17 @@ namespace AstralKin.Player
         /// </summary>
         void TryEHeal()
         {
-            if (EChargesLeft <= 0 || motor.IsForcedMoving) return;
+            if (EChargesLeft <= 0 || ForcedBlock) return;
             if (health == null || health.Health >= health.MaxHealth) return;
             if (!SpendStardust(Cfg.eStardustCost)) return;
+            motor.EndDash_TEMP(); // TEMP(시험): 구르기의 끝부분이면 구르기를 끝내고 바로 쓴다
             eUsed = 1;
             eRechargeLeft = Cfg.eCooldown * CooldownMultiplier;
             var power = Hooks != null ? Hooks.BeginSkill(SkillSlot.E) : SkillPower.None;
             Hooks?.OnAttackUsed(true);
             motor.PlayAction(PlayerAction.SkillE, Cfg.eHealCastTime, HealMoveMultiplier);
             health.Heal(health.MaxHealth * Cfg.eHealPercent / 100f);
-            RingBurstVfx.Spawn(Body, HealRingSize, HealColor, HealRingLife);
+            if (!HideLocalHealVfx) RingBurstVfx.Spawn(Body, HealRingSize, HealColor, HealRingLife);
             CastStarted?.Invoke(CastKind.Heal, Body, motor.Aim, HealRingSize, 0);
             Hooks?.OnSkillUsed(SkillSlot.E, Body, power);
         }
@@ -638,7 +815,7 @@ namespace AstralKin.Player
             {
                 GainUlt(targets.Count);
                 Lifesteal(dealt);
-                HitStop.Do(Cfg.heavyHitStop);
+                DoHitStop(Cfg.heavyHitStop, targets);
             }
         }
 
@@ -703,7 +880,7 @@ namespace AstralKin.Player
             {
                 GainUlt(hits);
                 Lifesteal(dealt);
-                HitStop.Do(Cfg.attackHitStop);
+                DoHitStop(Cfg.attackHitStop, targets);
             }
         }
 
@@ -721,9 +898,11 @@ namespace AstralKin.Player
         /// </summary>
         void TryUltBuff()
         {
-            if (!UltReady || motor.IsForcedMoving) return;
+            if (!UltReady || ForcedBlock) return;
+            motor.EndDash_TEMP(); // TEMP(시험): 구르기의 끝부분이면 구르기를 끝내고 바로 쓴다
             UltGauge = 0f;
             motor.PlayAction(PlayerAction.Ult, UltBuffCastTime, UltBuffMoveMultiplier);
+            HoldAttackForCast_TEMP(UltBuffCastTime);
             var power = Hooks != null ? Hooks.BeginSkill(SkillSlot.R) : SkillPower.None;
             Hooks?.OnAttackUsed(true);
             Vector2 center = transform.position;
@@ -740,7 +919,7 @@ namespace AstralKin.Player
             ultBuffUntil = Time.time + Mathf.Max(0f, duration);
             nextUltAuraAt = Time.time + UltAuraInterval;
             ultPower = SkillPower.None;
-            RingBurstVfx.Spawn(Body, UltStartRingSize, Cfg.skillColor, 0.35f);
+            if (!HideLocalUltVfx) RingBurstVfx.Spawn(Body, UltStartRingSize, Cfg.skillColor, 0.35f);
         }
 
         /// <summary>검기 강화 중: 몸 주변에 고리를 주기적으로 그려 켜져 있음을 보여 준다 (모든 PC). 시간이 다 되거나 쓰러지면 끝낸다.</summary>
@@ -755,7 +934,7 @@ namespace AstralKin.Player
             }
             if (Time.time < nextUltAuraAt) return;
             nextUltAuraAt = Time.time + UltAuraInterval;
-            RingBurstVfx.Spawn(Body, UltAuraRingSize, Cfg.skillColor, UltAuraInterval);
+            if (!HideLocalUltVfx) RingBurstVfx.Spawn(Body, UltAuraRingSize, Cfg.skillColor, UltAuraInterval);
         }
 
         /// <summary>
@@ -771,6 +950,7 @@ namespace AstralKin.Player
                 new DamageInfo { Amount = amount, SourceTeam = Team.Player, Source = gameObject },
                 UltWaveKnockback, hits => Lifesteal(amount * hits), false, Cfg.skillColor, size);
             Attach(wave, false);
+            WaveSpawned?.Invoke(wave, CastKind.UltWave);
             CastStarted?.Invoke(CastKind.UltWave, from, aim, size, 0);
         }
 

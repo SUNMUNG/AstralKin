@@ -43,6 +43,25 @@ namespace AstralKin.TestSH
         [SerializeField] float dashDurationOverride_TEMP = 0.4f;
         [Tooltip("TEMP: 대시 잔상(DashAfterimage)을 붙일지. 구르기와 안 어울려서 지금은 끔. 나중에 구르기용 이펙트를 만들거나 잔상을 다른 이펙트에 쓴다.")]
         [SerializeField] bool dashAfterimage_TEMP = false;
+        [Tooltip("TEMP: 움직이며 공격할 때의 어색함 고침(PlayerMotor.MoveAttackFix_TEMP)을 이 테스트 씬에서만 켠다. 플레이 중 F6으로 켜고 끈다. 미정이라 임시.")]
+        [SerializeField] bool moveAttackFix_TEMP = true;
+        [Tooltip("TEMP: 조작감 옵션(PlayerMotor.ControlFeel_TEMP: 입력 기억, 뒷동작 끊기, 구르기 0.3초)을 이 테스트 씬에서만 켠다. 플레이 중 F3으로 켜고 끈다. 미정이라 임시.")]
+        [SerializeField] bool controlFeel_TEMP = true;
+        [Tooltip("TEMP(미정이라 임시값): 조작감 옵션이 켜져 있을 때의 구르기 시간과 무적 시간 (초).")]
+        [SerializeField] float feelDashDuration_TEMP = 0.3f;
+        [SerializeField] float feelDashInvulnerable_TEMP = 0.25f;
+        PlayerConfig feelCfg_TEMP;
+        float feelBaseDash_TEMP, feelBaseInvulnerable_TEMP, feelBaseSpeed_TEMP;
+        [Tooltip("TEMP: 히트스톱이 게임 전체 대신 때린 쪽·맞은 쪽만 멈추게 한다 (HitStop.LocalOnly_TEMP). 이 테스트 씬에서만. 플레이 중 H로 켜고 끈다. 미정이라 임시.")]
+        [SerializeField] bool localHitStop_TEMP = true;
+        [Tooltip("TEMP: 근접 공격이 맞으면 맞은 대상의 그림이 적어도 이 시간(초) 동안 1px 떤다 (HitStop.ShakeMin_TEMP). 0이면 끔. 이 테스트 씬에서만. 미정이라 임시값.")]
+        [SerializeField] float hitShakeMin_TEMP = 0.14f;
+        [Tooltip("TEMP: 이동 반응 옵션 (물리 간격 0.01초, 스킬 중 이동 0.6배, 이동 속도 1.1배). 이 테스트 씬에서만. 플레이 중 J로 켜고 끈다. 미정이라 임시.")]
+        [SerializeField] bool moveResponse_TEMP = true;
+        [SerializeField] float responseFixedStep_TEMP = 0.01f;
+        [SerializeField] float responseSkillMoveMul_TEMP = 0.6f;
+        [SerializeField] float responseSpeedMul_TEMP = 1.1f;
+        float baseFixedStep_TEMP = -1f;
 
         string joinAddress = "127.0.0.1";
         int autoStartPlayers;
@@ -136,6 +155,10 @@ namespace AstralKin.TestSH
 
         void OnDestroy()
         {
+            // TEMP: 씬 전체에 걸어 둔 시험 설정을 되돌린다 (히트스톱 방식, 물리 간격).
+            AstralKin.Combat.HitStop.LocalOnly_TEMP = false;
+            AstralKin.Combat.HitStop.ShakeMin_TEMP = 0f;
+            if (baseFixedStep_TEMP > 0f) Time.fixedDeltaTime = baseFixedStep_TEMP;
             var nm = NetworkManager.Singleton;
             if (nm != null) nm.OnServerStarted -= SpawnDirector;
             PlayerNetwork.AllPlayersDown -= OnAllPlayersDown;
@@ -189,15 +212,34 @@ namespace AstralKin.TestSH
         {
             foreach (var p in PlayerNetwork.All)
             {
-                if (p == null || formArtApplied.Contains(p)) continue;
+                if (p == null) continue;
                 var form = p.Form != null ? p.Form.Current : null;
                 var animator = p.GetComponentInChildren<DirectionalSpriteAnimator>();
                 if (form == null || form.animSet == null || animator == null) continue;
                 // TEMP: 별의 아이 1단이면 대기 그림이 맨손인 묶음을 쓴다 (EmptyHand_TEMP 폴더 참고).
                 var baseSet = emptyHandSet_TEMP != null && form.animSet == emptyHandFrom_TEMP ? emptyHandSet_TEMP : form.animSet;
+                // PlayerForm.Start()나 새 판 시작(ResetToBase)이 그림 묶음을 형태의 원래 묶음으로 되돌리면 다시 맨손 묶음으로 바꾼다.
+                // 이게 없으면 플레이어가 생긴 프레임의 순서에 따라 맨손 묶음이 한 번 덮어씌워진 뒤 돌아오지 않아, 예전 검 든 그림만 보인다.
+                if (baseSet != form.animSet && animator.AnimSet == form.animSet) animator.AnimSet = baseSet;
+                if (formArtApplied.Contains(p)) continue;
                 if (animator.AnimSet != baseSet) animator.AnimSet = baseSet;
+                // TEMP: 맨손 별의 아이면 내 플레이어에 별자리 검 기본 공격 1~3타와 강공격을 연결한다 (StarSword_TEMP 폴더 참고).
+                // 이게 붙으면 예전 콤보 그림(검을 든 몸) 연결은 쓰지 않는다.
+                bool swordFx = p.GetComponent<StarChildSwordFx_TEMP>() != null;
+                if (p.IsOwner && !swordFx && emptyHandSet_TEMP != null && baseSet == emptyHandSet_TEMP && p.Motor != null && p.Combat != null)
+                {
+                    var fx = p.gameObject.AddComponent<StarChildSwordFx_TEMP>();
+                    swordFx = fx.Init(p.Motor, p.Combat, animator, baseSet);
+                    if (!swordFx) Destroy(fx);
+                    // TEMP: Q 초승달 검기와 R 검기 강화의 이펙트 그림 (SkillFx_TEMP 폴더 참고).
+                    else if (p.GetComponent<StarChildSkillFx_TEMP>() == null)
+                        p.gameObject.AddComponent<StarChildSkillFx_TEMP>().Init(p.Motor, p.Combat, animator, baseSet, fx);
+                }
+                // TEMP: 맨손 별의 아이면 쓰러짐 '별 남기기'와 부활 연출을 붙인다 (모든 플레이어, SkillFx_TEMP 폴더 참고).
+                if (emptyHandSet_TEMP != null && baseSet == emptyHandSet_TEMP && p.Health != null && p.GetComponent<StarChildDownFx_TEMP>() == null)
+                    p.gameObject.AddComponent<StarChildDownFx_TEMP>().Init(p.Health, animator, baseSet);
                 // TEMP: 내 플레이어에 1~3타 콤보 그림 연결 (Combo_TEMP 폴더 참고).
-                if (p.IsOwner && comboHit2_TEMP != null && p.GetComponent<StarChildCombo_TEMP>() == null)
+                if (!swordFx && p.IsOwner && comboHit2_TEMP != null && p.GetComponent<StarChildCombo_TEMP>() == null)
                     p.gameObject.AddComponent<StarChildCombo_TEMP>().Init(p.Motor, animator, baseSet, comboHit2_TEMP, comboHit3_TEMP);
                 // TEMP: 내 플레이어에 Q 초승달 검기 그림 연결 (SkillQ_TEMP 폴더 참고).
                 if (p.IsOwner && skillQSets_TEMP != null && skillQSets_TEMP.Length > 0 && p.GetComponent<StarChildSkillQ_TEMP>() == null)
@@ -243,6 +285,36 @@ namespace AstralKin.TestSH
             }
         }
 
+        // TEMP: 조작감 옵션을 내 캐릭터에 적용한다. 켜면 입력 기억·뒷동작 끊기·구르기 속도 곡선(PlayerMotor, PlayerCombat)이 켜지고,
+        // 구르기가 0.3초·무적 0.25초가 된다 (수치 복사본만 바꾼다. 끄면 이 씬의 원래 값 0.4초·원래 무적으로 돌아간다).
+        void ApplyControlFeel_TEMP()
+        {
+            // 히트스톱 방식과 물리 간격은 씬 전체 설정이다. 이 씬을 나갈 때 OnDestroy에서 되돌린다.
+            AstralKin.Combat.HitStop.LocalOnly_TEMP = localHitStop_TEMP;
+            // TEMP(시험, 미정이라 임시값): 근접 공격이 맞으면 맞은 대상의 그림이 적어도 0.14초 떤다 (기본 공격의 타격감 보강).
+            AstralKin.Combat.HitStop.ShakeMin_TEMP = hitShakeMin_TEMP;
+            if (baseFixedStep_TEMP < 0f) baseFixedStep_TEMP = Time.fixedDeltaTime;
+            float step = moveResponse_TEMP && responseFixedStep_TEMP > 0f ? responseFixedStep_TEMP : baseFixedStep_TEMP;
+            if (!Mathf.Approximately(Time.fixedDeltaTime, step)) Time.fixedDeltaTime = step;
+
+            var motor = PlayerMotor.Local;
+            if (motor == null) return;
+            motor.ControlFeel_TEMP = controlFeel_TEMP;
+            motor.SkillMoveMul_TEMP = moveResponse_TEMP ? responseSkillMoveMul_TEMP : 0f;
+            var cfg = motor.Config;
+            if (cfg == null || !cfg.name.EndsWith("(Clone)")) return; // 원본 수치 에셋은 건드리지 않는다
+            if (cfg != feelCfg_TEMP)
+            {
+                feelCfg_TEMP = cfg;
+                feelBaseDash_TEMP = cfg.dashDuration;
+                feelBaseInvulnerable_TEMP = cfg.dashInvulnerable;
+                feelBaseSpeed_TEMP = cfg.moveSpeed;
+            }
+            cfg.moveSpeed = moveResponse_TEMP ? feelBaseSpeed_TEMP * responseSpeedMul_TEMP : feelBaseSpeed_TEMP;
+            cfg.dashDuration = controlFeel_TEMP ? feelDashDuration_TEMP : feelBaseDash_TEMP;
+            cfg.dashInvulnerable = controlFeel_TEMP ? feelDashInvulnerable_TEMP : feelBaseInvulnerable_TEMP;
+        }
+
         // TEMP: NK 인벤토리를 바로 시험하려고 F7로 상자 아이템 3개를 내 플레이어에게 준다 (NK의 공개 API만 쓴다).
         void GiveTestItems_TEMP()
         {
@@ -263,6 +335,14 @@ namespace AstralKin.TestSH
             var kb = Keyboard.current;
             if (IsServer && run != null && kb != null && kb.enterKey.wasPressedThisFrame) run.StartRunAt(startFloor);
             if (kb != null && kb.f7Key.wasPressedThisFrame) GiveTestItems_TEMP();
+            // TEMP: 움직이며 공격 고침을 내 캐릭터에만 켠다 (F6으로 켜고 끄며 느낌을 비교한다).
+            if (kb != null && kb.f6Key.wasPressedThisFrame) moveAttackFix_TEMP = !moveAttackFix_TEMP;
+            if (PlayerMotor.Local != null) PlayerMotor.Local.MoveAttackFix_TEMP = moveAttackFix_TEMP;
+            // TEMP: 조작감 옵션을 내 캐릭터에만 켠다 (F3으로 켜고 끄며 느낌을 비교한다).
+            if (kb != null && kb.f3Key.wasPressedThisFrame) controlFeel_TEMP = !controlFeel_TEMP;
+            if (kb != null && kb.hKey.wasPressedThisFrame) localHitStop_TEMP = !localHitStop_TEMP;
+            if (kb != null && kb.jKey.wasPressedThisFrame) moveResponse_TEMP = !moveResponse_TEMP;
+            ApplyControlFeel_TEMP();
             if (god && PlayerMotor.Local != null) PlayerMotor.Local.AddInvulnerable(0.5f);
 
             if (IsServer && run != null && autoStartPlayers > 0 && !autoStarted && PlayerNetwork.All.Count >= autoStartPlayers)
@@ -425,7 +505,11 @@ namespace AstralKin.TestSH
                 if (!string.IsNullOrEmpty(session.LastDisconnectReason)) Line(ref y, "끊김: " + session.LastDisconnectReason);
                 return;
             }
-            y = Screen.height - 48f;
+            y = Screen.height - 120f;
+            Line(ref y, "[H] 히트스톱 (TEMP): " + (localHitStop_TEMP ? "때린 쪽·맞은 쪽만 멈춤" : "게임 전체 멈춤 (예전 동작)"));
+            Line(ref y, "[J] 이동 반응 (TEMP: 물리 0.01초, 스킬 중 이동 0.6배, 속도 1.1배): " + (moveResponse_TEMP ? "켬" : "끔 (예전 동작)"));
+            Line(ref y, "[F3] 조작감 옵션 (TEMP: 입력 기억, 뒷동작 끊기, 구르기 0.3초): " + (controlFeel_TEMP ? "켬" : "끔 (예전 동작)"));
+            Line(ref y, "[F6] 움직이며 공격 고침 (TEMP): " + (moveAttackFix_TEMP ? "켬" : "끔 (예전 동작)"));
             Line(ref y, StatusLine());
             Line(ref y, IsServer ? "[Enter] 판 시작 / 처음부터   [M] 큰 지도   [F1] 치트   [F7] 아이템 3개 (TEMP)" : "[M] 큰 지도   [F1] 치트   [F7] 아이템 3개 (TEMP)   판 시작은 방장이 합니다");
             if (session != null && GUI.Button(new Rect(Screen.width - 90f, Screen.height - 32f, 80f, 24f), "나가기")) session.Leave();

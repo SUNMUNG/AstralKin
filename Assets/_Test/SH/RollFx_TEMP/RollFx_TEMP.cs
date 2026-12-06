@@ -219,7 +219,7 @@ namespace AstralKin.TestSH
         void OnGUI()
         {
             style ??= new GUIStyle(GUI.skin.label) { fontSize = 13, normal = { textColor = Color.white } };
-            GUI.Label(new Rect(12f, Screen.height - 66f, 600f, 22f), $"[F4] 구르기 이펙트 (TEMP): {ModeNames[Mode]}", style);
+            GUI.Label(new Rect(12f, Screen.height - 138f, 600f, 22f), $"[F4] 구르기 이펙트 (TEMP): {ModeNames[Mode]}", style);
         }
     }
 }
