@@ -23,6 +23,8 @@ namespace AstralKin.Player
         int dashCharges;
         float dashRechargeTimer;
         float dashUntil;
+        float dashStart;
+        float dashWantUntil; // TEMP(시험): 기억해 둔 구르기 입력이 살아 있는 시각
 
         Vector2 forcedVelocity;
         float forcedUntil;
@@ -70,6 +72,20 @@ namespace AstralKin.Player
         /// PlayerCombat도 이 값을 보고 구르는 중의 강공격 모으기·발동과 숨은 판정을 막는다. 미정이라 임시.
         /// </summary>
         public bool MoveAttackFix_TEMP { get; set; }
+
+        /// <summary>
+        /// TEMP(시험): 조작감 옵션. 기본은 꺼짐(예전 동작 그대로)이고, 지금은 SH 시험 씬(RunTest_TEMP)만 켠다 (F3).
+        /// 켜면 (1) 못 쓰는 순간에 누른 구르기·스킬·강공격을 잠깐 기억했다가 쓸 수 있게 되면 바로 쓰고,
+        /// (2) 공격이 맞은 뒤에는 이동으로 뒷동작을 끊을 수 있고, 구르기의 끝부분에는 공격·스킬로 넘어갈 수 있고,
+        /// (3) 구르기가 처음에 빠르고 끝에 느려진다. PlayerCombat도 이 값을 본다. 수치는 모두 미정이라 임시.
+        /// </summary>
+        public bool ControlFeel_TEMP { get; set; }
+        /// <summary>TEMP(시험, 미정이라 임시값): 누른 입력을 기억해 두는 시간 (초).</summary>
+        public const float InputBuffer_TEMP = 0.15f;
+        /// <summary>TEMP(시험, 미정이라 임시값): 구르기의 마지막 이만큼(초)은 공격·스킬로 끊고 넘어갈 수 있다.</summary>
+        public const float DashCancelWindow_TEMP = 0.1f;
+        /// <summary>TEMP(시험): 지금 구르기를 공격·스킬로 끊을 수 있는가 (옵션이 켜져 있고 구르기의 끝부분일 때).</summary>
+        public bool CanCancelDash_TEMP => ControlFeel_TEMP && IsDashing && Time.time >= dashUntil - DashCancelWindow_TEMP;
         public bool InputEnabled { get; set; } = true;
 
         /// <summary>다른 사람이 조종하는 플레이어 (이 PC에서는 보여 주기만 한다).</summary>
@@ -150,7 +166,15 @@ namespace AstralKin.Player
             Vector2 toMouse = Input.AimWorld - (Vector2)transform.position;
             if (toMouse.sqrMagnitude > 0.01f) Aim = toMouse.normalized;
 
-            if (InputEnabled && Input.DashPressed) TryDash();
+            if (InputEnabled && Input.DashPressed)
+            {
+                // TEMP(시험): 켜져 있으면, 지금 못 구를 때 누른 구르기를 잠깐 기억했다가 구를 수 있게 되면 바로 구른다.
+                if (!TryDash() && ControlFeel_TEMP) dashWantUntil = Time.time + InputBuffer_TEMP;
+            }
+            else if (dashWantUntil > 0f)
+            {
+                if (!ControlFeel_TEMP || !InputEnabled || Time.time >= dashWantUntil || TryDash()) dashWantUntil = 0f;
+            }
 
             UpdateLocomotionAnimation();
         }
@@ -165,7 +189,8 @@ namespace AstralKin.Player
             }
             if (IsForcedMoving)
             {
-                body.linearVelocity = forcedVelocity;
+                // TEMP(시험): 켜져 있으면 구르기가 처음에 빠르고(1.6배) 끝에 느려진다(0.4배). 거리와 시간은 그대로다.
+                body.linearVelocity = ControlFeel_TEMP && IsDashing ? forcedVelocity * DashCurve_TEMP() : forcedVelocity;
                 return;
             }
             if (onForcedMoveEnd != null)
@@ -195,9 +220,36 @@ namespace AstralKin.Player
             }
         }
 
-        void TryDash()
+        /// <summary>TEMP(시험): 구르기 속도 배율. 처음 1.6배에서 끝 0.4배로 고르게 줄고, 평균은 1이라 거리가 그대로다.</summary>
+        float DashCurve_TEMP()
         {
-            if (dashCharges <= 0 || IsForcedMoving) return;
+            float length = Mathf.Max(0.01f, dashUntil - dashStart);
+            float t = Mathf.Clamp01((Time.time - dashStart + Time.fixedDeltaTime * 0.5f) / length);
+            return 1.6f - 1.2f * t;
+        }
+
+        /// <summary>TEMP(시험): 기억해 둔 구르기 입력을 지운다 (그 뒤에 다른 것을 새로 눌렀을 때 PlayerCombat이 부른다).</summary>
+        public void ClearDashBuffer_TEMP() => dashWantUntil = 0f;
+
+        /// <summary>TEMP(시험): 구르기의 끝부분이면 구르기를 여기서 끝낸다 (공격·스킬이 이어서 나가게). 아니면 아무것도 하지 않는다.</summary>
+        public void EndDash_TEMP()
+        {
+            if (!CanCancelDash_TEMP) return;
+            forcedUntil = 0f;
+            dashUntil = 0f;
+        }
+
+        /// <summary>지금 재생 중인 동작이 only일 때만 그 동작 상태를 끝낸다 (이동이 바로 풀리고 대기·달리기 그림으로 돌아간다).</summary>
+        public void CancelAction(PlayerAction only)
+        {
+            if (Time.time >= actionUntil || animator.Current != only) return;
+            actionUntil = 0f;
+            moveMultiplierUntil = 0f;
+        }
+
+        bool TryDash()
+        {
+            if (dashCharges <= 0 || IsForcedMoving) return false;
             if (dashCharges >= MaxDashCharges) dashRechargeTimer = DashCooldown;
             dashCharges--;
             // 움직이는 방향으로, 서 있으면 마우스 쪽으로
@@ -205,11 +257,14 @@ namespace AstralKin.Player
             actionUntil = 0f; // 대시는 공격 동작을 끊는다
             if (MoveAttackFix_TEMP) knockbackUntil = 0f; // TEMP(시험): 공격의 한 걸음(밀림)도 끊는다. 안 끊으면 그 시간만큼 구르기 거리가 짧아진다.
             StartForcedMove(dir, DashDistance, config.dashDuration, config.dashInvulnerable);
+            dashStart = Time.time;
             dashUntil = Time.time + config.dashDuration;
+            dashWantUntil = 0f;
             Dashed?.Invoke(dir);
             float length = config.dashDuration + 0.1f;
             animator.Play(PlayerAction.Dash, dir, true, length);
             ActionPlayed?.Invoke(PlayerAction.Dash, dir, length);
+            return true;
         }
 
         /// <summary>정해진 방향·거리·시간으로 밀어서 움직인다 (대시, 돌진 스킬).</summary>

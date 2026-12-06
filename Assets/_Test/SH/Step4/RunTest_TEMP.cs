@@ -45,6 +45,13 @@ namespace AstralKin.TestSH
         [SerializeField] bool dashAfterimage_TEMP = false;
         [Tooltip("TEMP: 움직이며 공격할 때의 어색함 고침(PlayerMotor.MoveAttackFix_TEMP)을 이 테스트 씬에서만 켠다. 플레이 중 F6으로 켜고 끈다. 미정이라 임시.")]
         [SerializeField] bool moveAttackFix_TEMP = true;
+        [Tooltip("TEMP: 조작감 옵션(PlayerMotor.ControlFeel_TEMP: 입력 기억, 뒷동작 끊기, 구르기 0.3초)을 이 테스트 씬에서만 켠다. 플레이 중 F3으로 켜고 끈다. 미정이라 임시.")]
+        [SerializeField] bool controlFeel_TEMP = true;
+        [Tooltip("TEMP(미정이라 임시값): 조작감 옵션이 켜져 있을 때의 구르기 시간과 무적 시간 (초).")]
+        [SerializeField] float feelDashDuration_TEMP = 0.3f;
+        [SerializeField] float feelDashInvulnerable_TEMP = 0.25f;
+        PlayerConfig feelCfg_TEMP;
+        float feelBaseDash_TEMP, feelBaseInvulnerable_TEMP;
 
         string joinAddress = "127.0.0.1";
         int autoStartPlayers;
@@ -210,7 +217,13 @@ namespace AstralKin.TestSH
                     var fx = p.gameObject.AddComponent<StarChildSwordFx_TEMP>();
                     swordFx = fx.Init(p.Motor, p.Combat, animator, baseSet);
                     if (!swordFx) Destroy(fx);
+                    // TEMP: Q 초승달 검기와 R 검기 강화의 이펙트 그림 (SkillFx_TEMP 폴더 참고).
+                    else if (p.GetComponent<StarChildSkillFx_TEMP>() == null)
+                        p.gameObject.AddComponent<StarChildSkillFx_TEMP>().Init(p.Motor, p.Combat, animator, baseSet, fx);
                 }
+                // TEMP: 맨손 별의 아이면 쓰러짐 '별 남기기'와 부활 연출을 붙인다 (모든 플레이어, SkillFx_TEMP 폴더 참고).
+                if (emptyHandSet_TEMP != null && baseSet == emptyHandSet_TEMP && p.Health != null && p.GetComponent<StarChildDownFx_TEMP>() == null)
+                    p.gameObject.AddComponent<StarChildDownFx_TEMP>().Init(p.Health, animator, baseSet);
                 // TEMP: 내 플레이어에 1~3타 콤보 그림 연결 (Combo_TEMP 폴더 참고).
                 if (!swordFx && p.IsOwner && comboHit2_TEMP != null && p.GetComponent<StarChildCombo_TEMP>() == null)
                     p.gameObject.AddComponent<StarChildCombo_TEMP>().Init(p.Motor, animator, baseSet, comboHit2_TEMP, comboHit3_TEMP);
@@ -258,6 +271,25 @@ namespace AstralKin.TestSH
             }
         }
 
+        // TEMP: 조작감 옵션을 내 캐릭터에 적용한다. 켜면 입력 기억·뒷동작 끊기·구르기 속도 곡선(PlayerMotor, PlayerCombat)이 켜지고,
+        // 구르기가 0.3초·무적 0.25초가 된다 (수치 복사본만 바꾼다. 끄면 이 씬의 원래 값 0.4초·원래 무적으로 돌아간다).
+        void ApplyControlFeel_TEMP()
+        {
+            var motor = PlayerMotor.Local;
+            if (motor == null) return;
+            motor.ControlFeel_TEMP = controlFeel_TEMP;
+            var cfg = motor.Config;
+            if (cfg == null || !cfg.name.EndsWith("(Clone)")) return; // 원본 수치 에셋은 건드리지 않는다
+            if (cfg != feelCfg_TEMP)
+            {
+                feelCfg_TEMP = cfg;
+                feelBaseDash_TEMP = cfg.dashDuration;
+                feelBaseInvulnerable_TEMP = cfg.dashInvulnerable;
+            }
+            cfg.dashDuration = controlFeel_TEMP ? feelDashDuration_TEMP : feelBaseDash_TEMP;
+            cfg.dashInvulnerable = controlFeel_TEMP ? feelDashInvulnerable_TEMP : feelBaseInvulnerable_TEMP;
+        }
+
         // TEMP: NK 인벤토리를 바로 시험하려고 F7로 상자 아이템 3개를 내 플레이어에게 준다 (NK의 공개 API만 쓴다).
         void GiveTestItems_TEMP()
         {
@@ -281,6 +313,9 @@ namespace AstralKin.TestSH
             // TEMP: 움직이며 공격 고침을 내 캐릭터에만 켠다 (F6으로 켜고 끄며 느낌을 비교한다).
             if (kb != null && kb.f6Key.wasPressedThisFrame) moveAttackFix_TEMP = !moveAttackFix_TEMP;
             if (PlayerMotor.Local != null) PlayerMotor.Local.MoveAttackFix_TEMP = moveAttackFix_TEMP;
+            // TEMP: 조작감 옵션을 내 캐릭터에만 켠다 (F3으로 켜고 끄며 느낌을 비교한다).
+            if (kb != null && kb.f3Key.wasPressedThisFrame) controlFeel_TEMP = !controlFeel_TEMP;
+            ApplyControlFeel_TEMP();
             if (god && PlayerMotor.Local != null) PlayerMotor.Local.AddInvulnerable(0.5f);
 
             if (IsServer && run != null && autoStartPlayers > 0 && !autoStarted && PlayerNetwork.All.Count >= autoStartPlayers)
@@ -443,7 +478,8 @@ namespace AstralKin.TestSH
                 if (!string.IsNullOrEmpty(session.LastDisconnectReason)) Line(ref y, "끊김: " + session.LastDisconnectReason);
                 return;
             }
-            y = Screen.height - 66f;
+            y = Screen.height - 84f;
+            Line(ref y, "[F3] 조작감 옵션 (TEMP: 입력 기억, 뒷동작 끊기, 구르기 0.3초): " + (controlFeel_TEMP ? "켬" : "끔 (예전 동작)"));
             Line(ref y, "[F6] 움직이며 공격 고침 (TEMP): " + (moveAttackFix_TEMP ? "켬" : "끔 (예전 동작)"));
             Line(ref y, StatusLine());
             Line(ref y, IsServer ? "[Enter] 판 시작 / 처음부터   [M] 큰 지도   [F1] 치트   [F7] 아이템 3개 (TEMP)" : "[M] 큰 지도   [F1] 치트   [F7] 아이템 3개 (TEMP)   판 시작은 방장이 합니다");

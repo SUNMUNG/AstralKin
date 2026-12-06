@@ -496,6 +496,9 @@ namespace AstralKin.TestSH
             Vector2 tip = Vector2.zero;
             bool hasTip = false;
             T3Tick s3 = default;
+            // R 검기 강화 중(목업 v3): 검이 조금 길어지고(30px), 궤적 안쪽에 하늘색 줄 두 개, 별 마디와 칼끝에 금색 점이 붙는다.
+            bool buffed = combat != null && combat.UltBuffActive;
+            float len = buffed ? 30f : SwordLen;
 
             if (step < 3)
             {
@@ -509,14 +512,14 @@ namespace AstralKin.TestSH
                     float hq = arc.hitQ;
                     float Th(float q) => arc.a0 + (arc.a1 - arc.a0) * q;
                     Vector2 Fq(float q) => Vector2.LerpUnclamped(f0, f1, q);
-                    Vector2 TipQ(float q) { var f = Fq(q); float d = Th(q); return new Vector2(f.x + SwordLen * Cos(d), f.y + SwordLen * 0.5f * Sin(d)); }
-                    void Trail(float q0, float q1, Color32 col, int every, int nodes)
+                    Vector2 TipQ(float q, float dl = 0f) { var f = Fq(q); float d = Th(q); return new Vector2(f.x + (len + dl) * Cos(d), f.y + (len + dl) * 0.5f * Sin(d)); }
+                    void Trail(float q0, float q1, Color32 col, int every, int nodes, float dl = 0f)
                     {
                         const int n = 24;
                         for (int i = 0; i < n; i++)
                         {
                             float a = q0 + (q1 - q0) * i / n, b = q0 + (q1 - q0) * (i + 1) / n;
-                            Vector2 p = TipQ(a), r = TipQ(b);
+                            Vector2 p = TipQ(a, dl), r = TipQ(b, dl);
                             c.LayerByAngle(Th((a + b) / 2f));
                             c.Line(p.x, p.y, r.x, r.y, col, every);
                         }
@@ -526,8 +529,14 @@ namespace AstralKin.TestSH
                             if (q < Mathf.Min(q0, q1) - 1e-6f || q > Mathf.Max(q0, q1) + 1e-6f) continue;
                             var p = TipQ(q);
                             c.LayerByAngle(Th(q));
-                            c.Plus(p.x, p.y, nodes, Cv.Wh, Cv.L);
+                            c.Plus(p.x, p.y, nodes, Cv.Wh, buffed ? Cv.G : Cv.L);
+                            if (buffed && nodes > 0) c.Gold(p.x, p.y, 1);
                         }
+                    }
+                    void Main(float q0, float q1, Color32 col)
+                    {
+                        if (buffed) { Trail(q0, q1, Cv.B, 0, -1, -4f); Trail(q0, q1, Cv.Cy, 0, -1, -2f); }
+                        Trail(q0, q1, buffed ? Cv.Wh : col, 0, 1);
                     }
                     void Blade(float q, int stage = 3, int tw = 0)
                     {
@@ -535,7 +544,15 @@ namespace AstralKin.TestSH
                         Vector2 f = m.x >= 0f ? Px(m) : Fq(q);
                         float d = Th(q);
                         c.LayerByAngle(d);
-                        c.Sword(f, Cos(d), 0.5f * Sin(d), SwordLen, false, stage, tw, Cv.Base, true);
+                        c.Sword(f, Cos(d), 0.5f * Sin(d), len, false, stage, tw, Cv.Base, true);
+                        if (buffed && stage >= 3)
+                        {
+                            float tx = f.x + len * Cos(d), ty = f.y + len * 0.5f * Sin(d);
+                            c.Set(f.x + (tx - f.x) * 0.3f, f.y + (ty - f.y) * 0.3f, Cv.G);
+                            c.Set(f.x + (tx - f.x) * 0.6f, f.y + (ty - f.y) * 0.6f, Cv.G);
+                            c.Plus(tx, ty, 2, Cv.Wh, Cv.Cy);
+                            c.Gold(tx, ty, 1);
+                        }
                     }
                     switch (tk.ph)
                     {
@@ -545,12 +562,12 @@ namespace AstralKin.TestSH
                             else Blade(0f);
                             break;
                         case Data.Ph.Ready2: Blade(0f, 1); break;
-                        case Data.Ph.SwingA: Trail(0f, hq, Cv.V, 0, 1); Blade(hq); break;
-                        case Data.Ph.StopA: Trail(0f, hq, Cv.B, 0, 1); Blade(hq); break;
-                        case Data.Ph.SwingB: Trail(0f, hq, Cv.D, 2, -1); Trail(hq, 1f, Cv.V, 0, 1); Blade(1f); break;
-                        case Data.Ph.Swing: Trail(0f, 1f, Cv.V, 0, 1); Blade(1f); break;
-                        case Data.Ph.Stop: Trail(0f, 1f, Cv.B, 0, 1); Blade(1f); break;
-                        case Data.Ph.Follow: Trail(step == 1 ? hq % 1f : 0f, 1f, Cv.D, 3, 0); break;
+                        case Data.Ph.SwingA: Main(0f, hq, Cv.V); Blade(hq); break;
+                        case Data.Ph.StopA: Main(0f, hq, Cv.B); Blade(hq); break;
+                        case Data.Ph.SwingB: Trail(0f, hq, Cv.D, 2, -1); Main(hq, 1f, Cv.V); Blade(1f); break;
+                        case Data.Ph.Swing: Main(0f, 1f, Cv.V); Blade(1f); break;
+                        case Data.Ph.Stop: Main(0f, 1f, Cv.B); Blade(1f); break;
+                        case Data.Ph.Follow: Trail(step == 1 ? hq % 1f : 0f, 1f, buffed ? Cv.Cy : Cv.D, buffed ? 2 : 3, 0); break;
                         case Data.Ph.Rec:
                             foreach (float q in new[] { 0.3f, 0.7f }) { var p = TipQ(q); c.LayerByAngle(Th(q)); c.Set(p.x, p.y + 2f, Cv.D); }
                             break;
@@ -588,6 +605,7 @@ namespace AstralKin.TestSH
                         c.Set(gp.x + (tp.x - gp.x) * (i + 0.5f) / 6f + ((i * 3) % 3 - 1), gp.y + (tp.y - gp.y) * (i + 0.5f) / 6f - (i * 2) % 3, i % 2 != 0 ? Cv.Cy : Cv.L);
                 }
                 linkOrBurst = s3.ph == P3.Link || s3.ph == P3.Burst;
+                if (buffed && linkOrBurst && hasTip) { c.Layer(false); c.Plus(tip.x, tip.y, 2, Cv.Wh, Cv.Cy); c.Gold(tip.x, tip.y, 2); }
             }
 
             // 적에게 남긴 별, 3타의 별 잇기와 터짐 (모두 몸 앞 판)
@@ -864,7 +882,7 @@ namespace AstralKin.TestSH
         /// 회복 순간의 몸 그림을 만든다 (한 번 만들어 두고 다시 쓴다). flash: 45% 밝히고 바깥 외곽선은 하늘색. 아니면 20% 밝히고 위쪽 외곽선만 보라.
         /// 그림을 읽을 수 없으면(Read/Write 꺼짐) null을 돌려주고, 그때는 번쩍임 없이 이펙트만 나온다.
         /// </summary>
-        Sprite Lit(Sprite s, bool flash)
+        public Sprite Lit(Sprite s, bool flash)
         {
             if (s == null) return null;
             var cache = flash ? flashCache : glowCache;
