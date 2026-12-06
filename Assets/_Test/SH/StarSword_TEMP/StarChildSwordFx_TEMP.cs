@@ -209,7 +209,10 @@ namespace AstralKin.TestSH
         {
             if (!motor.MoveAttackFix_TEMP || motor.IsRemote || !motor.IsMoving) return;
             Vector2 move = motor.Input.Move;
-            if (move.sqrMagnitude > 0.01f) motor.ApplyKnockback(move.normalized * dist, StepTime);
+            if (move.sqrMagnitude <= 0.01f) return;
+            // 조준 반대쪽으로 물러나는 중이면 내딛지 않는다 (앞으로 베는 자세로 뒤로 밀려나 보인다).
+            if (Vector2.Dot(move.normalized, motor.Aim) < -0.3f) return;
+            motor.ApplyKnockback(move.normalized * dist, StepTime);
         }
 
         void OnActionPlayed(PlayerAction action, Vector2 facing, float duration)
@@ -221,6 +224,8 @@ namespace AstralKin.TestSH
                 step--;
                 if (step == 0) lastAttack = -99f;
             }
+            // TEMP(시험): 공격을 구르기로 끊으면 '공격 중 제자리'가 구른 뒤까지 남지 않게 푼다 (구른 직후 제자리 달리기가 된다).
+            if (action == PlayerAction.Dash && motor.MoveAttackFix_TEMP && !motor.IsRemote) motor.SlowMove(1f, 0f);
             mode = Mode.None;
             if (!Active) return;
             if (action == PlayerAction.Attack)

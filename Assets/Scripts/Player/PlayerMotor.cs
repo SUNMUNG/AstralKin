@@ -203,6 +203,7 @@ namespace AstralKin.Player
             // 움직이는 방향으로, 서 있으면 마우스 쪽으로
             Vector2 dir = Input.Move.sqrMagnitude > 0.01f ? Input.Move.normalized : Aim;
             actionUntil = 0f; // 대시는 공격 동작을 끊는다
+            if (MoveAttackFix_TEMP) knockbackUntil = 0f; // TEMP(시험): 공격의 한 걸음(밀림)도 끊는다. 안 끊으면 그 시간만큼 구르기 거리가 짧아진다.
             StartForcedMove(dir, DashDistance, config.dashDuration, config.dashInvulnerable);
             dashUntil = Time.time + config.dashDuration;
             Dashed?.Invoke(dir);
