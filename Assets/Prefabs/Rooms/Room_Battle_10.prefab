@@ -51,22 +51,22 @@ MonoBehaviour:
   sizePx: {x: 640, y: 360}
   wallPx: 32
   obstaclesPx:
-  - x: -240
-    y: 64
+  - x: -224
+    y: 44
     width: 64
-    height: 48
-  - x: 176
-    y: 64
+    height: 64
+  - x: 160
+    y: 44
     width: 64
-    height: 48
-  - x: -240
-    y: -112
+    height: 64
+  - x: -224
+    y: -116
     width: 64
-    height: 48
-  - x: 176
-    y: -112
+    height: 64
+  - x: 160
+    y: -116
     width: 64
-    height: 48
+    height: 64
   features: []
   waves:
   - spawns:
