@@ -113,6 +113,9 @@ namespace AstralKin.TestSH
             { 141, 137, 141, 132, 138, 134, 134, 136, 134, 137, 138, 137, 141, 130, 141, 127 },
             { 140, 140, 140, 140, 140, 140, 140, 141, 140, 141, 139, 136, 140, 138, 140, 139 }
         };
+        // TEMP: Unity에서 잰 보정값 (남, 남동, 동, 북동, 북). 표의 자리가 실제 주먹보다 아래·옆으로 어긋나 있었다.
+        static readonly int[] HandFixX = { 0, -2, 0, 0, 0 };
+        static readonly int[] HandFixY = { -2, -3, 0, -2, -2 };
         readonly Dictionary<Sprite, Vector2> handOf = new Dictionary<Sprite, Vector2>();
 
         // 공용 팔레트 41색 + 별의 아이 44색 (Docs/ArtStyle). 번쩍일 때 밝힌 색을 이 안의 가장 가까운 색으로 맞춘다.
@@ -161,10 +164,10 @@ namespace AstralKin.TestSH
             {
                 var fi = idleClip != null ? idleClip.Get((Dir5)di) : null;
                 for (int i = 0; fi != null && i < fi.Length; i++)
-                    if (fi[i] != null) handOf[fi[i]] = new Vector2(IdleHand[di, i % 8 * 2], IdleHand[di, i % 8 * 2 + 1]);
+                    if (fi[i] != null) handOf[fi[i]] = new Vector2(IdleHand[di, i % 8 * 2] + HandFixX[di], IdleHand[di, i % 8 * 2 + 1] + HandFixY[di]);
                 var fr = runClip != null ? runClip.Get((Dir5)di) : null;
                 for (int i = 0; fr != null && i < fr.Length; i++)
-                    if (fr[i] != null) handOf[fr[i]] = new Vector2(RunHand[di, i % 8 * 2], RunHand[di, i % 8 * 2 + 1]);
+                    if (fr[i] != null) handOf[fr[i]] = new Vector2(RunHand[di, i % 8 * 2] + HandFixX[di], RunHand[di, i % 8 * 2 + 1] + HandFixY[di]);
             }
 
             canvas = new Cv();
