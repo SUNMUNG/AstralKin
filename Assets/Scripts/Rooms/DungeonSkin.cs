@@ -100,6 +100,7 @@ namespace AstralKin.Rooms
             var ctx = new char[16];
             var corners = new char[4];
             var floorCell = new bool[nx, ny];
+            var cellKey = new string[nx, ny];
             ulong roomId = room.IsSpawned ? room.NetworkObjectId : 0;
             int seed = (int)(roomId * 7919 % int.MaxValue) ^ StableHash(theme.displayName);
             for (int j = 0; j < ny; j++)
@@ -118,11 +119,12 @@ namespace AstralKin.Rooms
                 var cell = new Vector3Int(i, j, 0);
                 map.SetTile(cell, tile);
                 floorCell[i, j] = corners[0] == 'l' && corners[1] == 'l' && corners[2] == 'l' && corners[3] == 'l';
+                cellKey[i, j] = new string(corners);
                 if (theme.mirrorTiles) Mirror(map, cell, corners, ctx, seed);
             }
 
             PaintPatches(theme, layer.transform, tmGo.transform.localPosition, nx, ny, floorCell, seed);
-            PaintWallShadow(theme, layer.transform, tmGo.transform.localPosition, nx, ny, floorCell);
+            PaintWallShadow(theme, layer.transform, tmGo.transform.localPosition, nx, ny, cellKey);
             PlaceDecor(theme, w, h, InWall);
         }
 
@@ -210,39 +212,57 @@ namespace AstralKin.Rooms
             }
         }
 
-        static Tile shadowTile;
+        static Tile[] shadowTiles; // 0 = 칸 전체, 1 = 오른쪽 절반(왼쪽 벽 옆 칸), 2 = 왼쪽 절반(오른쪽 벽 옆 칸)
 
-        /// <summary>벽 앞면 바로 아래 바닥 칸 윗부분에 남색 그림자 띠(3단)를 깐다. 벽이 바닥에 붙어 보이게 한다.</summary>
-        void PaintWallShadow(DungeonTheme theme, Transform parent, Vector3 origin, int nx, int ny, bool[,] floorCell)
+        /// <summary>
+        /// 벽 앞면 바로 아래 바닥에 남색 그림자 띠(3단)를 깐다. 벽이 바닥에 붙어 보이게 한다.
+        /// 앞면 타일(위 꼭짓점이 't')의 아랫부분 몇 픽셀은 바닥 그림이라서, 띠를 theme.wallShadowLiftPx만큼 올려
+        /// 앞면 바로 밑에서 시작하게 한다. 옆 벽과 만나는 모서리 칸은 바닥 쪽 절반에만 깐다.
+        /// </summary>
+        void PaintWallShadow(DungeonTheme theme, Transform parent, Vector3 origin, int nx, int ny, string[,] cellKey)
         {
             if (theme.wallShadow <= 0f) return;
-            if (shadowTile == null)
+            if (shadowTiles == null)
             {
-                var tex = new Texture2D(T, T, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
-                var px = new Color32[T * T];
-                for (int y = 0; y < T; y++)
+                shadowTiles = new Tile[3];
+                for (int v = 0; v < 3; v++)
                 {
-                    int fromTop = T - 1 - y;
-                    float a = fromTop < 3 ? 1f : fromTop < 6 ? 0.62f : fromTop < 8 ? 0.31f : 0f;
-                    for (int x = 0; x < T; x++) px[y * T + x] = new Color32(6, 6, 29, (byte)(a * 255));
+                    var tex = new Texture2D(T, T, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+                    var px = new Color32[T * T];
+                    for (int y = 0; y < T; y++)
+                    {
+                        int fromTop = T - 1 - y;
+                        float a = fromTop < 3 ? 1f : fromTop < 6 ? 0.62f : fromTop < 8 ? 0.31f : 0f;
+                        for (int x = 0; x < T; x++)
+                        {
+                            bool on = v == 0 || (v == 1 ? x >= T / 2 : x < T / 2);
+                            px[y * T + x] = new Color32(6, 6, 29, (byte)(on ? a * 255 : 0));
+                        }
+                    }
+                    tex.SetPixels32(px);
+                    tex.Apply();
+                    shadowTiles[v] = ScriptableObject.CreateInstance<Tile>();
+                    shadowTiles[v].sprite = Sprite.Create(tex, new Rect(0, 0, T, T), new Vector2(0.5f, 0.5f), T);
+                    shadowTiles[v].name = "WallShadow (runtime) " + v;
                 }
-                tex.SetPixels32(px);
-                tex.Apply();
-                shadowTile = ScriptableObject.CreateInstance<Tile>();
-                shadowTile.sprite = Sprite.Create(tex, new Rect(0, 0, T, T), new Vector2(0.5f, 0.5f), T);
-                shadowTile.name = "WallShadow (runtime)";
             }
             var go = new GameObject("WallShadow");
             go.transform.SetParent(parent, false);
-            go.transform.localPosition = origin;
+            go.transform.localPosition = origin + new Vector3(0f, theme.wallShadowLiftPx / (float)T, 0f);
             var map = go.AddComponent<Tilemap>();
             map.color = new Color(1f, 1f, 1f, theme.wallShadow);
             var renderer = go.AddComponent<TilemapRenderer>();
             renderer.sortingOrder = -31998;
             for (int j = 0; j < ny - 1; j++)
             for (int i = 0; i < nx; i++)
-                if (floorCell[i, j] && !floorCell[i, j + 1])
-                    map.SetTile(new Vector3Int(i, j, 0), shadowTile);
+            {
+                string me = cellKey[i, j], above = cellKey[i, j + 1];
+                if (me == null || above == null) continue;
+                // 위 칸의 윗 꼭짓점이 벽 앞면('t')이고 이 칸의 같은 쪽 윗 꼭짓점이 바닥('l')인 절반에만 깐다.
+                bool left = above[0] == 't' && me[0] == 'l', right = above[1] == 't' && me[1] == 'l';
+                int v = left && right ? 0 : right ? 1 : left ? 2 : -1;
+                if (v >= 0) map.SetTile(new Vector3Int(i, j, 0), shadowTiles[v]);
+            }
         }
 
         static TileBase Choose(DungeonTheme theme, char[] corners, char[] ctx)

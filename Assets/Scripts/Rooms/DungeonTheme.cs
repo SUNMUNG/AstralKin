@@ -54,5 +54,7 @@ namespace AstralKin.Rooms
         public bool mirrorTiles = true;
         [Tooltip("벽 바로 아래 바닥에 까는 그림자 진하기 (0이면 없음)")]
         [Range(0f, 1f)] public float wallShadow = 0.45f;
+        [Tooltip("그림자 띠를 올리는 픽셀 수. 벽 앞면 타일 아래쪽에 그려진 바닥 줄 수와 같게 둔다 (타일셋마다 다름)")]
+        [Range(0, 16)] public int wallShadowLiftPx = 4;
     }
 }
