@@ -25,6 +25,12 @@ namespace AstralKin.Combat
         /// </summary>
         public static bool LocalOnly_TEMP;
 
+        /// <summary>
+        /// TEMP(시험, 미정이라 임시값): 0보다 크면 근접 공격이 맞을 때마다 맞은 대상의 그림을 적어도 이 시간(초)만큼 좌우로 1px 떤다 (Shake_TEMP).
+        /// 게임 전체가 멈추는 방식에서도 떨고, 멈춤이 풀린 뒤에 떤다. 기본 0(꺼짐)이고 지금은 SH 시험 씬(RunTest_TEMP)만 켠다.
+        /// </summary>
+        public static float ShakeMin_TEMP;
+
         static Runner runner;
 
         /// <summary>TEMP(시험): 대상의 그림을 seconds 동안 좌우로 1px 떤다. 그림이 대상의 자식 오브젝트일 때만 (몸통째 움직이지 않게).</summary>

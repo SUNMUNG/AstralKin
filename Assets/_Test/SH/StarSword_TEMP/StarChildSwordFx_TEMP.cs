@@ -73,6 +73,9 @@ namespace AstralKin.TestSH
         bool tlFlip;
         float lastCharge, heavyCharge, heavyAt = -99f, fullSince = -1f;
         int heavyBursts;
+        Sprite[] basicHit;   // 기본 공격 명중 그림 (작은 별, 6장)
+        int basicBursts;     // 이번 타에 낸 명중 그림 수
+        bool hitThisStep;    // 이번 타가 맞았는가 (맞으면 멈추는 장에서 검 그림이 1px 떤다)
         bool markedThisStep;
         long lastKey = long.MinValue;
         PlayerConfig seenCfg;       // 공격 중 이동 배율의 원래 값을 기억해 둔 수치 에셋
@@ -159,6 +162,14 @@ namespace AstralKin.TestSH
                         cells[f] = Sprite.Create(hitTex, new Rect(f % 3 * 104, hitTex.height - (f / 3 + 1) * 97, 104, 97), new Vector2(0.5f, 0.5f), Cv.PPU, 0, SpriteMeshType.FullRect);
                     hitBurst[i] = cells[f];
                 }
+            }
+            // TEMP(시험, 미정이라 임시값): 기본 공격 명중 그림 39x37, 6장 (3칸 x 2줄), 기준점 (16,17). 강공격 명중 그림을 줄여 만든 것.
+            var basicTex = Resources.Load<Texture2D>("StarSword_TEMP/fx_hit_basic_TEMP");
+            if (basicTex != null)
+            {
+                basicHit = new Sprite[6];
+                for (int i = 0; i < 6; i++)
+                    basicHit[i] = Sprite.Create(basicTex, new Rect(i % 3 * 39, basicTex.height - (i / 3 + 1) * 37, 39, 37), new Vector2(16.5f / 39f, 1f - 17.5f / 37f), Cv.PPU, 0, SpriteMeshType.FullRect);
             }
 
             idleClip = baseSet.Find(PlayerAction.Idle);
@@ -323,6 +334,8 @@ namespace AstralKin.TestSH
                 if (step == 1) marks.Clear();
                 lastAttack = Time.time;
                 markedThisStep = false;
+                hitThisStep = false;
+                basicBursts = 0;
                 dirIdx = (int)Facing.ToDir5(facing, out tlFlip);
                 tlLen = StepTicks(step, Data.Atk[dirIdx]);
                 StartTimeline(Mode.Basic, duration);
@@ -382,22 +395,34 @@ namespace AstralKin.TestSH
             if (!Active) return;
             if (basic)
             {
+                // TEMP(시험): 기본 공격이 맞으면 맞은 자리마다 작은 별이 튄다 (한 타에 4개까지). 강공격보다 작고 짧다 (0.3초).
+                if (mode == Mode.Basic)
+                {
+                    if (!hitThisStep) { hitThisStep = true; lastKey = long.MinValue; }
+                    if (basicHit != null && basicBursts < 4) { basicBursts++; Burst(basicHit, 20f, at); }
+                }
                 // 1·2타가 맞으면 맞은 자리에 별을 하나씩 남긴다. 3타가 그 별과 칼끝을 이어 터뜨린다.
                 if (mode != Mode.Basic || step >= 3 || markedThisStep || marks.Count >= 2) return;
                 markedThisStep = true;
                 marks.Add(new Mark { world = at + (step == 1 ? new Vector2(-5f, 6f) : new Vector2(6f, -3f)) / Cv.PPU, born = GlobalTick });
                 lastKey = long.MinValue;
             }
-            else if (Time.time - heavyAt < 0.5f && hitBurst != null && heavyBursts < 6)
+            else if (Time.time - heavyAt < 0.5f && hitBurst != null && heavyBursts < 3)
             {
+                // TEMP(시험): 강공격 명중 그림은 한 번에 3개까지 (6개에서 줄임), 그림도 작은 것으로 바꿨다 (큰 번쩍임 원반과 고리를 뺌).
                 heavyBursts++;
-                VfxFlipbook fb = null;
-                foreach (var b in bursts) if (b != null && !b.Playing) { fb = b; break; }
-                if (fb == null) { fb = VfxFlipbook.Create(null, "StarSwordFx_TEMP hit"); bursts.Add(fb); }
-                // 맞은 적보다는 앞, 그 적보다 화면 아래쪽(앞)에 선 캐릭터보다는 뒤에 그린다 (YSort와 같은 식, 1칸 아래 기준).
-                int order = Mathf.RoundToInt(-(at.y - 1f) * 32f) + 2;
-                fb.Play(hitBurst, 1f / Tick, at, body.sortingLayerID, order, false, Vector3.zero);
+                Burst(hitBurst, 1f / Tick, at);
             }
+        }
+
+        void Burst(Sprite[] frames, float fps, Vector2 at)
+        {
+            VfxFlipbook fb = null;
+            foreach (var b in bursts) if (b != null && !b.Playing) { fb = b; break; }
+            if (fb == null) { fb = VfxFlipbook.Create(null, "StarSwordFx_TEMP hit"); bursts.Add(fb); }
+            // 맞은 적보다는 앞, 그 적보다 화면 아래쪽(앞)에 선 캐릭터보다는 뒤에 그린다 (YSort와 같은 식, 1칸 아래 기준).
+            int order = Mathf.RoundToInt(-(at.y - 1f) * 32f) + 2;
+            fb.Play(frames, fps, at, body.sortingLayerID, order, false, Vector3.zero);
         }
 
         void LateUpdate()
@@ -585,6 +610,8 @@ namespace AstralKin.TestSH
                             c.Gold(tx, ty, 1);
                         }
                     }
+                    // TEMP(시험): 1·2타가 맞았으면 멈추는 장과 그다음 장에서 검과 궤적이 좌우로 1px 떤다 (강공격은 2px, 3타는 별을 이을 때 떤다).
+                    if (hitThisStep) c.Shake = tk.ph == Data.Ph.Stop || tk.ph == Data.Ph.StopA ? 1 : tk.ph == Data.Ph.Follow ? -1 : 0;
                     switch (tk.ph)
                     {
                         case Data.Ph.Ready:

@@ -268,12 +268,15 @@ namespace AstralKin.Player
         /// </summary>
         void DoHitStop(float seconds, List<IDamageable> hit)
         {
-            if (!HitStop.LocalOnly_TEMP) { HitStop.Do(seconds); return; }
+            bool local = HitStop.LocalOnly_TEMP;
+            if (!local) HitStop.Do(seconds);
             if (!HitStop.Enabled || seconds <= 0f) return;
-            motor.HitPause_TEMP(seconds);
-            if (hit == null) return;
+            if (local) motor.HitPause_TEMP(seconds);
+            // 맞은 대상의 그림 떨림: 내 캐릭터만 멈추는 방식일 때, 또는 TEMP(시험) HitStop.ShakeMin_TEMP가 켜져 있을 때.
+            float shake = HitStop.ShakeMin_TEMP > 0f ? Mathf.Max(seconds, HitStop.ShakeMin_TEMP) : local ? seconds : 0f;
+            if (hit == null || shake <= 0f) return;
             foreach (var t in hit)
-                if (t is Component c && c != null) HitStop.Shake_TEMP(c.gameObject, seconds);
+                if (t is Component c && c != null) HitStop.Shake_TEMP(c.gameObject, shake);
         }
 
         /// <summary>TEMP(시험): 조작감 옵션이 켜져 있을 때, 다음 기본 공격이 나갈 수 있는 시각을 seconds만큼 당긴다 (3타의 마무리 장을 다음 공격으로 끊을 수 있게, 별자리 검 컴포넌트가 부른다).</summary>

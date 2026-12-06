@@ -54,6 +54,8 @@ namespace AstralKin.TestSH
         float feelBaseDash_TEMP, feelBaseInvulnerable_TEMP, feelBaseSpeed_TEMP;
         [Tooltip("TEMP: 히트스톱이 게임 전체 대신 때린 쪽·맞은 쪽만 멈추게 한다 (HitStop.LocalOnly_TEMP). 이 테스트 씬에서만. 플레이 중 H로 켜고 끈다. 미정이라 임시.")]
         [SerializeField] bool localHitStop_TEMP = true;
+        [Tooltip("TEMP: 근접 공격이 맞으면 맞은 대상의 그림이 적어도 이 시간(초) 동안 1px 떤다 (HitStop.ShakeMin_TEMP). 0이면 끔. 이 테스트 씬에서만. 미정이라 임시값.")]
+        [SerializeField] float hitShakeMin_TEMP = 0.1f;
         [Tooltip("TEMP: 이동 반응 옵션 (물리 간격 0.01초, 스킬 중 이동 0.6배, 이동 속도 1.1배). 이 테스트 씬에서만. 플레이 중 J로 켜고 끈다. 미정이라 임시.")]
         [SerializeField] bool moveResponse_TEMP = true;
         [SerializeField] float responseFixedStep_TEMP = 0.01f;
@@ -155,6 +157,7 @@ namespace AstralKin.TestSH
         {
             // TEMP: 씬 전체에 걸어 둔 시험 설정을 되돌린다 (히트스톱 방식, 물리 간격).
             AstralKin.Combat.HitStop.LocalOnly_TEMP = false;
+            AstralKin.Combat.HitStop.ShakeMin_TEMP = 0f;
             if (baseFixedStep_TEMP > 0f) Time.fixedDeltaTime = baseFixedStep_TEMP;
             var nm = NetworkManager.Singleton;
             if (nm != null) nm.OnServerStarted -= SpawnDirector;
@@ -288,6 +291,8 @@ namespace AstralKin.TestSH
         {
             // 히트스톱 방식과 물리 간격은 씬 전체 설정이다. 이 씬을 나갈 때 OnDestroy에서 되돌린다.
             AstralKin.Combat.HitStop.LocalOnly_TEMP = localHitStop_TEMP;
+            // TEMP(시험, 미정이라 임시값): 근접 공격이 맞으면 맞은 대상의 그림이 적어도 0.1초 떤다 (기본 공격의 타격감 보강).
+            AstralKin.Combat.HitStop.ShakeMin_TEMP = hitShakeMin_TEMP;
             if (baseFixedStep_TEMP < 0f) baseFixedStep_TEMP = Time.fixedDeltaTime;
             float step = moveResponse_TEMP && responseFixedStep_TEMP > 0f ? responseFixedStep_TEMP : baseFixedStep_TEMP;
             if (!Mathf.Approximately(Time.fixedDeltaTime, step)) Time.fixedDeltaTime = step;

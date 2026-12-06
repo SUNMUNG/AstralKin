@@ -42,3 +42,10 @@
 ## 다시 만들기
 
 `export_unity_TEMP.py`가 목업 자료(프로젝트 파일 `anim-test/attack/starsword_v1`, `anim-test/heavy/mock_v2_8dir`)에서 그림, 목록 에셋, `.meta`, `StarSwordData_TEMP.cs`를 만든다. 경로는 클라우드 작업 폴더 기준이라 그대로는 돌지 않는다.
+
+## 12/6 타격 이펙트 조절 (TEMP)
+
+- 사용자 의견: 기본 공격은 타격 이펙트와 흔들림이 부족하고, 강공격은 타격 이펙트가 과하다.
+- `fx_hit_TEMP.png` (강공격 명중, 104x97 칸 8장, 칸 배치는 그대로): 큰 번쩍임 원반·광선·고리를 빼고 0.7배로 줄임. PixelLab My effects "AstralKin heavy hit v2 TEMP" (예전 것은 "AstralKin heavy hit TEMP"로 남아 있음).
+- `fx_hit_basic_TEMP.png` (기본 공격 명중, 39x37 칸 6장, 3칸 x 2줄, 기준점 (16,17)): 위 그림을 다시 0.62배로 줄인 작은 별. My effects "AstralKin basic hit TEMP".
+- 둘 다 PixelLab 이펙트 도구(vfx_workbench)로 만들었고 생성 횟수는 쓰지 않았다. 색은 공용 팔레트에 맞췄다.
