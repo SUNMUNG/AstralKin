@@ -16,7 +16,7 @@ SH 시험 씬(`Assets/_Test/SH/Step4/RunTest_TEMP.unity`)에서만 쓰는 임시
 | `fx_rhit_TEMP.png` | 56x51, 8장 (16fps) | 검기 명중 |
 | `fx_rcast_back/front_TEMP.png` | 116x131, 14장 (20fps) | R 시전 (몸 뒤, 몸 앞) |
 | `fx_raura_back/front_TEMP.png` | 68x103, 12장 (12fps) | R 강화 중 오라 (몸 뒤, 몸 앞) |
-| `fx_eheal_back/front_TEMP.png` | 73x91, 14장 (20fps) | E 회복 (몸 뒤: 빛기둥과 발밑 고리, 몸 앞: 올라가는 고리와 별가루). PixelLab My effects "AstralKin E heal TEMP" |
+| `fx_eheal_back/front_TEMP.png` | 73x91, 14장 (20fps) | E 회복 (몸 뒤: 빛기둥과 발밑 고리, 몸 앞: 올라가는 고리와 별가루). PixelLab My effects "AstralKin E heal TEMP". 뒤 시트의 빛기둥은 인게임에서 어두운 비석처럼 보여서, 남색 외곽선 없이 위가 열린 빛줄기 묶음으로 다시 찍었다 (스크립트로 고침) |
 | `fx_rcast_body_se_TEMP.png` | 96x112, 10장 (0.04초씩) | R 시전 몸 그림, 남동쪽 (남서는 뒤집음). 별의 검과 번쩍임을 구워 넣음 |
 | `fx_down_se_TEMP.png` | 80x80, 3장 | 쓰러질 때 무너지는 몸 그림, 남동쪽 |
 
