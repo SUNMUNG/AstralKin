@@ -17,8 +17,16 @@ MonoBehaviour:
   tier: 2
   isHidden: 0
   config: {fileID: 11400000, guid: 10d3b0ae0da422742875d12a5e4ef7bc, type: 2}
-  animSet: {fileID: 11400000, guid: 3362e0b6c6124ff18f3adc99d5262f81, type: 2}
+  animSet: {fileID: 11400000, guid: d6d3b36f014744c3bf41bf5b2368ce81, type: 2}
   tint: {r: 0.68, g: 0.9, b: 1, a: 1}
+  effectRamp:
+  - {r: 0.0666667, g: 0.0627451, b: 0.2431373, a: 1}
+  - {r: 0.1215686, g: 0.1333333, b: 0.3882353, a: 1}
+  - {r: 0.172549, g: 0.2078431, b: 0.5333333, a: 1}
+  - {r: 0.2313725, g: 0.2901961, b: 0.6588235, a: 1}
+  - {r: 0.3098039, g: 0.3882353, b: 0.7686275, a: 1}
+  - {r: 0.4352941, g: 0.5254902, b: 0.8627451, a: 1}
+  - {r: 0.6392157, g: 0.7058824, b: 0.9411765, a: 1}
   keyword: 1
   chainEchoes: 1
   chainDamage: 0.4
