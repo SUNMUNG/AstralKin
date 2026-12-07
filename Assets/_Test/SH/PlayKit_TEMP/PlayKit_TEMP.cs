@@ -9,11 +9,12 @@ namespace AstralKin.TestSH
     /// <summary>
     /// TEMP: 실제 플레이 흐름(타이틀 → 마을 → 던전, 멀티 시험용)에서도 시험 씬(RunTest_TEMP)과 같은 별의 아이를 쓴다.
     /// - 별의 아이 1단 플레이어는 맨손 그림 묶음을 쓴다 (모든 플레이어).
-    /// - 내 플레이어에 별자리 검 기본 공격·강공격, Q·R 이펙트, 구르기 이펙트를 붙이고, 모든 플레이어에 쓰러짐 '별 남기기'를 붙인다.
+    /// - 모든 플레이어에 별자리 검 기본 공격·강공격, Q 몸동작, Q·R·E 이펙트, 구르기 이펙트, 쓰러짐 '별 남기기'를 붙인다.
+    ///   다른 사람의 플레이어는 받은 동작 신호(PlayRemoteAction, PlayCastVisual)로 같은 그림을 그리고, 옵션 '다른 사람 이펙트'를 따른다.
     /// - 시험 씬에서 확인한 조작감 옵션(입력 기억, 뒷동작 끊기, 구르기 0.3초, 내 쪽만 멈추는 히트스톱, 이동 반응)을 켠다.
     /// RunTest_TEMP.ApplyFormArt_TEMP / ApplyControlFeel_TEMP와 같은 일을 한다 (그 씬에서는 RunTest_TEMP가 하므로 이 코드는 쉰다).
     /// 그림 묶음은 Resources/PlayKitRefs_TEMP.asset에서 읽는다. 최종 그림·코드가 플레이어 프리팹에 들어가면 이 폴더째 지운다.
-    /// 알려진 한계 (TEMP): 별자리 검·스킬 이펙트는 조종하는 PC에서만 그린다. 다른 PC에서는 동료가 맨손 몸동작만 한다.
+    /// 알려진 한계 (TEMP): 다른 PC에서는 강공격 모으는 빛, 기본 공격·강공격 명중 그림, 1·2타가 적에게 남기는 별이 안 보인다 (그 신호를 보내지 않는다).
     /// </summary>
     public class PlayKit_TEMP : MonoBehaviour
     {
@@ -109,7 +110,9 @@ namespace AstralKin.TestSH
 
                 bool emptyHand = refs.emptyHandSet != null && baseSet == refs.emptyHandSet;
                 bool swordFx = p.GetComponent<StarChildSwordFx_TEMP>() != null;
-                if (p.IsOwner && !swordFx && emptyHand && p.Motor != null && p.Combat != null)
+                // 별자리 검·스킬 이펙트·Q 몸동작·구르기 이펙트는 다른 사람의 플레이어에도 붙인다 (받은 동작 신호로 같은 그림을 그린다).
+                // 다른 사람 것은 옵션 '다른 사람 이펙트'(전부/줄임/끔)를 따른다.
+                if (!swordFx && emptyHand && p.Motor != null && p.Combat != null)
                 {
                     var fx = p.gameObject.AddComponent<StarChildSwordFx_TEMP>();
                     swordFx = fx.Init(p.Motor, p.Combat, animator, baseSet);
@@ -121,7 +124,7 @@ namespace AstralKin.TestSH
                     p.gameObject.AddComponent<StarChildDownFx_TEMP>().Init(p.Health, animator, baseSet);
                 if (!swordFx && p.IsOwner && refs.comboHit2 != null && p.GetComponent<StarChildCombo_TEMP>() == null)
                     p.gameObject.AddComponent<StarChildCombo_TEMP>().Init(p.Motor, animator, baseSet, refs.comboHit2, refs.comboHit3);
-                if (p.IsOwner && refs.skillQSets != null && refs.skillQSets.Length > 0 && p.GetComponent<StarChildSkillQ_TEMP>() == null)
+                if (refs.skillQSets != null && refs.skillQSets.Length > 0 && p.GetComponent<StarChildSkillQ_TEMP>() == null)
                     p.gameObject.AddComponent<StarChildSkillQ_TEMP>().Init(p.Motor, animator, refs.skillQSets, baseSet, refs.comboHit2, refs.comboHit3);
                 // 공격 간격과 구르기 시간은 NK 설정 에셋을 건드리지 않고 복사본만 바꾼다 (진화하면 원래 수치로 돌아간다).
                 if (p.IsOwner && (refs.attackInterval > 0f || refs.dashDuration > 0f) && p.Motor != null && p.Motor.Config != null)
@@ -140,8 +143,8 @@ namespace AstralKin.TestSH
                         if (action == PlayerAction.Dash && motor.Config != null && motor.Animator != null)
                             motor.Animator.Play(PlayerAction.Dash, dir, true, motor.Config.dashDuration);
                     };
-                    if (p.GetComponent<RollFx_TEMP>() == null) p.gameObject.AddComponent<RollFx_TEMP>().Init(motor, animator);
                 }
+                if (p.Motor != null && p.GetComponent<RollFx_TEMP>() == null) p.gameObject.AddComponent<RollFx_TEMP>().Init(p.Motor, animator);
                 applied.Add(p);
             }
             applied.RemoveWhere(x => x == null);

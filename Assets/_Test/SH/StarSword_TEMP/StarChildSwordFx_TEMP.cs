@@ -342,7 +342,7 @@ namespace AstralKin.TestSH
                 tlLen = StepTicks(step, Data.Atk[dirIdx]);
                 StartTimeline(Mode.Basic, duration);
                 // TEMP(시험, 미정이라 임시값): 조작감 옵션이 켜져 있으면 3타는 터지는 장(9장째, 0.36초)까지만 붙잡고, 마무리 4장은 다음 공격으로 끊을 수 있다.
-                if (step == 3) combat.ShortenAttackLock_TEMP(duration / 0.9f - Hit3LockTicks * tlTick);
+                if (step == 3 && !motor.IsRemote) combat.ShortenAttackLock_TEMP(duration / 0.9f - Hit3LockTicks * tlTick);
                 SetupTurn_TEMP(facing);
                 Step_TEMP(step == 3 ? StepDist3 : StepDist, step == 3 ? StepTime3 : StepTime);
             }
@@ -510,8 +510,11 @@ namespace AstralKin.TestSH
                 canvas.End();
             }
 
-            frontR.enabled = canvas.HasFront;
-            backR.enabled = canvas.HasBack;
+            // 다른 사람의 플레이어면 옵션 '다른 사람 이펙트'를 따른다 (줄임 = 옅게, 끔 = 검·궤적을 그리지 않음. 몸 동작은 그대로).
+            float alpha = motor.IsRemote ? AstralKin.Combat.OtherPlayerFx.Alpha : 1f;
+            frontR.enabled = canvas.HasFront && alpha > 0f;
+            backR.enabled = canvas.HasBack && alpha > 0f;
+            frontR.color = backR.color = new Color(1f, 1f, 1f, alpha);
             frontR.flipX = backR.flipX = flip;
             frontR.sortingLayerID = backR.sortingLayerID = body.sortingLayerID;
             frontR.sortingOrder = body.sortingOrder + 1;
