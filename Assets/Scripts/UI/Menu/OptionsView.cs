@@ -174,6 +174,20 @@ namespace AstralKin.GameUI
             ToggleRow(p, 1, "히트스톱 (혼자 할 때)", Combat.HitStop.Enabled, GameSettings.SetHitStop);
             ToggleRow(p, 2, "캐릭터 윤곽 빛 (림라이트)", Player.PlayerVisibility.RimLightOption, GameSettings.SetRimLight);
             ToggleRow(p, 3, "가려질 때 실루엣", Player.PlayerVisibility.SilhouetteEnabled, GameSettings.SetSilhouette);
+            Text fxText = null;
+            fxText = ChoiceRow(p, 4, "다른 사람 이펙트", OtherFxName(), () => StepOtherFx(fxText, -1), () => StepOtherFx(fxText, 1), out _, out _);
+            Note(p, 5, "같이 하는 사람의 공격·스킬 이펙트만 옅게 하거나 끈다.");
+        }
+
+        static readonly string[] OtherFxNames = { "전부", "줄임", "끔" };
+
+        static string OtherFxName() => OtherFxNames[Mathf.Clamp((int)Combat.OtherPlayerFx.Current, 0, OtherFxNames.Length - 1)];
+
+        static void StepOtherFx(Text label, int step)
+        {
+            int i = ((int)Combat.OtherPlayerFx.Current + step + OtherFxNames.Length) % OtherFxNames.Length;
+            GameSettings.SetOtherPlayerFx((Combat.OtherPlayerFx.Level)i);
+            label.text = OtherFxName();
         }
 
         static readonly (string action, string key)[] Keys =

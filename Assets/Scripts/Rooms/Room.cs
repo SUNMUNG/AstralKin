@@ -536,17 +536,23 @@ namespace AstralKin.Rooms
             foreach (var entry in waves[waveIndex].spawns)
             {
                 if (entry == null || entry.prefab == null) continue;
+                var prefab = bossOverride != null && entry.prefab.IsBoss ? bossOverride : entry.prefab;
                 int count = partyScaling != null && !entry.fixedPoint ? partyScaling.Count(entry.count, players) : entry.count;
                 // 큰 방은 넓이만큼 적이 는다 (층 배치)
                 if (!entry.fixedPoint && count > 0 && floorCount != 1f) count = Mathf.Max(1, Mathf.RoundToInt(count * floorCount));
                 for (int i = 0; i < count; i++)
-                    Spawn(entry.prefab, hp, entry.fixedPoint ? Snap(Center + Mirrored(entry.point)) : PickSpawnPoint());
+                    Spawn(prefab, hp, entry.fixedPoint ? Snap(Center + Mirrored(entry.point)) : PickSpawnPoint());
             }
             if (waveIndex == 0 && extraElite != null) Spawn(extraElite, hp, PickSpawnPoint()); // 승천 규칙 12
             SyncAlive();
             WaveStarted?.Invoke(this, waveIndex);
             if (alive.Count == 0) NextWave();
         }
+
+        Enemy bossOverride;
+
+        /// <summary>방장 전용: 이 방의 보스 자리(IsBoss인 적)에 대신 낼 보스. 맵별 보스 후보(BossPool)에서 고른다. null이면 프리팹 그대로.</summary>
+        public void SetBossOverride(Enemy boss) => bossOverride = boss;
 
         void Spawn(Enemy prefab, float healthMultiplier, Vector2 at)
         {

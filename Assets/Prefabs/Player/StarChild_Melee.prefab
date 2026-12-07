@@ -21,6 +21,7 @@ GameObject:
   - component: {fileID: 7084163034211359546}
   - component: {fileID: 3162666825981548600}
   - component: {fileID: 2816087812128981849}
+  - component: {fileID: 1040472632397144284}
   m_Layer: 0
   m_Name: StarChild_Melee
   m_TagString: Untagged
@@ -308,6 +309,19 @@ MonoBehaviour:
   health: {fileID: 0}
   combat: {fileID: 0}
   viewPrefab: {fileID: 2295340209989152524, guid: 77e2bc89e90348c4482ba1832d8958d3, type: 3}
+--- !u!114 &1040472632397144284
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1767216832068647827}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 21017a5a58db4358905a83002b5487ab, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AstralKin.Player.StarChild.StarChildKit
+  art: {fileID: 11400000, guid: 42831280021a41aca99e42ddebe3b47e, type: 2}
 --- !u!1 &8253702981682104346
 GameObject:
   m_ObjectHideFlags: 0
@@ -413,5 +427,5 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ca692748718f17b43803f81ff70621fd, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AstralKin.Player.DirectionalSpriteAnimator
-  animSet: {fileID: 11400000, guid: 3362e0b6c6124ff18f3adc99d5262f81, type: 2}
+  animSet: {fileID: 11400000, guid: d6d3b36f014744c3bf41bf5b2368ce81, type: 2}
   target: {fileID: 7327369168615551387}

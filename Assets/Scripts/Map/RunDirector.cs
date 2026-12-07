@@ -79,8 +79,10 @@ namespace AstralKin.Map
         [Tooltip("맵별 적 피해 배율 (1~5맵, 블랙홀). 16-3")]
         // TEMP (12/7 밸런스 봇): 16-3 값은 1, 1.2, 1.45, 1.7, 2, 2.2. 4맵 이후 방당 받은 피해가 0~7이라 올렸다. 미정이라 임시값.
         [SerializeField] float[] floorDamage = { 1f, 1.3f, 1.7f, 2.1f, 2.5f, 2.8f };
-        [Tooltip("보스 체력에만 더 곱하는 배율. TEMP (12/7 밸런스 봇: 1~5맵 보스가 승천 0에서 10~22초에 잡혔다)")]
-        [SerializeField] float bossHealthScale = 1.8f;
+        [Tooltip("맵별 보스 체력에만 더 곱하는 배율 (1~5맵, 블랙홀). TEMP (12/7 밸런스 봇: 1~5맵 보스가 승천 0에서 10~22초에 잡혔다)")]
+        // 별나무(체력 900) 기준 x1.8로 맞췄다. 12/7 새 보스들은 기본 체력이 맵마다 이미 커서(1맵 약 900 → 5맵 약 1,470, 블랙홀 2,600)
+        // 같은 목표 체력이 되도록 뒤 맵일수록 낮췄다. 미정이라 임시값.
+        [SerializeField] float[] bossHealthScale = { 1.8f, 1.6f, 1.45f, 1.25f, 1.1f, 1f };
         [Tooltip("엘리트 체력에만 더 곱하는 배율. TEMP (12/7 밸런스 봇: 3맵부터 엘리트가 1~5초에 잡혔다)")]
         [SerializeField] float eliteHealthScale = 2f;
         [Tooltip("큰 방의 적 수 배율: 가로 두 화면, 가로세로 두 화면. TEMP")]
@@ -367,7 +369,7 @@ namespace AstralKin.Map
 
             float hp = Pick(floorHealth, netFloor.Value) * Meta.Ascension.EnemyHealth(netAscension.Value);
             // 보스 배율은 방 전체가 아니라 보스 자신에게만 곱한다 (보스 방의 부하·승천 10의 부하는 일반 체력)
-            float bossHp = Meta.Ascension.BossHealth(netAscension.Value) * bossHealthScale;
+            float bossHp = Meta.Ascension.BossHealth(netAscension.Value) * Pick(bossHealthScale, netFloor.Value);
             var doorList = new List<Room.FloorDoor>();
             foreach (var r in layout.Rooms)
             {
@@ -389,6 +391,17 @@ namespace AstralKin.Map
                 room.name = $"{prefab.name} ({netFloor.Value}맵 {r.Index}번 {FloorMap.NameOf(r.Type)})";
                 room.ConfigureForFloor(r.Index, new Vector2Int(r.W, r.H), doorList, flags, r.Variant, hp, count);
                 room.SetSpecialHealth(bossHp, eliteHealthScale);
+                if (r.Type == NodeType.Boss)
+                {
+                    // 12/7: 맵마다 보스 후보 3마리 중 하나 (BossPool). 후보가 없는 맵은 보스 방 프리팹의 보스 그대로.
+                    var pool = AstralKin.Enemies.BossPool.Load();
+                    var pick = pool != null ? pool.Pick(netFloor.Value, layout.Seed, IsBlackHole) : null;
+                    if (pick != null)
+                    {
+                        room.SetBossOverride(pick);
+                        Debug.Log($"[RunDirector] {(IsBlackHole ? "블랙홀" : netFloor.Value + "맵")} 보스: {pick.DisplayName}");
+                    }
+                }
                 room.NetworkObject.Spawn(true);
                 room.Cleared += OnRoomCleared;
                 rooms.Add(room);
