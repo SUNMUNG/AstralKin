@@ -41,19 +41,19 @@ namespace AstralKin.Meta
             "엘리트가 별똥을 떨어뜨림 (패턴 하나 더)",
             "상점 값 +20%",
             "적 피해 +15%",
-            "몹이 떨어뜨리는 재화 -20%", // 12/7 시안 (상자 조각 자리). TEMP: 사용자 선택 전 추천안
+            "몹이 떨어뜨리는 재화 -20%", // 12/7 사용자 선택 (상자 조각 자리), 수치 TEMP
             "보스 체력 +25%",
             "회복량 -25%",
             "일반 몹의 이동 속도 +10%",
             "뽑기 값이 2배씩 오름",
-            "모든 보스: 체력 절반 아래에서 별비 (새 패턴)",
+            "모든 보스가 체력 66%·33%에서 부하 3마리를 부름 (새 패턴)",
             "적 체력 +15% 더",
             "맵마다 전투 방 2곳에 엘리트가 섞임",
             "리롤이 20부터 시작",
             "적 피해 +15% 더",
             "방을 깨고 일어나는 동료의 체력이 15%가 됨",
             "보스 체력 +25% 더",
-            "몹이 죽은 자리가 잠시 뒤 작게 터짐", // 12/7 시안 (떠돌이 상인 자리). TEMP: 사용자 선택 전 추천안
+            "몹이 죽은 자리가 잠시 뒤 작게 터짐", // 12/7 사용자 선택 (떠돌이 상인 자리), 수치 TEMP
             "적 투사체 속도 +15%",
             "시작 체력 -20%",
             "최종 보스에 3번째 페이즈 (무너지는 블랙홀)"
@@ -77,9 +77,9 @@ namespace AstralKin.Meta
         public const float EliteMeteorInterval = 4f, EliteMeteorWarn = 0.8f, EliteMeteorRadius = 0.9f;
         /// <summary>규칙 5: 몹이 떨어뜨리는 재화 배율.</summary>
         public const float CurrencyDropRule5 = 0.8f;
-        /// <summary>규칙 10: 보스 체력이 이 비율 아래면 별비. 간격, 한 번에 떨어지는 수, 예고, 반지름, 피해.</summary>
-        public const float BossRainBelow = 0.5f, BossRainInterval = 3f, BossRainWarn = 0.8f, BossRainRadius = 0.9f, BossRainDamage = 12f;
-        public const int BossRainCount = 6;
+        /// <summary>규칙 10: 보스가 부하를 부르는 체력 비율과 한 번에 부르는 수 (12/7 사용자 선택: 부하 부르기).</summary>
+        public static readonly float[] BossAddsAt = { 0.66f, 0.33f };
+        public const int BossAddsCount = 3;
         /// <summary>규칙 12: 맵마다 엘리트가 섞이는 전투 방 수.</summary>
         public const int EliteMixRooms = 2;
         /// <summary>규칙 17: 몹이 죽은 자리 폭발의 예고, 반지름, 피해(그 몹 공격력 배율, 최소값).</summary>

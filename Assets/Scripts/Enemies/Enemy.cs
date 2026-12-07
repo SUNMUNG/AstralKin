@@ -56,6 +56,7 @@ namespace AstralKin.Enemies
         float nextContactHit;
         float nextAscPattern;
         bool finalPhaseUsed;
+        int bossAddsDone;
         readonly List<EnemyHazard> collapseZones = new List<EnemyHazard>();
 
         public EnemyConfig Config => config;
@@ -356,7 +357,7 @@ namespace AstralKin.Enemies
 
         // ---- 승천 패턴 (12/7 시안, 수치는 MetaRules의 Ascension 상수, TEMP) ----
         // 규칙 2: 엘리트가 4초마다 살아 있는 플레이어 발밑에 별똥(예고 원 → 떨어짐).
-        // 규칙 10: 보스가 체력 절반 아래에서 3초마다 별비(예고 원 6개).
+        // 규칙 10: 보스가 체력 66%, 33%에서 그 맵의 몹 3마리를 부른다.
         // 규칙 17: 일반 몹이 죽은 자리가 잠시 뒤 작게 터진다.
         // 규칙 20: 블랙홀 보스는 쓰러지면 한 번 체력 30%로 일어나고, 방 가장자리부터 바닥이 무너진다.
         // 패턴과 위치는 방장이 정해 모두에게 보내고, 맞았는지는 맞는 사람 PC에서 정한다 (EnemyHazard). 밀어내기(넉백)는 없다.
@@ -375,16 +376,14 @@ namespace AstralKin.Enemies
                 if (points.Count > 0)
                     SendHazards(points.ToArray(), AstralKin.Meta.Ascension.EliteMeteorRadius, AstralKin.Meta.Ascension.EliteMeteorWarn, config.attackDamage);
             }
-            else if (IsBoss && AstralKin.Meta.Ascension.Now(10) && health <= maxHealth * AstralKin.Meta.Ascension.BossRainBelow)
+            else if (IsBoss && AstralKin.Meta.Ascension.Now(10) && bossAddsDone < AstralKin.Meta.Ascension.BossAddsAt.Length
+                     && health <= maxHealth * AstralKin.Meta.Ascension.BossAddsAt[bossAddsDone])
             {
-                nextAscPattern = Time.time + AstralKin.Meta.Ascension.BossRainInterval;
-                var points = new List<Vector2>();
-                foreach (var p in PlayerNetwork.All)
-                    if (p != null && !p.IsDown) points.Add(p.transform.position);
-                Rect area = RoomRectAround(transform.position);
-                while (points.Count < AstralKin.Meta.Ascension.BossRainCount)
-                    points.Add(new Vector2(UnityEngine.Random.Range(area.xMin + 1f, area.xMax - 1f), UnityEngine.Random.Range(area.yMin + 1f, area.yMax - 1f)));
-                SendHazards(points.ToArray(), AstralKin.Meta.Ascension.BossRainRadius, AstralKin.Meta.Ascension.BossRainWarn, AstralKin.Meta.Ascension.BossRainDamage);
+                bossAddsDone++;
+                nextAscPattern = Time.time + 1f;
+                var room = RoomAround(transform.position);
+                var run = AstralKin.Map.RunDirector.Instance;
+                if (room != null && run != null) room.SpawnAdds(run.PickMobPrefab(), AstralKin.Meta.Ascension.BossAddsCount);
             }
             else nextAscPattern = Time.time + 0.5f;
         }
@@ -410,6 +409,14 @@ namespace AstralKin.Enemies
         {
             foreach (var p in points)
                 EnemyHazard.Spawn(EnemyHazard.Shape.Circle, p, new Vector2(radius, 0f), 0f, warn, 0.2f, damage, 0f, 0f, gameObject);
+        }
+
+        /// <summary>그 점이 들어 있는 층 방 (없으면 null).</summary>
+        static AstralKin.Rooms.Room RoomAround(Vector2 at)
+        {
+            foreach (var r in AstralKin.Rooms.Room.FloorRooms)
+                if (r != null && r.WorldRect.Contains(at)) return r;
+            return null;
         }
 
         /// <summary>그 점이 들어 있는 층 방의 바닥 (없으면 그 점 둘레 16×9).</summary>

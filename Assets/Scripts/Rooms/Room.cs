@@ -726,6 +726,31 @@ namespace AstralKin.Rooms
         /// <summary>방장 전용: 승천 규칙 12로 첫 웨이브에 이 엘리트 하나를 섞는다.</summary>
         public void SetExtraElite(Enemy prefab) => extraElite = prefab;
 
+        /// <summary>
+        /// 방장 전용: 싸우는 중에 적을 더 부른다 (승천 규칙 10: 보스가 부하를 부름). 이 방의 체력 배율(맵·인원)을 그대로 쓰고,
+        /// 방을 깨려면 이 적들도 잡아야 한다.
+        /// </summary>
+        public void SpawnAdds(Enemy prefab, int count)
+        {
+            if (IsClientCopy || prefab == null || state != State.Fighting) return;
+            int players = PlayerCount;
+            float hp = (partyScaling != null ? partyScaling.HealthMultiplier(players) : 1f) * floorHealth;
+            for (int i = 0; i < count; i++) Spawn(prefab, hp, PickSpawnPoint());
+            SyncAlive();
+        }
+
+        /// <summary>이 방 웨이브의 일반 몹(엘리트·보스·움직이지 않는 것 빼고) 프리팹 하나를 고른다 (없으면 null).</summary>
+        public Enemy PickMobPrefab(System.Random rng)
+        {
+            var list = new List<Enemy>();
+            foreach (var w in waves)
+                if (w != null)
+                    foreach (var e in w.spawns)
+                        if (e != null && e.prefab != null && !e.prefab.IsBoss && e.prefab.Config != null && !e.prefab.Config.elite && e.prefab.Config.moveSpeed > 0f)
+                            list.Add(e.prefab);
+            return list.Count > 0 ? list[rng.Next(list.Count)] : null;
+        }
+
         /// <summary>이 방 웨이브에 들어 있는 엘리트(설정의 elite) 프리팹 하나 (없으면 null). 규칙 12가 엘리트 방에서 가져다 쓴다.</summary>
         public Enemy FindElitePrefab()
         {

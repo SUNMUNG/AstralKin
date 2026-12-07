@@ -420,6 +420,20 @@ namespace AstralKin.Map
             }
         }
 
+        /// <summary>방장 전용: 그 맵의 일반 몹 프리팹 하나 (전투 방 프리팹에서 고른다). 승천 규칙 10(보스가 부하를 부름)이 쓴다.</summary>
+        public Enemies.Enemy PickMobPrefab()
+        {
+            if (combatRooms.Length == 0) return null;
+            var rng = new System.Random(UnityEngine.Random.Range(0, int.MaxValue));
+            for (int tries = 0; tries < 8; tries++)
+            {
+                var room = combatRooms[rng.Next(combatRooms.Length)];
+                var mob = room != null ? room.PickMobPrefab(rng) : null;
+                if (mob != null) return mob;
+            }
+            return null;
+        }
+
         Room PrefabFor(LayoutRoom r)
         {
             switch (r.Type)
