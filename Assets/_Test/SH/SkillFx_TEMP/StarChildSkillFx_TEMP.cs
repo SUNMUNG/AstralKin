@@ -139,7 +139,8 @@ namespace AstralKin.TestSH
             // Q를 쓰는 동안에는 Q 그림 묶음으로 잠깐 바뀌므로(StarChildSkillQ_TEMP), 그동안은 직전 상태를 그대로 둔다.
             if (animator.Current != PlayerAction.SkillQ) active = animator.AnimSet == baseSet;
             combat.HideLocalUltVfx = active;
-            combat.QFireDelay_TEMP = active ? Mathf.Max(0f, qFireDelay) : 0f;
+            // 다른 사람의 플레이어는 검기를 직접 쏘지 않는다 (보여 주기용 검기는 받은 신호로 바로 나온다).
+            combat.QFireDelay_TEMP = active && !motor.IsRemote ? Mathf.Max(0f, qFireDelay) : 0f;
         }
 
         void OnActionPlayed(PlayerAction action, Vector2 facing, float duration)
@@ -167,7 +168,7 @@ namespace AstralKin.TestSH
             var go = new GameObject("SkillFx_TEMP wave art");
             // 검기 오브젝트의 크기는 기본이 Q 1, R 0.8이다. 아이템·형태로 커진 만큼만 그림도 키운다.
             float scale = wave.transform.localScale.x / (ult ? 0.8f : 1f);
-            go.AddComponent<WaveArt>().Init(wave, sheets, body.sortingLayerID, scale);
+            go.AddComponent<WaveArt>().Init(wave, sheets, body.sortingLayerID, scale, motor.IsRemote);
             if (hitFrames != null) wave.TargetHit += (t, amount) => { if (t != null) SpawnHit(t.HitPoint); };
         }
 
@@ -193,10 +194,11 @@ namespace AstralKin.TestSH
             Sprite[][] sheets;
             SpriteRenderer sr;
             float born;
+            bool remote;
 
-            public void Init(CrescentWave w, Sprite[][] s, int layer, float scale)
+            public void Init(CrescentWave w, Sprite[][] s, int layer, float scale, bool fromRemote)
             {
-                wave = w; sheets = s; born = Time.time;
+                wave = w; sheets = s; born = Time.time; remote = fromRemote;
                 sr = gameObject.AddComponent<SpriteRenderer>();
                 sr.sortingLayerID = layer;
                 transform.localScale = Vector3.one * Mathf.Max(0.1f, scale);
@@ -216,6 +218,10 @@ namespace AstralKin.TestSH
                 transform.position = new Vector3(Mathf.Round(p.x * PPU) / PPU, Mathf.Round(p.y * PPU) / PPU, p.z);
                 // 검기는 몸 높이(발에서 0.6유닛 위)로 날아간다. 발 자리 기준으로 캐릭터·적과 앞뒤를 가린다.
                 sr.sortingOrder = Mathf.RoundToInt(-(p.y - 0.6f) * 32f) + 1;
+                // 다른 사람이 쏜 검기면 옵션 '다른 사람 이펙트'를 따른다.
+                float a = remote ? OtherPlayerFx.Alpha : 1f;
+                sr.enabled = a > 0f;
+                sr.color = new Color(1f, 1f, 1f, a);
             }
         }
 
@@ -307,6 +313,10 @@ namespace AstralKin.TestSH
 
         void Place(SpriteRenderer r, int orderOffset, bool flip)
         {
+            // 다른 사람의 플레이어면 옵션 '다른 사람 이펙트'를 따른다 (줄임 = 옅게, 끔 = 그리지 않음).
+            float a = motor.IsRemote ? OtherPlayerFx.Alpha : 1f;
+            r.color = new Color(1f, 1f, 1f, a);
+            if (a <= 0f) r.enabled = false;
             r.flipX = flip;
             r.sortingLayerID = body.sortingLayerID;
             r.sortingOrder = body.sortingOrder + orderOffset;

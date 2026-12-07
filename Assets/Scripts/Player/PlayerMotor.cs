@@ -100,7 +100,10 @@ namespace AstralKin.Player
         public bool IsDowned { get; private set; }
         public bool IsMoving => IsRemote ? remoteMoving : InputEnabled && Input.Move.sqrMagnitude > 0.01f;
 
-        /// <summary>동작(공격·대시·피격 등)을 재생했을 때: 동작, 방향, 길이. 멀티에서 다른 사람에게 보내는 데 쓴다.</summary>
+        /// <summary>
+        /// 동작(공격·대시·피격 등)을 재생했을 때: 동작, 방향, 길이. 멀티에서 다른 사람에게 보내는 데 쓴다.
+        /// 다른 사람의 플레이어(IsRemote)에서도 받은 동작을 재생할 때 부른다 (PlayRemoteAction). 게임 판정에 쓰는 쪽은 IsRemote를 확인할 것.
+        /// </summary>
         public event Action<PlayerAction, Vector2, float> ActionPlayed;
         /// <summary>대시(Space)를 시작했을 때 (방향). 대시 피해가 있는 형태에서 PlayerCombat이 듣는다.</summary>
         public event Action<Vector2> Dashed;
@@ -391,6 +394,9 @@ namespace AstralKin.Player
             if (IsDowned) return;
             actionUntil = Time.time + duration;
             animator.Play(action, facing, true, duration);
+            // 그림·이펙트를 따로 그리는 쪽(별자리 검, 스킬 이펙트 등)이 다른 사람의 플레이어에서도 같은 신호를 받게 한다.
+            // 네트워크로 다시 보내지는 않는다: PlayerNetwork는 자기 플레이어(IsOwner)에서만 이 이벤트를 듣는다.
+            ActionPlayed?.Invoke(action, facing, duration);
         }
 
         void UpdateLocomotionAnimation()

@@ -56,6 +56,8 @@ namespace AstralKin.TestSH
             motor = m;
             body = anim != null ? anim.GetComponentInChildren<SpriteRenderer>() : null;
             motor.Dashed += OnDashed;
+            // 다른 사람의 플레이어는 대시 신호(Dashed)가 오지 않는다. 받은 동작이 구르기면 그때 시작한다.
+            if (motor.IsRemote) motor.ActionPlayed += OnRemoteAction;
             root = new GameObject("RollFx_TEMP dots").transform;
             if (pixel == null)
             {
@@ -69,7 +71,7 @@ namespace AstralKin.TestSH
 
         void OnDestroy()
         {
-            if (motor != null) motor.Dashed -= OnDashed;
+            if (motor != null) { motor.Dashed -= OnDashed; motor.ActionPlayed -= OnRemoteAction; }
             if (root != null) Destroy(root.gameObject);
         }
 
@@ -83,8 +85,19 @@ namespace AstralKin.TestSH
                 invulLen = motor.Config.dashInvulnerable;
             }
             landed = false;
-            if (Mode > 0 && body != null) Puff(Foot(), -dashDir, 10, true);
+            if (Mode > 0 && body != null && Alpha > 0f) Puff(Foot(), -dashDir, 10, true);
         }
+
+        void OnRemoteAction(PlayerAction action, Vector2 facing, float duration)
+        {
+            if (action != PlayerAction.Dash || !motor.IsRemote) return;
+            OnDashed(facing);
+            // 보내온 길이는 '구르기 시간 + 0.1초'다 (PlayerMotor.TryDash). 그 사람의 구르기 시간은 이 PC 설정과 다를 수 있어서 보내온 값을 쓴다.
+            dashLen = Mathf.Max(0.05f, duration - 0.1f);
+        }
+
+        /// <summary>다른 사람의 플레이어면 옵션 '다른 사람 이펙트'에 맞춘 불투명도 (줄임 0.35, 끔 0). 내 플레이어는 1.</summary>
+        float Alpha => motor != null && motor.IsRemote ? AstralKin.Combat.OtherPlayerFx.Alpha : 1f;
 
         Vector2 BodyPos => body != null ? (Vector2)body.transform.position : (Vector2)transform.position;
         Vector2 Foot() => BodyPos + new Vector2(0f, FootPx / PPU);
@@ -130,7 +143,8 @@ namespace AstralKin.TestSH
         void Update()
         {
             var kb = Keyboard.current;
-            if (kb != null && kb.f4Key.wasPressedThisFrame) Mode = (Mode + 1) % 2;
+            // Mode는 모두가 같이 쓰는 값이라 내 플레이어에서만 바꾼다 (플레이어 수만큼 바뀌면 둘이면 제자리가 된다).
+            if (kb != null && !motor.IsRemote && kb.f4Key.wasPressedThisFrame) Mode = (Mode + 1) % 2;
 
             float t = Time.time - dashStart;
             if (Mode > 0 && body != null && t >= 0f && t <= dashLen + 0.05f)
@@ -139,7 +153,7 @@ namespace AstralKin.TestSH
                 if (!landed && frame >= 7)
                 {
                     landed = true;
-                    Puff(Foot(), dashDir, 8, false);
+                    if (Alpha > 0f) Puff(Foot(), dashDir, 8, false);
                 }
             }
         }
@@ -160,7 +174,9 @@ namespace AstralKin.TestSH
                 }
                 d.pos += d.vel * Time.deltaTime;
                 d.r.transform.position = Snap(d.pos);
-                d.r.color = d.pal[step];
+                Color c = d.pal[step];
+                c.a *= Alpha;
+                d.r.color = c;
                 if (body != null)
                 {
                     d.r.sortingLayerID = body.sortingLayerID;
@@ -173,7 +189,9 @@ namespace AstralKin.TestSH
         /// <summary>무적 시간 동안 몸 모양을 밀어 몸 뒤에 깐다: 1px 둘레(8방향)는 밝은 하늘색, 그 바깥 1px(모서리 뺀 12방향)은 어두운 하늘색.</summary>
         void UpdateRim(float t)
         {
-            bool on = Mode == 1 && body != null && t >= 0f && t < invulLen;
+            float alpha = Alpha;
+            // 무적 테두리는 셰이더(RollFxFill_TEMP)가 알파를 1로 내보내서 옅게 그릴 수 없다. 다른 사람 것은 '줄임'·'끔'이면 그리지 않는다.
+            bool on = Mode == 1 && body != null && t >= 0f && t < invulLen && alpha >= 1f;
             if (rim == null)
             {
                 if (!on) return;
@@ -214,13 +232,16 @@ namespace AstralKin.TestSH
                 r.flipX = body.flipX;
                 r.sortingLayerID = body.sortingLayerID;
                 r.sortingOrder = body.sortingOrder + rimOrder[i];
+                Color rc = rimOrder[i] == -1 ? (Color)RimInner : RimOuter;
+                rc.a *= alpha;
+                r.color = rc;
             }
         }
 
         void OnGUI()
         {
             if (hintCheck < 0) hintCheck = FindAnyObjectByType<RunTest_TEMP>() != null ? 1 : 0;
-            if (hintCheck == 0) return;
+            if (hintCheck == 0 || motor == null || motor.IsRemote) return;
             style ??= new GUIStyle(GUI.skin.label) { fontSize = 13, normal = { textColor = Color.white } };
             GUI.Label(new Rect(12f, Screen.height - 138f - RunTest_TEMP.GuiLift_TEMP, 600f, 22f), $"[F4] 구르기 이펙트 (TEMP): {ModeNames[Mode]}", style);
         }

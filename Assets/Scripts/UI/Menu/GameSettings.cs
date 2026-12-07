@@ -54,6 +54,7 @@ namespace AstralKin.GameUI
             HitStop.Enabled = GetBool("HitStop", true);
             PlayerVisibility.RimLightOption = GetBool("RimLight", PlayerVisibility.RimLightOption);
             PlayerVisibility.SilhouetteEnabled = GetBool("Silhouette", PlayerVisibility.SilhouetteEnabled);
+            OtherPlayerFx.Current = (OtherPlayerFx.Level)Mathf.Clamp(PlayerPrefs.GetInt(Prefix + "OtherFx", (int)OtherPlayerFx.Level.All), 0, 2);
         }
 
         // ---- 화면 ----
@@ -105,6 +106,14 @@ namespace AstralKin.GameUI
         public static void SetHitStop(bool on) { HitStop.Enabled = on; SetBool("HitStop", on); Apply(false); }
         public static void SetRimLight(bool on) { PlayerVisibility.RimLightOption = on; SetBool("RimLight", on); Apply(false); }
         public static void SetSilhouette(bool on) { PlayerVisibility.SilhouetteEnabled = on; SetBool("Silhouette", on); Apply(false); }
+
+        /// <summary>다른 사람 이펙트: 전부 / 줄임 / 끔. 바로 적용된다 (이미 날아가는 검기도 다음 장부터 바뀐다).</summary>
+        public static void SetOtherPlayerFx(OtherPlayerFx.Level level)
+        {
+            OtherPlayerFx.Current = level;
+            PlayerPrefs.SetInt(Prefix + "OtherFx", (int)level);
+            Apply(false);
+        }
 
         static void Apply(bool screen)
         {

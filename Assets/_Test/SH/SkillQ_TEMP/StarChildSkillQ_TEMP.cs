@@ -10,7 +10,7 @@ namespace AstralKin.TestSH
     /// 0 키로 장 수(12장 → 8장 → 17장)를 바꿔 가며 비교한다.
     /// 판정, 데미지, 검기 발사, 동작 길이(0.3초)는 NK의 PlayerCombat 그대로이고 그림만 바꾼다.
     /// NK가 형태 그림 묶음에 SkillQ 동작을 넣으면 지운다.
-    /// 한계: 다른 사람 화면(원격 플레이어)에는 기본 공격 그림이 보인다. 1단(별의 아이) 그림 묶음일 때만 바꾼다.
+    /// 다른 사람의 플레이어에도 붙는다 (받은 동작 신호로 같은 그림을 튼다, PlayKit_TEMP). 1단(별의 아이) 그림 묶음일 때만 바꾼다.
     /// </summary>
     public class StarChildSkillQ_TEMP : MonoBehaviour
     {
@@ -81,7 +81,7 @@ namespace AstralKin.TestSH
         void Update()
         {
             var kb = Keyboard.current;
-            if (kb != null && kb.digit0Key.wasPressedThisFrame && variants != null && variants.Length > 0)
+            if (kb != null && (motor == null || !motor.IsRemote) && kb.digit0Key.wasPressedThisFrame && variants != null && variants.Length > 0)
             {
                 pick = (pick + 1) % variants.Length;
                 labelUntil = Time.time + 2f;
