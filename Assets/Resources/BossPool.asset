@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 09dc717a29d240a4b1f55f8a93067534, type: 3}
+  m_Name: BossPool
+  m_EditorClassIdentifier: Assembly-CSharp::AstralKin.Enemies.BossPool
+  maps:
+  - label: 1맵 별가루 숲
+    bosses:
+    - {fileID: 6705810338655672330, guid: dd831fb244d54284941fc6e3349275ad, type: 3}
+  - label: 2맵 달의 뒷면
+    bosses:
+    - {fileID: 6705810338655672330, guid: 60bd749cf0b64df0bf25b923a7ad9564, type: 3}
+  - label: 3맵 성운 바다
+    bosses: []
+  - label: 4맵 고리 잔해 지대
+    bosses: []
+  - label: 5맵 스러지는 별
+    bosses: []
+  - label: 블랙홀 (최종 보스 고정)
+    bosses: []

@@ -377,6 +377,17 @@ namespace AstralKin.Map
                 var room = Instantiate(prefab, (Vector3)RoomCenter(r), Quaternion.identity);
                 room.name = $"{prefab.name} ({netFloor.Value}맵 {r.Index}번 {FloorMap.NameOf(r.Type)})";
                 room.ConfigureForFloor(r.Index, new Vector2Int(r.W, r.H), doorList, flags, r.Variant, r.Type == NodeType.Boss ? bossHp : hp, count);
+                if (r.Type == NodeType.Boss)
+                {
+                    // 12/7: 맵마다 보스 후보 3마리 중 하나 (BossPool). 후보가 없는 맵은 보스 방 프리팹의 보스 그대로.
+                    var pool = AstralKin.Enemies.BossPool.Load();
+                    var pick = pool != null ? pool.Pick(netFloor.Value, layout.Seed, IsBlackHole) : null;
+                    if (pick != null)
+                    {
+                        room.SetBossOverride(pick);
+                        Debug.Log($"[RunDirector] {netFloor.Value}맵 보스: {pick.DisplayName}");
+                    }
+                }
                 room.NetworkObject.Spawn(true);
                 room.Cleared += OnRoomCleared;
                 rooms.Add(room);

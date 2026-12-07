@@ -91,6 +91,10 @@ namespace AstralKin.DevTools
                 if (GUILayout.Button("엘리트")) run.CheatJump(NodeType.Elite);
                 if (GUILayout.Button("보스")) run.CheatJump(NodeType.Boss);
                 GUILayout.EndHorizontal();
+                GUILayout.BeginHorizontal();
+                GUILayout.Label("보스 후보 (다음에 놓는 맵부터)", label);
+                if (GUILayout.Button(AstralKin.Enemies.BossPool.ForcedLabel)) AstralKin.Enemies.BossPool.CycleForced();
+                GUILayout.EndHorizontal();
                 if (run.Layout != null && run.Layout.HiddenIndex >= 0)
                 {
                     // 3·4맵: 히든 맵으로 가는 숨겨진 벽
