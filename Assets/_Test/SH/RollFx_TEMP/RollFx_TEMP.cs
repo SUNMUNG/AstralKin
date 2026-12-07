@@ -190,7 +190,8 @@ namespace AstralKin.TestSH
         void UpdateRim(float t)
         {
             float alpha = Alpha;
-            bool on = Mode == 1 && body != null && t >= 0f && t < invulLen && alpha > 0f;
+            // 무적 테두리는 셰이더(RollFxFill_TEMP)가 알파를 1로 내보내서 옅게 그릴 수 없다. 다른 사람 것은 '줄임'·'끔'이면 그리지 않는다.
+            bool on = Mode == 1 && body != null && t >= 0f && t < invulLen && alpha >= 1f;
             if (rim == null)
             {
                 if (!on) return;
