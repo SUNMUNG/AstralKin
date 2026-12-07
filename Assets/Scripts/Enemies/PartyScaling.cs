@@ -5,7 +5,7 @@ namespace AstralKin.Enemies
     /// <summary>
     /// 인원에 따른 난이도 (질답지 9-7: 적 체력·적 수를 둘 다 조정, 플레이 테스트하면서 결정).
     /// 체력 배율과 수 배율을 따로 둔다. 칸 순서는 1명, 2명, 3명, 4명.
-    /// 지금 들어 있는 값은 모두 TEMP: 기획서에 수치가 없어서 플레이 테스트하며 맞춘다.
+    /// 값은 기획서 16-3 '인원 보정'(한 명 늘 때마다 적 체력 +60%, 적 수 +30%)을 따른다. 2명 이상은 봇으로 아직 재 보지 않았다.
     /// </summary>
     [CreateAssetMenu(menuName = "AstralKin/Party Scaling", fileName = "PartyScaling")]
     public class PartyScaling : ScriptableObject
