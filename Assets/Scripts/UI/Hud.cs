@@ -75,6 +75,7 @@ namespace AstralKin.GameUI
         readonly AllyCard[] allyCards = new AllyCard[MaxAllies];
         readonly List<Ally> allies = new List<Ally>();
         float nextAllyScan;
+        ulong nextLocalOrder = 1000; // 네트워크 없는 동료(시험용)의 정렬 순서
 
         static readonly Dictionary<Sprite, Sprite> portraitCache = new Dictionary<Sprite, Sprite>();
 
@@ -339,7 +340,7 @@ namespace AstralKin.GameUI
                     Form = m.GetComponent<PlayerForm>(),
                     Animator = m.GetComponentInChildren<DirectionalSpriteAnimator>(),
                     Body = m.GetComponentInChildren<SpriteRenderer>(),
-                    Order = net != null ? net.OwnerClientId : (ulong)Mathf.Abs(m.GetInstanceID()),
+                    Order = net != null ? net.OwnerClientId : nextLocalOrder++,
                 };
                 BuildPlate(a2);
                 allies.Add(a2);
