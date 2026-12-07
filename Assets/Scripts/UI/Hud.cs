@@ -21,7 +21,7 @@ namespace AstralKin.GameUI
         const int RefHeight = 360;
 
         [SerializeField] PixelPerfectCamera pixelCamera;
-        [SerializeField] int fontSize = 8;
+        [SerializeField] int fontSize = 10;
 
         static readonly Color Back = Hex(0x151342);
         static readonly Color Frame = Hex(0x010407);
@@ -35,6 +35,7 @@ namespace AstralKin.GameUI
         static readonly Color BossShieldColor = Hex(0x92E8FA);
 
         CanvasScaler scaler;
+        RectTransform root;
         Font font;
         Sprite white;
 
@@ -76,7 +77,7 @@ namespace AstralKin.GameUI
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ConstantPixelSize;
 
             // 게임 화면(640×360)과 같은 크기의 판을 화면 가운데에 둔다.
-            var root = NewRect("Root", transform);
+            root = NewRect("Root", transform);
             root.anchorMin = root.anchorMax = new Vector2(0.5f, 0.5f);
             root.sizeDelta = new Vector2(RefWidth, RefHeight);
 
@@ -87,8 +88,8 @@ namespace AstralKin.GameUI
             shieldText = Label(root, "ShieldText", new Vector2(114, RefHeight - 30), new Vector2(80, 12), TextAnchor.MiddleLeft);
             dashText = Label(root, "DashText", new Vector2(32, RefHeight - 42), new Vector2(40, 12), TextAnchor.MiddleLeft);
 
-            // 오른쪽 위: 재화
-            currencyText = Label(root, "CurrencyText", new Vector2(RefWidth - 110, RefHeight - 20), new Vector2(100, 12), TextAnchor.MiddleRight);
+            // 왼쪽 위, 대시 아래: 재화 (오른쪽 위는 층 이름과 미니맵 자리)
+            currencyText = Label(root, "CurrencyText", new Vector2(10, RefHeight - 56), new Vector2(100, 12), TextAnchor.MiddleLeft);
 
             // 위 가운데, 지도 안내 글 아래: 잠깐 뜨는 알림 (Notice)
             noticeText = Label(root, "NoticeText", new Vector2(RefWidth / 2 - 200, RefHeight - 46), new Vector2(400, 12), TextAnchor.MiddleCenter);
@@ -146,7 +147,8 @@ namespace AstralKin.GameUI
             UpdateCooldown(eSlot, combat.ECooldownLeft, cfg.eCooldown);
 
             rSlot.Fill.fillAmount = Ratio(combat.UltGauge, combat.UltGaugeMax);
-            rSlot.Value.text = combat.UltReady ? "R!" : $"{Mathf.FloorToInt(combat.UltGauge)}";
+            // 차는 중에는 숫자 대신 채움만 보인다 (게이지 '0'이 쿨타임 숫자처럼 읽혀서). 다 차면 '!'.
+            rSlot.Value.text = combat.UltReady ? "!" : "";
             rSlot.Frame.color = combat.UltReady ? UltColor : Frame;
 
             currencyText.text = $"재화 {RunCurrency.Amount}";
@@ -182,7 +184,8 @@ namespace AstralKin.GameUI
         {
             foreach (var p in dashPips) if (p != null) Destroy(p.gameObject);
             if (dashRecharge != null) Destroy(dashRecharge.gameObject);
-            var root = (RectTransform)transform.GetChild(0);
+            // 판 중에 만드는 칸도 Root(게임 화면 판) 아래에 둔다. 예전에는 GetChild(0)이라 다른 UI 캔버스가
+            // 먼저 붙어 있으면 화면 가장자리(1366×768의 검은 테두리 위)에 나왔다.
             dashPips = new Image[max];
             for (int i = 0; i < max; i++)
                 dashPips[i] = Box(root, "DashPip" + i, new Vector2(10 + i * 10, RefHeight - 38), new Vector2(8, 4), Back);
@@ -196,7 +199,8 @@ namespace AstralKin.GameUI
         static void UpdateCooldown(Slot slot, float left, float total)
         {
             slot.Fill.fillAmount = total > 0f ? Mathf.Clamp01(left / total) : 0f;
-            slot.Value.text = left > 0f ? left.ToString("0.0") : "";
+            // 1초 이상은 올림한 정수, 1초 미만만 소수 한 자리 (칸이 좁아 글자가 넘치지 않게)
+            slot.Value.text = left <= 0f ? "" : left >= 1f ? Mathf.CeilToInt(left).ToString() : left.ToString("0.0");
         }
 
         static float Ratio(float v, float max) => max > 0f ? Mathf.Clamp01(v / max) : 0f;
@@ -267,9 +271,10 @@ namespace AstralKin.GameUI
             slot.Fill.fillMethod = Image.FillMethod.Vertical;
             // 쿨타임은 위에서부터 줄어드는 그림자, R은 아래에서부터 차오르는 게이지.
             slot.Fill.fillOrigin = shadeFromTop ? (int)Image.OriginVertical.Top : (int)Image.OriginVertical.Bottom;
-            var keyLabel = Label(parent, key + "Key", pos + new Vector2(2, 14), new Vector2(10, 10), TextAnchor.MiddleLeft);
+            // 키 글자는 칸 위에, 남은 시간은 칸 한가운데에 둔다 (예전에는 둘 다 칸 안이라 겹쳤다).
+            var keyLabel = Label(parent, key + "Key", pos + new Vector2(0, size.y + 1), new Vector2(size.x, 10), TextAnchor.MiddleCenter);
             keyLabel.text = key;
-            slot.Value = Label(parent, key + "Value", pos + new Vector2(0, 2), new Vector2(24, 10), TextAnchor.MiddleCenter);
+            slot.Value = Label(parent, key + "Value", pos, size, TextAnchor.MiddleCenter);
             return slot;
         }
 

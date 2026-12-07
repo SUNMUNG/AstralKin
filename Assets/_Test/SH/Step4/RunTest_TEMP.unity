@@ -388,7 +388,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AstralKin.GameUI.MapView
   pixelCamera: {fileID: 0}
-  fontSize: 8
+  fontSize: 10
 --- !u!1001 &5523710984460117713
 PrefabInstance:
   m_ObjectHideFlags: 0
