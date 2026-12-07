@@ -523,7 +523,7 @@ namespace AstralKin.Player
             if (basic && Cfg.attackWaveDamage > 0f)
             {
                 // 기본 공격 검기: 작은 검기 하나가 앞으로 나간다
-                float waveAmount = Outgoing(Cfg.attackWaveDamage, DamageKind.Physical);
+                float waveAmount = CritTag(Outgoing(Cfg.attackWaveDamage, DamageKind.Physical));
                 var wave = CrescentWave.Spawn(center, aim, Cfg.qSpeed, Cfg.attackWaveRange, Cfg.attackWaveRadius,
                     new DamageInfo { Amount = waveAmount, SourceTeam = Team.Player, Source = gameObject },
                     0.2f, hits => Lifesteal(waveAmount * hits), false, Cfg.slashColor, AttackWaveScale);
@@ -534,7 +534,7 @@ namespace AstralKin.Player
             if (basic && motor.Bonuses.BasicAttackWavePercent > 0f)
             {
                 // 아이템(검술교본): 기본 공격 피해의 %만큼 검기가 하나 더 나간다
-                float itemWave = Outgoing(Cfg.attackDamage * motor.Bonuses.BasicAttackWavePercent / 100f, DamageKind.Physical);
+                float itemWave = CritTag(Outgoing(Cfg.attackDamage * motor.Bonuses.BasicAttackWavePercent / 100f, DamageKind.Physical));
                 var wave = CrescentWave.Spawn(center, aim, Cfg.qSpeed, ItemWaveRange, ItemWaveRadius,
                     new DamageInfo { Amount = itemWave, SourceTeam = Team.Player, Source = gameObject },
                     0.2f, hits => Lifesteal(itemWave * hits), false, Cfg.slashColor, ItemWaveScale);
@@ -549,7 +549,7 @@ namespace AstralKin.Player
                 float iceAmount = damage * motor.Bonuses.HeavyIceShardPercent / 100f;
                 for (int i = 0; i < shards; i++)
                 {
-                    float amount = Outgoing(iceAmount, DamageKind.Physical);
+                    float amount = CritTag(Outgoing(iceAmount, DamageKind.Physical));
                     var shard = IceShard.Spawn(Body, FanDirection(aim, i, shards, IceFanAngle), IceSpeed, IceRange, IceRadius,
                         new DamageInfo { Amount = amount, SourceTeam = Team.Player, Source = gameObject },
                         0.5f, hits => { GainUlt(hits); Lifesteal(amount * hits); });
@@ -571,7 +571,7 @@ namespace AstralKin.Player
             {
                 Vector2 dir = t.HitPoint - Body;
                 MeleeHitLanded?.Invoke(t.HitPoint, basic);
-                float amount = Outgoing(damage, kind) * (Hooks != null ? Hooks.MeleeTargetMultiplier(t) : 1f);
+                float amount = CritTag(Outgoing(damage, kind) * (Hooks != null ? Hooks.MeleeTargetMultiplier(t) : 1f));
                 dealt += amount;
                 Deal(t, new DamageInfo
                 {
@@ -679,7 +679,7 @@ namespace AstralKin.Player
         /// <summary>Q 검기를 쏜다. 키워드(거성): 크고 느린 검기.</summary>
         void FireQ(Vector2 from, Vector2 aim, SkillPower power, float damageMul)
         {
-            float qAmount = Outgoing(Cfg.qDamage + power.AddDamage, DamageKind.Magic) * power.DamageMul * GiantDamage * damageMul;
+            float qAmount = CritTag(Outgoing(Cfg.qDamage + power.AddDamage, DamageKind.Magic) * power.DamageMul * GiantDamage * damageMul);
             float size = power.RangeMul * GiantArea;
             int count = Mathf.Max(1, Cfg.qWaveCount);
             for (int i = 0; i < count; i++)
@@ -801,7 +801,7 @@ namespace AstralKin.Player
             foreach (var t in targets)
             {
                 Vector2 away = t.HitPoint - at;
-                float amount = Outgoing(Cfg.eBurstDamage + power.AddDamage, DamageKind.Magic) * power.DamageMul;
+                float amount = CritTag(Outgoing(Cfg.eBurstDamage + power.AddDamage, DamageKind.Magic) * power.DamageMul);
                 dealt += amount;
                 Deal(t, new DamageInfo
                 {
@@ -865,7 +865,7 @@ namespace AstralKin.Player
             {
                 if (!hitOnce.Add(t)) continue;
                 Vector2 side = t.HitPoint - Body;
-                float amount = Outgoing(damage, kind) * damageMul;
+                float amount = CritTag(Outgoing(damage, kind) * damageMul);
                 dealt += amount;
                 Deal(t, new DamageInfo
                 {
@@ -944,7 +944,7 @@ namespace AstralKin.Player
         void FireUltWave(Vector2 from, Vector2 aim, float damageMul)
         {
             var power = ultPower.RangeMul > 0f ? ultPower : SkillPower.None;
-            float amount = Outgoing(Cfg.ultWaveDamage + power.AddDamage, DamageKind.Magic) * power.DamageMul * GiantDamage * damageMul;
+            float amount = CritTag(Outgoing(Cfg.ultWaveDamage + power.AddDamage, DamageKind.Magic) * power.DamageMul * GiantDamage * damageMul);
             float size = UltWaveScale * power.RangeMul * GiantArea;
             var wave = CrescentWave.Spawn(from, aim, Cfg.qSpeed / GiantSlow, Cfg.ultWaveRange * power.RangeMul, Cfg.ultWaveRadius * power.RangeMul * GiantArea,
                 new DamageInfo { Amount = amount, SourceTeam = Team.Player, Source = gameObject },
@@ -998,7 +998,7 @@ namespace AstralKin.Player
         {
             if (power.RangeMul <= 0f) power = SkillPower.None;
             var rng = new System.Random(seed);
-            float amount = cosmetic ? 0f : Outgoing(Cfg.ultDamage + power.AddDamage, DamageKind.Magic) * power.DamageMul * GiantDamage;
+            float amount = cosmetic ? 0f : CritTag(Outgoing(Cfg.ultDamage + power.AddDamage, DamageKind.Magic) * power.DamageMul * GiantDamage);
             var dmg = new DamageInfo { Amount = amount, SourceTeam = Team.Player, Source = gameObject };
             System.Action<int> onHit = null;
             if (!cosmetic) onHit = hits => Lifesteal(amount * hits);
@@ -1129,11 +1129,25 @@ namespace AstralKin.Player
                 amount *= b.TotalCritMultiplier;
                 Hooks?.OnCrit();
             }
+            LastOutgoingCrit = crit;
             return Mathf.Max(0f, amount);
         }
 
+        /// <summary>바로 전 Outgoing이 치명타였는지 (피해 숫자용).</summary>
+        public bool LastOutgoingCrit { get; private set; }
+
+        /// <summary>
+        /// 피해 숫자: 바로 전 Outgoing이 치명타면, 배율을 다 곱한 최종 피해값을 적어 둔다.
+        /// 적이 이 값으로 맞으면 치명타 숫자로 띄운다 (공용 DamageInfo를 바꾸지 않으려고 값으로 맞춘다). 값은 그대로 돌려준다.
+        /// </summary>
+        float CritTag(float amount)
+        {
+            if (LastOutgoingCrit) DamageNumbers.MarkCrit(amount);
+            return amount;
+        }
+
         /// <summary>아이템 발동 피해: 공격력의 percent%. (예: 마법공격력 40%)</summary>
-        public float ProcAmount(float percent, DamageKind kind) => Outgoing(PlayerBonuses.BaseAttack * percent / 100f, kind);
+        public float ProcAmount(float percent, DamageKind kind) => CritTag(Outgoing(PlayerBonuses.BaseAttack * percent / 100f, kind));
 
         /// <summary>흡혈: 준 피해의 일부만큼 체력을 회복한다.</summary>
         void Lifesteal(float dealt)

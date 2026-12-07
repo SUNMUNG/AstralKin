@@ -174,6 +174,20 @@ namespace AstralKin.GameUI
             ToggleRow(p, 1, "히트스톱 (혼자 할 때)", Combat.HitStop.Enabled, GameSettings.SetHitStop);
             ToggleRow(p, 2, "캐릭터 윤곽 빛 (림라이트)", Player.PlayerVisibility.RimLightOption, GameSettings.SetRimLight);
             ToggleRow(p, 3, "가려질 때 실루엣", Player.PlayerVisibility.SilhouetteEnabled, GameSettings.SetSilhouette);
+            Text dmgText = null;
+            dmgText = ChoiceRow(p, 4, "피해 숫자", DamageNumbersName(), () => StepDamageNumbers(dmgText, -1), () => StepDamageNumbers(dmgText, 1), out _, out _);
+        }
+
+        // '내 것만' = 내가 때린 숫자와 내가 맞은 숫자만. 동료 숫자는 '전부'일 때 옅게 보인다.
+        static readonly string[] DamageNumbersNames = { "전부", "내 것만", "끔" };
+
+        static string DamageNumbersName() => DamageNumbersNames[Mathf.Clamp((int)Combat.DamageNumbers.Current, 0, DamageNumbersNames.Length - 1)];
+
+        static void StepDamageNumbers(Text label, int step)
+        {
+            int i = ((int)Combat.DamageNumbers.Current + step + DamageNumbersNames.Length) % DamageNumbersNames.Length;
+            GameSettings.SetDamageNumbers((Combat.DamageNumbers.Mode)i);
+            label.text = DamageNumbersName();
         }
 
         static readonly (string action, string key)[] Keys =

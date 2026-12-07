@@ -127,6 +127,7 @@ namespace AstralKin.Player
                 }
                 Changed?.Invoke();
             }
+            DamageNumbers.Show(DamageNumbers.HeadOf(this), taken, DamageNumbers.Kind.Hurt, true); // 다른 PC에는 PlayerNetwork가 알린다
             Hurt?.Invoke(taken);
         }
 

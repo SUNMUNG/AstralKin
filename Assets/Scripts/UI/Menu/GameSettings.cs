@@ -54,6 +54,7 @@ namespace AstralKin.GameUI
             HitStop.Enabled = GetBool("HitStop", true);
             PlayerVisibility.RimLightOption = GetBool("RimLight", PlayerVisibility.RimLightOption);
             PlayerVisibility.SilhouetteEnabled = GetBool("Silhouette", PlayerVisibility.SilhouetteEnabled);
+            DamageNumbers.Current = (DamageNumbers.Mode)Mathf.Clamp(PlayerPrefs.GetInt(Prefix + "DamageNumbers", (int)DamageNumbers.Mode.All), 0, 2);
         }
 
         // ---- 화면 ----
@@ -105,6 +106,14 @@ namespace AstralKin.GameUI
         public static void SetHitStop(bool on) { HitStop.Enabled = on; SetBool("HitStop", on); Apply(false); }
         public static void SetRimLight(bool on) { PlayerVisibility.RimLightOption = on; SetBool("RimLight", on); Apply(false); }
         public static void SetSilhouette(bool on) { PlayerVisibility.SilhouetteEnabled = on; SetBool("Silhouette", on); Apply(false); }
+
+        /// <summary>피해 숫자: 전부 / 내 것만 / 끔. 바로 적용된다.</summary>
+        public static void SetDamageNumbers(DamageNumbers.Mode mode)
+        {
+            DamageNumbers.Current = mode;
+            PlayerPrefs.SetInt(Prefix + "DamageNumbers", (int)mode);
+            Apply(false);
+        }
 
         static void Apply(bool screen)
         {
