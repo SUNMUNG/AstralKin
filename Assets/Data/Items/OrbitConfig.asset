@@ -20,7 +20,7 @@ MonoBehaviour:
   - 1
   - 1
   critMultiplier: 1.5
-  maxDefensePercent: 60
+  maxDefensePercent: 50
   spokeBingoMultiplier: 1.2
   coreBingoMultiplier: 1.44
   ringBingoMultiplier: 1.5

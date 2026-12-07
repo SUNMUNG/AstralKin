@@ -186,6 +186,8 @@ namespace AstralKin.Rooms
         byte floorFlags;
         int floorVariant;
         float floorHealth = 1f, floorCount = 1f;
+        /// <summary>보스·엘리트에게만 더 곱하는 체력 배율 (RunDirector가 맵마다 정함).</summary>
+        float bossHealth = 1f, eliteHealth = 1f;
         // 승천 규칙 12: 첫 웨이브에 섞어 낼 엘리트 (방장만, 없으면 null)
         Enemy extraElite;
         bool floorApplied;
@@ -548,6 +550,8 @@ namespace AstralKin.Rooms
 
         void Spawn(Enemy prefab, float healthMultiplier, Vector2 at)
         {
+            if (prefab.IsBoss) healthMultiplier *= bossHealth;
+            else if (prefab.IsElite) healthMultiplier *= eliteHealth;
             Enemy enemy;
             if (IsSpawned)
             {
@@ -721,6 +725,13 @@ namespace AstralKin.Rooms
             floorHealth = Mathf.Max(0.01f, healthMultiplier);
             floorCount = Mathf.Max(0.01f, countMultiplier);
             ApplyFloorConfig();
+        }
+
+        /// <summary>방장 전용: 보스와 엘리트에게만 더 곱하는 체력 배율 (맵 배율·인원 배율 위에 곱한다).</summary>
+        public void SetSpecialHealth(float boss, float elite)
+        {
+            bossHealth = Mathf.Max(0.01f, boss);
+            eliteHealth = Mathf.Max(0.01f, elite);
         }
 
         /// <summary>방장 전용: 승천 규칙 12로 첫 웨이브에 이 엘리트 하나를 섞는다.</summary>

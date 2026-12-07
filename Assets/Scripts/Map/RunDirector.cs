@@ -73,9 +73,16 @@ namespace AstralKin.Map
         [Tooltip("방을 깨면 쓰러진 동료가 일어날 때의 체력 비율. 16-3 '방을 깨면 일어나기'")]
         [SerializeField] float reviveOnClearRatio = 0.3f;
         [Tooltip("맵별 적 체력 배율 (1~5맵, 블랙홀). 16-3")]
-        [SerializeField] float[] floorHealth = { 1f, 1.4f, 1.9f, 2.5f, 3.2f, 3.6f };
+        // TEMP (12/7 밸런스 봇): 16-3 값(1, 1.4, 1.9, 2.5, 3.2, 3.6)으로는 플레이어 DPS가 5맵까지 약 6배 크는 동안 적 체력은 3.2배라
+        // 3맵부터 방이 4~10초에 끝나고 받는 피해가 거의 0이 됐다. 1맵은 그대로 두고 2맵부터 올렸다. 미정이라 임시값.
+        [SerializeField] float[] floorHealth = { 1f, 1.8f, 2.9f, 4f, 5.2f, 6f };
         [Tooltip("맵별 적 피해 배율 (1~5맵, 블랙홀). 16-3")]
-        [SerializeField] float[] floorDamage = { 1f, 1.2f, 1.45f, 1.7f, 2f, 2.2f };
+        // TEMP (12/7 밸런스 봇): 16-3 값은 1, 1.2, 1.45, 1.7, 2, 2.2. 4맵 이후 방당 받은 피해가 0~7이라 올렸다. 미정이라 임시값.
+        [SerializeField] float[] floorDamage = { 1f, 1.3f, 1.7f, 2.1f, 2.5f, 2.8f };
+        [Tooltip("보스 체력에만 더 곱하는 배율. TEMP (12/7 밸런스 봇: 1~5맵 보스가 승천 0에서 10~22초에 잡혔다)")]
+        [SerializeField] float bossHealthScale = 1.8f;
+        [Tooltip("엘리트 체력에만 더 곱하는 배율. TEMP (12/7 밸런스 봇: 3맵부터 엘리트가 1~5초에 잡혔다)")]
+        [SerializeField] float eliteHealthScale = 2f;
         [Tooltip("큰 방의 적 수 배율: 가로 두 화면, 가로세로 두 화면. TEMP")]
         [SerializeField] float wideRoomCount = 1.6f;
         [SerializeField] float bigRoomCount = 2.4f;
@@ -357,7 +364,8 @@ namespace AstralKin.Map
             if (layout == null) return;
 
             float hp = Pick(floorHealth, netFloor.Value) * Meta.Ascension.EnemyHealth(netAscension.Value);
-            float bossHp = hp * Meta.Ascension.BossHealth(netAscension.Value);
+            // 보스 배율은 방 전체가 아니라 보스 자신에게만 곱한다 (보스 방의 부하·승천 10의 부하는 일반 체력)
+            float bossHp = Meta.Ascension.BossHealth(netAscension.Value) * bossHealthScale;
             var doorList = new List<Room.FloorDoor>();
             foreach (var r in layout.Rooms)
             {
@@ -377,7 +385,8 @@ namespace AstralKin.Map
 
                 var room = Instantiate(prefab, (Vector3)RoomCenter(r), Quaternion.identity);
                 room.name = $"{prefab.name} ({netFloor.Value}맵 {r.Index}번 {FloorMap.NameOf(r.Type)})";
-                room.ConfigureForFloor(r.Index, new Vector2Int(r.W, r.H), doorList, flags, r.Variant, r.Type == NodeType.Boss ? bossHp : hp, count);
+                room.ConfigureForFloor(r.Index, new Vector2Int(r.W, r.H), doorList, flags, r.Variant, hp, count);
+                room.SetSpecialHealth(bossHp, eliteHealthScale);
                 room.NetworkObject.Spawn(true);
                 room.Cleared += OnRoomCleared;
                 rooms.Add(room);
