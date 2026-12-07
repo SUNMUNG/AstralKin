@@ -58,16 +58,30 @@ namespace AstralKin.Combat
         }
 
         /// <summary>
-        /// 맞은 것의 머리 위: 몸 그림(자식 중 첫 SpriteRenderer, HitFlash·Enemy.visual과 같은 규칙)의 윗변.
-        /// 그림 캔버스에 위쪽 여백이 있어서 머리보다 조금 위에 뜬다. 그림이 없으면 위치 + 1유닛.
+        /// 맞은 것의 머리 위: 몸 그림(자식 중 첫 SpriteRenderer, HitFlash·Enemy.visual과 같은 규칙)에서
+        /// 실제로 칠해진 부분의 윗변 + 2px. 캔버스 위쪽 빈 여백(64px 캐릭터는 80px 캔버스)은 빼고 잰다.
+        /// 그림이 없으면 위치 + 1유닛.
         /// </summary>
         public static Vector2 HeadOf(Component target)
         {
             Vector2 pos = target.transform.position;
             var body = target.GetComponentInChildren<SpriteRenderer>();
             if (body == null || body.sprite == null) return pos + Vector2.up;
-            return new Vector2(pos.x, body.bounds.max.y);
+            // Tight 메시면 꼭짓점이 그림 윤곽을 따라가서 머리 꼭대기에 가깝다 (FullRect면 캔버스 윗변과 같다).
+            var verts = body.sprite.vertices;
+            float top = float.MinValue;
+            var t = body.transform;
+            for (int i = 0; i < verts.Length; i++)
+            {
+                float y = t.TransformPoint(verts[i]).y;
+                if (y > top) top = y;
+            }
+            if (top == float.MinValue) top = body.bounds.max.y;
+            return new Vector2(pos.x, top + HeadGap / 32f);
         }
+
+        /// <summary>머리 꼭대기와 숫자 바닥 사이 (게임 픽셀).</summary>
+        const float HeadGap = 2f;
 
         /// <summary>
         /// 숫자 하나를 띄운다. at = 맞은 것의 머리 위(월드 좌표). mine = 내가 낸 피해이거나 내가 받은 피해.

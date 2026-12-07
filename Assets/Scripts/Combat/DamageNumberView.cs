@@ -11,10 +11,10 @@ namespace AstralKin.Combat
         const int MaxDigits = 6;
 
         // DamageDigits.png 안의 글자 위치 (왼쪽 아래 기준 x, y, 너비, 높이). gen 스크립트가 만든 값.
-        static readonly RectInt[] NormalRects = Row(31, new[] { 0, 10, 18, 27, 36, 46, 55, 64, 73, 83 }, new[] { 9, 7, 8, 8, 9, 8, 8, 8, 9, 9 }, 10);
-        static readonly RectInt[] HurtRects = Row(20, new[] { 0, 10, 18, 27, 36, 46, 55, 64, 73, 83 }, new[] { 9, 7, 8, 8, 9, 8, 8, 8, 9, 9 }, 10);
-        static readonly RectInt[] CritRects = Row(1, new[] { 0, 17, 30, 45, 60, 77, 92, 107, 122, 139 }, new[] { 16, 12, 14, 14, 16, 14, 14, 14, 16, 16 }, 18);
-        static readonly RectInt StarRect = new RectInt(156, 10, 9, 9);
+        static readonly RectInt[] NormalRects = Row(31, new[] { 0, 10, 18, 27, 36, 46, 55, 64, 73, 82 }, new[] { 9, 7, 8, 8, 9, 8, 8, 8, 8, 9 }, 10);
+        static readonly RectInt[] HurtRects = Row(20, new[] { 0, 10, 18, 27, 36, 46, 55, 64, 73, 82 }, new[] { 9, 7, 8, 8, 9, 8, 8, 8, 8, 9 }, 10);
+        static readonly RectInt[] CritRects = Row(1, new[] { 0, 17, 30, 45, 60, 77, 92, 107, 122, 137 }, new[] { 16, 12, 14, 14, 16, 14, 14, 14, 14, 16 }, 18);
+        static readonly RectInt StarRect = new RectInt(154, 10, 9, 9);
 
         static RectInt[] Row(int y, int[] xs, int[] ws, int h)
         {
