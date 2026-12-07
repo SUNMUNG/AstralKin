@@ -64,17 +64,30 @@ namespace AstralKin.Rooms
             int h = Mathf.RoundToInt(room.SizeUnits.y * T);
             int wall = Mathf.RoundToInt(room.WallUnits * T);
             var obstacles = room.ObstaclesPx;
+            // 벽 타일은 32픽셀 칸 꼭짓점에 맞춰 칠한다. 칸에 안 맞거나 높이가 두 칸보다 낮은 장애물은 화면에 안 그려지고 충돌만 남는다.
+            foreach (var o in obstacles)
+            {
+                int ox = w / 2 + o.x, oy = h / 2 + o.y;
+                if (ox % T != 0 || oy % T != 0 || o.width % T != 0 || o.height % T != 0 || o.height < 2 * T)
+                    Debug.LogWarning($"[DungeonSkin] {room.name}: 장애물 ({o.x}, {o.y}, {o.width}x{o.height})이 타일 칸에 안 맞아 그림이 어긋난다. 방 왼쪽 아래 기준 32픽셀 칸에 맞추고 높이는 64 이상으로.", room);
+            }
 
-            bool InWall(int x, int y)
+            // 큰 장식물로 그릴 장애물 (벽 타일로는 칠하지 않는다, 충돌은 그대로)
+            var asLandmark = new HashSet<int>();
+            bool InWallImpl(int x, int y, bool skipLandmarks)
             {
                 if (!(x >= wall && x < w - wall && y >= wall && y < h - wall)) return !room.InDoorGapPx(x, y); // 문 자리는 바닥
-                foreach (var o in obstacles)
+                for (int n = 0; n < obstacles.Count; n++)
                 {
+                    if (skipLandmarks && asLandmark.Contains(n)) continue;
+                    var o = obstacles[n];
                     int ox = w / 2 + o.x, oy = h / 2 + o.y;
                     if (x >= ox && x < ox + o.width && y >= oy && y < oy + o.height) return true;
                 }
                 return false;
             }
+            bool InWall(int x, int y) => InWallImpl(x, y, true);       // 벽 타일로 칠하는 곳
+            bool InWallAll(int x, int y) => InWallImpl(x, y, false);   // 막힌 곳 전부 (소품 자리 고르기용)
             // 벽 윗면: 벽이고 한 칸 아래도 벽인 곳. 벽 맨 아래 줄은 앞면(t)이 된다.
             bool Up(int x, int y) => InWall(x, y) && InWall(x, y - T);
             char Vertex(int x, int y) => Up(x, y) ? 'u' : Up(x, y + T) ? 't' : 'l';
@@ -99,6 +112,21 @@ namespace AstralKin.Rooms
             int ny = room.IsFloorRoom ? Mathf.CeilToInt((h + T / 2f) / T) : (h + T) / T + 1;
             var ctx = new char[16];
             var corners = new char[4];
+            var floorCell = new bool[nx, ny];
+            var cellKey = new string[nx, ny];
+            ulong roomId = room.IsSpawned ? room.NetworkObjectId : 0;
+            int seed = (int)(roomId * 7919 % int.MaxValue) ^ StableHash(theme.displayName);
+            if (theme.landmarks != null && theme.landmarks.Length > 0 && theme.landmarkObstacleChance > 0f)
+            {
+                var lrng = new System.Random(seed ^ 0x1a2b);
+                for (int n = 0; n < obstacles.Count; n++)
+                {
+                    var o = obstacles[n];
+                    // 장식물 그림(70~90픽셀)과 크기가 비슷한 장애물만
+                    if (o.width < 2 * T || o.width > 3 * T || o.height != 2 * T) continue;
+                    if (lrng.NextDouble() < theme.landmarkObstacleChance) asLandmark.Add(n);
+                }
+            }
             for (int j = 0; j < ny; j++)
             for (int i = 0; i < nx; i++)
             {
@@ -111,10 +139,167 @@ namespace AstralKin.Rooms
                 for (int k = 0; k < 4; k++)
                     ctx[r * 4 + k] = Vertex(x0 + T * (k - 1), y0 + T * (2 - r));
                 var tile = Choose(theme, corners, ctx);
-                if (tile != null) map.SetTile(new Vector3Int(i, j, 0), tile);
+                if (tile == null) continue;
+                var cell = new Vector3Int(i, j, 0);
+                map.SetTile(cell, tile);
+                floorCell[i, j] = corners[0] == 'l' && corners[1] == 'l' && corners[2] == 'l' && corners[3] == 'l';
+                cellKey[i, j] = new string(corners);
+                if (theme.mirrorTiles) Mirror(map, cell, corners, ctx, seed);
             }
 
-            PlaceDecor(theme, w, h, InWall);
+            PaintPatches(theme, layer.transform, tmGo.transform.localPosition, nx, ny, floorCell, seed);
+            PaintWallShadow(theme, layer.transform, tmGo.transform.localPosition, nx, ny, cellKey);
+            var dressing = new RoomDressing(this, theme, layer.transform, w, h, seed, InWallAll);
+            dressing.Landmarks(obstacles, asLandmark);
+            dressing.WallHangings(nx, ny, cellKey);
+            dressing.Decals();
+            dressing.MidProps();
+            PlaceDecor(theme, w, h, InWallAll);
+            AmbientMotes.Spawn(layer.transform, theme, w, h, seed);
+        }
+
+        /// <summary>
+        /// 좌우가 같은 자리(긴 벽 앞면, 넓은 바닥, 벽 윗면 한가운데)의 타일을 칸마다 무작위로 좌우 뒤집는다.
+        /// 벽 윗면 한가운데(둘레가 모두 벽)는 위아래도 뒤집는다. 같은 무늬가 32픽셀마다 반복돼 보이는 것을 줄인다.
+        /// 뒤집은 타일끼리 만나는 곳은 거울처럼 이어져서 이음매가 안 생긴다.
+        /// </summary>
+        static void Mirror(Tilemap map, Vector3Int cell, char[] corners, char[] ctx, int seed)
+        {
+            if (corners[0] != corners[1] || corners[2] != corners[3]) return;
+            for (int r = 0; r < 4; r++)
+                if (ctx[r * 4] != ctx[r * 4 + 3] || ctx[r * 4 + 1] != ctx[r * 4 + 2]) return;
+            int h = CellHash(cell.x, cell.y, seed);
+            bool flipX = (h & 1) == 1;
+            bool allWall = true;
+            foreach (var c in ctx) if (c != 'u') { allWall = false; break; }
+            bool flipY = allWall && (h & 2) == 2;
+            if (!flipX && !flipY) return;
+            map.SetTransformMatrix(cell, Matrix4x4.Scale(new Vector3(flipX ? -1f : 1f, flipY ? -1f : 1f, 1f)));
+        }
+
+        static int CellHash(int x, int y, int seed)
+        {
+            unchecked
+            {
+                int h = seed ^ (x * 73856093) ^ (y * 19349663);
+                h ^= h >> 13; h *= 0x5bd1e995; h ^= h >> 15;
+                return h & 0x7fffffff;
+            }
+        }
+
+        /// <summary>
+        /// 바닥에 두 번째 바닥 무늬(이끼 덩어리, 재 웅덩이 등)를 덩어리로 깐다. 같은 바닥 타일 반복을 깨는 용도.
+        /// 무늬 꼭짓점은 벽에서 한 칸 떨어진 바닥에만 두어서, 무늬가 벽에 잘려 보이지 않게 한다. 방 번호로 정해서 모든 PC에서 같다.
+        /// </summary>
+        void PaintPatches(DungeonTheme theme, Transform parent, Vector3 origin, int nx, int ny, bool[,] floorCell, int seed)
+        {
+            if (theme.patchTiles == null || theme.patchTiles.Length == 0 || theme.patchesPerScreen <= 0f) return;
+            // 꼭짓점 (i, j) = 칸 (i-1..i, j-1..j)의 공통 꼭짓점. 둘레 네 칸이 모두 바닥이어야 무늬를 둘 수 있다.
+            bool CanPatch(int i, int j)
+            {
+                for (int a = i - 1; a <= i; a++)
+                for (int b = j - 1; b <= j; b++)
+                    if (a < 0 || b < 0 || a >= nx || b >= ny || !floorCell[a, b]) return false;
+                return true;
+            }
+            var patch = new bool[nx + 1, ny + 1];
+            var rng = new System.Random(seed ^ 0x2f6b);
+            int count = Mathf.RoundToInt(theme.patchesPerScreen * nx * ny / (20f * 11.25f));
+            for (int n = 0; n < count; n++)
+            {
+                float cx = (float)(rng.NextDouble() * nx), cy = (float)(rng.NextDouble() * ny);
+                float rx = 0.9f + (float)rng.NextDouble() * 1.1f, ry = 0.7f + (float)rng.NextDouble() * 0.8f;
+                for (int i = Mathf.FloorToInt(cx - rx); i <= Mathf.CeilToInt(cx + rx); i++)
+                for (int j = Mathf.FloorToInt(cy - ry); j <= Mathf.CeilToInt(cy + ry); j++)
+                {
+                    if (i < 0 || j < 0 || i > nx || j > ny) continue;
+                    float dx = (i - cx) / rx, dy = (j - cy) / ry;
+                    if (dx * dx + dy * dy <= 1f && CanPatch(i, j)) patch[i, j] = true;
+                }
+            }
+
+            var go = new GameObject("Patches");
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = origin;
+            var map = go.AddComponent<Tilemap>();
+            map.color = theme.groundTint;
+            var renderer = go.AddComponent<TilemapRenderer>();
+            renderer.sortingOrder = -31999;
+            var key = new char[4];
+            for (int j = 0; j < ny; j++)
+            for (int i = 0; i < nx; i++)
+            {
+                if (!floorCell[i, j]) continue;
+                // 칸 (i, j)의 꼭짓점: NW (i, j+1), NE (i+1, j+1), SW (i, j), SE (i+1, j)
+                key[0] = patch[i, j + 1] ? 'u' : 'l';
+                key[1] = patch[i + 1, j + 1] ? 'u' : 'l';
+                key[2] = patch[i, j] ? 'u' : 'l';
+                key[3] = patch[i + 1, j] ? 'u' : 'l';
+                if (key[0] == 'l' && key[1] == 'l' && key[2] == 'l' && key[3] == 'l') continue;
+                string k = new string(key);
+                var cell = new Vector3Int(i, j, 0);
+                foreach (var t in theme.patchTiles)
+                    if (t != null && t.tile != null && t.corners == k) { map.SetTile(cell, t.tile); break; }
+                if (!theme.mirrorTiles || !map.HasTile(cell)) continue;
+                // 무늬 덩어리 안쪽이 같은 그림으로 반복돼 보이지 않게, 좌우(위아래)가 같은 모양인 칸은 무작위로 뒤집는다.
+                int hsh = CellHash(i, j, seed ^ 0x51ed);
+                bool fx = key[0] == key[1] && key[2] == key[3] && (hsh & 1) == 1;
+                bool fy = key[0] == key[2] && key[1] == key[3] && (hsh & 2) == 2;
+                if (fx || fy) map.SetTransformMatrix(cell, Matrix4x4.Scale(new Vector3(fx ? -1f : 1f, fy ? -1f : 1f, 1f)));
+            }
+        }
+
+        static Tile[] shadowTiles; // 0 = 칸 전체, 1 = 오른쪽 절반(왼쪽 벽 옆 칸), 2 = 왼쪽 절반(오른쪽 벽 옆 칸)
+
+        /// <summary>
+        /// 벽 앞면 바로 아래 바닥에 남색 그림자 띠(3단)를 깐다. 벽이 바닥에 붙어 보이게 한다.
+        /// 앞면 타일(위 꼭짓점이 't')의 아랫부분 몇 픽셀은 바닥 그림이라서, 띠를 theme.wallShadowLiftPx만큼 올려
+        /// 앞면 바로 밑에서 시작하게 한다. 옆 벽과 만나는 모서리 칸은 바닥 쪽 절반에만 깐다.
+        /// </summary>
+        void PaintWallShadow(DungeonTheme theme, Transform parent, Vector3 origin, int nx, int ny, string[,] cellKey)
+        {
+            if (theme.wallShadow <= 0f) return;
+            if (shadowTiles == null)
+            {
+                shadowTiles = new Tile[3];
+                for (int v = 0; v < 3; v++)
+                {
+                    var tex = new Texture2D(T, T, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+                    var px = new Color32[T * T];
+                    for (int y = 0; y < T; y++)
+                    {
+                        int fromTop = T - 1 - y;
+                        float a = fromTop < 3 ? 1f : fromTop < 6 ? 0.62f : fromTop < 8 ? 0.31f : 0f;
+                        for (int x = 0; x < T; x++)
+                        {
+                            bool on = v == 0 || (v == 1 ? x >= T / 2 : x < T / 2);
+                            px[y * T + x] = new Color32(6, 6, 29, (byte)(on ? a * 255 : 0));
+                        }
+                    }
+                    tex.SetPixels32(px);
+                    tex.Apply();
+                    shadowTiles[v] = ScriptableObject.CreateInstance<Tile>();
+                    shadowTiles[v].sprite = Sprite.Create(tex, new Rect(0, 0, T, T), new Vector2(0.5f, 0.5f), T);
+                    shadowTiles[v].name = "WallShadow (runtime) " + v;
+                }
+            }
+            var go = new GameObject("WallShadow");
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = origin + new Vector3(0f, theme.wallShadowLiftPx / (float)T, 0f);
+            var map = go.AddComponent<Tilemap>();
+            map.color = new Color(1f, 1f, 1f, theme.wallShadow);
+            var renderer = go.AddComponent<TilemapRenderer>();
+            renderer.sortingOrder = -31998;
+            for (int j = 0; j < ny - 1; j++)
+            for (int i = 0; i < nx; i++)
+            {
+                string me = cellKey[i, j], above = cellKey[i, j + 1];
+                if (me == null || above == null) continue;
+                // 위 칸의 윗 꼭짓점이 벽 앞면('t')이고 이 칸의 같은 쪽 윗 꼭짓점이 바닥('l')인 절반에만 깐다.
+                bool left = above[0] == 't' && me[0] == 'l', right = above[1] == 't' && me[1] == 'l';
+                int v = left && right ? 0 : right ? 1 : left ? 2 : -1;
+                if (v >= 0) map.SetTile(new Vector3Int(i, j, 0), shadowTiles[v]);
+            }
         }
 
         static TileBase Choose(DungeonTheme theme, char[] corners, char[] ctx)
@@ -146,15 +331,9 @@ namespace AstralKin.Rooms
             return h;
         }
 
-        void PlaceDecor(DungeonTheme theme, int w, int h, Func<int, int, bool> inWall)
+        /// <summary>문 자리 (방 왼쪽 아래 기준 픽셀). 소품이 문을 막지 않게 피하는 데 쓴다.</summary>
+        internal List<Vector2> DoorSpotsPx(int w, int h)
         {
-            if (theme.decor == null || theme.decor.Length == 0) return;
-            float screens = (w * h) / (640f * 360f);
-            int count = Mathf.RoundToInt(theme.decorPerScreen * screens);
-            ulong id = room.IsSpawned ? room.NetworkObjectId : 0;
-            var rng = new System.Random((int)(id * 7919 % int.MaxValue) ^ StableHash(theme.displayName));
-            var parent = new GameObject("Decor").transform;
-            parent.SetParent(layer.transform, false);
             var doorSpots = new List<Vector2>();
             if (room.IsFloorRoom)
             {
@@ -170,6 +349,19 @@ namespace AstralKin.Rooms
                     doorSpots.Add(new Vector2(w / 2f + dir.x * w / 2f, h / 2f + dir.y * h / 2f));
                 }
             }
+            return doorSpots;
+        }
+
+        void PlaceDecor(DungeonTheme theme, int w, int h, Func<int, int, bool> inWall)
+        {
+            if (theme.decor == null || theme.decor.Length == 0) return;
+            float screens = (w * h) / (640f * 360f);
+            int count = Mathf.RoundToInt(theme.decorPerScreen * screens);
+            ulong id = room.IsSpawned ? room.NetworkObjectId : 0;
+            var rng = new System.Random((int)(id * 7919 % int.MaxValue) ^ StableHash(theme.displayName));
+            var parent = new GameObject("Decor").transform;
+            parent.SetParent(layer.transform, false);
+            var doorSpots = DoorSpotsPx(w, h);
 
             for (int n = 0, tries = 0; n < count && tries < count * 20; tries++)
             {
@@ -177,8 +369,8 @@ namespace AstralKin.Rooms
                 if (sprite == null) continue;
                 int sw = Mathf.CeilToInt(sprite.rect.width), sh = Mathf.CeilToInt(sprite.rect.height);
                 int x = rng.Next(T, w - T), y = rng.Next(T, h - T);
-                // 발밑 둘레가 모두 바닥이어야 한다 (벽 앞면에 걸치지 않게 한 칸 여유).
-                if (inWall(x, y) || inWall(x - sw / 2, y) || inWall(x + sw / 2, y) || inWall(x, y - T / 2) || inWall(x, y + T)) continue;
+                // 발밑 둘레가 모두 바닥이어야 한다. 위쪽은 소품 머리까지 벽 앞면(충돌 경계보다 12~16픽셀 아래로 내려온다)에 걸치지 않게 한다.
+                if (inWall(x, y) || inWall(x - sw / 2, y) || inWall(x + sw / 2, y) || inWall(x, y - T / 2) || inWall(x, y + Mathf.Max(T, sh + T / 2))) continue;
                 bool nearDoor = false;
                 foreach (var d in doorSpots) if (Vector2.Distance(d, new Vector2(x, y)) < 3.5f * T) { nearDoor = true; break; }
                 if (nearDoor) continue;
