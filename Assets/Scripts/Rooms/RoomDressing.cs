@@ -99,6 +99,8 @@ namespace AstralKin.Rooms
             sr.transform.localScale = Vector3.one * item.glowRadius;
         }
 
+        /// <summary>발밑 그림자. 타원의 아래 끝이 그림 발밑(y)보다 1px 아래에 오게 놓는다.
+        /// 타원 가운데를 발밑에 두면 아래 절반이 그림 앞으로 삐져나와 물건이 떠 보인다 (빛은 위쪽 앞에서).</summary>
         void Shadow(float x, float y, float width, int order)
         {
             if (shadowSprite == null)
@@ -114,11 +116,11 @@ namespace AstralKin.Rooms
                 }
                 tex.SetPixels32(px);
                 tex.Apply();
-                shadowSprite = Sprite.Create(tex, new Rect(0, 0, W, H), new Vector2(0.5f, 0.5f), T);
+                shadowSprite = Sprite.Create(tex, new Rect(0, 0, W, H), new Vector2(0.5f, 0f), T);
                 shadowSprite.name = "DressingShadow (runtime)";
             }
-            var sr = Put("Shadow", shadowSprite, x, y + 1, order - 1, false);
-            sr.transform.localScale = new Vector3(width * 0.85f / 32f, 1f, 1f);
+            var sr = Put("Shadow", shadowSprite, x, y - 1, order - 1, false);
+            sr.transform.localScale = new Vector3(width * 0.95f / 32f, 1f, 1f);
         }
 
         bool NearDoor(float x, float y)
