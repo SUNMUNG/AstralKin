@@ -152,7 +152,7 @@ namespace AstralKin.TestSH
                 // 씬 카메라에 이미 듣는 것이 있으면 내 것은 끈다 ("2 audio listeners" 경고 방지).
                 var mine = GetComponent<AudioListener>();
                 bool other = false;
-                foreach (var l in FindObjectsByType<AudioListener>(FindObjectsSortMode.None))
+                foreach (var l in FindObjectsByType<AudioListener>())
                     if (l != mine && l.isActiveAndEnabled) { other = true; break; }
                 if (other) { if (mine != null) mine.enabled = false; }
                 else if (mine == null) gameObject.AddComponent<AudioListener>();
