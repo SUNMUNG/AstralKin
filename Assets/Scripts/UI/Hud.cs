@@ -26,6 +26,8 @@ namespace AstralKin.GameUI
         const int RefWidth = 640;
         const int RefHeight = 360;
         const int MaxAllies = 3;
+        const int FaceBig = 34;   // 내 얼굴 칸: 그림 1px = HUD 1px (늘리지 않는다)
+        const int FaceSmall = 20; // 동료 얼굴 칸
 
         [SerializeField] PixelPerfectCamera pixelCamera;
 
@@ -52,7 +54,7 @@ namespace AstralKin.GameUI
         static readonly Color BossShieldColor = Hex(0x92E8FA);
 
         CanvasScaler scaler;
-        RectTransform root, plates;
+        RectTransform root, plates, mine;
         Sprite white;
 
         // 내 카드
@@ -77,7 +79,7 @@ namespace AstralKin.GameUI
         float nextAllyScan;
         ulong nextLocalOrder = 1000; // 네트워크 없는 동료(시험용)의 정렬 순서
 
-        static readonly Dictionary<Sprite, Sprite> portraitCache = new Dictionary<Sprite, Sprite>();
+        static readonly Dictionary<(Sprite, int), Sprite> portraitCache = new Dictionary<(Sprite, int), Sprite>();
 
         class Slot
         {
@@ -149,11 +151,17 @@ namespace AstralKin.GameUI
             plates.anchorMin = plates.anchorMax = new Vector2(0.5f, 0.5f);
             plates.sizeDelta = Vector2.zero;
 
+            // 내 카드·스킬·재화: 내 캐릭터가 생기기 전(접속 화면 등)에는 숨긴다
+            mine = NewRect("Mine", root);
+            mine.anchorMin = mine.anchorMax = Vector2.zero;
+            mine.pivot = Vector2.zero;
+            mine.sizeDelta = new Vector2(RefWidth, RefHeight);
+
             BuildMyCard();
             for (int i = 0; i < MaxAllies; i++) allyCards[i] = BuildAllyCard(i);
 
             // 오른쪽 위, 지도 왼쪽 셋째 줄: 재화 (첫째·둘째 줄은 MapView의 판 정보와 안내)
-            currencyText = Label(root, "CurrencyText", new Vector2(RefWidth - 96 - 300, RefHeight - 46), new Vector2(300, 12), TextAnchor.MiddleRight, UiFont.Body);
+            currencyText = Label(mine, "CurrencyText", new Vector2(RefWidth - 96 - 300, RefHeight - 46), new Vector2(300, 12), TextAnchor.MiddleRight, UiFont.Body);
             currencyText.color = Gold;
 
             // 위 가운데: 잠깐 뜨는 알림 (Notice)
@@ -161,9 +169,9 @@ namespace AstralKin.GameUI
             noticeText.color = Gold;
 
             // 오른쪽 아래: Q, E, R (34×34, 32px 아이콘을 늘리지 않고 1px 안쪽에 그린다)
-            qSlot = SkillSlot(root, "Q", new Vector2(RefWidth - 118, 10), false);
-            eSlot = SkillSlot(root, "E", new Vector2(RefWidth - 80, 10), false);
-            rSlot = SkillSlot(root, "R", new Vector2(RefWidth - 42, 10), true);
+            qSlot = SkillSlot(mine, "Q", new Vector2(RefWidth - 118, 10), false);
+            eSlot = SkillSlot(mine, "E", new Vector2(RefWidth - 80, 10), false);
+            rSlot = SkillSlot(mine, "R", new Vector2(RefWidth - 42, 10), true);
 
             // 아래 가운데: 보스 체력 (보스가 있을 때만)
             var boss = NewRect("Boss", root);
@@ -180,21 +188,21 @@ namespace AstralKin.GameUI
         {
             // 판 150×44, 화면 왼쪽 위 6px 안쪽
             var p = new Vector2(6, RefHeight - 50);
-            Panel(root, "MyCard", p, new Vector2(150, 44), PanelFill);
+            Panel(mine, "MyCard", p, new Vector2(150, 44), PanelFill);
             // 얼굴: 금색 테두리 36×36
-            Box(root, "PortraitEdge", p + new Vector2(4, 4), new Vector2(36, 36), Gold);
-            Box(root, "PortraitBack", p + new Vector2(5, 5), new Vector2(34, 34), Slot2);
-            portrait = Box(root, "Portrait", p + new Vector2(5, 5), new Vector2(34, 34), Color.white);
+            Box(mine, "PortraitEdge", p + new Vector2(4, 4), new Vector2(36, 36), Gold);
+            Box(mine, "PortraitBack", p + new Vector2(5, 5), new Vector2(34, 34), Slot2);
+            portrait = Box(mine, "Portrait", p + new Vector2(5, 5), new Vector2(FaceBig, FaceBig), Color.white);
             portrait.enabled = false;
 
-            nameText = Label(root, "Name", p + new Vector2(45, 30), new Vector2(80, 12), TextAnchor.MiddleLeft, UiFont.Small);
+            nameText = Label(mine, "Name", p + new Vector2(45, 30), new Vector2(80, 12), TextAnchor.MiddleLeft, UiFont.Small);
             nameText.color = Gold;
-            tierText = Label(root, "Tier", p + new Vector2(110, 30), new Vector2(36, 12), TextAnchor.MiddleRight, UiFont.Small);
+            tierText = Label(mine, "Tier", p + new Vector2(110, 30), new Vector2(36, 12), TextAnchor.MiddleRight, UiFont.Small);
             tierText.color = Dim;
 
-            healthFill = Bar(root, "Health", p + new Vector2(45, 18), new Vector2(100, 9), HealthColor, HealthBack);
-            healthText = Label(root, "HealthText", p + new Vector2(45, 17), new Vector2(100, 11), TextAnchor.MiddleCenter, UiFont.Small);
-            shieldFill = Bar(root, "Shield", p + new Vector2(45, 12), new Vector2(100, 3), ShieldColor, Slot2);
+            healthFill = Bar(mine, "Health", p + new Vector2(45, 18), new Vector2(100, 9), HealthColor, HealthBack);
+            healthText = Label(mine, "HealthText", p + new Vector2(45, 17), new Vector2(100, 11), TextAnchor.MiddleCenter, UiFont.Small);
+            shieldFill = Bar(mine, "Shield", p + new Vector2(45, 12), new Vector2(100, 3), ShieldColor, Slot2);
         }
 
         AllyCard BuildAllyCard(int index)
@@ -207,13 +215,13 @@ namespace AstralKin.GameUI
             card.Root = holder.gameObject;
             var p = new Vector2(6, RefHeight - 78 - index * 28);
             Panel(holder, "Card", p, new Vector2(112, 24), AllyFill);
-            Box(holder, "PortraitEdge", p + new Vector2(3, 3), new Vector2(18, 18), AllyColor);
-            Box(holder, "PortraitBack", p + new Vector2(4, 4), new Vector2(16, 16), Slot2);
-            card.Portrait = Box(holder, "Portrait", p + new Vector2(4, 4), new Vector2(16, 16), Color.white);
+            Box(holder, "PortraitEdge", p + new Vector2(2, 1), new Vector2(FaceSmall + 2, FaceSmall + 2), AllyColor);
+            Box(holder, "PortraitBack", p + new Vector2(3, 2), new Vector2(FaceSmall, FaceSmall), Slot2);
+            card.Portrait = Box(holder, "Portrait", p + new Vector2(3, 2), new Vector2(FaceSmall, FaceSmall), Color.white);
             card.Portrait.enabled = false;
-            card.Name = Label(holder, "Name", p + new Vector2(25, 11), new Vector2(84, 12), TextAnchor.MiddleLeft, UiFont.Small);
+            card.Name = Label(holder, "Name", p + new Vector2(26, 11), new Vector2(84, 12), TextAnchor.MiddleLeft, UiFont.Small);
             card.Name.color = AllyColor;
-            card.Fill = Bar(holder, "Health", p + new Vector2(25, 5), new Vector2(80, 4), HealthColor, HealthBack);
+            card.Fill = Bar(holder, "Health", p + new Vector2(26, 5), new Vector2(80, 4), HealthColor, HealthBack);
             card.Root.SetActive(false);
             return card;
         }
@@ -241,7 +249,9 @@ namespace AstralKin.GameUI
             noticeText.text = AstralKin.Shared.Notice.Active ? AstralKin.Shared.Notice.Text : "";
             currencyText.text = $"재화 {RunCurrency.Amount:#,0}";
             UpdateAllies();
-            if (!Bind()) return;
+            bool bound = Bind();
+            if (mine.gameObject.activeSelf != bound) mine.gameObject.SetActive(bound);
+            if (!bound) return;
             var cfg = motor.Config;
 
             healthFill.fillAmount = Ratio(health.Health, health.MaxHealth);
@@ -250,7 +260,7 @@ namespace AstralKin.GameUI
 
             nameText.text = FormName(form);
             tierText.text = form != null ? $"{form.Tier}단" : "";
-            SetPortrait(portrait, animator, form);
+            SetPortrait(portrait, animator, form, FaceBig);
 
             UpdateDash(motor.DashCharges, cfg.dashCharges, motor.DashRechargeProgress);
 
@@ -306,7 +316,7 @@ namespace AstralKin.GameUI
                 card.Name.color = down ? DownColor : AllyColor;
                 card.Fill.fillAmount = hp;
                 card.Fill.color = down ? DownBar : HealthColor;
-                SetPortrait(card.Portrait, a.Animator, a.Form);
+                SetPortrait(card.Portrait, a.Animator, a.Form, FaceSmall);
                 UpdatePlate(a, tag, hp, down);
             }
         }
@@ -385,10 +395,10 @@ namespace AstralKin.GameUI
         // ---- 얼굴 ----
 
         /// <summary>TEMP: 대기(오른쪽 아래 방향) 그림에서 머리 부분을 정사각형으로 잘라 얼굴로 쓴다.</summary>
-        static void SetPortrait(Image target, DirectionalSpriteAnimator anim, PlayerForm f)
+        static void SetPortrait(Image target, DirectionalSpriteAnimator anim, PlayerForm f, int side)
         {
             var src = PortraitSource(anim, f);
-            var face = src != null ? Crop(src) : null;
+            var face = src != null ? Crop(src, side) : null;
             if (target.sprite != face) target.sprite = face;
             target.enabled = face != null;
             target.color = f != null && f.Current != null ? f.Current.tint : Color.white;
@@ -407,20 +417,24 @@ namespace AstralKin.GameUI
             return set.Rotation(Dir5.SE) ?? set.Rotation(Dir5.S);
         }
 
-        static Sprite Crop(Sprite src)
+        /// <summary>
+        /// 칸 크기(side)와 같은 픽셀 수로 잘라 1:1로 그린다 (늘리면 HUD의 다른 부분보다 뭉툭해진다).
+        /// 76~80px 캔버스의 키 54px 치비 기준: 큰 칸(34)은 머리와 어깨, 작은 칸(20)은 얼굴만.
+        /// </summary>
+        static Sprite Crop(Sprite src, int side)
         {
-            if (portraitCache.TryGetValue(src, out var cached) && cached != null) return cached;
+            if (portraitCache.TryGetValue((src, side), out var cached) && cached != null) return cached;
             Rect r;
             try { r = src.textureRect; }
             catch (System.Exception) { r = src.rect; } // 촘촘하게 묶인 아틀라스 그림은 textureRect가 없다
-            // 80px 캔버스 기준: 가로 가운데 28px, 위에서 13px 아래부터 (키 54px 치비의 머리)
-            float side = Mathf.Round(r.width * 0.35f);
-            float x = Mathf.Round(r.x + r.width / 2f - side / 2f);
-            float y = Mathf.Round(r.y + r.height - r.height * 0.16f - side);
-            var rect = new Rect(x, Mathf.Max(r.y, y), side, side);
+            float s = Mathf.Min(side, r.width, r.height);
+            float topFrac = side >= 30 ? 0.13f : 0.2f;
+            float x = Mathf.Round(r.x + r.width / 2f - s / 2f + (side >= 30 ? 0f : 1f));
+            float y = Mathf.Round(r.y + r.height - r.height * topFrac - s);
+            var rect = new Rect(x, Mathf.Max(r.y, y), s, s);
             var face = Sprite.Create(src.texture, rect, new Vector2(0.5f, 0.5f), src.pixelsPerUnit, 0, SpriteMeshType.FullRect);
             face.name = src.name + "_Face_TEMP";
-            portraitCache[src] = face;
+            portraitCache[(src, side)] = face;
             return face;
         }
 
@@ -450,14 +464,14 @@ namespace AstralKin.GameUI
             dashPips = new Image[max];
             for (int i = 0; i < max; i++)
             {
-                var holder = NewRect("DashPip" + i, root);
+                var holder = NewRect("DashPip" + i, mine);
                 holder.anchorMin = holder.anchorMax = Vector2.zero;
                 holder.pivot = Vector2.zero;
                 holder.sizeDelta = new Vector2(RefWidth, RefHeight);
                 Box(holder, "Frame", DashPipPos(i) - Vector2.one, new Vector2(12, 5), Ink);
                 dashPips[i] = Box(holder, "Fill", DashPipPos(i), new Vector2(10, 3), Slot2);
             }
-            dashRecharge = Box(root, "DashRecharge", DashPipPos(0), new Vector2(10, 3), DashColor * 0.6f);
+            dashRecharge = Box(mine, "DashRecharge", DashPipPos(0), new Vector2(10, 3), DashColor * 0.6f);
             dashRecharge.type = Image.Type.Filled;
             dashRecharge.fillMethod = Image.FillMethod.Horizontal;
         }

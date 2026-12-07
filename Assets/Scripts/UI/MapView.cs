@@ -31,6 +31,8 @@ namespace AstralKin.GameUI
         static readonly Color Highlight = Hex(0xF2D768);
         static readonly Color Danger = Hex(0xED967D);
         static readonly Color PanelBack = new Color(0.004f, 0.016f, 0.08f, 0.6f);
+        static readonly Color MiniBack = new Color32(0x06, 0x07, 0x2C, 220);
+        static readonly Color MiniBorder = Hex(0x484A80);
         /// <summary>가 보지 않은 옆방의 색 (종류를 알 수 없다). TEMP</summary>
         static readonly Color Unknown = Hex(0x3F3E63);
 
@@ -45,6 +47,7 @@ namespace AstralKin.GameUI
         Font font;
         Sprite white;
         RectTransform root, doorLabels, miniPanel, miniContent, bigPanel, bigContent;
+        GameObject miniFrame;
         Text titleText, hintText, bigText;
         readonly List<Text> doorTexts = new List<Text>();
         int drawnSignature;
@@ -75,7 +78,10 @@ namespace AstralKin.GameUI
             doorLabels.sizeDelta = Vector2.zero;
 
             // 미니맵 (오른쪽 위, 층 이름 아래)
-            miniPanel = Box(root, "Minimap", MiniPos, MiniSize, PanelBack).rectTransform;
+            // 12/7: 바탕이 옅어 숲 그림에 묻혀서, 어두운 바탕 + 바깥 남색 1px + 안쪽 보라 회색 1px 테두리를 깐다.
+            miniFrame = Box(root, "MinimapFrame", MiniPos - Vector2.one * 2, MiniSize + Vector2.one * 4, Frame).gameObject;
+            Box(miniFrame.transform, "Border", Vector2.one, MiniSize + Vector2.one * 2, MiniBorder);
+            miniPanel = Box(root, "Minimap", MiniPos, MiniSize, MiniBack).rectTransform;
             miniPanel.gameObject.AddComponent<RectMask2D>();
             miniContent = NewRect("Content", miniPanel);
             miniContent.anchorMin = miniContent.anchorMax = miniContent.pivot = Vector2.zero;
@@ -114,6 +120,7 @@ namespace AstralKin.GameUI
                 titleText.text = hintText.text = bigText.text = "";
                 foreach (var t in doorTexts) t.text = "";
                 miniPanel.gameObject.SetActive(false);
+                miniFrame.SetActive(false);
                 bigPanel.gameObject.SetActive(false);
                 drawnSignature = 0;
                 return;
@@ -201,6 +208,7 @@ namespace AstralKin.GameUI
             var kb = Keyboard.current;
             bool big = kb != null && kb.mKey.isPressed;
             miniPanel.gameObject.SetActive(!big);
+            miniFrame.SetActive(!big);
             bigPanel.gameObject.SetActive(big);
 
             int sig = Signature(run);
