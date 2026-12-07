@@ -84,7 +84,7 @@ namespace AstralKin.GameUI
             var window = kit.Rect(startPanel, "Window", new Vector2((MenuKit.RefWidth - w) / 2f, 50), new Vector2(w, h));
             kit.Skin(window, "Frame", Vector2.zero, new Vector2(w, h), kit.Art.window, MenuKit.Back, true);
             // 위: 방을 연 스팀 친구 (누르면 바로 참가). 아래: IP 주소로 참가.
-            kit.Label(window, "FriendLabel", new Vector2(24, h - 34), new Vector2(w - 48, 12), "스팀 친구 방", TextAnchor.MiddleLeft, 8, MenuKit.DimText);
+            kit.Label(window, "FriendLabel", new Vector2(24, h - 22), new Vector2(w - 48, 12), "스팀 친구 방", TextAnchor.MiddleLeft, 8, MenuKit.DimText);
             friendList = kit.Rect(window, "Friends", new Vector2(24, 80), new Vector2(w - 48, MaxFriendRows * 22));
             friendKey = null;
             RefreshFriends();
@@ -111,7 +111,7 @@ namespace AstralKin.GameUI
             if (!SteamNet.Available || rooms.Count == 0)
             {
                 string text = SteamNet.Available ? "방을 연 친구가 없다.\n친구가 '시작하기'를 누르면 여기에 보인다." : "스팀이 꺼져 있어 IP로만 참가할 수 있다.";
-                var t = kit.Label(friendList, "Empty", new Vector2(0, top - 34), new Vector2(rowW, 28), text, TextAnchor.UpperLeft, 8, MenuKit.DimText);
+                var t = kit.Label(friendList, "Empty", new Vector2(0, top - 30), new Vector2(rowW, 28), text, TextAnchor.UpperLeft, 8, MenuKit.DimText);
                 t.horizontalOverflow = HorizontalWrapMode.Wrap;
                 return;
             }

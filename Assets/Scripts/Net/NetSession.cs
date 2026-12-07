@@ -105,7 +105,7 @@ namespace AstralKin.Net
                 if (manager.StartHost())
                 {
                     SteamNet.OpenLobby(MaxPlayers);
-                    AstralKin.Shared.Notice.Show("스팀으로 방을 열었다. 친구는 타이틀 '참가하기'에서 내 이름을 누르면 된다.", 6f);
+                    AstralKin.Shared.Notice.Show("스팀 방을 열었다. 친구는 '참가하기'에서 들어온다.", 6f);
                     return true;
                 }
                 Debug.LogWarning("[NetSession] 스팀으로 방을 열지 못해 IP로 연다.");
