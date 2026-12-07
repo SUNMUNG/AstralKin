@@ -1,18 +1,8 @@
 # TEMP: SH의 FreeAssets_TEMP가 읽는 설정이다 (형식은 Assets/_Test/SH/FreeAssets_TEMP/FreeAssets_TEMP.cs 맨 위 설명).
-# 출처와 라이선스: ../../CREDITS_TEMP.md. 몹은 겉모습만 바뀐다. 1맵은 12/4 2차에서 넣었다 (별빛 고목 보스·빛 열매 포함).
+# 출처와 라이선스: ../../CREDITS_TEMP.md. 몹은 겉모습만 바뀐다. 1맵은 원래 그림을 쓴다 (12/7 SH).
 # 같은 점수면 위에 있는 줄이 이긴다: StarDeer_Elite가 StarDeer 줄보다 먼저 Elite 줄에 걸리게 Elite를 먼저 적는다.
 
-# 1맵 별가루 숲 (12/4 2차)
-skin  1  Elite  mob_Bear_TEMP  16 16  cols  DULR  4  1.0
-skin  1  Boss  boss_GiantBamboo_TEMP  62 62  none  DULR  6  1.0
-skin  1  StarDeer  mob_GoldRacoon_TEMP  16 16  cols  DULR  4  1.0
-skin  1  ShadowMoth  mob_ButterflyBlue_TEMP  16 16  cols  DULR  4  1.0
-skin  1  SporeShroom  mob_Mushroom_TEMP  16 16  cols  DULR  4  1.0
-skin  1  MossTurtle  mob_Reptile2_TEMP  16 16  cols  DULR  4  1.0
-skin  1  StarFruit  mob_HeartGreen_TEMP  16 16  cols  DULR  4  1.0
-skin  1  Melee  mob_Racoon_TEMP  16 16  cols  DULR  4  0.6
-skin  1  Ranged  mob_Owl_TEMP  16 16  cols  DULR  4  1.0
-skin  1  *  mob_Racoon_TEMP  16 16  cols  DULR  4  0.6
+# 1맵 별가루 숲: 12/7 SH가 뺐다. 1맵은 원래 64px 그림(별꽃 꼬마 등, 별빛 고목)을 쓴다.
 
 # 2맵 달의 뒷면
 skin  2  Elite  mob_Mole2_TEMP  16 16  cols  DULR  4  1.0
