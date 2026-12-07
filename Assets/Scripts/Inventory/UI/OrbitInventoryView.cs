@@ -885,7 +885,7 @@ namespace AstralKin.Inventory
             BuildQuickBar(root);
 
             // 닫혀 있을 때도 보이는 알림 (오른쪽 아래, 소모품 칸 위)
-            toast = Label(root, "Toast", new Vector2(RefWidth - 266, 46), new Vector2(250, 24), TextAnchor.LowerRight);
+            toast = Label(root, "Toast", new Vector2(RefWidth - 258, 78), new Vector2(250, 24), TextAnchor.LowerRight);
 
             var panelRect = NewRect("Panel", root);
             panelRect.anchorMin = Vector2.zero;
@@ -940,10 +940,12 @@ namespace AstralKin.Inventory
             bar.anchorMax = Vector2.one;
             bar.offsetMin = bar.offsetMax = Vector2.zero;
             quickBar = bar.gameObject;
-            float x0 = RefWidth - 16 - PlayerInventory.ConsumableSlots * (QuickCell + 4);
+            // 12/7 HUD 시안 D: 오른쪽 아래 Q·E·R 큰 칸(높이 10~44) 바로 위에, 오른쪽 끝을 R 칸과 맞춰 둔다.
+            const float quickY = 54f;
+            float x0 = RefWidth - 8 - PlayerInventory.ConsumableSlots * (QuickCell + 4) + 4;
             for (int i = 0; i < quickSlots.Length; i++)
-                quickSlots[i] = ConsumableWidget(bar, "Quick" + i, new Vector2(x0 + i * (QuickCell + 4), 20), QuickCell, i, null);
-            quickStoneText = Label(bar, "QuickStones", new Vector2(x0 - 104, 20), new Vector2(100, QuickCell), TextAnchor.MiddleRight);
+                quickSlots[i] = ConsumableWidget(bar, "Quick" + i, new Vector2(x0 + i * (QuickCell + 4), quickY), QuickCell, i, null);
+            quickStoneText = Label(bar, "QuickStones", new Vector2(x0 - 104, quickY), new Vector2(100, QuickCell), TextAnchor.MiddleRight);
         }
 
         void BuildOrbit(RectTransform parent)
