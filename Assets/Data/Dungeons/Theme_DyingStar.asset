@@ -94,12 +94,9 @@ MonoBehaviour:
     tile: {fileID: 11400000, guid: a29530fa3c03eb7419fee0d0a81f7594, type: 2}
   decor:
   - {fileID: 21300000, guid: f727e1f02f8c3ccd49862d01f4eaf46d, type: 3}
-  - {fileID: 21300000, guid: fb173fe6d70956c837a21271720a0236, type: 3}
   - {fileID: 21300000, guid: ac5c837d1cf2f610fba3f81897506d34, type: 3}
   - {fileID: 21300000, guid: c2e234ecce49c7f4d6fa45f68c7b7855, type: 3}
-  - {fileID: 21300000, guid: 38d8f46a9169f3068a0c4dfc679dc581, type: 3}
   - {fileID: 21300000, guid: 7c8f54cc076faa858baaa2f5314f1d5b, type: 3}
-  - {fileID: 21300000, guid: a73139a4e144d402376c0feba4c542ec, type: 3}
   - {fileID: 21300000, guid: c72b937622de59c61b525b22138967c7, type: 3}
   - {fileID: 21300000, guid: f85e3aa408c09494f7d575401c36449f, type: 3}
   decorPerScreen: 8

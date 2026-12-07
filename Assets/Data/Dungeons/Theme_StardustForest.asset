@@ -204,7 +204,6 @@ MonoBehaviour:
   decals:
   - {fileID: 21300000, guid: aa30b1df1f481b3e5c8de2b43848e7e8, type: 3}
   - {fileID: 21300000, guid: ddb06ce10300eb40b496033983d02e42, type: 3}
-  - {fileID: 21300000, guid: d8391032ac4d2b1560e09f0abd7447dd, type: 3}
   - {fileID: 21300000, guid: 64654f40a353d1c1f16eae78d06d540d, type: 3}
   decalsPerScreen: 2
   motesPerScreen: 8
