@@ -1,0 +1,88 @@
+# TEMP: SH의 FreeAssets_TEMP가 읽는 설정이다 (형식은 Assets/_Test/SH/FreeAssets_TEMP/FreeAssets_TEMP.cs 맨 위 설명).
+# 출처와 라이선스: ../../CREDITS_TEMP.md. 몹은 겉모습만 바뀐다. 1맵은 원래 그림을 쓴다 (12/7 SH).
+# 같은 점수면 위에 있는 줄이 이긴다: StarDeer_Elite가 StarDeer 줄보다 먼저 Elite 줄에 걸리게 Elite를 먼저 적는다.
+
+# 1맵 별가루 숲: 12/7 SH가 뺐다. 1맵은 원래 64px 그림(별꽃 꼬마 등, 별빛 고목)을 쓴다.
+
+# 2맵 달의 뒷면
+skin  2  Elite  mob_Mole2_TEMP  16 16  cols  DULR  4  1.0
+skin  2  Boss  boss_GiantSpirit_TEMP  50 50  none  DULR  5  1.0
+skin  2  StarDeer  mob_Mole2_TEMP  16 16  cols  DULR  4  1.0
+skin  2  ShadowMoth  mob_Owl2_TEMP  16 16  cols  DULR  4  1.0
+skin  2  SporeShroom  mob_Eye2_TEMP  16 16  cols  DULR  4  1.0
+skin  2  MossTurtle  mob_SkullBlue_TEMP  16 16  cols  DULR  4  1.0
+skin  2  StarFruit  mob_Butterfly_TEMP  16 16  cols  DULR  4  1.0
+skin  2  Melee  mob_Skull_TEMP  16 16  cols  DULR  4  1.0
+skin  2  Ranged  mob_Eye_TEMP  16 16  cols  DULR  4  1.0
+skin  2  *  mob_Skull_TEMP  16 16  cols  DULR  4  1.0
+
+# 3맵 성운 바다
+skin  3  Elite  mob_Axolot_TEMP  16 16  cols  DULR  4  1.0
+skin  3  Boss  boss_SquidGreen_TEMP  76 79  none  DULR  4  1.0
+skin  3  StarDeer  mob_Axolot_TEMP  16 16  cols  DULR  4  1.0
+skin  3  ShadowMoth  mob_FishRed_TEMP  16 16  cols  DULR  4  1.0
+skin  3  SporeShroom  mob_Mollusc_TEMP  16 16  cols  DULR  4  1.0
+skin  3  MossTurtle  mob_KappaGreen_TEMP  16 16  cols  DULR  4  1.0
+skin  3  StarFruit  mob_GreenOctopus_TEMP  16 16  cols  DULR  4  1.0
+skin  3  Melee  mob_Octopus_TEMP  16 16  cols  DULR  4  1.0
+skin  3  Ranged  mob_GreenOctopus_TEMP  16 16  cols  DULR  4  1.0
+skin  3  *  mob_Octopus_TEMP  16 16  cols  DULR  4  1.0
+
+# 4맵 고리 잔해 지대
+skin  4  Elite  mob_Beast_TEMP  16 16  cols  DULR  4  1.0
+skin  4  Boss  boss_DemonCyclop_TEMP  50 50  none  DULR  5  1.0
+skin  4  StarDeer  mob_Beast_TEMP  16 16  cols  DULR  4  1.0
+skin  4  ShadowMoth  mob_Larva2_TEMP  16 16  cols  DULR  4  1.0
+skin  4  SporeShroom  mob_Mushroom2_TEMP  16 16  cols  DULR  4  1.0
+skin  4  MossTurtle  mob_Reptile_TEMP  16 16  cols  DULR  4  1.0
+skin  4  StarFruit  mob_Bamboo_TEMP  16 16  cols  DULR  4  1.0
+skin  4  Melee  mob_Cyclope_TEMP  16 16  cols  DULR  4  1.0
+skin  4  Ranged  mob_Lizard2_TEMP  16 16  cols  DULR  4  1.0
+skin  4  *  mob_Cyclope_TEMP  16 16  cols  DULR  4  1.0
+
+# 5맵 스러지는 별
+skin  5  Elite  mob_DragonYellow_TEMP  16 16  cols  DULR  4  1.0
+skin  5  Boss  boss_GiantFlam_TEMP  50 50  none  DULR  5  1.0
+skin  5  StarDeer  mob_DragonYellow_TEMP  16 16  cols  DULR  4  1.0
+skin  5  ShadowMoth  mob_Flam2_TEMP  16 16  cols  DULR  4  1.0
+skin  5  SporeShroom  mob_LanternRed_TEMP  16 16  cols  DULR  4  1.0
+skin  5  MossTurtle  mob_Snake3_TEMP  16 16  cols  DULR  4  1.0
+skin  5  StarFruit  mob_HeartRed_TEMP  16 16  cols  DULR  4  1.0
+skin  5  Melee  mob_Flam_TEMP  16 16  cols  DULR  4  1.0
+skin  5  Ranged  mob_LanternRed_TEMP  16 16  cols  DULR  4  1.0
+skin  5  *  mob_Flam_TEMP  16 16  cols  DULR  4  1.0
+
+# 블랙홀
+skin  6  Elite  mob_Eye2_TEMP  16 16  cols  DULR  4  1.0
+skin  6  Boss  boss_TenguRed_TEMP  82 82  none  DULR  6  1.0
+skin  6  StarDeer  mob_Eye2_TEMP  16 16  cols  DULR  4  1.0
+skin  6  ShadowMoth  mob_SkullBlue_TEMP  16 16  cols  DULR  4  1.0
+skin  6  SporeShroom  mob_Larva2_TEMP  16 16  cols  DULR  4  1.0
+skin  6  MossTurtle  mob_Skull_TEMP  16 16  cols  DULR  4  1.0
+skin  6  StarFruit  mob_Eye_TEMP  16 16  cols  DULR  4  1.0
+skin  6  Melee  mob_Slime4_TEMP  16 16  cols  DULR  4  1.0
+skin  6  Ranged  mob_Eye2_TEMP  16 16  cols  DULR  4  1.0
+skin  6  *  mob_Slime4_TEMP  16 16  cols  DULR  4  1.0
+
+# 효과음: sfx 이벤트 소리 음량
+sfx  attack  sfx_attack_TEMP  0.5
+sfx  heavy  sfx_heavy_TEMP  0.6
+sfx  skill  sfx_skill_TEMP  0.55
+sfx  ult  sfx_ult_TEMP  0.6
+sfx  dash  sfx_dash_TEMP  0.4
+sfx  hurt  sfx_hurt_TEMP  0.6
+sfx  down  sfx_down_TEMP  0.7
+sfx  revive  sfx_revive_TEMP  0.6
+sfx  item  sfx_item_TEMP  0.55
+sfx  evolve  sfx_evolve_TEMP  0.7
+sfx  enemy_hit  sfx_enemy_hit_TEMP  0.35
+sfx  enemy_die  sfx_enemy_die_TEMP  0.45
+sfx  fight_start  sfx_fight_start_TEMP  0.4
+sfx  room_clear  sfx_room_clear_TEMP  0.6
+sfx  map_clear  sfx_map_clear_TEMP  0.7
+sfx  result  sfx_result_TEMP  0.6
+sfx  coin  sfx_coin_TEMP  0.35
+
+# 음악: 판 진행 중(run), 보스와 싸우는 중(boss)
+music  run   music_run_TEMP   0.45
+music  boss  music_boss_TEMP  0.5
