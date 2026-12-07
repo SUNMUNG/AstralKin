@@ -213,12 +213,22 @@ namespace AstralKin.Meta
         void EndRun(string reason, RunDirector run)
         {
             if (!active) return;
-            TrackEnemies();
+            // 적은 여기서 다시 세지 않는다: 판 끝 정리로 사라지는 적이 처치로 잡히지 않게
             TrackCoins();
             CloseRoom(reason);
             CloseFloor();
             active = false;
             float time = Time.time - runStart;
+            if (time < 10f && kills == 0 && totalTaken <= 0f)
+            {
+                // 시작하자마자 끝난 판 (예: 게임을 끄기 직전에 새 판이 열림): 기록을 남기지 않는다
+                events.Clear(); rooms.Clear(); floors.Clear(); allRooms.Clear(); allFloors.Clear();
+                try { Directory.Delete(folder, true); } catch (Exception) { }
+                folder = null;
+                CurrentFolder = null;
+                settled = null;
+                return;
+            }
             var me = PlayerNetwork.LocalPlayer;
             string form = FormName(me);
             string syn = SynergyText(PlayerInventory.Local);

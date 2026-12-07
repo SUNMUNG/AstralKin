@@ -104,6 +104,7 @@ namespace AstralKin.Player
             Shield -= absorbed;
             dmg -= absorbed;
             Health = Mathf.Max(0f, Health - dmg);
+            LocalHit?.Invoke(this, info, beforeModifiers, taken); // 쓰러짐(Downed)보다 먼저 알린다
             float invulnerable = motor.Config.hurtInvulnerable + bonus.ExtraHurtInvulnerable;
             hurtInvulnerableUntil = Time.time + invulnerable;
 
@@ -129,7 +130,6 @@ namespace AstralKin.Player
                 Changed?.Invoke();
             }
             Hurt?.Invoke(taken);
-            LocalHit?.Invoke(this, info, beforeModifiers, taken);
         }
 
         /// <summary>
