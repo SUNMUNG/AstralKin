@@ -152,6 +152,7 @@ MonoBehaviour:
   patternGap: 1.2
   minionPrefab: {fileID: 0}
   objectPrefab: {fileID: 0}
+  openDamageTaken: 1.6
 --- !u!1 &3282851833095034367
 GameObject:
   m_ObjectHideFlags: 0
