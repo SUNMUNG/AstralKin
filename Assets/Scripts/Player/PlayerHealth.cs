@@ -96,6 +96,7 @@ namespace AstralKin.Player
             // 테스트 기획 16-3: 맵이 오를수록 적의 피해가 는다 (RunScaling.EnemyDamage, RunDirector가 정한다)
             float scaled = info.SourceTeam == Team.Enemy ? info.Amount * RunScaling.EnemyDamage : info.Amount;
             float dmg = scaled * (1f - reduction / 100f);
+            float beforeModifiers = dmg;
             if (DamageTakenModifier != null) dmg = Mathf.Max(0f, DamageTakenModifier(this, dmg));
             float taken = dmg;
             if (Absorb != null) dmg = Mathf.Max(0f, Absorb(dmg));
@@ -103,6 +104,7 @@ namespace AstralKin.Player
             Shield -= absorbed;
             dmg -= absorbed;
             Health = Mathf.Max(0f, Health - dmg);
+            LocalHit?.Invoke(this, info, beforeModifiers, taken); // 쓰러짐(Downed)보다 먼저 알린다
             float invulnerable = motor.Config.hurtInvulnerable + bonus.ExtraHurtInvulnerable;
             hurtInvulnerableUntil = Time.time + invulnerable;
 
@@ -129,6 +131,12 @@ namespace AstralKin.Player
             }
             Hurt?.Invoke(taken);
         }
+
+        /// <summary>
+        /// 이 PC가 조종하는 플레이어가 맞았을 때 (판별 기록기 RunLogger용). 인자: 맞은 쪽, 때린 정보, 영구 성장(DamageTakenModifier) 전 피해, 실제로 받은 피해.
+        /// 방어막·흡수 전 값이라 체력이 실제로 준 양과는 다를 수 있다.
+        /// </summary>
+        public static event Action<PlayerHealth, DamageInfo, float, float> LocalHit;
 
         /// <summary>
         /// 이 PC가 조종하는 플레이어가 받는 피해를 바꾼다 (NK 12/4: 별빛 나무의 위기 감각·별빛 방패·불굴).

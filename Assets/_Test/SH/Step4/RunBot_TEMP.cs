@@ -31,6 +31,9 @@ namespace AstralKin.TestSH
             }
         }
 
+        /// <summary>TEMP(밸런스 시험 -shbalance): E(회복)·R(검기 강화)도 쓰게 한다. 사람에 가까운 피해·생존을 재려고.</summary>
+        public static bool UseAllSkills;
+
         class BotInput : PlayerInputReader
         {
             readonly PlayerMotor motor;
@@ -51,6 +54,18 @@ namespace AstralKin.TestSH
                 this.motor = motor;
             }
 
+            /// <summary>E는 체력이 70% 아래이고 쓸 수 있으면, R은 게이지가 차 있고 적이 가까우면 누른다.</summary>
+            void UseSkills(float enemyDistance)
+            {
+                var hp = motor.GetComponent<PlayerHealth>();
+                var combat = motor.GetComponent<PlayerCombat>();
+                if (hp == null || combat == null || hp.IsDown) return;
+                if (hp.Health < hp.MaxHealth * 0.7f && combat.ECooldownLeft <= 0f && combat.Stardust >= motor.Config.eStardustCost)
+                    SkillEPressed = true;
+                if (combat.UltReady && !combat.UltBuffActive && enemyDistance < 4f)
+                    UltPressed = true;
+            }
+
             public override void Read(Camera cam)
             {
                 Vector2 me = motor.transform.position;
@@ -58,6 +73,8 @@ namespace AstralKin.TestSH
                 AttackHeld = false;
                 ReviveHeld = false;
                 SkillQPressed = false;
+                SkillEPressed = false;
+                UltPressed = false;
 
                 // 1) 쓰러진 동료 일으키기
                 PlayerNetwork downed = null;
@@ -101,6 +118,7 @@ namespace AstralKin.TestSH
                         nextQ = Time.time + 5f;
                         SkillQPressed = true;
                     }
+                    if (UseAllSkills) UseSkills(toEnemy.magnitude);
                     return;
                 }
 

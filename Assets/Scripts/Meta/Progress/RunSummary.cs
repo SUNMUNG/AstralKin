@@ -139,10 +139,11 @@ namespace AstralKin.Meta
                 data.clears++;
                 r.FirstEnding = !data.sawEnding;
                 data.sawEnding = true;
-                // 열린 가장 높은 단계로 깨면 다음 승천 단계가 열린다 (질답지 10-2, 최대 20)
+                // 열린 가장 높은 단계로 깨면 다음 승천 단계가 열린다 (질답지 10-2, 최대 20).
+                // 시험용으로 더 높은 단계를 골라 깼으면 그 다음 단계까지 연다 (예전엔 늘 한 단계만 올라 승천 20을 깨도 "1단계 열림"이 떴다)
                 if (r.Ascension >= data.ascension && data.ascension < MetaRules.MaxAscension)
                 {
-                    data.ascension++;
+                    data.ascension = Mathf.Min(MetaRules.MaxAscension, r.Ascension + 1);
                     r.AscensionOpened = data.ascension;
                 }
                 if (r.Ascension >= MetaRules.TrueEndingAscension && !data.sawTrueEnding)
