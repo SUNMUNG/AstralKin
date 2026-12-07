@@ -652,7 +652,7 @@ namespace AstralKin.Player
         void TryQ()
         {
             if (Time.time < qReadyAt || ForcedBlock) return;
-            if (!SpendStardust(Cfg.qStardustCost)) return;
+            if (!SpendStardust(Cfg.qStardustCost)) { StardustShort?.Invoke(SkillSlot.Q); return; }
             motor.EndDash_TEMP(); // TEMP(시험): 구르기의 끝부분이면 구르기를 끝내고 바로 쓴다
             qReadyAt = Time.time + Cfg.qCooldown * CooldownMultiplier;
             Vector2 aim = motor.Aim;
@@ -728,7 +728,7 @@ namespace AstralKin.Player
         {
             if (EChargesLeft <= 0 || ForcedBlock) return;
             if (health == null || health.Health >= health.MaxHealth) return;
-            if (!SpendStardust(Cfg.eStardustCost)) return;
+            if (!SpendStardust(Cfg.eStardustCost)) { StardustShort?.Invoke(SkillSlot.E); return; }
             motor.EndDash_TEMP(); // TEMP(시험): 구르기의 끝부분이면 구르기를 끝내고 바로 쓴다
             eUsed = 1;
             eRechargeLeft = Cfg.eCooldown * CooldownMultiplier;
@@ -751,7 +751,7 @@ namespace AstralKin.Player
         void TryEDash()
         {
             if (EChargesLeft <= 0 || motor.IsForcedMoving) return;
-            if (!SpendStardust(Cfg.eStardustCost)) return;
+            if (!SpendStardust(Cfg.eStardustCost)) { StardustShort?.Invoke(SkillSlot.E); return; }
             if (eUsed == 0) eRechargeLeft = Cfg.eCooldown * CooldownMultiplier;
             eUsed++;
             ePower = Hooks != null ? Hooks.BeginSkill(SkillSlot.E) : SkillPower.None;
@@ -1150,6 +1150,9 @@ namespace AstralKin.Player
             float regen = Cfg.stardustRegen * (1f + motor.Bonuses.StardustRegenPercent / 100f);
             stardust = Mathf.Min(StardustMax, stardust + regen * Time.deltaTime);
         }
+
+        /// <summary>Q·E를 눌렀는데 스타더스트가 모자라서 나가지 않았을 때 (HUD가 별가루 칸을 깜빡인다, 12/5 NK).</summary>
+        public event Action<SkillSlot> StardustShort;
 
         /// <summary>스타더스트를 쓴다. 모자라면 쓰지 않고 false.</summary>
         bool SpendStardust(float cost)

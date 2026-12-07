@@ -10,7 +10,7 @@ namespace AstralKin.Player
     /// <summary>
     /// 플레이어 한 명의 네트워크 동기화.
     /// - 위치: NetworkTransform (조종하는 사람 기준)
-    /// - 바라보는 방향, 달리는 중인지, 체력·방어막: 조종하는 사람이 값을 올리고 나머지가 받는다
+    /// - 바라보는 방향, 달리는 중인지, 체력: 조종하는 사람이 값을 올리고 나머지가 받는다
     /// - 공격·대시·스킬: 조종하는 사람이 "이 동작을 했다"를 보내면 나머지 화면에서 같은 동작과 이펙트를 보여 준다 (피해 계산은 조종하는 사람 쪽에서만)
     /// - 쓰러짐·일으키기: 동료가 옆에서 F를 누르고 있으면 방장이 시간을 재고, 다 차면 일으킨다
     /// - 형태(진화): 조종하는 사람이 형태 번호를 올리고 나머지가 같은 형태로 바꾼다
@@ -37,7 +37,6 @@ namespace AstralKin.Player
 
         // 조종하는 사람이 쓰는 값. -1은 "아직 받은 적 없음".
         readonly NetworkVariable<float> netHealth = new NetworkVariable<float>(-1f, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
-        readonly NetworkVariable<float> netShield = new NetworkVariable<float>(0f, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
         readonly NetworkVariable<Vector2> netAim = new NetworkVariable<Vector2>(Vector2.down, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
         readonly NetworkVariable<bool> netMoving = new NetworkVariable<bool>(false, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
         // 적이 노리지 않는 상태 (시너지 달 은신). 방장의 적이 다른 사람의 은신을 알아야 해서 보낸다.
@@ -105,7 +104,6 @@ namespace AstralKin.Player
             else
             {
                 netHealth.OnValueChanged += OnNetHealthChanged;
-                netShield.OnValueChanged += OnNetHealthChanged;
                 netForm.OnValueChanged += OnNetFormChanged;
                 if (form != null && netForm.Value >= 0) form.ApplyFromNetwork(netForm.Value, false);
                 ApplyNetHealth();
@@ -121,7 +119,6 @@ namespace AstralKin.Player
             motor.ActionPlayed -= OnActionPlayed;
             combat.CastStarted -= OnCastStarted;
             netHealth.OnValueChanged -= OnNetHealthChanged;
-            netShield.OnValueChanged -= OnNetHealthChanged;
             netForm.OnValueChanged -= OnNetFormChanged;
             if (form != null) form.FormChanged -= OnFormChanged;
         }
@@ -160,7 +157,6 @@ namespace AstralKin.Player
         void PushHealth()
         {
             netHealth.Value = health.Health;
-            netShield.Value = health.Shield;
         }
 
         void OnFormChanged(CharacterForm previous, CharacterForm current) => PushForm();
@@ -233,7 +229,7 @@ namespace AstralKin.Player
         void ApplyNetHealth()
         {
             if (netHealth.Value < 0f) return;
-            health.ApplyNetState(netHealth.Value, netShield.Value);
+            health.ApplyNetState(netHealth.Value);
         }
 
         [Rpc(SendTo.NotOwner, InvokePermission = RpcInvokePermission.Owner)]

@@ -7,7 +7,7 @@ namespace AstralKin.TestNK
 {
     /// <summary>
     /// TEMP: SH의 HUD·메뉴가 나오면 교체.
-    /// 접속 전: 방 열기(혼자 하기 포함) / IP로 참가 버튼. 접속 후: 체력·방어막·대시·쿨타임·궁극기 게이지,
+    /// 접속 전: 방 열기(혼자 하기 포함) / IP로 참가 버튼. 접속 후: 체력·대시·쿨타임·궁극기 게이지,
     /// 접속한 플레이어 목록, 일으키기 안내를 화면 왼쪽 위에 글자로 보여 준다.
     /// 실행 인자(시험용): -nkhost 방 열기, -nkjoin 주소 참가, -nkbot 자동 조종, -nkevolve 자동 조종이 진화의 방으로 가서 2번 갈래를 고름,
     /// -nkskills 자동 조종이 E(회복)와 R(검기 강화)을 쓰고 모든 플레이어의 체력과 강화 남은 시간을 기록함.
@@ -76,9 +76,8 @@ namespace AstralKin.TestNK
 
             var myForm = motor.GetComponent<PlayerForm>();
             if (myForm != null && myForm.Current != null) Line(ref y, $"Form: {myForm.Current.displayName}  (tier {myForm.Tier}, orbit {myForm.UnlockedOrbit})");
-            Line(ref y, $"HP {hp.Health:0}/{hp.MaxHealth:0}   Shield {hp.Shield:0}/{hp.MaxShield:0}");
+            Line(ref y, $"HP {hp.Health:0}/{hp.MaxHealth:0}");
             Bar(ref y, hp.Health / hp.MaxHealth, new Color(0.9f, 0.3f, 0.35f));
-            Bar(ref y, hp.MaxShield > 0 ? hp.Shield / hp.MaxShield : 0f, new Color(0.45f, 0.75f, 1f));
             Line(ref y, $"Dash {motor.DashCharges}/{motor.MaxDashCharges}" + (motor.DashCharges < motor.MaxDashCharges ? $"  ({motor.DashRechargeProgress * 100f:0}%)" : ""));
             Line(ref y, $"Q {(combat.QCooldownLeft > 0 ? combat.QCooldownLeft.ToString("0.0") + "s" : "READY")}   E {(combat.ECooldownLeft > 0 ? combat.ECooldownLeft.ToString("0.0") + "s" : "READY")}");
             // TEMP: 스타더스트 게이지는 NK 시험 HUD에만 보인다 (NK 12/1)
@@ -115,7 +114,7 @@ namespace AstralKin.TestNK
             foreach (var p in PlayerNetwork.All)
             {
                 if (p == me) continue;
-                Line(ref y, $"P{p.OwnerClientId}  HP {p.Health.Health:0}  Shield {p.Health.Shield:0}" + (p.IsDown ? "  DOWN" : "") + (p.Form != null && p.Form.Current != null ? "  " + p.Form.Current.displayName : ""));
+                Line(ref y, $"P{p.OwnerClientId}  HP {p.Health.Health:0}" + (p.IsDown ? "  DOWN" : "") + (p.Form != null && p.Form.Current != null ? "  " + p.Form.Current.displayName : ""));
             }
 
             y += 6f;
