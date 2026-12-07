@@ -60,6 +60,11 @@ namespace AstralKin.TestSH
         PlayerInventory hookedInventory;
         System.Func<PlayerHealth, float, float> inner;
         string dir;
+        // 봇이 멈췄는지 보는 값 (가 본 방 수·포털·맵·깬 방 수가 40초 동안 그대로면 치트로 다음 방에 옮긴다)
+        int progressKey = -1;
+        float progressAt;
+        int roomsCleared;
+        int nudges;
 
         static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
         static readonly string[] GradeShort = { "C", "R", "L", "M" };
@@ -90,6 +95,9 @@ namespace AstralKin.TestSH
             runStart = Time.time;
             ended = false;
             totalDowns = 0;
+            nudges = 0;
+            roomsCleared = 0;
+            progressKey = -1;
             floor = null;
             room = null;
             roomObj = null;
@@ -104,7 +112,7 @@ namespace AstralKin.TestSH
             ended = true;
             CloseRoom();
             CloseFloor();
-            Debug.Log($"[BAL] 판 끝: {run.Floor}맵까지, 걸린 시간 {RunDirector.FormatTime(Time.time - runStart)}, 쓰러짐(가상) {totalDowns}, 남은 재화 {RunCurrency.Amount}");
+            Debug.Log($"[BAL] 판 끝: {run.Floor}맵까지, 걸린 시간 {RunDirector.FormatTime(Time.time - runStart)}, 쓰러짐(가상) {totalDowns}, 남은 재화 {RunCurrency.Amount}, 봇 멈춤 치트 {nudges}번");
             if (QuitOnEnd) Invoke(nameof(Quit), 5f);
         }
 
@@ -151,9 +159,12 @@ namespace AstralKin.TestSH
                 if (room.FightStart >= 0f && room.FightEnd < 0f && roomObj.CurrentState == Room.State.Cleared)
                 {
                     room.FightEnd = Time.time;
+                    roomsCleared++;
                     LogRoom(room, me);
                 }
             }
+
+            Watchdog(run);
 
             if (Time.time >= nextOrbit)
             {
@@ -161,6 +172,42 @@ namespace AstralKin.TestSH
                 PlaceItems();
                 UsePotion(me);
             }
+        }
+
+        // ---- 봇 멈춤 감시 ----
+
+        /// <summary>
+        /// 봇(RunBot_TEMP)이 길을 못 찾고 멈추면 시험이 끝나지 않는다 (12/7: 두 번째 엘리트 방에서 돌아온 뒤 0번 방 문틀에서 멈춤).
+        /// 40초 동안 진행이 없고 싸우는 중이 아니면 치트로 옮긴다: 포털이 열렸으면 다음 맵, 안 가 본 방이 있으면 그 종류의 방, 아니면 보스.
+        /// 옮긴 횟수는 판 끝 줄에 남긴다 (방 이동 시간만 빠지고 싸움 기록은 그대로다).
+        /// </summary>
+        void Watchdog(RunDirector run)
+        {
+            var layout = run.Layout;
+            if (layout == null) return;
+            int visited = 0;
+            foreach (var r in layout.Rooms) if (run.IsVisited(r.Index)) visited++;
+            int key = run.Floor * 100000 + roomsCleared * 100 + visited * 2 + (run.PortalOpen ? 1 : 0);
+            if (key != progressKey) { progressKey = key; progressAt = Time.time; return; }
+            if (Time.time - progressAt < 40f) return;
+            if (roomObj != null && roomObj.CurrentState == Room.State.Fighting) { progressAt = Time.time - 20f; return; }
+            progressAt = Time.time;
+            nudges++;
+            if (run.PortalOpen)
+            {
+                Debug.Log($"[BAL] 봇 멈춤 {nudges}번째 → 다음 맵으로 (치트)");
+                run.CheatNextFloor();
+                return;
+            }
+            foreach (var r in layout.Rooms)
+            {
+                if (run.IsVisited(r.Index) || r.Type == NodeType.Boss || r.Type == NodeType.Hidden) continue;
+                Debug.Log($"[BAL] 봇 멈춤 {nudges}번째 → 안 가 본 {r.Type} 방으로 (치트)");
+                run.CheatJump(r.Type);
+                return;
+            }
+            Debug.Log($"[BAL] 봇 멈춤 {nudges}번째 → 보스 방으로 (치트)");
+            run.CheatJump(NodeType.Boss);
         }
 
         // ---- 피해 ----
