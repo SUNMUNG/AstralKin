@@ -30,6 +30,8 @@ namespace AstralKin.GameUI
 
         /// <summary>자동 시험용: 열리면 살 수 있는 가장 싼 아이템을 하나 사고 닫는다 (테스트 봇).</summary>
         public static bool AutoBot;
+        /// <summary>TEMP(밸런스 시험): 있으면 AutoBot이 기본 행동(가장 싼 것 하나 사기) 대신 이것을 부른다. true면 그대로 닫는다.</summary>
+        public static System.Func<ShopStation, PlayerInventory, bool> AutoBotOverride;
 
         [SerializeField] PixelPerfectCamera pixelCamera;
         [SerializeField] int fontSize = 8;
@@ -197,6 +199,7 @@ namespace AstralKin.GameUI
         void AutoShop()
         {
             autoDone = true;
+            if (AutoBotOverride != null && AutoBotOverride(station, inventory)) { Close(); return; }
             int best = -1, bestPrice = int.MaxValue;
             for (int i = 0; i < station.Stock.Count; i++)
             {

@@ -104,6 +104,16 @@ namespace AstralKin.TestSH
                         AstralKin.GameUI.ChoiceView.AutoPick = true; // 진화·보상 고르기를 자동으로
                         AstralKin.GameUI.ShopView.AutoBot = true; // 상점에서 하나 사고 닫기
                         break;
+                    case "-shbalance":
+                        // TEMP: 수치 밸런스 시험 기록기 (12/7). -shbot과 같이 쓴다.
+                        if (GetComponent<BalanceProbe_TEMP>() == null) gameObject.AddComponent<BalanceProbe_TEMP>();
+                        break;
+                    case "-shundying":
+                        BalanceProbe_TEMP.Undying = true;
+                        break;
+                    case "-shbalquit":
+                        BalanceProbe_TEMP.QuitOnEnd = true;
+                        break;
                     case "-shform":
                         if (i + 1 < args.Length) int.TryParse(args[i + 1], out formSteps);
                         break;
