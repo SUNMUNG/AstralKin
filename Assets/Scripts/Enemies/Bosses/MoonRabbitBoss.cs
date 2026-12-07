@@ -85,7 +85,7 @@ namespace AstralKin.Enemies
                 bool real = i == 2;
                 After(i * 0.45f, () =>
                 {
-                    Vector2 end = ClampToArea(start + Dir(a) * len);
+                    Vector2 end = ClampBody(start + Dir(a) * len);
                     Line(start, end, dashWidth, 0.7f, 0.2f, dashDamage);
                     if (real) After(0.7f, () => { dashTo = end; dashing = true; });
                 });
@@ -98,8 +98,11 @@ namespace AstralKin.Enemies
             busy = true;
             SetInvulnerable(true);
             SetVisualAlpha(0.15f);
-            Vector2 land = ClampToArea(TargetPos);
-            Circle(land, leapRadius, leapAirTime, 0.2f, leapDamage);
+            // 사람 바로 위에 내려앉으면 몸에 끼어 밀리므로, 원 가운데는 사람 쪽에 두고 몸은 조금 떨어진 곳에 내린다
+            Vector2 from = transform.position;
+            Vector2 aim = TargetPos;
+            Vector2 land = ClampBody(aim + (from - aim).normalized * 1.4f);
+            Circle(Vector2.Lerp(land, aim, 0.5f), leapRadius, leapAirTime, 0.2f, leapDamage);
             After(leapAirTime * 0.6f, () => { transform.position = land; body.position = land; });
             After(leapAirTime, () =>
             {

@@ -49,7 +49,7 @@ namespace AstralKin.Enemies
             for (int i = 0; i <= cloneCount; i++)
                 spots.Add(new Vector2(Mathf.Lerp(r.xMin + 2.5f, r.xMax - 2.5f, i / (float)cloneCount), r.yMax - Random.Range(2.5f, 4.5f)));
             int real = Random.Range(0, spots.Count);
-            Vector2 me = spots[real];
+            Vector2 me = ClampBody(spots[real]);
             spots.RemoveAt(real);
             transform.position = me;
             body.position = me;

@@ -385,7 +385,7 @@ namespace AstralKin.Map
                     if (pick != null)
                     {
                         room.SetBossOverride(pick);
-                        Debug.Log($"[RunDirector] {netFloor.Value}맵 보스: {pick.DisplayName}");
+                        Debug.Log($"[RunDirector] {(IsBlackHole ? "블랙홀" : netFloor.Value + "맵")} 보스: {pick.DisplayName}");
                     }
                 }
                 room.NetworkObject.Spawn(true);

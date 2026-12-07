@@ -18,7 +18,7 @@ namespace AstralKin.Enemies
         [SerializeField] float chargeWidth = 2f;
         [SerializeField] float chargeDamage = 18f;
         [SerializeField] float chargeSpeed = 13f;
-        [SerializeField] float openDamageTaken = 2f;
+        [SerializeField] float openDamageTaken = 1.6f;
         [SerializeField] float closedDamageTaken = 0.7f;
 
         readonly Unity.Netcode.NetworkVariable<bool> netMouth = new Unity.Netcode.NetworkVariable<bool>(false);
@@ -81,7 +81,7 @@ namespace AstralKin.Enemies
             {
                 SetMouth(false);
                 Vector2 start = transform.position;
-                Vector2 end = ClampToArea(start + (TargetPos - start).normalized * 9f, 1.2f);
+                Vector2 end = ClampBody(start + (TargetPos - start).normalized * 9f);
                 Line(start, end, chargeWidth, 0.7f, 0.25f, chargeDamage);
                 After(0.7f, () => { chargeTo = end; charging = true; });
                 After(1.8f, () => { charging = false; busy = false; });

@@ -90,8 +90,8 @@ namespace AstralKin.Enemies
             Rect r = Area();
             float y = Mathf.Clamp(TargetPos.y, r.yMin + 1f, r.yMax - 1.5f);
             bool goRight = transform.position.x < r.center.x;
-            Vector2 start = new Vector2(goRight ? r.xMin + 1f : r.xMax - 1f, y);
-            Vector2 end = new Vector2(goRight ? r.xMax - 1.5f : r.xMin + 1.5f, y);
+            Vector2 start = ClampBody(new Vector2(goRight ? r.xMin + 1f : r.xMax - 1f, y));
+            Vector2 end = ClampBody(new Vector2(goRight ? r.xMax - 1.5f : r.xMin + 1.5f, y));
             Line(new Vector2(r.xMin, y + 0.6f), new Vector2(r.xMax, y + 0.6f), swimWidth, 1.1f, 0.6f, swimDamage);
             SetVisualAlpha(0.25f);
             After(0.5f, () => { transform.position = start; body.position = start; SetVisualAlpha(1f); });

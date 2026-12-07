@@ -34,6 +34,7 @@ namespace AstralKin.Enemies
         bool invulnerable;
         float visualScale = 1f, visualAlpha = 1f;
         Vector3 baseVisualScale = Vector3.one;
+        float spawnY = float.NaN;
 
         float nextPattern;
         int step;
@@ -57,6 +58,7 @@ namespace AstralKin.Enemies
             base.Awake();
             body.bodyType = RigidbodyType2D.Kinematic; // 밀리지 않는다. 움직이는 보스도 속도로만 움직인다.
             if (visual != null) baseVisualScale = visual.transform.localScale;
+            spawnY = transform.position.y;
             nextPattern = Time.time + 1.8f;
         }
 
@@ -98,6 +100,7 @@ namespace AstralKin.Enemies
                     }
                     adds.RemoveAll(e => e == null || e.IsDead);
                     ServerTick();
+                    if (Mobile) KeepInside();
                 }
                 else if (!deathHandled)
                 {
@@ -157,6 +160,30 @@ namespace AstralKin.Enemies
             return new Rect(pos.x - 10f, pos.y - 9f, 20f, 11f);
         }
 
+        /// <summary>몸 그림 높이 (유닛).</summary>
+        protected float BodyHeight => visual != null && visual.sprite != null ? visual.sprite.bounds.size.y * baseVisualScale.y : 2f;
+
+        /// <summary>
+        /// 움직이는 보스가 벽이나 미니맵 쪽으로 몸이 넘어가지 않게 한다. 위쪽은 몸 높이만큼 비우되,
+        /// 처음 놓인 자리(보스 방이 정한 자리)보다 낮게 누르지는 않는다.
+        /// </summary>
+        protected Vector2 ClampBody(Vector2 p)
+        {
+            Rect r = Area();
+            if (float.IsNaN(spawnY)) spawnY = transform.position.y;
+            float top = Mathf.Max(Mathf.Min(spawnY, r.yMax - 0.5f), r.yMax - BodyHeight * 0.9f);
+            return new Vector2(Mathf.Clamp(p.x, r.xMin + 1.2f, r.xMax - 1.2f), Mathf.Clamp(p.y, r.yMin + 0.5f, Mathf.Max(r.yMin + 0.5f, top)));
+        }
+
+        void KeepInside()
+        {
+            Vector2 p = transform.position;
+            Vector2 c = ClampBody(p);
+            if ((c - p).sqrMagnitude < 0.0001f) return;
+            transform.position = c;
+            body.position = c;
+        }
+
         protected Vector2 RandomPoint(float margin = 1f)
         {
             Rect r = Area();
@@ -207,12 +234,15 @@ namespace AstralKin.Enemies
                 EnemyHazard.Spawn(EnemyHazard.Shape.Circle, p, new Vector2(radius, 0f), 0f, warn, active, damage, 0f, tick, gameObject, spore);
         }
 
-        /// <summary>from에서 angle 방향으로 길이 length, 폭 width인 줄 장판 여러 개 (같은 시작점).</summary>
+        /// <summary>from에서 angle 방향으로 길이 length, 폭 width인 줄 장판 여러 개 (같은 시작점). 방 벽에서 잘린다.</summary>
         protected void Lines(Vector2 from, float[] angles, float length, float width, float warn, float active, float damage, float tick = 0f)
         {
             if (angles == null || angles.Length == 0) return;
-            if (IsSpawned) LinesRpc(from, angles, length, width, warn, active, damage, tick);
-            else ShowLines(from, angles, length, width, warn, active, damage, tick);
+            Rect r = Area();
+            var lengths = new float[angles.Length];
+            for (int i = 0; i < angles.Length; i++) lengths[i] = Mathf.Max(0.5f, Mathf.Min(length, DistanceToEdge(r, from, Dir(angles[i]))));
+            if (IsSpawned) LinesRpc(from, angles, lengths, width, warn, active, damage, tick);
+            else ShowLines(from, angles, lengths, width, warn, active, damage, tick);
         }
 
         protected void Line(Vector2 from, Vector2 to, float width, float warn, float active, float damage, float tick = 0f)
@@ -221,14 +251,29 @@ namespace AstralKin.Enemies
             Lines(from, new[] { AngleOf(d) }, Mathf.Max(0.1f, d.magnitude), width, warn, active, damage, tick);
         }
 
-        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
-        void LinesRpc(Vector2 from, float[] angles, float length, float width, float warn, float active, float damage, float tick) =>
-            ShowLines(from, angles, length, width, warn, active, damage, tick);
-
-        void ShowLines(Vector2 from, float[] angles, float length, float width, float warn, float active, float damage, float tick)
+        /// <summary>from에서 dir로 가면 방 안쪽 가장자리까지 얼마나 되는지 (from이 방 밖이면 큰 값).</summary>
+        static float DistanceToEdge(Rect r, Vector2 from, Vector2 dir)
         {
-            foreach (var a in angles)
-                EnemyHazard.Spawn(EnemyHazard.Shape.Box, from + Dir(a) * (length / 2f), new Vector2(length, width), a, warn, active, damage, 0f, tick, gameObject);
+            if (!r.Contains(from)) return 999f;
+            float t = 999f;
+            if (dir.x > 0.0001f) t = Mathf.Min(t, (r.xMax - from.x) / dir.x);
+            if (dir.x < -0.0001f) t = Mathf.Min(t, (r.xMin - from.x) / dir.x);
+            if (dir.y > 0.0001f) t = Mathf.Min(t, (r.yMax - from.y) / dir.y);
+            if (dir.y < -0.0001f) t = Mathf.Min(t, (r.yMin - from.y) / dir.y);
+            return t;
+        }
+
+        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
+        void LinesRpc(Vector2 from, float[] angles, float[] lengths, float width, float warn, float active, float damage, float tick) =>
+            ShowLines(from, angles, lengths, width, warn, active, damage, tick);
+
+        void ShowLines(Vector2 from, float[] angles, float[] lengths, float width, float warn, float active, float damage, float tick)
+        {
+            for (int i = 0; i < angles.Length; i++)
+            {
+                float len = i < lengths.Length ? lengths[i] : 1f;
+                EnemyHazard.Spawn(EnemyHazard.Shape.Box, from + Dir(angles[i]) * (len / 2f), new Vector2(len, width), angles[i], warn, active, damage, 0f, tick, gameObject);
+            }
         }
 
         // ---- 탄 (모든 PC) ----

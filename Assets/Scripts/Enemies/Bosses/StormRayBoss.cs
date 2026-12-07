@@ -54,7 +54,7 @@ namespace AstralKin.Enemies
         {
             Vector2 start = transform.position;
             Vector2 aim = TargetPos;
-            Vector2 end = ClampToArea(start + (aim - start).normalized * Mathf.Clamp((aim - start).magnitude + 4f, 6f, 16f), 1.2f);
+            Vector2 end = ClampBody(start + (aim - start).normalized * Mathf.Clamp((aim - start).magnitude + 4f, 6f, 16f));
             Line(start, end, glideWidth, 0.8f, 0.25f, glideDamage);
             After(0.8f, () => { glideTo = end; gliding = true; });
             // 지나간 자리의 번개 줄
