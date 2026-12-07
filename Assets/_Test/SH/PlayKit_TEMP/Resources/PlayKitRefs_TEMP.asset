@@ -12,14 +12,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9dc90b673aae4794b1da5cb51a99f7fd, type: 3}
   m_Name: PlayKitRefs_TEMP
   m_EditorClassIdentifier: Assembly-CSharp::AstralKin.TestSH.PlayKitRefs_TEMP
-  comboHit2: {fileID: 11400000, guid: 333102ca5197401383a094cf376c5f14, type: 2}
-  comboHit3: {fileID: 11400000, guid: 4c7281adc9ee45d39ae15532428eab75, type: 2}
-  skillQSets:
-  - {fileID: 11400000, guid: 735454eaa16f47a39a8d0178a6a06a90, type: 2}
-  - {fileID: 11400000, guid: c4533c55bb8c4b479ef3f2e263df1f79, type: 2}
-  - {fileID: 11400000, guid: 92a1bfed5d7c4b098ebcd3ba40c24639, type: 2}
-  emptyHandFrom: {fileID: 11400000, guid: 3362e0b6c6124ff18f3adc99d5262f81, type: 2}
-  emptyHandSet: {fileID: 11400000, guid: d6d3b36f014744c3bf41bf5b2368ce81, type: 2}
   attackInterval: 0.5
   dashDuration: 0.4
   moveAttackFix: 1
@@ -32,6 +24,3 @@ MonoBehaviour:
   responseFixedStep: 0.01
   responseSkillMoveMul: 0.6
   responseSpeedMul: 1.1
-  iconQ: {fileID: 21300000, guid: 6e64b9d428d5497eb328856e0fbeb7ee, type: 3}
-  iconE: {fileID: 21300000, guid: 8118badfe1a440868e9dcef9e6e4a29c, type: 3}
-  iconR: {fileID: 21300000, guid: 2b195165cdbd45118aae4375ccf4e78f, type: 3}
