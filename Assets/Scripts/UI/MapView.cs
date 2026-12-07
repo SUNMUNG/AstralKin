@@ -35,7 +35,8 @@ namespace AstralKin.GameUI
         static readonly Color Unknown = Hex(0x3F3E63);
 
         // 미니맵은 오른쪽 위 벽 띠 안에 들어가게 작게 둔다 (예전 96×60은 방 바닥을 가렸다).
-        static readonly Vector2 MiniPos = new Vector2(RefWidth - 90, RefHeight - 50);
+        // 12/7 HUD 시안 D: 화면 위 끝 8px 안쪽, 왼쪽 위 내 카드와 높이를 맞춘다. 판 정보 글은 미니맵 왼쪽에 쌓는다.
+        static readonly Vector2 MiniPos = new Vector2(RefWidth - 88, RefHeight - 40);
         static readonly Vector2 MiniSize = new Vector2(80, 32);
         static readonly Vector2 MiniCell = new Vector2(14, 8);
         static readonly Vector2 BigCell = new Vector2(40, 23);
@@ -51,7 +52,7 @@ namespace AstralKin.GameUI
 
         void Awake()
         {
-            font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            font = UiFont.For(fontSize);
             white = Sprite.Create(Texture2D.whiteTexture, new Rect(0, 0, 4, 4), new Vector2(0.5f, 0.5f), 4);
             Build();
         }
@@ -87,12 +88,15 @@ namespace AstralKin.GameUI
             bigContent.sizeDelta = new Vector2(RefWidth, RefHeight);
             bigPanel.gameObject.SetActive(false);
 
-            // 층 이름은 오른쪽 위(미니맵 위), 안내 글은 미니맵 아래에 오른쪽 정렬로 둔다.
+            // 층 이름(첫째 줄)과 안내 글(둘째 줄)은 미니맵 왼쪽에 오른쪽 정렬로 쌓는다. 셋째 줄은 Hud의 재화.
             // 예전에는 위 가운데라 위쪽 문과 정확히 겹쳤다.
-            titleText = Label(root, "Title", new Vector2(RefWidth - 310, RefHeight - 16), new Vector2(300, 12), TextAnchor.MiddleRight);
-            hintText = Label(root, "Hint", new Vector2(RefWidth - 310, MiniPos.y - 13), new Vector2(300, 12), TextAnchor.MiddleRight);
-            bigText = Label(root, "Big", new Vector2(0, RefHeight / 2 + 70), new Vector2(RefWidth, 20), TextAnchor.MiddleCenter);
-            bigText.fontSize = fontSize * 2;
+            titleText = Label(root, "Title", new Vector2(MiniPos.x - 8 - 300, RefHeight - 18), new Vector2(300, 12), TextAnchor.MiddleRight);
+            titleText.font = UiFont.Regular;
+            titleText.fontSize = UiFont.Body;
+            hintText = Label(root, "Hint", new Vector2(MiniPos.x - 8 - 300, RefHeight - 32), new Vector2(300, 12), TextAnchor.MiddleRight);
+            bigText = Label(root, "Big", new Vector2(0, RefHeight / 2 + 70), new Vector2(RefWidth, 26), TextAnchor.MiddleCenter);
+            bigText.font = UiFont.Bold;
+            bigText.fontSize = UiFont.Body * 2; // 픽셀 글꼴은 12의 정수배일 때만 번지지 않는다
             // 무늬가 많은 바닥 위에서도 읽히게 테두리를 두른다
             foreach (var t in new[] { titleText, hintText, bigText }) AddOutline(t);
         }
@@ -342,9 +346,7 @@ namespace AstralKin.GameUI
 
         void AddOutline(Text t)
         {
-            var o = t.gameObject.AddComponent<Outline>();
-            o.effectColor = Frame;
-            o.effectDistance = new Vector2(1, -1);
+            t.gameObject.AddComponent<PixelOutline>().color = Frame;
         }
 
         Text Label(Transform parent, string name, Vector2 pos, Vector2 size, TextAnchor anchor) =>
