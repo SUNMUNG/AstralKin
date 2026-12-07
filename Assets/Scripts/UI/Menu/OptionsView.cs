@@ -174,8 +174,22 @@ namespace AstralKin.GameUI
             ToggleRow(p, 1, "히트스톱 (혼자 할 때)", Combat.HitStop.Enabled, GameSettings.SetHitStop);
             ToggleRow(p, 2, "캐릭터 윤곽 빛 (림라이트)", Player.PlayerVisibility.RimLightOption, GameSettings.SetRimLight);
             ToggleRow(p, 3, "가려질 때 실루엣", Player.PlayerVisibility.SilhouetteEnabled, GameSettings.SetSilhouette);
+            Text fxText = null;
+            fxText = ChoiceRow(p, 4, "다른 사람 이펙트", OtherFxName(), () => StepOtherFx(fxText, -1), () => StepOtherFx(fxText, 1), out _, out _);
+            Note(p, 5, "같이 하는 사람의 공격·스킬 이펙트만 옅게 하거나 끈다.");
             Text dmgText = null;
-            dmgText = ChoiceRow(p, 4, "피해 숫자", DamageNumbersName(), () => StepDamageNumbers(dmgText, -1), () => StepDamageNumbers(dmgText, 1), out _, out _);
+            dmgText = ChoiceRow(p, 6, "피해 숫자", DamageNumbersName(), () => StepDamageNumbers(dmgText, -1), () => StepDamageNumbers(dmgText, 1), out _, out _);
+        }
+
+        static readonly string[] OtherFxNames = { "전부", "줄임", "끔" };
+
+        static string OtherFxName() => OtherFxNames[Mathf.Clamp((int)Combat.OtherPlayerFx.Current, 0, OtherFxNames.Length - 1)];
+
+        static void StepOtherFx(Text label, int step)
+        {
+            int i = ((int)Combat.OtherPlayerFx.Current + step + OtherFxNames.Length) % OtherFxNames.Length;
+            GameSettings.SetOtherPlayerFx((Combat.OtherPlayerFx.Level)i);
+            label.text = OtherFxName();
         }
 
         // '내 것만' = 내가 때린 숫자와 내가 맞은 숫자만. 동료 숫자는 '전부'일 때 옅게 보인다.
