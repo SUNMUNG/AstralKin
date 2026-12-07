@@ -54,6 +54,8 @@ namespace AstralKin.Inventory
         static readonly Color TextColor = Hex(0xF6FDFD);
         static readonly Color SlotEmpty = Hex(0x0B0A2A);
         static readonly Color Highlight = Hex(0xF0BE55);
+        /// <summary>TEMP: 다른 시너지가 켜져 있어서 잠긴 시너지 이름 색.</summary>
+        static readonly Color LockedSynergyText = new Color(0.55f, 0.55f, 0.62f, 1f);
         static readonly Color Selected = Hex(0x92E8FA);
         static readonly Color LockColor = Hex(0xC9695B);
         static readonly Color BoostColor = Hex(0x6FBF73);   // 자리 효과를 받는 칸
@@ -660,9 +662,10 @@ namespace AstralKin.Inventory
             for (int i = 0; i < OrbitInventory.SynergyCount; i++)
             {
                 int tier = orbit.SynergyTier(i);
+                bool synergyLocked = orbit.IsSynergyLocked(i);
                 var sb = synergyButtons[i];
-                sb.Label.text = TagNames[i + 1] + (tier > 0 ? $" {tier}단" : " -");
-                sb.Label.color = tier > 0 ? Highlight : TextColor;
+                sb.Label.text = TagNames[i + 1] + (tier > 0 ? $" {tier}단" : synergyLocked ? " 잠김" : " -");
+                sb.Label.color = tier > 0 ? Highlight : synergyLocked ? LockedSynergyText : TextColor;
                 sb.Image.color = sb.Art ? (tier > 0 ? Color.white : ButtonArtOff) : (tier > 0 ? ButtonColor : ButtonOff);
             }
 
@@ -796,7 +799,16 @@ namespace AstralKin.Inventory
             int count = orbit.SynergyItemCount(synergy, out int spoke);
             var lines = SynergyEffects.Descriptions[synergy];
             string where = spoke >= 0 ? $"{AxisNames[spoke]} 줄기에 {count}개" : "아직 없음";
-            string text = $"{SynergyNames[synergy]}  [{(tier > 0 ? tier + "단" : "꺼짐")} · {where}]";
+            bool synergyLocked = orbit.IsSynergyLocked(synergy);
+            string state = tier > 0 ? tier + "단" : synergyLocked ? "잠김" : "꺼짐";
+            string text = $"{SynergyNames[synergy]}  [{state} · {where}]";
+            if (synergyLocked)
+            {
+                int active = orbit.ActiveSynergy;
+                int raw = orbit.RawSynergyTier(synergy);
+                text += $"\n시너지는 하나만 켜진다. 지금 {SynergyEffects.Names[active]} 시너지가 켜져 있어서 잠겼다" + (raw > 0 ? $" (모인 개수로는 {raw}단)" : "") + ".";
+                text += $"\n{SynergyEffects.Names[active]} 시너지가 2단 아래로 내려가면 풀린다.";
+            }
             if (tier > 0) text += $"\n지금 {tier}단: {lines[tier - OrbitInventory.MinSynergyTier]}";
             int next = tier > 0 ? tier + 1 : OrbitInventory.MinSynergyTier;
             if (next <= OrbitInventory.MaxSynergyTier) text += $"\n{next}단 (한 줄기에 {next}개): {lines[next - OrbitInventory.MinSynergyTier]}";

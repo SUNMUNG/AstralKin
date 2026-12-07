@@ -32,7 +32,9 @@ namespace AstralKin.Shop
             float dist = to.magnitude;
             if (dist <= collectRadius)
             {
-                RunCurrency.Add(Amount);
+                // 별빛 나무 "반짝이 줍기": 확률로 1개 더 (NK 12/4)
+                int extra = Random.value * 100f < AstralKin.Shared.RunModifiers.CoinFindPercent ? 1 : 0;
+                RunCurrency.Add(Amount + extra);
                 Destroy(gameObject);
                 return;
             }

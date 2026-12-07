@@ -22,6 +22,7 @@ namespace AstralKin.Inventory
     ///   2개 2단, 3개 3단, 4개 4단(= 줄기 빙고), 5개 5단(빙고 + 핵). 1개 이하는 없음.
     /// - 여러 줄기에 나뉘어 있으면 가장 많이 모인 줄기 하나로 센다 (줄기끼리 더하지 않는다).
     /// - 인장(그 캐릭터에게 효과가 있는 직업 전용 아이템)은 어느 시너지로도 센다 (와일드).
+    /// - 시너지는 한 번에 하나만 켜진다 (12/4 NK): 처음 2단이 된 시너지가 켜지고, 그 시너지가 꺼질 때까지 나머지는 잠긴다 (ActiveSynergy).
     ///
     /// 줄기 잠금 (돌리기 잠금):
     /// - 잠긴 줄기의 칸은 고리를 돌려도 움직이지 않고, 나머지 칸이 건너뛰며 돈다. 잠긴 아이템은 뺄 수 없다 (상점에서도).
@@ -456,11 +457,54 @@ namespace AstralKin.Inventory
             return best;
         }
 
-        /// <summary>그 시너지의 단계 (0 = 없음, 2~5). synergy는 시너지 번호 (0 별 … 5 공허).</summary>
-        public int SynergyTier(int synergy)
+        /// <summary>
+        /// 그 시너지의 실제 단계 (0 = 없음, 2~5). 켜져 있는 시너지만 효과가 나므로, 효과에는 SynergyTier를 쓴다.
+        /// 아이템 수만 보고 잠금은 보지 않는다.
+        /// </summary>
+        public int RawSynergyTier(int synergy)
         {
             int n = SynergyItemCount(synergy);
             return n >= MinSynergyTier ? Math.Min(n, MaxSynergyTier) : 0;
+        }
+
+        /// <summary>
+        /// 그 시너지의 단계 (0 = 없음 또는 잠김, 2~5). synergy는 시너지 번호 (0 별 … 5 공허).
+        /// 시너지는 한 번에 하나만 켜진다 (ActiveSynergy). 나머지는 단계가 차 있어도 0이다.
+        /// </summary>
+        public int SynergyTier(int synergy)
+        {
+            if (synergy < 0 || synergy >= SynergyCount) return 0;
+            return synergy == ActiveSynergy ? RawSynergyTier(synergy) : 0;
+        }
+
+        // ---- 시너지는 하나만 (12/4 NK 결정, 규칙 세부는 TEMP) ----
+        // - 처음 2단이 된 시너지가 켜지고, 그 시너지가 2단 아래로 내려갈 때까지 나머지 시너지는 잠긴다.
+        // - 켜진 시너지가 꺼지면 그때 단계가 가장 높은 시너지가 켜진다 (같으면 번호가 앞선 쪽: 별 → 공허 순).
+        // - 인장(와일드)처럼 한 번에 여러 시너지가 2단이 되면 같은 규칙으로 하나만 고른다.
+        int activeSynergy = -1;
+
+        /// <summary>지금 켜져 있는 시너지 번호 (-1 = 없음). 처음 켜진 시너지가 꺼질 때까지 그대로 간다.</summary>
+        public int ActiveSynergy
+        {
+            get
+            {
+                if (activeSynergy >= 0 && RawSynergyTier(activeSynergy) > 0) return activeSynergy;
+                activeSynergy = -1;
+                int best = 0;
+                for (int s = 0; s < SynergyCount; s++)
+                {
+                    int tier = RawSynergyTier(s);
+                    if (tier > best) { best = tier; activeSynergy = s; }
+                }
+                return activeSynergy;
+            }
+        }
+
+        /// <summary>다른 시너지가 켜져 있어서 이 시너지가 잠겼는지.</summary>
+        public bool IsSynergyLocked(int synergy)
+        {
+            int active = ActiveSynergy;
+            return active >= 0 && synergy != active;
         }
 
         /// <summary>그 태그 시너지의 단계 (0 = 없음, 2~5).</summary>

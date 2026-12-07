@@ -379,9 +379,13 @@ namespace AstralKin.Inventory
             }
         }
 
+        /// <summary>내 공격으로 적이 쓰러졌을 때 (쓰러진 자리). 별빛 나무(MetaHooks)가 듣는다.</summary>
+        public event System.Action<Vector2> Killed;
+
         void OnKill(Vector2 where)
         {
             kills++;
+            Killed?.Invoke(where);
             Syn?.OnKill(where);
             if (Has(ItemSpecial.KillStardust)) combat.AddStardust(V(ItemSpecial.KillStardust));
             if (Has(ItemSpecial.KillStardustFull) && Random.value * 100f < V(ItemSpecial.KillStardustFull))
