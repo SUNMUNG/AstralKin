@@ -489,8 +489,16 @@ namespace AstralKin.TestSH
             return s;
         }
 
-        /// <summary>TEMP: 시험 안내 글을 왼쪽 아래 Q·E·R 칸(게임 픽셀 기준 높이 약 46) 위로 올리는 화면 픽셀 값.</summary>
-        public static float GuiLift_TEMP => 48f * Mathf.Max(1, Mathf.Min(Screen.width / 640, Screen.height / 360));
+        /// <summary>TEMP: 시험 안내 글을 왼쪽 아래 Q·E·R 칸(게임 픽셀 기준 높이 약 46) 위로 올리는 화면 픽셀 값.
+        /// 정수 배율로 그리고 남는 아래 검은 테두리 높이도 더한다 (1366×768은 2배 + 아래 24px).</summary>
+        public static float GuiLift_TEMP
+        {
+            get
+            {
+                int scale = Mathf.Max(1, Mathf.Min(Screen.width / 640, Screen.height / 360));
+                return 48f * scale + (Screen.height - 360 * scale) / 2f;
+            }
+        }
 
         void OnGUI()
         {
