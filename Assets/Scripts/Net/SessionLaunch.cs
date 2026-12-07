@@ -25,6 +25,10 @@ namespace AstralKin.Net
         /// <summary>메뉴에서 스스로 나가는 중이면 true. 이때의 끊김은 '쫓겨남'으로 보지 않는다.</summary>
         public static bool Leaving { get; private set; }
         public static string Address { get; private set; } = "127.0.0.1";
+        /// <summary>스팀으로 참가할 방장의 스팀 ID (0이면 IP로 참가).</summary>
+        public static ulong SteamHost { get; private set; }
+        /// <summary>'접속하는 중' 안내에 쓰는 방장 이름이나 주소.</summary>
+        public static string TargetLabel { get; private set; } = "";
 
         /// <summary>마을에서 방을 연다 (혼자 하기 포함).</summary>
         public static void RequestHost() { Pending = Mode.Host; Leaving = false; }
@@ -34,7 +38,18 @@ namespace AstralKin.Net
         {
             Pending = Mode.Client;
             Leaving = false;
+            SteamHost = 0;
             Address = string.IsNullOrWhiteSpace(address) ? "127.0.0.1" : address.Trim();
+            TargetLabel = Address;
+        }
+
+        /// <summary>마을에서 이 스팀 친구(방장)의 방에 스팀으로 참가한다.</summary>
+        public static void RequestJoinSteam(ulong hostSteamId, string hostName)
+        {
+            Pending = Mode.Client;
+            Leaving = false;
+            SteamHost = hostSteamId;
+            TargetLabel = string.IsNullOrEmpty(hostName) ? "스팀 친구" : hostName;
         }
 
         /// <summary>적어 둔 접속을 시작한다. 시작했으면 true.</summary>
@@ -43,7 +58,8 @@ namespace AstralKin.Net
             if (session == null || Pending == Mode.None || session.IsRunning) return false;
             var mode = Pending;
             Pending = Mode.None;
-            return mode == Mode.Host ? session.StartHost() : session.StartClient(Address);
+            if (mode == Mode.Host) return session.StartHost();
+            return SteamHost != 0 ? session.StartClientSteam(SteamHost) : session.StartClient(Address);
         }
 
         /// <summary>빌드 설정에 그 씬이 들어 있는지.</summary>
@@ -55,6 +71,7 @@ namespace AstralKin.Net
         {
             Pending = Mode.None;
             Leaving = true;
+            SteamNet.LeaveLobby();
             var nm = NetworkManager.Singleton;
             if (nm != null)
             {
