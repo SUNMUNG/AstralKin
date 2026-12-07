@@ -93,12 +93,17 @@ namespace AstralKin.Net
         {
             int index = manager.ConnectedClientsIds.Count;
             bool ok = index < MaxPlayers;
+            // 기획 Q32: 동료는 마을(거점)에서만 들어온다. 판이 진행 중이면 받지 않는다 (방장 자신은 판 전에 들어온다).
+            var run = AstralKin.Map.RunDirector.Instance;
+            bool inRun = run != null && run.IsSpawned && run.CurrentPhase != AstralKin.Map.RunDirector.Phase.Idle;
+            bool isHost = request.ClientNetworkId == NetworkManager.ServerClientId;
+            if (inRun && !isHost) ok = false;
             response.Approved = ok;
             response.CreatePlayerObject = ok;
             response.Position = SpawnPoint != null ? SpawnPoint(index) : new Vector3((index - 1.5f) * 1.5f, 0f, 0f);
             response.Rotation = Quaternion.identity;
             response.Pending = false;
-            if (!ok) response.Reason = "room is full";
+            if (!ok) response.Reason = inRun && !isHost ? "판이 진행 중이다. 마을로 돌아온 뒤 참가할 수 있다." : "room is full";
         }
 
         void OnClientDisconnected(ulong clientId)

@@ -56,8 +56,20 @@ namespace AstralKin.Meta
 
         public static bool IsOpen => instance != null && (instance.open || instance.result != null) || MetaTreeView.IsOpen;
 
-        void OnEnable() => RunSummary.Settled += OnSettled;
-        void OnDisable() => RunSummary.Settled -= OnSettled;
+        void OnEnable()
+        {
+            RunSummary.Settled += OnSettled;
+            RunDirector.RunStarted += OnRunStarted;
+        }
+
+        void OnDisable()
+        {
+            RunSummary.Settled -= OnSettled;
+            RunDirector.RunStarted -= OnRunStarted;
+        }
+
+        /// <summary>새 판이 시작되면 지난 판 결과 화면을 닫는다 (안 닫으면 시작 아이템 카드를 가린다).</summary>
+        void OnRunStarted(RunDirector run) => result = null;
 
         void OnSettled(RunResult r)
         {

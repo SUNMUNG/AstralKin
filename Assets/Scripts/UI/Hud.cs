@@ -56,7 +56,23 @@ namespace AstralKin.GameUI
         {
             public Image Fill;
             public Image Frame;
+            public Image Icon;
             public Text Value;
+        }
+
+        /// <summary>Q·E·R 칸에 스킬 아이콘을 그린다. null이면 그 칸은 아이콘 없이 둔다.</summary>
+        public void SetSkillIcons(Sprite q, Sprite e, Sprite r)
+        {
+            SetIcon(qSlot, q);
+            SetIcon(eSlot, e);
+            SetIcon(rSlot, r);
+        }
+
+        static void SetIcon(Slot slot, Sprite sprite)
+        {
+            if (slot == null || slot.Icon == null || slot.Icon.sprite == sprite) return;
+            slot.Icon.sprite = sprite;
+            slot.Icon.enabled = sprite != null;
         }
 
         void Awake()
@@ -97,9 +113,10 @@ namespace AstralKin.GameUI
 
             // 아래 가운데: Q, E, R
             // 테스트 기획(이어진 방): 화면 아래 가운데에는 아래쪽 문이 와서, 스킬 칸은 왼쪽 아래로 옮겼다 (TEMP 자리)
+            // 칸은 32×32: 32px 아이콘을 늘리거나 줄이지 않고 그린다.
             qSlot = SkillSlot(root, "Q", new Vector2(12, 10), CooldownShade, true);
-            eSlot = SkillSlot(root, "E", new Vector2(44, 10), CooldownShade, true);
-            rSlot = SkillSlot(root, "R", new Vector2(76, 10), UltColor, false);
+            eSlot = SkillSlot(root, "E", new Vector2(50, 10), CooldownShade, true);
+            rSlot = SkillSlot(root, "R", new Vector2(88, 10), UltColor, false);
 
             // 아래 가운데, 스킬 칸 위: 보스 체력 (보스가 있을 때만)
             var boss = NewRect("Boss", root);
@@ -262,11 +279,14 @@ namespace AstralKin.GameUI
 
         Slot SkillSlot(RectTransform parent, string key, Vector2 pos, Color fillColor, bool shadeFromTop)
         {
-            var size = new Vector2(24, 24);
+            var size = new Vector2(32, 32);
             var slot = new Slot();
             slot.Frame = Box(parent, key + "Frame", pos - Vector2.one, size + Vector2.one * 2, Frame);
             Box(parent, key + "Back", pos, size, Back);
+            // 쿨타임 그림자는 아이콘 위를 덮고, R 게이지는 아이콘 뒤에서 차오른다.
+            if (shadeFromTop) slot.Icon = IconImage(parent, key, pos, size);
             slot.Fill = Box(parent, key + "Fill", pos, size, fillColor);
+            if (!shadeFromTop) slot.Icon = IconImage(parent, key, pos, size);
             slot.Fill.type = Image.Type.Filled;
             slot.Fill.fillMethod = Image.FillMethod.Vertical;
             // 쿨타임은 위에서부터 줄어드는 그림자, R은 아래에서부터 차오르는 게이지.
@@ -276,6 +296,15 @@ namespace AstralKin.GameUI
             keyLabel.text = key;
             slot.Value = Label(parent, key + "Value", pos, size, TextAnchor.MiddleCenter);
             return slot;
+        }
+
+        Image IconImage(RectTransform parent, string key, Vector2 pos, Vector2 size)
+        {
+            var icon = Box(parent, key + "Icon", pos, size, Color.white);
+            icon.sprite = null;
+            icon.enabled = false;
+            icon.raycastTarget = false;
+            return icon;
         }
 
         static Color Hex(int rgb) =>
