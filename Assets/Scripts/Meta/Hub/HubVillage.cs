@@ -172,6 +172,20 @@ namespace AstralKin.Meta
             Say("마을로 돌아왔다.");
         }
 
+        /// <summary>
+        /// 마을에서는 내 체력을 늘 가득 채운다. 별빛 나무의 최대 체력 강화가 캐릭터가 생긴 뒤에 붙어서,
+        /// 처음 들어오면 100/105처럼 덜 찬 채로 보이던 것을 고친다 (마을에서는 다칠 일이 없다).
+        /// </summary>
+        static void KeepFullHealthInVillage(PlayerMotor motor)
+        {
+            if (motor == null) return;
+            var run = RunDirector.Instance;
+            if (run != null && run.CurrentPhase != RunDirector.Phase.Idle) return;
+            var health = motor.GetComponent<PlayerHealth>();
+            if (health == null || health.IsDown || health.Health >= health.MaxHealth) return;
+            health.Heal(health.MaxHealth - health.Health);
+        }
+
         // ---- 안내 글 ----
 
         void BuildUi()
@@ -202,6 +216,7 @@ namespace AstralKin.Meta
 
             var motor = PlayerMotor.Local;
             current = motor != null && Rooms.Room.Current == null ? HubSpot.Nearest(motor.transform.position) : null;
+            KeepFullHealthInVillage(motor);
             bool canUse = current != null && motor.InputEnabled && !PauseMenu.IsOpen;
             prompt.text = canUse ? $"[F] {current.Title}" : "";
 

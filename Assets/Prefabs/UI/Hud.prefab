@@ -51,7 +51,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AstralKin.GameUI.Hud
   pixelCamera: {fileID: 0}
-  fontSize: 8
+  fontSize: 10
 --- !u!114 &2530314513873469582
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -49,6 +49,7 @@ namespace AstralKin.TestSH
         Vector2 dashDir = Vector2.right;
         bool landed;
         GUIStyle style;
+        int hintCheck = -1; // 안내 글은 시험 씬(RunTest_TEMP)에서만 보인다. 실제 흐름에서는 카드와 겹쳐서 숨긴다.
 
         public void Init(PlayerMotor m, DirectionalSpriteAnimator anim)
         {
@@ -218,8 +219,10 @@ namespace AstralKin.TestSH
 
         void OnGUI()
         {
+            if (hintCheck < 0) hintCheck = FindAnyObjectByType<RunTest_TEMP>() != null ? 1 : 0;
+            if (hintCheck == 0) return;
             style ??= new GUIStyle(GUI.skin.label) { fontSize = 13, normal = { textColor = Color.white } };
-            GUI.Label(new Rect(12f, Screen.height - 138f, 600f, 22f), $"[F4] 구르기 이펙트 (TEMP): {ModeNames[Mode]}", style);
+            GUI.Label(new Rect(12f, Screen.height - 138f - RunTest_TEMP.GuiLift_TEMP, 600f, 22f), $"[F4] 구르기 이펙트 (TEMP): {ModeNames[Mode]}", style);
         }
     }
 }

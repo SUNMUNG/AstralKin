@@ -49,6 +49,12 @@ namespace AstralKin.GameUI
             kit.Button(mainButtons, "Quit", new Vector2(x, 62), new Vector2(120, 22), "게임 종료", Quit);
 
             message = kit.Label(root, "Message", new Vector2(0, 50), new Vector2(MenuKit.RefWidth, 12), "", TextAnchor.MiddleCenter, 8, MenuKit.Gold);
+            // 참가 거절·끊김으로 돌아왔으면 이유를 보여 준다.
+            if (!string.IsNullOrEmpty(SessionLaunch.TitleMessage))
+            {
+                message.text = SessionLaunch.TitleMessage;
+                SessionLaunch.TitleMessage = "";
+            }
         }
 
         void Update()

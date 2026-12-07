@@ -18,15 +18,22 @@ namespace AstralKin.Net
         public const string HubScene = "Hub";
 
         public static Mode Pending { get; private set; }
+
+        /// <summary>참가하지 못했거나 방에서 끊겨 타이틀로 돌아왔을 때 타이틀에 보여 줄 이유. 타이틀이 읽고 지운다.</summary>
+        public static string TitleMessage = "";
+
+        /// <summary>메뉴에서 스스로 나가는 중이면 true. 이때의 끊김은 '쫓겨남'으로 보지 않는다.</summary>
+        public static bool Leaving { get; private set; }
         public static string Address { get; private set; } = "127.0.0.1";
 
         /// <summary>마을에서 방을 연다 (혼자 하기 포함).</summary>
-        public static void RequestHost() { Pending = Mode.Host; }
+        public static void RequestHost() { Pending = Mode.Host; Leaving = false; }
 
         /// <summary>마을에서 이 주소의 방에 참가한다.</summary>
         public static void RequestJoin(string address)
         {
             Pending = Mode.Client;
+            Leaving = false;
             Address = string.IsNullOrWhiteSpace(address) ? "127.0.0.1" : address.Trim();
         }
 
@@ -47,6 +54,7 @@ namespace AstralKin.Net
         public static void LeaveTo(string sceneName)
         {
             Pending = Mode.None;
+            Leaving = true;
             var nm = NetworkManager.Singleton;
             if (nm != null)
             {
