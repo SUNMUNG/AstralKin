@@ -51,6 +51,10 @@ namespace AstralKin.Net
             transport = GetComponent<UnityTransport>();
             // 창이 뒤로 가도 게임이 멈추지 않아야 접속이 끊기지 않는다.
             Application.runInBackground = true;
+            // 시험용 실행 인자 -port N: 한 PC에서 여러 판을 따로 돌릴 때 포트를 바꾼다 (IP 접속에만 쓰인다).
+            var args = System.Environment.GetCommandLineArgs();
+            for (int i = 0; i + 1 < args.Length; i++)
+                if (args[i] == "-port" && ushort.TryParse(args[i + 1], out ushort p) && p > 0) port = p;
         }
 
         void OnDestroy()
