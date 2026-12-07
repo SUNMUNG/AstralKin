@@ -1,0 +1,7507 @@
+fileFormatVersion: 2
+guid: f305e68c65d888d4e886bb9d0ab3b7c6
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 3558941461762368140
+    second: x72_dungeon_TEMP_0
+  - first:
+      213: -6285690181829486629
+    second: x72_dungeon_TEMP_1
+  - first:
+      213: -8961533833126753246
+    second: x72_dungeon_TEMP_2
+  - first:
+      213: 8750520461669130379
+    second: x72_dungeon_TEMP_3
+  - first:
+      213: 4306871671078242641
+    second: x72_dungeon_TEMP_4
+  - first:
+      213: -748033925911842745
+    second: x72_dungeon_TEMP_5
+  - first:
+      213: -1382952901351699363
+    second: x72_dungeon_TEMP_6
+  - first:
+      213: 1183633145542990167
+    second: x72_dungeon_TEMP_7
+  - first:
+      213: -7935290340554443528
+    second: x72_dungeon_TEMP_8
+  - first:
+      213: -6399572933545133780
+    second: x72_dungeon_TEMP_9
+  - first:
+      213: 1378545148777847282
+    second: x72_dungeon_TEMP_10
+  - first:
+      213: -8050428308653656370
+    second: x72_dungeon_TEMP_11
+  - first:
+      213: 4728790259945730207
+    second: x72_dungeon_TEMP_12
+  - first:
+      213: -2319615833956284401
+    second: x72_dungeon_TEMP_13
+  - first:
+      213: 1211478599724253582
+    second: x72_dungeon_TEMP_14
+  - first:
+      213: 456725515021605700
+    second: x72_dungeon_TEMP_15
+  - first:
+      213: -1530533921744464940
+    second: x72_dungeon_TEMP_16
+  - first:
+      213: -6564733965460583778
+    second: x72_dungeon_TEMP_17
+  - first:
+      213: -440736020113931698
+    second: x72_dungeon_TEMP_18
+  - first:
+      213: -7728303671937275915
+    second: x72_dungeon_TEMP_19
+  - first:
+      213: 1566094164882661374
+    second: x72_dungeon_TEMP_20
+  - first:
+      213: -1274304427123662832
+    second: x72_dungeon_TEMP_21
+  - first:
+      213: 1161516860862709982
+    second: x72_dungeon_TEMP_22
+  - first:
+      213: 1145537143427204591
+    second: x72_dungeon_TEMP_23
+  - first:
+      213: 8028289947608509876
+    second: x72_dungeon_TEMP_24
+  - first:
+      213: -1940705527607830219
+    second: x72_dungeon_TEMP_25
+  - first:
+      213: 861827598768498834
+    second: x72_dungeon_TEMP_26
+  - first:
+      213: -8310593594387259976
+    second: x72_dungeon_TEMP_27
+  - first:
+      213: -7895028428562252642
+    second: x72_dungeon_TEMP_28
+  - first:
+      213: -7717824999536451109
+    second: x72_dungeon_TEMP_29
+  - first:
+      213: -6179149473596542965
+    second: x72_dungeon_TEMP_30
+  - first:
+      213: -132016521994392396
+    second: x72_dungeon_TEMP_31
+  - first:
+      213: 3498126781306564236
+    second: x72_dungeon_TEMP_32
+  - first:
+      213: -6138877093760793520
+    second: x72_dungeon_TEMP_33
+  - first:
+      213: 7873980725318939987
+    second: x72_dungeon_TEMP_34
+  - first:
+      213: 7847334565714057055
+    second: x72_dungeon_TEMP_35
+  - first:
+      213: -4422210820347505651
+    second: x72_dungeon_TEMP_36
+  - first:
+      213: -6729205496897724310
+    second: x72_dungeon_TEMP_37
+  - first:
+      213: -93089173860853005
+    second: x72_dungeon_TEMP_38
+  - first:
+      213: 4538754226842877345
+    second: x72_dungeon_TEMP_39
+  - first:
+      213: 2775971506892063046
+    second: x72_dungeon_TEMP_40
+  - first:
+      213: 2426452920119509402
+    second: x72_dungeon_TEMP_41
+  - first:
+      213: 2407450872715331042
+    second: x72_dungeon_TEMP_42
+  - first:
+      213: 4806077695302995714
+    second: x72_dungeon_TEMP_43
+  - first:
+      213: 3913123996007446114
+    second: x72_dungeon_TEMP_44
+  - first:
+      213: -7942813226543688592
+    second: x72_dungeon_TEMP_45
+  - first:
+      213: -7476426179952298190
+    second: x72_dungeon_TEMP_46
+  - first:
+      213: 6939383472457783233
+    second: x72_dungeon_TEMP_47
+  - first:
+      213: 4287133062551564574
+    second: x72_dungeon_TEMP_48
+  - first:
+      213: 8391271396485804656
+    second: x72_dungeon_TEMP_49
+  - first:
+      213: -5053934235929912448
+    second: x72_dungeon_TEMP_50
+  - first:
+      213: -8046893651156827609
+    second: x72_dungeon_TEMP_51
+  - first:
+      213: -8495690919719153383
+    second: x72_dungeon_TEMP_52
+  - first:
+      213: -7511272304629157723
+    second: x72_dungeon_TEMP_53
+  - first:
+      213: -2184468751901155955
+    second: x72_dungeon_TEMP_54
+  - first:
+      213: 8457971728885331801
+    second: x72_dungeon_TEMP_55
+  - first:
+      213: 5710512373288279434
+    second: x72_dungeon_TEMP_56
+  - first:
+      213: 5902727085695152556
+    second: x72_dungeon_TEMP_57
+  - first:
+      213: -4089137788804628858
+    second: x72_dungeon_TEMP_58
+  - first:
+      213: -5965975989416172570
+    second: x72_dungeon_TEMP_59
+  - first:
+      213: -3285552914880606567
+    second: x72_dungeon_TEMP_60
+  - first:
+      213: -4637890107045443205
+    second: x72_dungeon_TEMP_61
+  - first:
+      213: 4672508916939420973
+    second: x72_dungeon_TEMP_62
+  - first:
+      213: 4593022763279466666
+    second: x72_dungeon_TEMP_63
+  - first:
+      213: 3397386295799739188
+    second: x72_dungeon_TEMP_64
+  - first:
+      213: 709071655695912975
+    second: x72_dungeon_TEMP_65
+  - first:
+      213: -9029068171168359844
+    second: x72_dungeon_TEMP_66
+  - first:
+      213: 4476458126988277564
+    second: x72_dungeon_TEMP_67
+  - first:
+      213: 2347241953981790692
+    second: x72_dungeon_TEMP_68
+  - first:
+      213: -2914509160047890920
+    second: x72_dungeon_TEMP_69
+  - first:
+      213: -1972335258176110293
+    second: x72_dungeon_TEMP_70
+  - first:
+      213: -318444384879810638
+    second: x72_dungeon_TEMP_71
+  - first:
+      213: 7512755464243204440
+    second: x72_dungeon_TEMP_72
+  - first:
+      213: -7979678365718139757
+    second: x72_dungeon_TEMP_73
+  - first:
+      213: -3552601961475310423
+    second: x72_dungeon_TEMP_74
+  - first:
+      213: 7902512730141023175
+    second: x72_dungeon_TEMP_75
+  - first:
+      213: 1317280160908760817
+    second: x72_dungeon_TEMP_76
+  - first:
+      213: 6354275541642540387
+    second: x72_dungeon_TEMP_77
+  - first:
+      213: 1379362377921880050
+    second: x72_dungeon_TEMP_78
+  - first:
+      213: -7096720340716984200
+    second: x72_dungeon_TEMP_79
+  - first:
+      213: -4498334730337164905
+    second: x72_dungeon_TEMP_80
+  - first:
+      213: 2817130189390989174
+    second: x72_dungeon_TEMP_81
+  - first:
+      213: -5684359822975749487
+    second: x72_dungeon_TEMP_82
+  - first:
+      213: -2040886480469898749
+    second: x72_dungeon_TEMP_83
+  - first:
+      213: 322548510124620856
+    second: x72_dungeon_TEMP_84
+  - first:
+      213: 3970222289680569693
+    second: x72_dungeon_TEMP_85
+  - first:
+      213: 4099095721019916750
+    second: x72_dungeon_TEMP_86
+  - first:
+      213: 2976580498231954129
+    second: x72_dungeon_TEMP_87
+  - first:
+      213: 8609197463154489671
+    second: x72_dungeon_TEMP_88
+  - first:
+      213: -7652256871464245149
+    second: x72_dungeon_TEMP_89
+  - first:
+      213: -5653826469677596546
+    second: x72_dungeon_TEMP_90
+  - first:
+      213: -1892419981127601308
+    second: x72_dungeon_TEMP_91
+  - first:
+      213: 2981719650866519921
+    second: x72_dungeon_TEMP_92
+  - first:
+      213: 5427203754799401266
+    second: x72_dungeon_TEMP_93
+  - first:
+      213: -3795768227956199184
+    second: x72_dungeon_TEMP_94
+  - first:
+      213: -412883028325223744
+    second: x72_dungeon_TEMP_95
+  - first:
+      213: -2829458607443220900
+    second: x72_dungeon_TEMP_96
+  - first:
+      213: 1029836025521639564
+    second: x72_dungeon_TEMP_97
+  - first:
+      213: 4222025991731957507
+    second: x72_dungeon_TEMP_98
+  - first:
+      213: -7869045222640760454
+    second: x72_dungeon_TEMP_99
+  - first:
+      213: -3973314081997663494
+    second: x72_dungeon_TEMP_100
+  - first:
+      213: 2896400495085336105
+    second: x72_dungeon_TEMP_101
+  - first:
+      213: -8857759079037960264
+    second: x72_dungeon_TEMP_102
+  - first:
+      213: 8609320801838184624
+    second: x72_dungeon_TEMP_103
+  - first:
+      213: -7453175125996692498
+    second: x72_dungeon_TEMP_104
+  - first:
+      213: 3054588725454034428
+    second: x72_dungeon_TEMP_105
+  - first:
+      213: 6824784131963396930
+    second: x72_dungeon_TEMP_106
+  - first:
+      213: -4881241087561189207
+    second: x72_dungeon_TEMP_107
+  - first:
+      213: 8613453847171948901
+    second: x72_dungeon_TEMP_108
+  - first:
+      213: -4195859326122002601
+    second: x72_dungeon_TEMP_109
+  - first:
+      213: -1336822606141782789
+    second: x72_dungeon_TEMP_110
+  - first:
+      213: 6598029684937055679
+    second: x72_dungeon_TEMP_111
+  - first:
+      213: 8125299644007677675
+    second: x72_dungeon_TEMP_112
+  - first:
+      213: 4073591261870020805
+    second: x72_dungeon_TEMP_113
+  - first:
+      213: 6841083781033023502
+    second: x72_dungeon_TEMP_114
+  - first:
+      213: -4246672641935693809
+    second: x72_dungeon_TEMP_115
+  - first:
+      213: -493426922708799151
+    second: x72_dungeon_TEMP_116
+  - first:
+      213: -3251239649179267948
+    second: x72_dungeon_TEMP_117
+  - first:
+      213: 93525267100335501
+    second: x72_dungeon_TEMP_118
+  - first:
+      213: -1230717771096127053
+    second: x72_dungeon_TEMP_119
+  - first:
+      213: 3677550412476593146
+    second: x72_dungeon_TEMP_120
+  - first:
+      213: 2675596125225967200
+    second: x72_dungeon_TEMP_121
+  - first:
+      213: 7954031058850406952
+    second: x72_dungeon_TEMP_122
+  - first:
+      213: 9138531111772070305
+    second: x72_dungeon_TEMP_123
+  - first:
+      213: -8142889912950732662
+    second: x72_dungeon_TEMP_124
+  - first:
+      213: -1061553474453186190
+    second: x72_dungeon_TEMP_125
+  - first:
+      213: 8052100135305955036
+    second: x72_dungeon_TEMP_126
+  - first:
+      213: 2185698354596147322
+    second: x72_dungeon_TEMP_127
+  - first:
+      213: -6291980365231609888
+    second: x72_dungeon_TEMP_128
+  - first:
+      213: 1056754254536668556
+    second: x72_dungeon_TEMP_129
+  - first:
+      213: 4493879791638892326
+    second: x72_dungeon_TEMP_130
+  - first:
+      213: 8933520100320044054
+    second: x72_dungeon_TEMP_131
+  - first:
+      213: -4499153240385993318
+    second: x72_dungeon_TEMP_132
+  - first:
+      213: 6063430639327850184
+    second: x72_dungeon_TEMP_133
+  - first:
+      213: 8264119346679818558
+    second: x72_dungeon_TEMP_134
+  - first:
+      213: -8241129354981429165
+    second: x72_dungeon_TEMP_135
+  - first:
+      213: -1618423179605353011
+    second: x72_dungeon_TEMP_136
+  - first:
+      213: 7298183794547854022
+    second: x72_dungeon_TEMP_137
+  - first:
+      213: -4264250221589001571
+    second: x72_dungeon_TEMP_138
+  - first:
+      213: -3593865653307362774
+    second: x72_dungeon_TEMP_139
+  - first:
+      213: -6835136301314215688
+    second: x72_dungeon_TEMP_140
+  - first:
+      213: 8800938253008040775
+    second: x72_dungeon_TEMP_141
+  - first:
+      213: 6543405602219430445
+    second: x72_dungeon_TEMP_142
+  - first:
+      213: -6618670470082438152
+    second: x72_dungeon_TEMP_143
+  - first:
+      213: -5457541067984209892
+    second: x72_dungeon_TEMP_144
+  - first:
+      213: 6597068597097014187
+    second: x72_dungeon_TEMP_145
+  - first:
+      213: -2688077066248789188
+    second: x72_dungeon_TEMP_146
+  - first:
+      213: -1249171623203906011
+    second: x72_dungeon_TEMP_147
+  - first:
+      213: -8949119721737984257
+    second: x72_dungeon_TEMP_148
+  - first:
+      213: 1716127831955040025
+    second: x72_dungeon_TEMP_149
+  - first:
+      213: -8329667864821370257
+    second: x72_dungeon_TEMP_150
+  - first:
+      213: 7992041876616950260
+    second: x72_dungeon_TEMP_151
+  - first:
+      213: -765022078960089670
+    second: x72_dungeon_TEMP_152
+  - first:
+      213: -1784710040624651539
+    second: x72_dungeon_TEMP_153
+  - first:
+      213: -1304621354685372108
+    second: x72_dungeon_TEMP_154
+  - first:
+      213: -6926866011749300073
+    second: x72_dungeon_TEMP_155
+  - first:
+      213: -4235354586330458722
+    second: x72_dungeon_TEMP_156
+  - first:
+      213: -6647549543454776797
+    second: x72_dungeon_TEMP_157
+  - first:
+      213: 7789420237294395456
+    second: x72_dungeon_TEMP_158
+  - first:
+      213: -6944900699166020310
+    second: x72_dungeon_TEMP_159
+  - first:
+      213: 1457019132860954889
+    second: x72_dungeon_TEMP_160
+  - first:
+      213: 6101458305345910026
+    second: x72_dungeon_TEMP_161
+  - first:
+      213: 8122561810486777633
+    second: x72_dungeon_TEMP_162
+  - first:
+      213: 2480112003787645204
+    second: x72_dungeon_TEMP_163
+  - first:
+      213: 539152443464267826
+    second: x72_dungeon_TEMP_164
+  - first:
+      213: 7496752600994299230
+    second: x72_dungeon_TEMP_165
+  - first:
+      213: -2414858558675302723
+    second: x72_dungeon_TEMP_166
+  - first:
+      213: -3092266884938780715
+    second: x72_dungeon_TEMP_167
+  - first:
+      213: -2406194400173463954
+    second: x72_dungeon_TEMP_168
+  - first:
+      213: 7460476430474630011
+    second: x72_dungeon_TEMP_169
+  - first:
+      213: 3941977593233610168
+    second: x72_dungeon_TEMP_170
+  - first:
+      213: 8568742101279067776
+    second: x72_dungeon_TEMP_171
+  - first:
+      213: 1914138040932037326
+    second: x72_dungeon_TEMP_172
+  - first:
+      213: -1816872107808087741
+    second: x72_dungeon_TEMP_173
+  - first:
+      213: 6643512384968907644
+    second: x72_dungeon_TEMP_174
+  - first:
+      213: -9126114562735656852
+    second: x72_dungeon_TEMP_175
+  - first:
+      213: 1914206114759484354
+    second: x72_dungeon_TEMP_176
+  - first:
+      213: 4471962226810890743
+    second: x72_dungeon_TEMP_177
+  - first:
+      213: 4697204582539529072
+    second: x72_dungeon_TEMP_178
+  - first:
+      213: 4037936072674326662
+    second: x72_dungeon_TEMP_179
+  - first:
+      213: 227432715126048910
+    second: x72_dungeon_TEMP_180
+  - first:
+      213: 4417209736443561154
+    second: x72_dungeon_TEMP_181
+  - first:
+      213: 8972333824928227250
+    second: x72_dungeon_TEMP_182
+  - first:
+      213: -4104565876246704284
+    second: x72_dungeon_TEMP_183
+  - first:
+      213: 2029208414962319025
+    second: x72_dungeon_TEMP_184
+  - first:
+      213: 2827421880420663113
+    second: x72_dungeon_TEMP_185
+  - first:
+      213: -8236330798505382249
+    second: x72_dungeon_TEMP_186
+  - first:
+      213: -2108272894112679312
+    second: x72_dungeon_TEMP_187
+  - first:
+      213: -3479346686357292866
+    second: x72_dungeon_TEMP_188
+  - first:
+      213: -4762147918067736132
+    second: x72_dungeon_TEMP_189
+  - first:
+      213: 1623806420466813007
+    second: x72_dungeon_TEMP_190
+  - first:
+      213: 1527656864009310345
+    second: x72_dungeon_TEMP_191
+  - first:
+      213: -2110429768282848736
+    second: x72_dungeon_TEMP_192
+  - first:
+      213: -7623839799339400134
+    second: x72_dungeon_TEMP_193
+  - first:
+      213: -4723943852587076502
+    second: x72_dungeon_TEMP_194
+  - first:
+      213: -5996406213769999807
+    second: x72_dungeon_TEMP_195
+  - first:
+      213: 4107154422950699378
+    second: x72_dungeon_TEMP_196
+  - first:
+      213: 5436812113334593314
+    second: x72_dungeon_TEMP_197
+  - first:
+      213: 4380779270103014494
+    second: x72_dungeon_TEMP_198
+  - first:
+      213: -3126511013610176911
+    second: x72_dungeon_TEMP_199
+  - first:
+      213: -2915138404921381232
+    second: x72_dungeon_TEMP_200
+  - first:
+      213: 6910930954417012823
+    second: x72_dungeon_TEMP_201
+  - first:
+      213: 1158690709728464583
+    second: x72_dungeon_TEMP_202
+  - first:
+      213: -7367231418539495757
+    second: x72_dungeon_TEMP_203
+  - first:
+      213: 2150737701576260994
+    second: x72_dungeon_TEMP_204
+  - first:
+      213: -229494979704438712
+    second: x72_dungeon_TEMP_205
+  - first:
+      213: 4364644051053465209
+    second: x72_dungeon_TEMP_206
+  - first:
+      213: -6683335528117720331
+    second: x72_dungeon_TEMP_207
+  - first:
+      213: 4773816703172860627
+    second: x72_dungeon_TEMP_208
+  - first:
+      213: -6445599570939236012
+    second: x72_dungeon_TEMP_209
+  - first:
+      213: -7584996240987540210
+    second: x72_dungeon_TEMP_210
+  - first:
+      213: 6735907764955822790
+    second: x72_dungeon_TEMP_211
+  - first:
+      213: 7845734146425667256
+    second: x72_dungeon_TEMP_212
+  - first:
+      213: -5446832441763382381
+    second: x72_dungeon_TEMP_213
+  - first:
+      213: -6866942238146383540
+    second: x72_dungeon_TEMP_214
+  - first:
+      213: 8775453168425669489
+    second: x72_dungeon_TEMP_215
+  - first:
+      213: -3651643602166008752
+    second: x72_dungeon_TEMP_216
+  - first:
+      213: 3789045713703694873
+    second: x72_dungeon_TEMP_217
+  - first:
+      213: -7759572219825670766
+    second: x72_dungeon_TEMP_218
+  - first:
+      213: -321283140678895242
+    second: x72_dungeon_TEMP_219
+  - first:
+      213: 6364984015097414171
+    second: x72_dungeon_TEMP_220
+  - first:
+      213: 8119551334628781017
+    second: x72_dungeon_TEMP_221
+  - first:
+      213: -4657562064344739107
+    second: x72_dungeon_TEMP_222
+  - first:
+      213: 7340911726603581072
+    second: x72_dungeon_TEMP_223
+  - first:
+      213: 4990510221213939584
+    second: x72_dungeon_TEMP_224
+  - first:
+      213: -7151589267084743954
+    second: x72_dungeon_TEMP_225
+  - first:
+      213: 4905155492714165870
+    second: x72_dungeon_TEMP_226
+  - first:
+      213: -3168207303956025881
+    second: x72_dungeon_TEMP_227
+  - first:
+      213: 9012651944336939681
+    second: x72_dungeon_TEMP_228
+  - first:
+      213: 5955546697888087813
+    second: x72_dungeon_TEMP_229
+  - first:
+      213: 8764503364617298243
+    second: x72_dungeon_TEMP_230
+  - first:
+      213: 1176239274450203537
+    second: x72_dungeon_TEMP_231
+  - first:
+      213: 5107318636526379700
+    second: x72_dungeon_TEMP_232
+  - first:
+      213: 8640418861024340282
+    second: x72_dungeon_TEMP_233
+  - first:
+      213: -5662494633329607630
+    second: x72_dungeon_TEMP_234
+  - first:
+      213: -309682958334505055
+    second: x72_dungeon_TEMP_235
+  - first:
+      213: 2793235908759752276
+    second: x72_dungeon_TEMP_236
+  - first:
+      213: 6579230434892114961
+    second: x72_dungeon_TEMP_237
+  - first:
+      213: 9108874425496288895
+    second: x72_dungeon_TEMP_238
+  - first:
+      213: 4189621076375175750
+    second: x72_dungeon_TEMP_239
+  - first:
+      213: -8959713176102873139
+    second: x72_dungeon_TEMP_240
+  - first:
+      213: -3370230070641782903
+    second: x72_dungeon_TEMP_241
+  - first:
+      213: -4691522844165522059
+    second: x72_dungeon_TEMP_242
+  - first:
+      213: 267661163360980145
+    second: x72_dungeon_TEMP_243
+  - first:
+      213: -933421013407182475
+    second: x72_dungeon_TEMP_244
+  - first:
+      213: -890342730340299629
+    second: x72_dungeon_TEMP_245
+  - first:
+      213: 5480536185148288313
+    second: x72_dungeon_TEMP_246
+  - first:
+      213: 7117340738445060303
+    second: x72_dungeon_TEMP_247
+  - first:
+      213: 9006507467480985196
+    second: x72_dungeon_TEMP_248
+  - first:
+      213: -718735980536757999
+    second: x72_dungeon_TEMP_249
+  - first:
+      213: 7651038364237968184
+    second: x72_dungeon_TEMP_250
+  - first:
+      213: -457577372248952111
+    second: x72_dungeon_TEMP_251
+  - first:
+      213: 7351598685790693012
+    second: x72_dungeon_TEMP_252
+  - first:
+      213: 7906781190861683388
+    second: x72_dungeon_TEMP_253
+  - first:
+      213: -4542385866552233773
+    second: x72_dungeon_TEMP_254
+  - first:
+      213: 4522510644202183875
+    second: x72_dungeon_TEMP_255
+  - first:
+      213: -7634089423297500145
+    second: x72_dungeon_TEMP_256
+  - first:
+      213: 8919513203106064487
+    second: x72_dungeon_TEMP_257
+  - first:
+      213: -4229360820250622416
+    second: x72_dungeon_TEMP_258
+  - first:
+      213: 6147205358830151748
+    second: x72_dungeon_TEMP_259
+  - first:
+      213: 5441539656227248973
+    second: x72_dungeon_TEMP_260
+  - first:
+      213: -1637403747131318137
+    second: x72_dungeon_TEMP_261
+  - first:
+      213: 1889469864632826177
+    second: x72_dungeon_TEMP_262
+  - first:
+      213: -8092524602245222130
+    second: x72_dungeon_TEMP_263
+  - first:
+      213: 7943383108454961405
+    second: x72_dungeon_TEMP_264
+  - first:
+      213: -8354730655784701451
+    second: x72_dungeon_TEMP_265
+  - first:
+      213: -2177599991733339034
+    second: x72_dungeon_TEMP_266
+  - first:
+      213: 5425500896904483383
+    second: x72_dungeon_TEMP_267
+  - first:
+      213: -1293429265025886359
+    second: x72_dungeon_TEMP_268
+  - first:
+      213: 284738885777371271
+    second: x72_dungeon_TEMP_269
+  - first:
+      213: -6644473583622382121
+    second: x72_dungeon_TEMP_270
+  - first:
+      213: -2040491190204032387
+    second: x72_dungeon_TEMP_271
+  - first:
+      213: -4809449000594262657
+    second: x72_dungeon_TEMP_272
+  - first:
+      213: -8262230120503809367
+    second: x72_dungeon_TEMP_273
+  - first:
+      213: -8881621439398039976
+    second: x72_dungeon_TEMP_274
+  - first:
+      213: -7054641401040844490
+    second: x72_dungeon_TEMP_275
+  - first:
+      213: -551922126202243744
+    second: x72_dungeon_TEMP_276
+  - first:
+      213: -4853041298589402803
+    second: x72_dungeon_TEMP_277
+  - first:
+      213: -7506360376046549252
+    second: x72_dungeon_TEMP_278
+  - first:
+      213: -6147039334590297168
+    second: x72_dungeon_TEMP_279
+  - first:
+      213: -8912735319035395290
+    second: x72_dungeon_TEMP_280
+  - first:
+      213: -8096457618866359362
+    second: x72_dungeon_TEMP_281
+  - first:
+      213: 6371011028462790009
+    second: x72_dungeon_TEMP_282
+  - first:
+      213: -8691815835224292591
+    second: x72_dungeon_TEMP_283
+  - first:
+      213: -6543109875399867317
+    second: x72_dungeon_TEMP_284
+  - first:
+      213: -5495827807706902824
+    second: x72_dungeon_TEMP_285
+  - first:
+      213: -855376258197012456
+    second: x72_dungeon_TEMP_286
+  - first:
+      213: -6060024478918589767
+    second: x72_dungeon_TEMP_287
+  - first:
+      213: -7309947108078820276
+    second: x72_dungeon_TEMP_288
+  - first:
+      213: -3911642839993765726
+    second: x72_dungeon_TEMP_289
+  - first:
+      213: -6132611371079016925
+    second: x72_dungeon_TEMP_290
+  - first:
+      213: 6789889364991218933
+    second: x72_dungeon_TEMP_291
+  - first:
+      213: -7792592976086747655
+    second: x72_dungeon_TEMP_292
+  - first:
+      213: 4882398926280049856
+    second: x72_dungeon_TEMP_293
+  - first:
+      213: -717243455893778385
+    second: x72_dungeon_TEMP_294
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 1
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 16
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationMethod: 0
+  spriteTessellationDetail: -1
+  spriteGeometrySubdivision: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 4096
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_0
+      rect:
+        serializedVersion: 2
+        x: 15
+        y: 377
+        width: 98
+        height: 131
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c8261c44766e36130800000000000000
+      internalID: 3558941461762368140
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_1
+      rect:
+        serializedVersion: 2
+        x: 127
+        y: 479
+        width: 17
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bd794e7251eb4c8a0800000000000000
+      internalID: -6285690181829486629
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_2
+      rect:
+        serializedVersion: 2
+        x: 143
+        y: 479
+        width: 18
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 22cc5d1857c32a380800000000000000
+      internalID: -8961533833126753246
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_3
+      rect:
+        serializedVersion: 2
+        x: 159
+        y: 479
+        width: 33
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b8063956ff7107970800000000000000
+      internalID: 8750520461669130379
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_4
+      rect:
+        serializedVersion: 2
+        x: 191
+        y: 479
+        width: 17
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 159cfcf47f415cb30800000000000000
+      internalID: 4306871671078242641
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_5
+      rect:
+        serializedVersion: 2
+        x: 207
+        y: 479
+        width: 17
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 740751e8b137e95f0800000000000000
+      internalID: -748033925911842745
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_6
+      rect:
+        serializedVersion: 2
+        x: 223
+        y: 479
+        width: 18
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d5c06d5d9a3cecce0800000000000000
+      internalID: -1382952901351699363
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_7
+      rect:
+        serializedVersion: 2
+        x: 239
+        y: 479
+        width: 18
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 759d770231c1d6010800000000000000
+      internalID: 1183633145542990167
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_8
+      rect:
+        serializedVersion: 2
+        x: 255
+        y: 482
+        width: 17
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8f4f9ad6a7f20e190800000000000000
+      internalID: -7935290340554443528
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_9
+      rect:
+        serializedVersion: 2
+        x: 292
+        y: 488
+        width: 8
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c2976d5c2562037a0800000000000000
+      internalID: -6399572933545133780
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_10
+      rect:
+        serializedVersion: 2
+        x: 306
+        y: 480
+        width: 12
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2f9ddbb4283912310800000000000000
+      internalID: 1378545148777847282
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_11
+      rect:
+        serializedVersion: 2
+        x: 322
+        y: 480
+        width: 12
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ec633f43b12274090800000000000000
+      internalID: -8050428308653656370
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_12
+      rect:
+        serializedVersion: 2
+        x: 338
+        y: 480
+        width: 12
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f90746defa900a140800000000000000
+      internalID: 4728790259945730207
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_13
+      rect:
+        serializedVersion: 2
+        x: 371
+        y: 479
+        width: 11
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f080aa950b11fcfd0800000000000000
+      internalID: -2319615833956284401
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_14
+      rect:
+        serializedVersion: 2
+        x: 387
+        y: 479
+        width: 11
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e814d852e5900d010800000000000000
+      internalID: 1211478599724253582
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_15
+      rect:
+        serializedVersion: 2
+        x: 403
+        y: 479
+        width: 11
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 44b58b2af6d965600800000000000000
+      internalID: 456725515021605700
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_16
+      rect:
+        serializedVersion: 2
+        x: 419
+        y: 479
+        width: 11
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4d35cbdd18372cae0800000000000000
+      internalID: -1530533921744464940
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_17
+      rect:
+        serializedVersion: 2
+        x: 435
+        y: 480
+        width: 11
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e9ac7c76d3165e4a0800000000000000
+      internalID: -6564733965460583778
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_18
+      rect:
+        serializedVersion: 2
+        x: 450
+        y: 481
+        width: 13
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e42c361cce032e9f0800000000000000
+      internalID: -440736020113931698
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_19
+      rect:
+        serializedVersion: 2
+        x: 467
+        y: 479
+        width: 11
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5f7e4d5b1cc8fb490800000000000000
+      internalID: -7728303671937275915
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_20
+      rect:
+        serializedVersion: 2
+        x: 483
+        y: 479
+        width: 11
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: eff94ae6852ebb510800000000000000
+      internalID: 1566094164882661374
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_21
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 447
+        width: 17
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 010269500e2c05ee0800000000000000
+      internalID: -1274304427123662832
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_22
+      rect:
+        serializedVersion: 2
+        x: 144
+        y: 447
+        width: 17
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ed049545e698e1010800000000000000
+      internalID: 1161516860862709982
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_23
+      rect:
+        serializedVersion: 2
+        x: 160
+        y: 447
+        width: 17
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fe58efe66f3c5ef00800000000000000
+      internalID: 1145537143427204591
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_24
+      rect:
+        serializedVersion: 2
+        x: 176
+        y: 447
+        width: 17
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4bd6b01fb273a6f60800000000000000
+      internalID: 8028289947608509876
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_25
+      rect:
+        serializedVersion: 2
+        x: 192
+        y: 447
+        width: 17
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5395c4dda9a3115e0800000000000000
+      internalID: -1940705527607830219
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_26
+      rect:
+        serializedVersion: 2
+        x: 208
+        y: 449
+        width: 17
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 298693a82a3d5fb00800000000000000
+      internalID: 861827598768498834
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_27
+      rect:
+        serializedVersion: 2
+        x: 224
+        y: 448
+        width: 17
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8bd19e54827daac80800000000000000
+      internalID: -8310593594387259976
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_28
+      rect:
+        serializedVersion: 2
+        x: 240
+        y: 447
+        width: 17
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e9cbfef49793f6290800000000000000
+      internalID: -7895028428562252642
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_29
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 451
+        width: 17
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bd12000cd07c4e490800000000000000
+      internalID: -7717824999536451109
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_30
+      rect:
+        serializedVersion: 2
+        x: 290
+        y: 448
+        width: 12
+        height: 39
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b007c34da404f3aa0800000000000000
+      internalID: -6179149473596542965
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_31
+      rect:
+        serializedVersion: 2
+        x: 306
+        y: 448
+        width: 12
+        height: 26
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4bcaa063cabfa2ef0800000000000000
+      internalID: -132016521994392396
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_32
+      rect:
+        serializedVersion: 2
+        x: 322
+        y: 448
+        width: 12
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c8eee0316c7db8030800000000000000
+      internalID: 3498126781306564236
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_33
+      rect:
+        serializedVersion: 2
+        x: 338
+        y: 448
+        width: 12
+        height: 26
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0540b92fec35ecaa0800000000000000
+      internalID: -6138877093760793520
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_34
+      rect:
+        serializedVersion: 2
+        x: 371
+        y: 455
+        width: 12
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 35578e460cff54d60800000000000000
+      internalID: 7873980725318939987
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_35
+      rect:
+        serializedVersion: 2
+        x: 387
+        y: 455
+        width: 12
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f57d707e53557ec60800000000000000
+      internalID: 7847334565714057055
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_36
+      rect:
+        serializedVersion: 2
+        x: 403
+        y: 455
+        width: 12
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d045c4350b621a2c0800000000000000
+      internalID: -4422210820347505651
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_37
+      rect:
+        serializedVersion: 2
+        x: 419
+        y: 455
+        width: 12
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a602ec0e04f0d92a0800000000000000
+      internalID: -6729205496897724310
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_38
+      rect:
+        serializedVersion: 2
+        x: 435
+        y: 456
+        width: 12
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3fad69bb3e745bef0800000000000000
+      internalID: -93089173860853005
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_39
+      rect:
+        serializedVersion: 2
+        x: 450
+        y: 457
+        width: 13
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1adb5c50ce4ecfe30800000000000000
+      internalID: 4538754226842877345
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_40
+      rect:
+        serializedVersion: 2
+        x: 467
+        y: 455
+        width: 12
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 64148e6b06b368620800000000000000
+      internalID: 2775971506892063046
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_41
+      rect:
+        serializedVersion: 2
+        x: 483
+        y: 455
+        width: 12
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a91ceef231e7ca120800000000000000
+      internalID: 2426452920119509402
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_42
+      rect:
+        serializedVersion: 2
+        x: 127
+        y: 415
+        width: 17
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2e5c66240dbf86120800000000000000
+      internalID: 2407450872715331042
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_43
+      rect:
+        serializedVersion: 2
+        x: 143
+        y: 415
+        width: 17
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 20f867f333e92b240800000000000000
+      internalID: 4806077695302995714
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_44
+      rect:
+        serializedVersion: 2
+        x: 159
+        y: 415
+        width: 17
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 266b410ba853e4630800000000000000
+      internalID: 3913123996007446114
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_45
+      rect:
+        serializedVersion: 2
+        x: 175
+        y: 415
+        width: 17
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 074d69a047575c190800000000000000
+      internalID: -7942813226543688592
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_46
+      rect:
+        serializedVersion: 2
+        x: 191
+        y: 416
+        width: 17
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 237338a40066e3890800000000000000
+      internalID: -7476426179952298190
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_47
+      rect:
+        serializedVersion: 2
+        x: 207
+        y: 417
+        width: 17
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1c710147084ad4060800000000000000
+      internalID: 6939383472457783233
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_48
+      rect:
+        serializedVersion: 2
+        x: 223
+        y: 416
+        width: 17
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e11f7326ec4fe7b30800000000000000
+      internalID: 4287133062551564574
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_49
+      rect:
+        serializedVersion: 2
+        x: 239
+        y: 415
+        width: 17
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 072be6150e8c37470800000000000000
+      internalID: 8391271396485804656
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_50
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 419
+        width: 16
+        height: 25
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 08b563dd691dcd9b0800000000000000
+      internalID: -5053934235929912448
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_51
+      rect:
+        serializedVersion: 2
+        x: 292
+        y: 416
+        width: 8
+        height: 31
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7228379cbd0b35090800000000000000
+      internalID: -8046893651156827609
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_52
+      rect:
+        serializedVersion: 2
+        x: 306
+        y: 416
+        width: 12
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 911d0a0ee1e391a80800000000000000
+      internalID: -8495690919719153383
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_53
+      rect:
+        serializedVersion: 2
+        x: 321
+        y: 416
+        width: 14
+        height: 32
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5a07957a2a992c790800000000000000
+      internalID: -7511272304629157723
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_54
+      rect:
+        serializedVersion: 2
+        x: 340
+        y: 416
+        width: 11
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d8d9df37e353fa1e0800000000000000
+      internalID: -2184468751901155955
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_55
+      rect:
+        serializedVersion: 2
+        x: 371
+        y: 431
+        width: 12
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 957b184a970c06570800000000000000
+      internalID: 8457971728885331801
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_56
+      rect:
+        serializedVersion: 2
+        x: 387
+        y: 431
+        width: 12
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a8d12577fb0df3f40800000000000000
+      internalID: 5710512373288279434
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_57
+      rect:
+        serializedVersion: 2
+        x: 403
+        y: 431
+        width: 12
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ca1bfeca203bae150800000000000000
+      internalID: 5902727085695152556
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_58
+      rect:
+        serializedVersion: 2
+        x: 419
+        y: 431
+        width: 12
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 68e7ca4a8d67047c0800000000000000
+      internalID: -4089137788804628858
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_59
+      rect:
+        serializedVersion: 2
+        x: 435
+        y: 432
+        width: 12
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6e3e65c5278943da0800000000000000
+      internalID: -5965975989416172570
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_60
+      rect:
+        serializedVersion: 2
+        x: 450
+        y: 433
+        width: 13
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 99ecac1180f5762d0800000000000000
+      internalID: -3285552914880606567
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_61
+      rect:
+        serializedVersion: 2
+        x: 467
+        y: 431
+        width: 12
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b79024e2587e2afb0800000000000000
+      internalID: -4637890107045443205
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_62
+      rect:
+        serializedVersion: 2
+        x: 483
+        y: 431
+        width: 12
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d25f40c9a1618d040800000000000000
+      internalID: 4672508916939420973
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_63
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 387
+        width: 16
+        height: 25
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: aa04e8a4ed1bdbf30800000000000000
+      internalID: 4593022763279466666
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_64
+      rect:
+        serializedVersion: 2
+        x: 324
+        y: 384
+        width: 11
+        height: 32
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4337cedf5d0f52f20800000000000000
+      internalID: 3397386295799739188
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_65
+      rect:
+        serializedVersion: 2
+        x: 338
+        y: 384
+        width: 12
+        height: 31
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f009d0ef9e027d900800000000000000
+      internalID: 709071655695912975
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_66
+      rect:
+        serializedVersion: 2
+        x: 370
+        y: 407
+        width: 12
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c5a59bc165e42b280800000000000000
+      internalID: -9029068171168359844
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_67
+      rect:
+        serializedVersion: 2
+        x: 386
+        y: 407
+        width: 12
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c37fb0ff2f29f1e30800000000000000
+      internalID: 4476458126988277564
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_68
+      rect:
+        serializedVersion: 2
+        x: 402
+        y: 407
+        width: 12
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4e97af4fe14139020800000000000000
+      internalID: 2347241953981790692
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_69
+      rect:
+        serializedVersion: 2
+        x: 418
+        y: 407
+        width: 12
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 81e29b45c559d87d0800000000000000
+      internalID: -2914509160047890920
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_70
+      rect:
+        serializedVersion: 2
+        x: 434
+        y: 408
+        width: 12
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b214f66588bd0a4e0800000000000000
+      internalID: -1972335258176110293
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_71
+      rect:
+        serializedVersion: 2
+        x: 450
+        y: 410
+        width: 12
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2b76586e488a49bf0800000000000000
+      internalID: -318444384879810638
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_72
+      rect:
+        serializedVersion: 2
+        x: 466
+        y: 408
+        width: 12
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 851579a5a4ba24860800000000000000
+      internalID: 7512755464243204440
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_73
+      rect:
+        serializedVersion: 2
+        x: 482
+        y: 407
+        width: 12
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 39c2085fdcc724190800000000000000
+      internalID: -7979678365718139757
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_74
+      rect:
+        serializedVersion: 2
+        x: 127
+        y: 383
+        width: 17
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9ac78e9a65f92bec0800000000000000
+      internalID: -3552601961475310423
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_75
+      rect:
+        serializedVersion: 2
+        x: 143
+        y: 383
+        width: 17
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7cbde01757d5bad60800000000000000
+      internalID: 7902512730141023175
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_76
+      rect:
+        serializedVersion: 2
+        x: 159
+        y: 383
+        width: 17
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1f6d2acb35be74210800000000000000
+      internalID: 1317280160908760817
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_77
+      rect:
+        serializedVersion: 2
+        x: 175
+        y: 383
+        width: 17
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3657e8050fbee2850800000000000000
+      internalID: 6354275541642540387
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_78
+      rect:
+        serializedVersion: 2
+        x: 191
+        y: 384
+        width: 17
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2ff529846ca742310800000000000000
+      internalID: 1379362377921880050
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_79
+      rect:
+        serializedVersion: 2
+        x: 207
+        y: 385
+        width: 17
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 878664d3372638d90800000000000000
+      internalID: -7096720340716984200
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_80
+      rect:
+        serializedVersion: 2
+        x: 223
+        y: 384
+        width: 17
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 791637d5564b291c0800000000000000
+      internalID: -4498334730337164905
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_81
+      rect:
+        serializedVersion: 2
+        x: 239
+        y: 383
+        width: 17
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 677cda04bf4781720800000000000000
+      internalID: 2817130189390989174
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_82
+      rect:
+        serializedVersion: 2
+        x: 293
+        y: 384
+        width: 7
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1923708abd81d11b0800000000000000
+      internalID: -5684359822975749487
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_83
+      rect:
+        serializedVersion: 2
+        x: 309
+        y: 384
+        width: 10
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 30ac1b02f805da3e0800000000000000
+      internalID: -2040886480469898749
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_84
+      rect:
+        serializedVersion: 2
+        x: 367
+        y: 383
+        width: 34
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 83c3fc8392ce97400800000000000000
+      internalID: 322548510124620856
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_85
+      rect:
+        serializedVersion: 2
+        x: 400
+        y: 383
+        width: 16
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d559fb72320191730800000000000000
+      internalID: 3970222289680569693
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_86
+      rect:
+        serializedVersion: 2
+        x: 416
+        y: 383
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ec147bf17d9e2e830800000000000000
+      internalID: 4099095721019916750
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_87
+      rect:
+        serializedVersion: 2
+        x: 431
+        y: 383
+        width: 34
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1da887a4130fe4920800000000000000
+      internalID: 2976580498231954129
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_88
+      rect:
+        serializedVersion: 2
+        x: 464
+        y: 383
+        width: 16
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7497480ba730a7770800000000000000
+      internalID: 8609197463154489671
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_89
+      rect:
+        serializedVersion: 2
+        x: 480
+        y: 383
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 368e4563be8bdc590800000000000000
+      internalID: -7652256871464245149
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_90
+      rect:
+        serializedVersion: 2
+        x: 10
+        y: 327
+        width: 12
+        height: 38
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e708a25f7c29981b0800000000000000
+      internalID: -5653826469677596546
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_91
+      rect:
+        serializedVersion: 2
+        x: 31
+        y: 327
+        width: 72
+        height: 56
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 463b90bbd06ccb5e0800000000000000
+      internalID: -1892419981127601308
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_92
+      rect:
+        serializedVersion: 2
+        x: 95
+        y: 351
+        width: 18
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 17f53b18932316920800000000000000
+      internalID: 2981719650866519921
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_93
+      rect:
+        serializedVersion: 2
+        x: 127
+        y: 351
+        width: 17
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2390c787f0d415b40800000000000000
+      internalID: 5427203754799401266
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_94
+      rect:
+        serializedVersion: 2
+        x: 143
+        y: 351
+        width: 17
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0f0f4f258e8b25bc0800000000000000
+      internalID: -3795768227956199184
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_95
+      rect:
+        serializedVersion: 2
+        x: 159
+        y: 351
+        width: 33
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0c233e2c215254af0800000000000000
+      internalID: -412883028325223744
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_96
+      rect:
+        serializedVersion: 2
+        x: 191
+        y: 351
+        width: 17
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c56ecac336ebbb8d0800000000000000
+      internalID: -2829458607443220900
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_97
+      rect:
+        serializedVersion: 2
+        x: 207
+        y: 351
+        width: 17
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c801e1ea866ba4e00800000000000000
+      internalID: 1029836025521639564
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_98
+      rect:
+        serializedVersion: 2
+        x: 223
+        y: 351
+        width: 17
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 30f46ad2546a79a30800000000000000
+      internalID: 4222025991731957507
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_99
+      rect:
+        serializedVersion: 2
+        x: 239
+        y: 351
+        width: 17
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a79430fdf098bc290800000000000000
+      internalID: -7869045222640760454
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_100
+      rect:
+        serializedVersion: 2
+        x: 255
+        y: 353
+        width: 17
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: af2d879d4e3fbd8c0800000000000000
+      internalID: -3973314081997663494
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_101
+      rect:
+        serializedVersion: 2
+        x: 290
+        y: 352
+        width: 12
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 926b3dc87e4123820800000000000000
+      internalID: 2896400495085336105
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_102
+      rect:
+        serializedVersion: 2
+        x: 306
+        y: 352
+        width: 12
+        height: 32
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8bf73fb4c0be21580800000000000000
+      internalID: -8857759079037960264
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_103
+      rect:
+        serializedVersion: 2
+        x: 323
+        y: 352
+        width: 10
+        height: 32
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0b832f6b7a37a7770800000000000000
+      internalID: 8609320801838184624
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_104
+      rect:
+        serializedVersion: 2
+        x: 339
+        y: 352
+        width: 10
+        height: 32
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: eeb903626b0019890800000000000000
+      internalID: -7453175125996692498
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_105
+      rect:
+        serializedVersion: 2
+        x: 371
+        y: 359
+        width: 10
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cf5d99b0344146a20800000000000000
+      internalID: 3054588725454034428
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_106
+      rect:
+        serializedVersion: 2
+        x: 386
+        y: 359
+        width: 12
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 243a66e320186be50800000000000000
+      internalID: 6824784131963396930
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_107
+      rect:
+        serializedVersion: 2
+        x: 401
+        y: 359
+        width: 14
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9a8bfd0c719524cb0800000000000000
+      internalID: -4881241087561189207
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_108
+      rect:
+        serializedVersion: 2
+        x: 418
+        y: 359
+        width: 12
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 561e7e153a2298770800000000000000
+      internalID: 8613453847171948901
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_109
+      rect:
+        serializedVersion: 2
+        x: 435
+        y: 359
+        width: 10
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 757fcfa6c2055c5c0800000000000000
+      internalID: -4195859326122002601
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_110
+      rect:
+        serializedVersion: 2
+        x: 450
+        y: 359
+        width: 12
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bf405392ce6a27de0800000000000000
+      internalID: -1336822606141782789
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_111
+      rect:
+        serializedVersion: 2
+        x: 465
+        y: 359
+        width: 14
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fbdd7246a09e09b50800000000000000
+      internalID: 6598029684937055679
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_112
+      rect:
+        serializedVersion: 2
+        x: 482
+        y: 359
+        width: 12
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bee7faef9fcd2c070800000000000000
+      internalID: 8125299644007677675
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_113
+      rect:
+        serializedVersion: 2
+        x: 129
+        y: 319
+        width: 16
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5c8d5eb7bad488830800000000000000
+      internalID: 4073591261870020805
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_114
+      rect:
+        serializedVersion: 2
+        x: 145
+        y: 319
+        width: 16
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e08d827047960fe50800000000000000
+      internalID: 6841083781033023502
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_115
+      rect:
+        serializedVersion: 2
+        x: 160
+        y: 319
+        width: 17
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f08ad046bb9c015c0800000000000000
+      internalID: -4246672641935693809
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_116
+      rect:
+        serializedVersion: 2
+        x: 177
+        y: 319
+        width: 16
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 151f35df3def629f0800000000000000
+      internalID: -493426922708799151
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_117
+      rect:
+        serializedVersion: 2
+        x: 192
+        y: 319
+        width: 17
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 49c010fc3c641e2d0800000000000000
+      internalID: -3251239649179267948
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_118
+      rect:
+        serializedVersion: 2
+        x: 209
+        y: 319
+        width: 16
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d8df9032cb44c4100800000000000000
+      internalID: 93525267100335501
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_119
+      rect:
+        serializedVersion: 2
+        x: 224
+        y: 319
+        width: 17
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3b90e0335bc9beee0800000000000000
+      internalID: -1230717771096127053
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_120
+      rect:
+        serializedVersion: 2
+        x: 239
+        y: 319
+        width: 18
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: af3324b9d98490330800000000000000
+      internalID: 3677550412476593146
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_121
+      rect:
+        serializedVersion: 2
+        x: 257
+        y: 322
+        width: 16
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 06e518eff70a12520800000000000000
+      internalID: 2675596125225967200
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_122
+      rect:
+        serializedVersion: 2
+        x: 287
+        y: 320
+        width: 18
+        height: 26
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 822e3331b15626e60800000000000000
+      internalID: 7954031058850406952
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_123
+      rect:
+        serializedVersion: 2
+        x: 308
+        y: 320
+        width: 8
+        height: 32
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1a1a70ec0a592de70800000000000000
+      internalID: 9138531111772070305
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_124
+      rect:
+        serializedVersion: 2
+        x: 323
+        y: 320
+        width: 14
+        height: 25
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a88c57d54c4aefe80800000000000000
+      internalID: -8142889912950732662
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_125
+      rect:
+        serializedVersion: 2
+        x: 339
+        y: 336
+        width: 12
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 279d2254dba9441f0800000000000000
+      internalID: -1061553474453186190
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_126
+      rect:
+        serializedVersion: 2
+        x: 370
+        y: 335
+        width: 14
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cd649c4496ecebf60800000000000000
+      internalID: 8052100135305955036
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_127
+      rect:
+        serializedVersion: 2
+        x: 386
+        y: 335
+        width: 14
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a70fbdbb219255e10800000000000000
+      internalID: 2185698354596147322
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_128
+      rect:
+        serializedVersion: 2
+        x: 402
+        y: 335
+        width: 14
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0e723a4b1356ea8a0800000000000000
+      internalID: -6291980365231609888
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_129
+      rect:
+        serializedVersion: 2
+        x: 418
+        y: 335
+        width: 14
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c857a8445685aae00800000000000000
+      internalID: 1056754254536668556
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_130
+      rect:
+        serializedVersion: 2
+        x: 434
+        y: 336
+        width: 14
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 62f41f36cd77d5e30800000000000000
+      internalID: 4493879791638892326
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_131
+      rect:
+        serializedVersion: 2
+        x: 449
+        y: 337
+        width: 15
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 614636d033d3afb70800000000000000
+      internalID: 8933520100320044054
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_132
+      rect:
+        serializedVersion: 2
+        x: 466
+        y: 335
+        width: 14
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a95ceb427fbcf81c0800000000000000
+      internalID: -4499153240385993318
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_133
+      rect:
+        serializedVersion: 2
+        x: 482
+        y: 335
+        width: 14
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8ce2b518a02a52450800000000000000
+      internalID: 6063430639327850184
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_134
+      rect:
+        serializedVersion: 2
+        x: 15
+        y: 303
+        width: 82
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e39a848b2cc00b270800000000000000
+      internalID: 8264119346679818558
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_135
+      rect:
+        serializedVersion: 2
+        x: 295
+        y: 290
+        width: 9
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 350b948d380a1ad80800000000000000
+      internalID: -8241129354981429165
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_136
+      rect:
+        serializedVersion: 2
+        x: 304
+        y: 290
+        width: 16
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dcd5d5361b43a89e0800000000000000
+      internalID: -1618423179605353011
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_137
+      rect:
+        serializedVersion: 2
+        x: 371
+        y: 311
+        width: 13
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6ca89836e7b584560800000000000000
+      internalID: 7298183794547854022
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_138
+      rect:
+        serializedVersion: 2
+        x: 387
+        y: 311
+        width: 13
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d9a8ec4340752d4c0800000000000000
+      internalID: -4264250221589001571
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_139
+      rect:
+        serializedVersion: 2
+        x: 403
+        y: 311
+        width: 13
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a22332cba36002ec0800000000000000
+      internalID: -3593865653307362774
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_140
+      rect:
+        serializedVersion: 2
+        x: 419
+        y: 311
+        width: 13
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8f0f9c08fb7b421a0800000000000000
+      internalID: -6835136301314215688
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_141
+      rect:
+        serializedVersion: 2
+        x: 435
+        y: 312
+        width: 13
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 743f0b436b6332a70800000000000000
+      internalID: 8800938253008040775
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_142
+      rect:
+        serializedVersion: 2
+        x: 449
+        y: 313
+        width: 15
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d22179d0ab8deca50800000000000000
+      internalID: 6543405602219430445
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_143
+      rect:
+        serializedVersion: 2
+        x: 466
+        y: 311
+        width: 14
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8fb5e515642c524a0800000000000000
+      internalID: -6618670470082438152
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_144
+      rect:
+        serializedVersion: 2
+        x: 483
+        y: 311
+        width: 13
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c18f1bf505be244b0800000000000000
+      internalID: -5457541067984209892
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_145
+      rect:
+        serializedVersion: 2
+        x: 17
+        y: 289
+        width: 14
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ba32ad0bfee7d8b50800000000000000
+      internalID: 6597068597097014187
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_146
+      rect:
+        serializedVersion: 2
+        x: 33
+        y: 289
+        width: 14
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c33ed59762802bad0800000000000000
+      internalID: -2688077066248789188
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_147
+      rect:
+        serializedVersion: 2
+        x: 49
+        y: 289
+        width: 14
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 52ede6fe60d0aaee0800000000000000
+      internalID: -1249171623203906011
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_148
+      rect:
+        serializedVersion: 2
+        x: 65
+        y: 289
+        width: 14
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ff66d5d07075ec380800000000000000
+      internalID: -8949119721737984257
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_149
+      rect:
+        serializedVersion: 2
+        x: 79
+        y: 288
+        width: 16
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 91767d4bb29e0d710800000000000000
+      internalID: 1716127831955040025
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_150
+      rect:
+        serializedVersion: 2
+        x: 97
+        y: 288
+        width: 16
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f62f55c9533176c80800000000000000
+      internalID: -8329667864821370257
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_151
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 287
+        width: 17
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4f1bccd3ebf69ee60800000000000000
+      internalID: 7992041876616950260
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_152
+      rect:
+        serializedVersion: 2
+        x: 144
+        y: 287
+        width: 17
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ab5c042f8781265f0800000000000000
+      internalID: -765022078960089670
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_153
+      rect:
+        serializedVersion: 2
+        x: 159
+        y: 287
+        width: 18
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: de2ae718caf6b37e0800000000000000
+      internalID: -1784710040624651539
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_154
+      rect:
+        serializedVersion: 2
+        x: 176
+        y: 287
+        width: 17
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 439e6934acd05ede0800000000000000
+      internalID: -1304621354685372108
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_155
+      rect:
+        serializedVersion: 2
+        x: 192
+        y: 287
+        width: 17
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 798c4faff04dedf90800000000000000
+      internalID: -6926866011749300073
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_156
+      rect:
+        serializedVersion: 2
+        x: 208
+        y: 289
+        width: 17
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e9593ff817ff835c0800000000000000
+      internalID: -4235354586330458722
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_157
+      rect:
+        serializedVersion: 2
+        x: 224
+        y: 288
+        width: 17
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 322619319e82fb3a0800000000000000
+      internalID: -6647549543454776797
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_158
+      rect:
+        serializedVersion: 2
+        x: 240
+        y: 287
+        width: 17
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 040eb2a8f64991c60800000000000000
+      internalID: 7789420237294395456
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_159
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 290
+        width: 17
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a2de8d91c91ce9f90800000000000000
+      internalID: -6944900699166020310
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_160
+      rect:
+        serializedVersion: 2
+        x: 323
+        y: 288
+        width: 9
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 909ff158e2f583410800000000000000
+      internalID: 1457019132860954889
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_161
+      rect:
+        serializedVersion: 2
+        x: 371
+        y: 287
+        width: 13
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a05fff5700cbca450800000000000000
+      internalID: 6101458305345910026
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_162
+      rect:
+        serializedVersion: 2
+        x: 387
+        y: 287
+        width: 13
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 127d7347ee229b070800000000000000
+      internalID: 8122561810486777633
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_163
+      rect:
+        serializedVersion: 2
+        x: 403
+        y: 287
+        width: 13
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 411e1fc2ab02b6220800000000000000
+      internalID: 2480112003787645204
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_164
+      rect:
+        serializedVersion: 2
+        x: 419
+        y: 287
+        width: 13
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 238b8707a447b7700800000000000000
+      internalID: 539152443464267826
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_165
+      rect:
+        serializedVersion: 2
+        x: 435
+        y: 288
+        width: 13
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e5d304765c0d90860800000000000000
+      internalID: 7496752600994299230
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_166
+      rect:
+        serializedVersion: 2
+        x: 449
+        y: 289
+        width: 15
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: db6c8537fe2bc7ed0800000000000000
+      internalID: -2414858558675302723
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_167
+      rect:
+        serializedVersion: 2
+        x: 466
+        y: 287
+        width: 14
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5df2584d6af0615d0800000000000000
+      internalID: -3092266884938780715
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_168
+      rect:
+        serializedVersion: 2
+        x: 483
+        y: 287
+        width: 13
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e66602d01fa7b9ed0800000000000000
+      internalID: -2406194400173463954
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_169
+      rect:
+        serializedVersion: 2
+        x: 15
+        y: 239
+        width: 98
+        height: 37
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b735d9549cfe88760800000000000000
+      internalID: 7460476430474630011
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_170
+      rect:
+        serializedVersion: 2
+        x: 128
+        y: 255
+        width: 17
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8b51d3d4cb7b4b630800000000000000
+      internalID: 3941977593233610168
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_171
+      rect:
+        serializedVersion: 2
+        x: 144
+        y: 255
+        width: 17
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 08e4caeba894ae670800000000000000
+      internalID: 8568742101279067776
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_172
+      rect:
+        serializedVersion: 2
+        x: 159
+        y: 255
+        width: 18
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ec2f0dc1862609a10800000000000000
+      internalID: 1914138040932037326
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_173
+      rect:
+        serializedVersion: 2
+        x: 176
+        y: 255
+        width: 17
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 341a8c3b17c29c6e0800000000000000
+      internalID: -1816872107808087741
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_174
+      rect:
+        serializedVersion: 2
+        x: 192
+        y: 255
+        width: 17
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c7bdaf6b05f723c50800000000000000
+      internalID: 6643512384968907644
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_175
+      rect:
+        serializedVersion: 2
+        x: 208
+        y: 257
+        width: 17
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c603f9c4827895180800000000000000
+      internalID: -9126114562735656852
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_176
+      rect:
+        serializedVersion: 2
+        x: 224
+        y: 256
+        width: 17
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2c3ae19c150a09a10800000000000000
+      internalID: 1914206114759484354
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_177
+      rect:
+        serializedVersion: 2
+        x: 240
+        y: 255
+        width: 17
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7f9270aa3f99f0e30800000000000000
+      internalID: 4471962226810890743
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_178
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 258
+        width: 17
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 07b0b935ea2df2140800000000000000
+      internalID: 4697204582539529072
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_179
+      rect:
+        serializedVersion: 2
+        x: 368
+        y: 263
+        width: 15
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6883d75d671a90830800000000000000
+      internalID: 4037936072674326662
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_180
+      rect:
+        serializedVersion: 2
+        x: 385
+        y: 263
+        width: 14
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e88046379d0082300800000000000000
+      internalID: 227432715126048910
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_181
+      rect:
+        serializedVersion: 2
+        x: 400
+        y: 263
+        width: 15
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2c48d171ad41d4d30800000000000000
+      internalID: 4417209736443561154
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_182
+      rect:
+        serializedVersion: 2
+        x: 415
+        y: 263
+        width: 16
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2bf91198312248c70800000000000000
+      internalID: 8972333824928227250
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_183
+      rect:
+        serializedVersion: 2
+        x: 129
+        y: 223
+        width: 16
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 46f002d1517a907c0800000000000000
+      internalID: -4104565876246704284
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_184
+      rect:
+        serializedVersion: 2
+        x: 145
+        y: 223
+        width: 16
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1beff0d5d42392c10800000000000000
+      internalID: 2029208414962319025
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_185
+      rect:
+        serializedVersion: 2
+        x: 161
+        y: 223
+        width: 16
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 94ff3ac48350d3720800000000000000
+      internalID: 2827421880420663113
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_186
+      rect:
+        serializedVersion: 2
+        x: 177
+        y: 223
+        width: 16
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 79e2a76d6cca2bd80800000000000000
+      internalID: -8236330798505382249
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_187
+      rect:
+        serializedVersion: 2
+        x: 192
+        y: 223
+        width: 16
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 07a34d019f8edb2e0800000000000000
+      internalID: -2108272894112679312
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_188
+      rect:
+        serializedVersion: 2
+        x: 208
+        y: 225
+        width: 16
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: eb8bd358f90e6bfc0800000000000000
+      internalID: -3479346686357292866
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_189
+      rect:
+        serializedVersion: 2
+        x: 224
+        y: 224
+        width: 16
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cb1e4bf03b379edb0800000000000000
+      internalID: -4762147918067736132
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_190
+      rect:
+        serializedVersion: 2
+        x: 240
+        y: 223
+        width: 16
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f484ceb065be88610800000000000000
+      internalID: 1623806420466813007
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_191
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 228
+        width: 17
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 98056fde2d3533510800000000000000
+      internalID: 1527656864009310345
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_192
+      rect:
+        serializedVersion: 2
+        x: 370
+        y: 239
+        width: 12
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 022471aae4f36b2e0800000000000000
+      internalID: -2110429768282848736
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_193
+      rect:
+        serializedVersion: 2
+        x: 386
+        y: 239
+        width: 12
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a34c3e7681ea23690800000000000000
+      internalID: -7623839799339400134
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_194
+      rect:
+        serializedVersion: 2
+        x: 402
+        y: 239
+        width: 12
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a6438a7381e217eb0800000000000000
+      internalID: -4723943852587076502
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_195
+      rect:
+        serializedVersion: 2
+        x: 418
+        y: 239
+        width: 12
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 14a4b43a15c78cca0800000000000000
+      internalID: -5996406213769999807
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_196
+      rect:
+        serializedVersion: 2
+        x: 434
+        y: 240
+        width: 12
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 271a6a1ef2b8ff830800000000000000
+      internalID: 4107154422950699378
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_197
+      rect:
+        serializedVersion: 2
+        x: 449
+        y: 241
+        width: 14
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 22769d5cfcf637b40800000000000000
+      internalID: 5436812113334593314
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_198
+      rect:
+        serializedVersion: 2
+        x: 466
+        y: 239
+        width: 12
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e5c92e92987abcc30800000000000000
+      internalID: 4380779270103014494
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_199
+      rect:
+        serializedVersion: 2
+        x: 482
+        y: 239
+        width: 12
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 17e3b6f4cc66c94d0800000000000000
+      internalID: -3126511013610176911
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_200
+      rect:
+        serializedVersion: 2
+        x: 208
+        y: 193
+        width: 16
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 09eef87d0195b87d0800000000000000
+      internalID: -2915138404921381232
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_201
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 196
+        width: 17
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 750074d561f88ef50800000000000000
+      internalID: 6910930954417012823
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_202
+      rect:
+        serializedVersion: 2
+        x: 370
+        y: 215
+        width: 13
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7ce09edbf0f741010800000000000000
+      internalID: 1158690709728464583
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_203
+      rect:
+        serializedVersion: 2
+        x: 386
+        y: 215
+        width: 13
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3be2bdfde0652c990800000000000000
+      internalID: -7367231418539495757
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_204
+      rect:
+        serializedVersion: 2
+        x: 402
+        y: 215
+        width: 13
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 28d3e736b84f8dd10800000000000000
+      internalID: 2150737701576260994
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_205
+      rect:
+        serializedVersion: 2
+        x: 418
+        y: 215
+        width: 13
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8404bf8288ba0dcf0800000000000000
+      internalID: -229494979704438712
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_206
+      rect:
+        serializedVersion: 2
+        x: 434
+        y: 216
+        width: 13
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 97e401ab3a4529c30800000000000000
+      internalID: 4364644051053465209
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_207
+      rect:
+        serializedVersion: 2
+        x: 448
+        y: 217
+        width: 16
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5faabcb3fb50043a0800000000000000
+      internalID: -6683335528117720331
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_208
+      rect:
+        serializedVersion: 2
+        x: 465
+        y: 215
+        width: 14
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3dad17faff0004240800000000000000
+      internalID: 4773816703172860627
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_209
+      rect:
+        serializedVersion: 2
+        x: 482
+        y: 215
+        width: 13
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 451b1c92751ac86a0800000000000000
+      internalID: -6445599570939236012
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_210
+      rect:
+        serializedVersion: 2
+        x: 129
+        y: 191
+        width: 16
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e05b3491b1eacb690800000000000000
+      internalID: -7584996240987540210
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_211
+      rect:
+        serializedVersion: 2
+        x: 145
+        y: 191
+        width: 16
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6cabcf18c60ca7d50800000000000000
+      internalID: 6735907764955822790
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_212
+      rect:
+        serializedVersion: 2
+        x: 161
+        y: 191
+        width: 16
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8bebadf33a5a1ec60800000000000000
+      internalID: 7845734146425667256
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_213
+      rect:
+        serializedVersion: 2
+        x: 177
+        y: 191
+        width: 16
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 39bbe95b0c6f864b0800000000000000
+      internalID: -5446832441763382381
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_214
+      rect:
+        serializedVersion: 2
+        x: 192
+        y: 191
+        width: 16
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c41b822ca68b3b0a0800000000000000
+      internalID: -6866942238146383540
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_215
+      rect:
+        serializedVersion: 2
+        x: 224
+        y: 192
+        width: 16
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 173961f892ca8c970800000000000000
+      internalID: 8775453168425669489
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_216
+      rect:
+        serializedVersion: 2
+        x: 240
+        y: 191
+        width: 16
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0543196bd71c25dc0800000000000000
+      internalID: -3651643602166008752
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_217
+      rect:
+        serializedVersion: 2
+        x: 369
+        y: 191
+        width: 15
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 912760b5005659430800000000000000
+      internalID: 3789045713703694873
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_218
+      rect:
+        serializedVersion: 2
+        x: 385
+        y: 191
+        width: 15
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2953d449d26705490800000000000000
+      internalID: -7759572219825670766
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_219
+      rect:
+        serializedVersion: 2
+        x: 401
+        y: 191
+        width: 15
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 679338f8fa29a8bf0800000000000000
+      internalID: -321283140678895242
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_220
+      rect:
+        serializedVersion: 2
+        x: 417
+        y: 191
+        width: 15
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b12cbe41d37f45850800000000000000
+      internalID: 6364984015097414171
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_221
+      rect:
+        serializedVersion: 2
+        x: 433
+        y: 192
+        width: 15
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9dbe81c6be07ea070800000000000000
+      internalID: 8119551334628781017
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_222
+      rect:
+        serializedVersion: 2
+        x: 449
+        y: 193
+        width: 15
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dd29563baf30d5fb0800000000000000
+      internalID: -4657562064344739107
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_223
+      rect:
+        serializedVersion: 2
+        x: 465
+        y: 191
+        width: 15
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 096b4bf425820e560800000000000000
+      internalID: 7340911726603581072
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_224
+      rect:
+        serializedVersion: 2
+        x: 481
+        y: 191
+        width: 15
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 087b967fa9ad14540800000000000000
+      internalID: 4990510221213939584
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_225
+      rect:
+        serializedVersion: 2
+        x: 181
+        y: 147
+        width: 22
+        height: 31
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: eeaeaebc37370cc90800000000000000
+      internalID: -7151589267084743954
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_226
+      rect:
+        serializedVersion: 2
+        x: 220
+        y: 169
+        width: 10
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e66b8479eec921440800000000000000
+      internalID: 4905155492714165870
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_227
+      rect:
+        serializedVersion: 2
+        x: 288
+        y: 176
+        width: 16
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7ed27e03e344804d0800000000000000
+      internalID: -3168207303956025881
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_228
+      rect:
+        serializedVersion: 2
+        x: 303
+        y: 176
+        width: 17
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1aadf6a313f531d70800000000000000
+      internalID: 9012651944336939681
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_229
+      rect:
+        serializedVersion: 2
+        x: 319
+        y: 176
+        width: 17
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 50fbedafa2a56a250800000000000000
+      internalID: 5955546697888087813
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_230
+      rect:
+        serializedVersion: 2
+        x: 368
+        y: 167
+        width: 16
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 341eab0bf55c1a970800000000000000
+      internalID: 8764503364617298243
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_231
+      rect:
+        serializedVersion: 2
+        x: 384
+        y: 167
+        width: 16
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 193b77c5367d25010800000000000000
+      internalID: 1176239274450203537
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_232
+      rect:
+        serializedVersion: 2
+        x: 399
+        y: 167
+        width: 18
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4b223ec7d37d0e640800000000000000
+      internalID: 5107318636526379700
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_233
+      rect:
+        serializedVersion: 2
+        x: 416
+        y: 167
+        width: 16
+        height: 21
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a39e0f9dc2fe8e770800000000000000
+      internalID: 8640418861024340282
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_234
+      rect:
+        serializedVersion: 2
+        x: 432
+        y: 168
+        width: 16
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 23c35d5d127ca61b0800000000000000
+      internalID: -5662494633329607630
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_235
+      rect:
+        serializedVersion: 2
+        x: 448
+        y: 169
+        width: 16
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1afca7b7df8c3bbf0800000000000000
+      internalID: -309682958334505055
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_236
+      rect:
+        serializedVersion: 2
+        x: 464
+        y: 167
+        width: 16
+        height: 25
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 45e8d73824193c620800000000000000
+      internalID: 2793235908759752276
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_237
+      rect:
+        serializedVersion: 2
+        x: 479
+        y: 167
+        width: 18
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 11cee27e83f1e4b50800000000000000
+      internalID: 6579230434892114961
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_238
+      rect:
+        serializedVersion: 2
+        x: 22
+        y: 143
+        width: 20
+        height: 29
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f7eb8537709396e70800000000000000
+      internalID: 9108874425496288895
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_239
+      rect:
+        serializedVersion: 2
+        x: 54
+        y: 143
+        width: 20
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 64205d0eb26842a30800000000000000
+      internalID: 4189621076375175750
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_240
+      rect:
+        serializedVersion: 2
+        x: 60
+        y: 164
+        width: 11
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dc750014654b8a380800000000000000
+      internalID: -8959713176102873139
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_241
+      rect:
+        serializedVersion: 2
+        x: 85
+        y: 143
+        width: 22
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 98f8e046b998a31d0800000000000000
+      internalID: -3370230070641782903
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_242
+      rect:
+        serializedVersion: 2
+        x: 118
+        y: 143
+        width: 20
+        height: 26
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 57d32e974dc54eeb0800000000000000
+      internalID: -4691522844165522059
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_243
+      rect:
+        serializedVersion: 2
+        x: 150
+        y: 143
+        width: 20
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1bc8c42f86ce6b300800000000000000
+      internalID: 267661163360980145
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_244
+      rect:
+        serializedVersion: 2
+        x: 213
+        y: 143
+        width: 21
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 571daf5a882db03f0800000000000000
+      internalID: -933421013407182475
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_245
+      rect:
+        serializedVersion: 2
+        x: 245
+        y: 143
+        width: 22
+        height: 31
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 39c07b5010ed4a3f0800000000000000
+      internalID: -890342730340299629
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_246
+      rect:
+        serializedVersion: 2
+        x: 290
+        y: 161
+        width: 12
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 93d207e8f96ce0c40800000000000000
+      internalID: 5480536185148288313
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_247
+      rect:
+        serializedVersion: 2
+        x: 306
+        y: 161
+        width: 12
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fc82f6c31bfd5c260800000000000000
+      internalID: 7117340738445060303
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_248
+      rect:
+        serializedVersion: 2
+        x: 322
+        y: 161
+        width: 12
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c6e6b1ab2da8dfc70800000000000000
+      internalID: 9006507467480985196
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_249
+      rect:
+        serializedVersion: 2
+        x: 338
+        y: 161
+        width: 12
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 11180d80f698606f0800000000000000
+      internalID: -718735980536757999
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_250
+      rect:
+        serializedVersion: 2
+        x: 448
+        y: 146
+        width: 17
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8333a47fad2fd2a60800000000000000
+      internalID: 7651038364237968184
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_251
+      rect:
+        serializedVersion: 2
+        x: 291
+        y: 145
+        width: 10
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1d238d5edcb56a9f0800000000000000
+      internalID: -457577372248952111
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_252
+      rect:
+        serializedVersion: 2
+        x: 307
+        y: 145
+        width: 10
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 49668c5ed00260660800000000000000
+      internalID: 7351598685790693012
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_253
+      rect:
+        serializedVersion: 2
+        x: 323
+        y: 145
+        width: 10
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cbafc06e9978abd60800000000000000
+      internalID: 7906781190861683388
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_254
+      rect:
+        serializedVersion: 2
+        x: 339
+        y: 145
+        width: 10
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3d03667fe1436f0c0800000000000000
+      internalID: -4542385866552233773
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_255
+      rect:
+        serializedVersion: 2
+        x: 368
+        y: 143
+        width: 17
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3cc1898387f23ce30800000000000000
+      internalID: 4522510644202183875
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_256
+      rect:
+        serializedVersion: 2
+        x: 384
+        y: 143
+        width: 17
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f0c29ccdd144e0690800000000000000
+      internalID: -7634089423297500145
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_257
+      rect:
+        serializedVersion: 2
+        x: 400
+        y: 143
+        width: 17
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7682b88200a78cb70800000000000000
+      internalID: 8919513203106064487
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_258
+      rect:
+        serializedVersion: 2
+        x: 416
+        y: 143
+        width: 17
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 036c10afdba4e45c0800000000000000
+      internalID: -4229360820250622416
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_259
+      rect:
+        serializedVersion: 2
+        x: 432
+        y: 144
+        width: 17
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 448e27e54b24f4550800000000000000
+      internalID: 6147205358830151748
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_260
+      rect:
+        serializedVersion: 2
+        x: 464
+        y: 143
+        width: 17
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d4b50a0ac7b348b40800000000000000
+      internalID: 5441539656227248973
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_261
+      rect:
+        serializedVersion: 2
+        x: 480
+        y: 143
+        width: 17
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7802852a7f5c649e0800000000000000
+      internalID: -1637403747131318137
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_262
+      rect:
+        serializedVersion: 2
+        x: 288
+        y: 129
+        width: 15
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 149be3fb4deb83a10800000000000000
+      internalID: 1889469864632826177
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_263
+      rect:
+        serializedVersion: 2
+        x: 304
+        y: 119
+        width: 15
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e01701310c391bf80800000000000000
+      internalID: -8092524602245222130
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_264
+      rect:
+        serializedVersion: 2
+        x: 320
+        y: 129
+        width: 15
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: df0db4ee9d09c3e60800000000000000
+      internalID: 7943383108454961405
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_265
+      rect:
+        serializedVersion: 2
+        x: 368
+        y: 119
+        width: 15
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5f1f2ebdbb80e0c80800000000000000
+      internalID: -8354730655784701451
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_266
+      rect:
+        serializedVersion: 2
+        x: 383
+        y: 119
+        width: 16
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 66c37dd485c97c1e0800000000000000
+      internalID: -2177599991733339034
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_267
+      rect:
+        serializedVersion: 2
+        x: 400
+        y: 119
+        width: 15
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7321e88f1504b4b40800000000000000
+      internalID: 5425500896904483383
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_268
+      rect:
+        serializedVersion: 2
+        x: 417
+        y: 119
+        width: 14
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9679904bfe0dc0ee0800000000000000
+      internalID: -1293429265025886359
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_269
+      rect:
+        serializedVersion: 2
+        x: 433
+        y: 119
+        width: 14
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 780308c028893f300800000000000000
+      internalID: 284738885777371271
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_270
+      rect:
+        serializedVersion: 2
+        x: 448
+        y: 119
+        width: 15
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7dd98b8ca761ac3a0800000000000000
+      internalID: -6644473583622382121
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_271
+      rect:
+        serializedVersion: 2
+        x: 465
+        y: 119
+        width: 14
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d7a1390d218bea3e0800000000000000
+      internalID: -2040491190204032387
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_272
+      rect:
+        serializedVersion: 2
+        x: 482
+        y: 119
+        width: 13
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f75b8329d97614db0800000000000000
+      internalID: -4809449000594262657
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_273
+      rect:
+        serializedVersion: 2
+        x: 21
+        y: 95
+        width: 22
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9aa66d60b79a65d80800000000000000
+      internalID: -8262230120503809367
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_274
+      rect:
+        serializedVersion: 2
+        x: 53
+        y: 95
+        width: 22
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 85eaf239b542eb480800000000000000
+      internalID: -8881621439398039976
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_275
+      rect:
+        serializedVersion: 2
+        x: 84
+        y: 95
+        width: 24
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6394239d501e81e90800000000000000
+      internalID: -7054641401040844490
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_276
+      rect:
+        serializedVersion: 2
+        x: 117
+        y: 95
+        width: 22
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 065790c10cd2758f0800000000000000
+      internalID: -551922126202243744
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_277
+      rect:
+        serializedVersion: 2
+        x: 149
+        y: 95
+        width: 22
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d493745c6a886acb0800000000000000
+      internalID: -4853041298589402803
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_278
+      rect:
+        serializedVersion: 2
+        x: 181
+        y: 95
+        width: 22
+        height: 29
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cf68da5220d04d790800000000000000
+      internalID: -7506360376046549252
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_279
+      rect:
+        serializedVersion: 2
+        x: 213
+        y: 95
+        width: 22
+        height: 30
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0bb44692b4451baa0800000000000000
+      internalID: -6147039334590297168
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_280
+      rect:
+        serializedVersion: 2
+        x: 244
+        y: 95
+        width: 24
+        height: 28
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 62341d3f27a9f4480800000000000000
+      internalID: -8912735319035395290
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_281
+      rect:
+        serializedVersion: 2
+        x: 288
+        y: 119
+        width: 8
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: eb3377841ba93af80800000000000000
+      internalID: -8096457618866359362
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_282
+      rect:
+        serializedVersion: 2
+        x: 297
+        y: 119
+        width: 6
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 975ee9b76c06a6850800000000000000
+      internalID: 6371011028462790009
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_283
+      rect:
+        serializedVersion: 2
+        x: 313
+        y: 119
+        width: 6
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 11347509c87706780800000000000000
+      internalID: -8691815835224292591
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_284
+      rect:
+        serializedVersion: 2
+        x: 51
+        y: 47
+        width: 25
+        height: 33
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b44c0763c343235a0800000000000000
+      internalID: -6543109875399867317
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_285
+      rect:
+        serializedVersion: 2
+        x: 84
+        y: 47
+        width: 24
+        height: 33
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8de8aee1ab5eab3b0800000000000000
+      internalID: -5495827807706902824
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_286
+      rect:
+        serializedVersion: 2
+        x: 179
+        y: 51
+        width: 24
+        height: 31
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8104ddc33d71124f0800000000000000
+      internalID: -855376258197012456
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_287
+      rect:
+        serializedVersion: 2
+        x: 211
+        y: 47
+        width: 24
+        height: 36
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9b2c2e308d776eba0800000000000000
+      internalID: -6060024478918589767
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_288
+      rect:
+        serializedVersion: 2
+        x: 288
+        y: 80
+        width: 16
+        height: 22
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c446110c5d9dd8a90800000000000000
+      internalID: -7309947108078820276
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_289
+      rect:
+        serializedVersion: 2
+        x: 303
+        y: 63
+        width: 50
+        height: 50
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2a0b8f1df8d07b9c0800000000000000
+      internalID: -3911642839993765726
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_290
+      rect:
+        serializedVersion: 2
+        x: 20
+        y: 47
+        width: 25
+        height: 32
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 32e5051337694eaa0800000000000000
+      internalID: -6132611371079016925
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_291
+      rect:
+        serializedVersion: 2
+        x: 114
+        y: 47
+        width: 28
+        height: 30
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 5f4118037688a3e50800000000000000
+      internalID: 6789889364991218933
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_292
+      rect:
+        serializedVersion: 2
+        x: 147
+        y: 49
+        width: 24
+        height: 30
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9f53525a9f52bd390800000000000000
+      internalID: -7792592976086747655
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_293
+      rect:
+        serializedVersion: 2
+        x: 243
+        y: 47
+        width: 25
+        height: 30
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0c4cba494f3c1c340800000000000000
+      internalID: 4882398926280049856
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: x72_dungeon_TEMP_294
+      rect:
+        serializedVersion: 2
+        x: 292
+        y: 66
+        width: 8
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f205af180e6db06f0800000000000000
+      internalID: -717243455893778385
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 5e97eb03825dee720800000000000000
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable: {}
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
