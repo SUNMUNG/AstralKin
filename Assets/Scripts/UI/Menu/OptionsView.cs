@@ -11,7 +11,7 @@ namespace AstralKin.GameUI
     /// </summary>
     public class OptionsView
     {
-        const float WinW = 320, WinH = 248;
+        const float WinW = 320, WinH = 270; // 게임 페이지 7줄(0~6) + 닫기 버튼이 겹치지 않게 (248 -> 270)
         const float RowStep = 22;
 
         readonly MenuKit kit;
