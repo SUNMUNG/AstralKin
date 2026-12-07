@@ -16,14 +16,28 @@ MonoBehaviour:
   - label: 1맵 별가루 숲
     bosses:
     - {fileID: 6705810338655672330, guid: dd831fb244d54284941fc6e3349275ad, type: 3}
+    - {fileID: 6705810338655672330, guid: 896f0560b1c14e1589843b77f379d643, type: 3}
+    - {fileID: 6705810338655672330, guid: d0d30e93c3f74c49a676d0560b8e7fc2, type: 3}
   - label: 2맵 달의 뒷면
     bosses:
     - {fileID: 6705810338655672330, guid: 60bd749cf0b64df0bf25b923a7ad9564, type: 3}
+    - {fileID: 6705810338655672330, guid: 007239c716904ed0a39d96aef854ba06, type: 3}
+    - {fileID: 6705810338655672330, guid: 4945af5487b24e9ba718e823c3dec642, type: 3}
   - label: 3맵 성운 바다
-    bosses: []
+    bosses:
+    - {fileID: 6705810338655672330, guid: 8944c6471e7249ba86cd0968933ff9d2, type: 3}
+    - {fileID: 6705810338655672330, guid: 3c569fa871d6473d853315018d09e5b9, type: 3}
+    - {fileID: 6705810338655672330, guid: b25948f20b554ded88df6556e4da04f3, type: 3}
   - label: 4맵 고리 잔해 지대
-    bosses: []
+    bosses:
+    - {fileID: 6705810338655672330, guid: f8f52e6fba8948e59d9fd5d5e82c4e97, type: 3}
+    - {fileID: 6705810338655672330, guid: 972d9ea3bfa2451e9ffd6d9650c55878, type: 3}
+    - {fileID: 6705810338655672330, guid: 5147ca209c6b431d8eea72c65886db64, type: 3}
   - label: 5맵 스러지는 별
-    bosses: []
+    bosses:
+    - {fileID: 6705810338655672330, guid: 52c148969485400ba8ce7689611d35a7, type: 3}
+    - {fileID: 6705810338655672330, guid: f62ed69f842d4bd89b621d5dfdac7b32, type: 3}
+    - {fileID: 6705810338655672330, guid: 7597f552ea2348cfa3f5e91883d6e835, type: 3}
   - label: 블랙홀 (최종 보스 고정)
-    bosses: []
+    bosses:
+    - {fileID: 6705810338655672330, guid: 62197abc056d43399f40572285d602a8, type: 3}
