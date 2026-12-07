@@ -209,6 +209,7 @@ namespace AstralKin.Enemies
         {
             if (!CanBeHit) return;
             float amount = info.Amount;
+            bool crit = info.SourceTeam == Team.Player && DamageNumbers.IsCrit(info.Amount);
             if (info.SourceTeam == Team.Player && PlayerDamageModifier != null) amount = Mathf.Max(0f, PlayerDamageModifier(this, amount));
             if (!RunsLogic)
             {
@@ -217,11 +218,18 @@ namespace AstralKin.Enemies
                 hitFlash?.Flash(0.15f);
                 localFlashAt = Time.time;
                 LastHurtTime = Time.time;
-                DamageServerRpc(amount, info.Knockback, SourcePosition(info));
+                DamageServerRpc(amount, info.Knockback, SourcePosition(info), crit);
                 return;
             }
-            ApplyDamage(amount, info.Knockback, SourcePosition(info));
+            ulong attacker = info.SourceTeam == Team.Player ? LocalAttackerId : NoAttacker;
+            ApplyDamage(amount, info.Knockback, SourcePosition(info), crit, attacker);
         }
+
+        /// <summary>피해 숫자의 '누가 때렸나': 플레이어가 아닌 것이 때리면 이 값 (아무의 것도 아님).</summary>
+        const ulong NoAttacker = ulong.MaxValue;
+
+        /// <summary>이 PC 플레이어의 번호 (네트워크 없이 혼자면 0).</summary>
+        ulong LocalAttackerId => NetworkManager != null && NetworkManager.IsListening ? NetworkManager.LocalClientId : 0UL;
 
         /// <summary>때린 쪽 위치. 때린 오브젝트가 없으면 넉백 반대쪽으로 친다.</summary>
         Vector2 SourcePosition(in DamageInfo info)
@@ -232,10 +240,18 @@ namespace AstralKin.Enemies
         }
 
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
-        void DamageServerRpc(float amount, Vector2 knockback, Vector2 from)
+        void DamageServerRpc(float amount, Vector2 knockback, Vector2 from, bool crit, RpcParams rpcParams = default)
         {
             if (!CanBeHit || amount <= 0f) return;
-            ApplyDamage(amount, knockback, from);
+            ApplyDamage(amount, knockback, from, crit, rpcParams.Receive.SenderClientId);
+        }
+
+        /// <summary>모든 PC: 방장이 계산한 실제 피해를 숫자로 띄운다. 내가 때린 것이면 진하게, 동료 것이면 옅게.</summary>
+        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
+        void DamageNumberRpc(float amount, bool crit, ulong attacker)
+        {
+            bool mine = NetworkManager != null && attacker == NetworkManager.LocalClientId;
+            DamageNumbers.Show(DamageNumbers.HeadOf(this), amount, crit ? DamageNumbers.Kind.Crit : DamageNumbers.Kind.Normal, mine);
         }
 
         /// <summary>방장·혼자일 때: 받는 피해를 바꾼다 (등껍질로 앞을 막기, 보호막 등). 기본은 그대로.</summary>
@@ -256,9 +272,15 @@ namespace AstralKin.Enemies
             if (RunsLogic) Kill();
         }
 
-        void ApplyDamage(float amount, Vector2 knockback, Vector2 from)
+        void ApplyDamage(float amount, Vector2 knockback, Vector2 from, bool crit = false, ulong attacker = NoAttacker)
         {
             amount = ModifyIncomingDamage(amount, from);
+            if (amount > 0f)
+            {
+                // 피해 숫자: 네트워크 판이면 모두에게 알리고, 혼자면 바로 띄운다.
+                if (IsSpawned) DamageNumberRpc(amount, crit, attacker);
+                else DamageNumbers.Show(DamageNumbers.HeadOf(this), amount, crit ? DamageNumbers.Kind.Crit : DamageNumbers.Kind.Normal, attacker != NoAttacker);
+            }
             LastHurtTime = Time.time;
             health = Mathf.Max(0f, health - amount);
             if (IsSpawned) netHealth.Value = health;

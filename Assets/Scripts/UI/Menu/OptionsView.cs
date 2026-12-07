@@ -11,7 +11,7 @@ namespace AstralKin.GameUI
     /// </summary>
     public class OptionsView
     {
-        const float WinW = 320, WinH = 248;
+        const float WinW = 320, WinH = 270; // 게임 페이지 7줄(0~6) + 닫기 버튼이 겹치지 않게 (248 -> 270)
         const float RowStep = 22;
 
         readonly MenuKit kit;
@@ -177,6 +177,8 @@ namespace AstralKin.GameUI
             Text fxText = null;
             fxText = ChoiceRow(p, 4, "다른 사람 이펙트", OtherFxName(), () => StepOtherFx(fxText, -1), () => StepOtherFx(fxText, 1), out _, out _);
             Note(p, 5, "같이 하는 사람의 공격·스킬 이펙트만 옅게 하거나 끈다.");
+            Text dmgText = null;
+            dmgText = ChoiceRow(p, 6, "피해 숫자", DamageNumbersName(), () => StepDamageNumbers(dmgText, -1), () => StepDamageNumbers(dmgText, 1), out _, out _);
         }
 
         static readonly string[] OtherFxNames = { "전부", "줄임", "끔" };
@@ -188,6 +190,18 @@ namespace AstralKin.GameUI
             int i = ((int)Combat.OtherPlayerFx.Current + step + OtherFxNames.Length) % OtherFxNames.Length;
             GameSettings.SetOtherPlayerFx((Combat.OtherPlayerFx.Level)i);
             label.text = OtherFxName();
+        }
+
+        // '내 것만' = 내가 때린 숫자와 내가 맞은 숫자만. 동료 숫자는 '전부'일 때 옅게 보인다.
+        static readonly string[] DamageNumbersNames = { "전부", "내 것만", "끔" };
+
+        static string DamageNumbersName() => DamageNumbersNames[Mathf.Clamp((int)Combat.DamageNumbers.Current, 0, DamageNumbersNames.Length - 1)];
+
+        static void StepDamageNumbers(Text label, int step)
+        {
+            int i = ((int)Combat.DamageNumbers.Current + step + DamageNumbersNames.Length) % DamageNumbersNames.Length;
+            GameSettings.SetDamageNumbers((Combat.DamageNumbers.Mode)i);
+            label.text = DamageNumbersName();
         }
 
         static readonly (string action, string key)[] Keys =

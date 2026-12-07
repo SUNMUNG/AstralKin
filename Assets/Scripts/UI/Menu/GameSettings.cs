@@ -55,6 +55,7 @@ namespace AstralKin.GameUI
             PlayerVisibility.RimLightOption = GetBool("RimLight", PlayerVisibility.RimLightOption);
             PlayerVisibility.SilhouetteEnabled = GetBool("Silhouette", PlayerVisibility.SilhouetteEnabled);
             OtherPlayerFx.Current = (OtherPlayerFx.Level)Mathf.Clamp(PlayerPrefs.GetInt(Prefix + "OtherFx", (int)OtherPlayerFx.Level.All), 0, 2);
+            DamageNumbers.Current = (DamageNumbers.Mode)Mathf.Clamp(PlayerPrefs.GetInt(Prefix + "DamageNumbers", (int)DamageNumbers.Mode.All), 0, 2);
         }
 
         // ---- 화면 ----
@@ -112,6 +113,14 @@ namespace AstralKin.GameUI
         {
             OtherPlayerFx.Current = level;
             PlayerPrefs.SetInt(Prefix + "OtherFx", (int)level);
+            Apply(false);
+        }
+
+        /// <summary>피해 숫자: 전부 / 내 것만 / 끔. 바로 적용된다.</summary>
+        public static void SetDamageNumbers(DamageNumbers.Mode mode)
+        {
+            DamageNumbers.Current = mode;
+            PlayerPrefs.SetInt(Prefix + "DamageNumbers", (int)mode);
             Apply(false);
         }
 
