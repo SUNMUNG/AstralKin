@@ -24,7 +24,7 @@ namespace AstralKin.GameUI
         const int RefHeight = 360;
 
         [SerializeField] PixelPerfectCamera pixelCamera;
-        [SerializeField] int fontSize = 8;
+        [SerializeField] int fontSize = 10;
 
         static readonly Color Frame = Hex(0x010407);
         static readonly Color TextColor = Hex(0xF6FDFD);
@@ -34,8 +34,9 @@ namespace AstralKin.GameUI
         /// <summary>가 보지 않은 옆방의 색 (종류를 알 수 없다). TEMP</summary>
         static readonly Color Unknown = Hex(0x3F3E63);
 
-        static readonly Vector2 MiniPos = new Vector2(RefWidth - 106, RefHeight - 92);
-        static readonly Vector2 MiniSize = new Vector2(96, 60);
+        // 미니맵은 오른쪽 위 벽 띠 안에 들어가게 작게 둔다 (예전 96×60은 방 바닥을 가렸다).
+        static readonly Vector2 MiniPos = new Vector2(RefWidth - 90, RefHeight - 62);
+        static readonly Vector2 MiniSize = new Vector2(80, 40);
         static readonly Vector2 MiniCell = new Vector2(14, 8);
         static readonly Vector2 BigCell = new Vector2(40, 23);
 
@@ -72,7 +73,7 @@ namespace AstralKin.GameUI
             doorLabels.anchorMin = doorLabels.anchorMax = new Vector2(0.5f, 0.5f);
             doorLabels.sizeDelta = Vector2.zero;
 
-            // 미니맵 (오른쪽 위, 재화 글자 아래)
+            // 미니맵 (오른쪽 위, 층 이름 아래)
             miniPanel = Box(root, "Minimap", MiniPos, MiniSize, PanelBack).rectTransform;
             miniPanel.gameObject.AddComponent<RectMask2D>();
             miniContent = NewRect("Content", miniPanel);
@@ -86,8 +87,10 @@ namespace AstralKin.GameUI
             bigContent.sizeDelta = new Vector2(RefWidth, RefHeight);
             bigPanel.gameObject.SetActive(false);
 
-            titleText = Label(root, "Title", new Vector2(RefWidth / 2 - 150, RefHeight - 20), new Vector2(300, 12), TextAnchor.MiddleCenter);
-            hintText = Label(root, "Hint", new Vector2(RefWidth / 2 - 150, RefHeight - 32), new Vector2(300, 12), TextAnchor.MiddleCenter);
+            // 층 이름은 오른쪽 위(미니맵 위), 안내 글은 미니맵 아래에 오른쪽 정렬로 둔다.
+            // 예전에는 위 가운데라 위쪽 문과 정확히 겹쳤다.
+            titleText = Label(root, "Title", new Vector2(RefWidth - 310, RefHeight - 20), new Vector2(300, 12), TextAnchor.MiddleRight);
+            hintText = Label(root, "Hint", new Vector2(RefWidth - 310, MiniPos.y - 13), new Vector2(300, 12), TextAnchor.MiddleRight);
             bigText = Label(root, "Big", new Vector2(0, RefHeight / 2 + 70), new Vector2(RefWidth, 20), TextAnchor.MiddleCenter);
             bigText.fontSize = fontSize * 2;
             // 무늬가 많은 바닥 위에서도 읽히게 테두리를 두른다

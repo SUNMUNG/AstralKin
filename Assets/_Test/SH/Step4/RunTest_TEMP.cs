@@ -489,6 +489,9 @@ namespace AstralKin.TestSH
             return s;
         }
 
+        /// <summary>TEMP: 시험 안내 글을 왼쪽 아래 Q·E·R 칸(게임 픽셀 기준 높이 약 46) 위로 올리는 화면 픽셀 값.</summary>
+        public static float GuiLift_TEMP => 48f * Mathf.Max(1, Mathf.Min(Screen.width / 640, Screen.height / 360));
+
         void OnGUI()
         {
             style ??= new GUIStyle(GUI.skin.label) { fontSize = 13, normal = { textColor = Color.white } };
@@ -505,7 +508,7 @@ namespace AstralKin.TestSH
                 if (!string.IsNullOrEmpty(session.LastDisconnectReason)) Line(ref y, "끊김: " + session.LastDisconnectReason);
                 return;
             }
-            y = Screen.height - 120f;
+            y = Screen.height - 120f - GuiLift_TEMP;
             Line(ref y, "[H] 히트스톱 (TEMP): " + (localHitStop_TEMP ? "때린 쪽·맞은 쪽만 멈춤" : "게임 전체 멈춤 (예전 동작)"));
             Line(ref y, "[J] 이동 반응 (TEMP: 물리 0.01초, 스킬 중 이동 0.6배, 속도 1.1배): " + (moveResponse_TEMP ? "켬" : "끔 (예전 동작)"));
             Line(ref y, "[F3] 조작감 옵션 (TEMP: 입력 기억, 뒷동작 끊기, 구르기 0.3초): " + (controlFeel_TEMP ? "켬" : "끔 (예전 동작)"));
