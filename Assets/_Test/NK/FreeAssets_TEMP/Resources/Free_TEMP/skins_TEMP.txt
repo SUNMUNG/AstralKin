@@ -57,8 +57,8 @@ skin  6  Elite  mob_Eye2_TEMP  16 16  cols  DULR  4  1.0
 skin  6  Boss  boss_TenguRed_TEMP  82 82  none  DULR  6  1.0
 skin  6  StarDeer  mob_Eye2_TEMP  16 16  cols  DULR  4  1.0
 skin  6  ShadowMoth  mob_SkullBlue_TEMP  16 16  cols  DULR  4  1.0
-skin  6  SporeShroom  mob_Slime4_TEMP  16 16  cols  DULR  4  1.0
-skin  6  MossTurtle  mob_Slime4_TEMP  16 16  cols  DULR  4  1.0
+skin  6  SporeShroom  mob_Larva2_TEMP  16 16  cols  DULR  4  1.0
+skin  6  MossTurtle  mob_Skull_TEMP  16 16  cols  DULR  4  1.0
 skin  6  StarFruit  mob_Eye_TEMP  16 16  cols  DULR  4  1.0
 skin  6  Melee  mob_Slime4_TEMP  16 16  cols  DULR  4  1.0
 skin  6  Ranged  mob_Eye2_TEMP  16 16  cols  DULR  4  1.0
