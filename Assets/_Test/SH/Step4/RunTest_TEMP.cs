@@ -533,7 +533,8 @@ namespace AstralKin.TestSH
             Line(ref y, "[F6] 움직이며 공격 고침 (TEMP): " + (moveAttackFix_TEMP ? "켬" : "끔 (예전 동작)"));
             Line(ref y, StatusLine());
             Line(ref y, IsServer ? "[Enter] 판 시작 / 처음부터   [M] 큰 지도   [F1] 치트   [F7] 아이템 3개 (TEMP)" : "[M] 큰 지도   [F1] 치트   [F7] 아이템 3개 (TEMP)   판 시작은 방장이 합니다");
-            if (session != null && GUI.Button(new Rect(Screen.width - 90f, Screen.height - 32f, 80f, 24f), "나가기")) session.Leave();
+            // 12/7 HUD 시안 D: 오른쪽 아래는 Q·E·R 자리라 위 가운데로 옮겼다
+            if (session != null && GUI.Button(new Rect(Screen.width / 2f - 40f, 4f, 80f, 24f), "나가기")) session.Leave();
         }
 
         void Line(ref float y, string text)
