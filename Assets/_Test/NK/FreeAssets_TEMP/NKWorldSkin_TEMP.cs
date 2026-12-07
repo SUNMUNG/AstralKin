@@ -11,6 +11,7 @@ namespace AstralKin.TestNK
     /// TEMP (NK 12/4 2차): 임시 무료 에셋으로 던전 방, 마을 땅·장식, 마을 NPC, 상점 주인의 겉모습을 바꾼다.
     /// 출처와 라이선스는 같은 폴더의 CREDITS_TEMP.md. 그림은 Resources/NKFree_TEMP에 있고, 없으면 아무 일도 하지 않는다.
     /// - 던전 방 (모든 맵): DungeonSkin이 칠한 픽셀랩 타일은 숨기고, 0x72 DungeonTileset II 타일로 다시 칠한다.
+    ///   12/7 NK: SH의 새 던전 타일(#67·#68)이 들어와서 꺼 두었다 (PaintDungeonRooms = false). 몹·마을·NPC 무료 그림은 그대로다.
     ///   벽·장애물 모양은 DungeonSkin과 같은 규칙(방 벽, 문 자리, 장애물)으로 읽는다. 16px 한 칸 = 0.5유닛 (게임과 같은 픽셀 크기).
     ///   벽 아래 줄은 벽돌 앞면 2줄 + 윗면 테두리, 나머지 벽은 어두운 바닥, 바닥 옆 벽에는 테두리를 그린다.
     ///   맵마다 색(틴트), 깃발 색, 소품을 다르게 한다. 충돌은 원래 방 그대로다 (그림만 바뀐다).
@@ -26,6 +27,8 @@ namespace AstralKin.TestNK
         const float DungeonPpu = 32f; // 0x72 타일은 게임과 같은 픽셀 크기
         const float HubPpu = 16f;     // 마을 타일은 2배 (16px 타일 하나 = 마을 칸 하나)
         const string LayerName = "_NK 무료 타일 (TEMP)";
+        /// <summary>던전 방을 0x72 타일로 다시 칠할지. 12/7 NK: SH 던전 타일(#67·#68)을 쓰려고 끈다. 다시 보려면 true.</summary>
+        const bool PaintDungeonRooms = false;
 
         static NKWorldSkin_TEMP instance;
 
@@ -121,7 +124,7 @@ namespace AstralKin.TestNK
         {
             if (Time.unscaledTime < nextScan) return;
             nextScan = Time.unscaledTime + 0.25f;
-            if (x72 != null) ScanRooms();
+            if (PaintDungeonRooms && x72 != null) ScanRooms();
             ScanShopKeepers();
             var hub = HubVillage.Instance;
             if (hub != null && hub != skinnedHub)
