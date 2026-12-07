@@ -1,6 +1,7 @@
 using System;
 using AstralKin.Combat;
 using AstralKin.Player;
+using Netcode.Transports.Facepunch;
 using Unity.Netcode;
 using Unity.Netcode.Transports.UTP;
 using UnityEngine;
@@ -10,7 +11,8 @@ namespace AstralKin.Net
     /// <summary>
     /// 접속 관리: 방 열기(호스트), 참가, 나가기. 한 명이 방을 열고 나머지가 들어오는 방식이다.
     /// 혼자 할 때도 방을 혼자 여는 것으로 실행한다 (StartHost).
-    /// 지금은 IP 주소로 참가한다. 스팀 친구 초대는 다음 작업에서 이 클래스에 붙인다.
+    /// 스팀이 켜져 있으면 스팀 릴레이(Facepunch 전송)로 방을 열고 친구가 IP 없이 들어온다 (SteamNet).
+    /// 스팀이 없으면 IP 주소로 참가한다 (UnityTransport, UDP 포트 7777).
     /// </summary>
     [RequireComponent(typeof(NetworkManager))]
     [RequireComponent(typeof(UnityTransport))]
@@ -26,6 +28,7 @@ namespace AstralKin.Net
 
         NetworkManager manager;
         UnityTransport transport;
+        FacepunchTransport steamTransport;
         bool backToTitle;
         const int ConnectAttempts = 10;
 
@@ -34,6 +37,8 @@ namespace AstralKin.Net
 
         public bool IsRunning => manager != null && manager.IsListening;
         public bool IsHost => manager != null && manager.IsHost;
+        /// <summary>지금 접속이 스팀을 쓰면 true.</summary>
+        public bool UsesSteam => manager != null && steamTransport != null && manager.NetworkConfig.NetworkTransport == steamTransport;
         public int PlayerCount => PlayerNetwork.All.Count;
         public ushort Port => port;
         /// <summary>접속이 끊겼을 때의 이유 (없으면 빈 문자열).</summary>
@@ -59,7 +64,7 @@ namespace AstralKin.Net
             HitStop.SuppressFreeze = PlayerNetwork.All.Count > 1;
             // 참가자가 아직 방장과 이어지지 않았으면 기다리는 중이라고 알린다 (빈 마을만 보이지 않게).
             if (manager.IsListening && manager.IsClient && !manager.IsServer && !manager.IsConnectedClient)
-                AstralKin.Shared.Notice.Show($"방장({SessionLaunch.Address})에게 접속하는 중…", 0.5f);
+                AstralKin.Shared.Notice.Show($"방장({SessionLaunch.TargetLabel})에게 접속하는 중…", 0.5f);
             // 참가를 거절당했거나 방장과 끊긴 참가자는 빈 마을에 남지 않고 타이틀로 돌아가 이유를 본다.
             if (backToTitle && !manager.IsListening)
             {
@@ -93,9 +98,44 @@ namespace AstralKin.Net
             LastDisconnectReason = "";
             manager.NetworkConfig.ConnectionApproval = true;
             manager.ConnectionApprovalCallback = Approve;
+            // 스팀이 있으면 스팀으로 연다. 친구는 '참가하기'의 친구 방 목록이나 스팀 초대로 들어온다.
+            if (SteamNet.Available)
+            {
+                UseSteam(0);
+                if (manager.StartHost())
+                {
+                    SteamNet.OpenLobby(MaxPlayers);
+                    AstralKin.Shared.Notice.Show("스팀으로 방을 열었다. 친구는 타이틀 '참가하기'에서 내 이름을 누르면 된다.", 6f);
+                    return true;
+                }
+                Debug.LogWarning("[NetSession] 스팀으로 방을 열지 못해 IP로 연다.");
+            }
+            UseIp();
             transport.SetConnectionData("127.0.0.1", port, listenAddress);
             return manager.StartHost();
         }
+
+        /// <summary>스팀 친구(방장)의 방에 스팀으로 참가한다.</summary>
+        public bool StartClientSteam(ulong hostSteamId)
+        {
+            if (IsRunning || !SteamNet.Available) return false;
+            LastDisconnectReason = "";
+            manager.NetworkConfig.ConnectionApproval = true;
+            manager.OnClientDisconnectCallback -= OnClientDisconnected;
+            manager.OnClientDisconnectCallback += OnClientDisconnected;
+            UseSteam(hostSteamId);
+            return manager.StartClient();
+        }
+
+        void UseSteam(ulong target)
+        {
+            if (steamTransport == null) steamTransport = GetComponent<FacepunchTransport>();
+            if (steamTransport == null) steamTransport = gameObject.AddComponent<FacepunchTransport>();
+            steamTransport.targetSteamId = target;
+            manager.NetworkConfig.NetworkTransport = steamTransport;
+        }
+
+        void UseIp() => manager.NetworkConfig.NetworkTransport = transport;
 
         /// <summary>방장의 IP 주소로 참가한다.</summary>
         public bool StartClient(string address)
@@ -106,6 +146,7 @@ namespace AstralKin.Net
             manager.OnClientDisconnectCallback -= OnClientDisconnected;
             manager.OnClientDisconnectCallback += OnClientDisconnected;
             // 주소가 틀렸을 때 기본값(1초 × 60번)만큼 기다리지 않게 약 10초에서 포기한다.
+            UseIp();
             transport.MaxConnectAttempts = ConnectAttempts;
             transport.SetConnectionData(string.IsNullOrWhiteSpace(address) ? "127.0.0.1" : address.Trim(), port);
             return manager.StartClient();
@@ -115,6 +156,7 @@ namespace AstralKin.Net
         public void Leave()
         {
             if (manager != null && manager.IsListening) manager.Shutdown();
+            SteamNet.LeaveLobby();
         }
 
         void Approve(NetworkManager.ConnectionApprovalRequest request, NetworkManager.ConnectionApprovalResponse response)
