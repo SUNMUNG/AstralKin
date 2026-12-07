@@ -191,6 +191,8 @@ namespace AstralKin.TestSH
             var run = RunDirector.Instance;
             int map = run != null && run.CurrentPhase != RunDirector.Phase.Idle ? run.Floor : 0;
             if (map <= 0) return;
+            // 맵 전용 보스(월식 골렘 등)는 자기 그림이 있으니 덮지 않는다. 2맵 이후에 빌려 쓰는 별빛 고목만 스킨을 씌운다.
+            if (enemy.IsBoss && !(enemy is StarTreeBoss)) return;
             string name = enemy.Config != null ? enemy.Config.name : enemy.name;
             if (enemy.IsBoss) name += " Boss";
             // 역할이 맞는 줄이 아무 몹(*) 줄보다 먼저, 그 맵을 적은 줄이 모든 맵(0) 줄보다 먼저다

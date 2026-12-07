@@ -1,0 +1,51 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0412955e0b1945e9a6be2f0f7143421a, type: 3}
+  m_Name: EnemyConfig_Boss_StarSwallower
+  m_EditorClassIdentifier: Assembly-CSharp::AstralKin.Enemies.EnemyConfig
+  maxHealth: 2600
+  moveSpeed: 0
+  hitStun: 0
+  knockbackTaken: 0
+  bodyRadius: 0.9
+  contactDamage: 0
+  contactRange: 0.3
+  contactKnockback: 0
+  alwaysHarmful: 0
+  currencyMin: 30
+  currencyMax: 40
+  attackRange: 1
+  windup: 0.45
+  attackDamage: 10
+  attackCooldown: 1.2
+  attackKnockback: 0
+  keepDistance: 5
+  distanceSlack: 1
+  fireInterval: 1.6
+  projectileSpeed: 5.0
+  projectileDamage: 8
+  projectileKnockback: 0
+  frontDamageTaken: 1
+  explodeRadius: 1.6
+  explodeDamage: 16
+  sporeRadius: 1.4
+  sporeDuration: 2.5
+  sporeTickDamage: 3
+  chargeRange: 6
+  chargeSpeed: 9
+  chargeTime: 0.6
+  chargeCount: 1
+  chargeRecover: 0.8
+  orbitRadius: 1.8
+  orbitSpeed: 120
+  dashSpeed: 8
+  dashTime: 0.35
