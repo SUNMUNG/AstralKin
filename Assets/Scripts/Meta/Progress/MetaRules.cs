@@ -38,35 +38,55 @@ namespace AstralKin.Meta
         public static readonly string[] AscensionRules =
         {
             "적 체력 +15%",
-            "엘리트의 패턴이 하나 더 늘어남",
+            "엘리트가 별똥을 떨어뜨림 (패턴 하나 더)",
             "상점 값 +20%",
             "적 피해 +15%",
-            "(미정) 아직 정해지지 않은 규칙. 지금은 효과가 없음", // TEMP: 상자 조각을 없애서 비었다 (12/3 NK 결정: 방마다 항상 상자). 새 규칙이 필요하다
+            "몹이 떨어뜨리는 재화 -20%", // 12/7 시안 (상자 조각 자리). TEMP: 사용자 선택 전 추천안
             "보스 체력 +25%",
             "회복량 -25%",
             "일반 몹의 이동 속도 +10%",
             "뽑기 값이 2배씩 오름",
-            "모든 보스에 새 패턴 하나",
+            "모든 보스: 체력 절반 아래에서 별비 (새 패턴)",
             "적 체력 +15% 더",
-            "전투 방에 엘리트가 가끔 섞임",
+            "맵마다 전투 방 2곳에 엘리트가 섞임",
             "리롤이 20부터 시작",
             "적 피해 +15% 더",
             "방을 깨고 일어나는 동료의 체력이 15%가 됨",
             "보스 체력 +25% 더",
-            "(미정) 아직 정해지지 않은 규칙. 지금은 효과가 없음", // TEMP: 떠돌이 상인을 빼서 비었다. 새 규칙이 필요하다 (12/3 최종 기획서 16-3)
+            "몹이 죽은 자리가 잠시 뒤 작게 터짐", // 12/7 시안 (떠돌이 상인 자리). TEMP: 사용자 선택 전 추천안
             "적 투사체 속도 +15%",
             "시작 체력 -20%",
-            "최종 보스에 3번째 페이즈"
+            "최종 보스에 3번째 페이즈 (무너지는 블랙홀)"
         };
 
-        /// <summary>TEMP: 새 패턴이 필요해서 아직 효과가 없는 규칙 (2, 10, 12, 20). 단계는 오르지만 그 규칙은 아무 일도 하지 않는다.</summary>
-        public static bool AscensionRuleReady(int rule) => rule != 2 && rule != 10 && rule != 12 && rule != 20;
+        /// <summary>규칙이 효과를 내는지. 12/7부터 20개 모두 효과가 있다 (2·5·10·12·17·20은 12/7 시안, 수치 TEMP).</summary>
+        public static bool AscensionRuleReady(int rule) => rule >= 1 && rule <= MaxAscension;
     }
 
     /// <summary>승천 단계가 판에 주는 값 (규칙 번호는 16-3의 순서). 단계 N이면 규칙 1~N이 모두 켜진다.</summary>
     public static class Ascension
     {
         public static bool Has(int level, int rule) => level >= rule;
+
+        /// <summary>지금 판의 승천 단계 (판 밖이면 0). RunDirector가 모든 PC에서 넣는다. 적 패턴과 재화 드랍이 읽는다.</summary>
+        public static int Current;
+        public static bool Now(int rule) => Current >= rule;
+
+        // ---- 12/7 시안 규칙의 수치 (TEMP) ----
+        /// <summary>규칙 2: 엘리트의 별똥 간격, 예고, 반지름.</summary>
+        public const float EliteMeteorInterval = 4f, EliteMeteorWarn = 0.8f, EliteMeteorRadius = 0.9f;
+        /// <summary>규칙 5: 몹이 떨어뜨리는 재화 배율.</summary>
+        public const float CurrencyDropRule5 = 0.8f;
+        /// <summary>규칙 10: 보스 체력이 이 비율 아래면 별비. 간격, 한 번에 떨어지는 수, 예고, 반지름, 피해.</summary>
+        public const float BossRainBelow = 0.5f, BossRainInterval = 3f, BossRainWarn = 0.8f, BossRainRadius = 0.9f, BossRainDamage = 12f;
+        public const int BossRainCount = 6;
+        /// <summary>규칙 12: 맵마다 엘리트가 섞이는 전투 방 수.</summary>
+        public const int EliteMixRooms = 2;
+        /// <summary>규칙 17: 몹이 죽은 자리 폭발의 예고, 반지름, 피해(그 몹 공격력 배율, 최소값).</summary>
+        public const float DeathBurstWarn = 0.8f, DeathBurstRadius = 1f, DeathBurstScale = 0.6f, DeathBurstMin = 6f;
+        /// <summary>규칙 20: 최종 보스가 다시 일어나는 체력, 바닥이 무너지는 간격, 한 번에 무너지는 폭(유닛), 최대 횟수, 초당 피해.</summary>
+        public const float FinalReviveRatio = 0.3f, CollapseInterval = 5f, CollapseStep = 1.5f, CollapseDps = 10f;
+        public const int CollapseSteps = 4;
 
         public static float EnemyHealth(int level) => (Has(level, 1) ? 1.15f : 1f) * (Has(level, 11) ? 1.15f : 1f);
         public static float EnemyDamage(int level) => (Has(level, 4) ? 1.15f : 1f) * (Has(level, 14) ? 1.15f : 1f);

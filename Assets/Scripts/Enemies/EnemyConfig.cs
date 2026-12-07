@@ -11,6 +11,8 @@ namespace AstralKin.Enemies
     public class EnemyConfig : ScriptableObject
     {
         [Header("공통")]
+        [Tooltip("엘리트인지 (엘리트 방의 대장, 승천 규칙 2·12가 쓴다)")]
+        public bool elite = false;
         public float maxHealth = 40f;
         public float moveSpeed = 2.2f;
         [Tooltip("맞은 뒤 잠깐 멈추는 시간")]

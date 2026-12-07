@@ -279,6 +279,7 @@ namespace AstralKin.Map
             bool idle = netPhase.Value == Phase.Idle;
             RunScaling.EnemyDamage = idle ? 1f : Pick(floorDamage, netFloor.Value) * Meta.Ascension.EnemyDamage(netAscension.Value);
             AstralKin.Inventory.ItemDrops.Map = idle ? 1 : Mathf.Max(1, netFloor.Value); // 상자 등급 확률이 맵마다 다르다 (16-3)
+            Meta.Ascension.Current = idle ? 0 : netAscension.Value; // 적 패턴·재화 드랍이 읽는 승천 단계 (모든 PC)
         }
 
         static float Pick(float[] values, int floor)
@@ -382,6 +383,8 @@ namespace AstralKin.Map
                 rooms.Add(room);
             }
 
+            MixElites();
+
             settling.Clear();
             foreach (var p in PlayerNetwork.All)
                 if (p != null) settling.Add(p.OwnerClientId);
@@ -394,6 +397,27 @@ namespace AstralKin.Map
             // 싸움 없는 시작 방(NodeType.Start)은 지금 배치에 없다. 있으면 적이 없어서 바로 깬 방이 된다.
             if (rooms.Count > 0 && rooms[0] != null && rooms[0].Peaceful) rooms[0].StartFight();
             FloorBuiltRpc();
+        }
+
+        /// <summary>
+        /// 승천 규칙 12: 맵마다 전투 방 2곳(첫 방 빼고)에 엘리트 하나를 섞는다. 고르는 방은 seed로 정해서 판마다 같다.
+        /// 엘리트는 엘리트 방 프리팹에 든 엘리트를 쓴다. TEMP: 맵별 엘리트가 생기면 그 맵 엘리트로.
+        /// </summary>
+        void MixElites()
+        {
+            if (!Meta.Ascension.Has(netAscension.Value, 12) || layout == null || eliteRoom == null || IsBlackHole) return;
+            var elite = eliteRoom.FindElitePrefab();
+            if (elite == null) return;
+            var candidates = new List<int>();
+            foreach (var r in layout.Rooms)
+                if (r.Type == NodeType.Combat && r.Index != FloorLayout.StartIndex && r.Index < rooms.Count && rooms[r.Index] != null) candidates.Add(r.Index);
+            var rng = new System.Random(netSeed.Value ^ (netFloor.Value * 7919));
+            for (int n = 0; n < Meta.Ascension.EliteMixRooms && candidates.Count > 0; n++)
+            {
+                int pick = rng.Next(candidates.Count);
+                rooms[candidates[pick]].SetExtraElite(elite);
+                candidates.RemoveAt(pick);
+            }
         }
 
         Room PrefabFor(LayoutRoom r)

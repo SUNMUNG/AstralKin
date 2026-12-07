@@ -186,6 +186,8 @@ namespace AstralKin.Rooms
         byte floorFlags;
         int floorVariant;
         float floorHealth = 1f, floorCount = 1f;
+        // 승천 규칙 12: 첫 웨이브에 섞어 낼 엘리트 (방장만, 없으면 null)
+        Enemy extraElite;
         bool floorApplied;
         int appliedSize, appliedVariant;
         ulong appliedDoors;
@@ -538,6 +540,7 @@ namespace AstralKin.Rooms
                 for (int i = 0; i < count; i++)
                     Spawn(entry.prefab, hp, entry.fixedPoint ? Snap(Center + Mirrored(entry.point)) : PickSpawnPoint());
             }
+            if (waveIndex == 0 && extraElite != null) Spawn(extraElite, hp, PickSpawnPoint()); // 승천 규칙 12
             SyncAlive();
             WaveStarted?.Invoke(this, waveIndex);
             if (alive.Count == 0) NextWave();
@@ -718,6 +721,19 @@ namespace AstralKin.Rooms
             floorHealth = Mathf.Max(0.01f, healthMultiplier);
             floorCount = Mathf.Max(0.01f, countMultiplier);
             ApplyFloorConfig();
+        }
+
+        /// <summary>방장 전용: 승천 규칙 12로 첫 웨이브에 이 엘리트 하나를 섞는다.</summary>
+        public void SetExtraElite(Enemy prefab) => extraElite = prefab;
+
+        /// <summary>이 방 웨이브에 들어 있는 엘리트(설정의 elite) 프리팹 하나 (없으면 null). 규칙 12가 엘리트 방에서 가져다 쓴다.</summary>
+        public Enemy FindElitePrefab()
+        {
+            foreach (var w in waves)
+                if (w != null)
+                    foreach (var e in w.spawns)
+                        if (e != null && e.prefab != null && e.prefab.Config != null && e.prefab.Config.elite) return e.prefab;
+            return null;
         }
 
         void OnNetFloorChanged(int previous, int current) => ApplyFloorConfig();
