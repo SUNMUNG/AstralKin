@@ -26,6 +26,7 @@ namespace AstralKin.Net
 
         NetworkManager manager;
         UnityTransport transport;
+        bool backToTitle;
 
         /// <summary>몇 번째 플레이어가 어디에서 시작할지. 방(SH)이 정해 준다. 없으면 가운데 근처.</summary>
         public Func<int, Vector3> SpawnPoint;
@@ -55,6 +56,23 @@ namespace AstralKin.Net
         void Update()
         {
             HitStop.SuppressFreeze = PlayerNetwork.All.Count > 1;
+            // 참가를 거절당했거나 방장과 끊긴 참가자는 빈 마을에 남지 않고 타이틀로 돌아가 이유를 본다.
+            if (backToTitle && !manager.IsListening)
+            {
+                backToTitle = false;
+                if (!SessionLaunch.Leaving && SessionLaunch.HasScene(SessionLaunch.TitleScene))
+                {
+                    SessionLaunch.TitleMessage = Explain(LastDisconnectReason);
+                    SessionLaunch.LeaveTo(SessionLaunch.TitleScene);
+                }
+            }
+        }
+
+        static string Explain(string reason)
+        {
+            if (string.IsNullOrEmpty(reason) || reason == "disconnected") return "방장과 연결이 끊겼다 (주소가 틀렸거나 방이 닫혔다).";
+            if (reason == "room is full") return $"방이 가득 찼다 (최대 {MaxPlayers}명).";
+            return reason;
         }
 
         /// <summary>
@@ -110,6 +128,8 @@ namespace AstralKin.Net
         {
             if (manager.IsServer) return;
             LastDisconnectReason = string.IsNullOrEmpty(manager.DisconnectReason) ? "disconnected" : manager.DisconnectReason;
+            // 콜백 안에서 NetworkManager를 지우지 않도록 다음 Update에서 타이틀로 보낸다.
+            if (!SessionLaunch.Leaving) backToTitle = true;
         }
     }
 }
