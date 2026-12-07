@@ -149,6 +149,8 @@ namespace AstralKin.Map
         public int Floor => netFloor.Value;
         /// <summary>이번 판의 승천 단계 (0 = 없음).</summary>
         public int Ascension => netAscension.Value;
+        /// <summary>이번 판의 시드 (판별 기록기가 남긴다).</summary>
+        public int Seed => netSeed.Value;
         /// <summary>방장만: 이번 판이 끝나는 맵 (방장에게 열린 마지막 맵. 시험용으로 더 뒤에서 시작했으면 그 맵).</summary>
         int lastOpenFloor = FloorLayout.LastFloor;
         public bool IsBlackHole => FloorLayout.IsBlackHole(netFloor.Value);

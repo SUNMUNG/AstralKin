@@ -110,6 +110,14 @@ namespace AstralKin.TestSH
         {
             if (ended) return;
             ended = true;
+            // 싸우는 중에 판이 끝났다 (블랙홀 보스 처치, 모두 쓰러짐): 그 방도 남긴다
+            var me = PlayerNetwork.LocalPlayer;
+            if (room != null && room.FightStart >= 0f && room.FightEnd < 0f && me != null)
+            {
+                TrackEnemies();
+                room.FightEnd = Time.time;
+                LogRoom(room, me);
+            }
             CloseRoom();
             CloseFloor();
             Debug.Log($"[BAL] 판 끝: {run.Floor}맵까지, 걸린 시간 {RunDirector.FormatTime(Time.time - runStart)}, 쓰러짐(가상) {totalDowns}, 남은 재화 {RunCurrency.Amount}, 봇 멈춤 치트 {nudges}번");
@@ -333,7 +341,8 @@ namespace AstralKin.TestSH
                 for (int s = 0; s < OrbitInventory.SynergyCount; s++)
                 {
                     int t = inv.SynergyTier(s);
-                    if (t >= OrbitInventory.MinSynergyTier) syn += OrbitInventory.SynergyOf(s) + t + " ";
+                    // ItemTag + int는 enum 덧셈이 되어 다른 이름(또는 "7")이 찍혔다: 이름을 먼저 글자로 바꾼다
+                    if (t >= OrbitInventory.MinSynergyTier) syn += OrbitInventory.SynergyOf(s).ToString() + t + " ";
                 }
             float time = Time.time - f.Start;
             string line = string.Format(Inv,
