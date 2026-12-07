@@ -109,6 +109,8 @@ namespace AstralKin.Enemies
                     OnBossDeath();
                 }
             }
+            // 플레이어 몸은 그 사람 PC에서 물리로 움직이므로 모든 PC에서 한다 (새로 들어온 사람도 잡도록 가끔 다시 본다)
+            if (Time.time >= nextIgnoreCheck) { nextIgnoreCheck = Time.time + 0.5f; IgnorePlayerCollisions(); }
             ClientTick();
             if (visual != null && !IsDead)
             {
@@ -175,6 +177,32 @@ namespace AstralKin.Enemies
             return new Vector2(Mathf.Clamp(p.x, r.xMin + 1.2f, r.xMax - 1.2f), Mathf.Clamp(p.y, r.yMin + 0.5f, Mathf.Max(r.yMin + 0.5f, top)));
         }
 
+        readonly HashSet<Collider2D> ignored = new HashSet<Collider2D>();
+
+        /// <summary>보스 몸이 플레이어를 물리로 밀지 않게 한다 (넉백 없음 규칙, 움직이는 보스에 끼어 밀리던 문제).</summary>
+        void IgnorePlayerCollisions()
+        {
+            if (myColliders == null) myColliders = GetComponentsInChildren<Collider2D>();
+            foreach (var p in PlayerNetwork.All)
+            {
+                if (p == null) continue;
+                foreach (var pc in p.GetComponentsInChildren<Collider2D>())
+                {
+                    if (pc == null || !ignored.Add(pc)) continue;
+                    foreach (var mc in myColliders) if (mc != null) Physics2D.IgnoreCollision(mc, pc, true);
+                }
+            }
+            if (PlayerNetwork.All.Count == 0 && PlayerMotor.Local != null)
+                foreach (var pc in PlayerMotor.Local.GetComponentsInChildren<Collider2D>())
+                {
+                    if (pc == null || !ignored.Add(pc)) continue;
+                    foreach (var mc in myColliders) if (mc != null) Physics2D.IgnoreCollision(mc, pc, true);
+                }
+        }
+
+        Collider2D[] myColliders;
+        float nextIgnoreCheck;
+
         void KeepInside()
         {
             Vector2 p = transform.position;
@@ -239,6 +267,7 @@ namespace AstralKin.Enemies
         {
             if (angles == null || angles.Length == 0) return;
             Rect r = Area();
+            r.yMax -= TopWallFace; // 윗벽은 앞면이 방 안쪽으로 내려와 그려진다
             var lengths = new float[angles.Length];
             for (int i = 0; i < angles.Length; i++) lengths[i] = Mathf.Max(0.5f, Mathf.Min(length, DistanceToEdge(r, from, Dir(angles[i]))));
             if (IsSpawned) LinesRpc(from, angles, lengths, width, warn, active, damage, tick);
@@ -250,6 +279,9 @@ namespace AstralKin.Enemies
             Vector2 d = to - from;
             Lines(from, new[] { AngleOf(d) }, Mathf.Max(0.1f, d.magnitude), width, warn, active, damage, tick);
         }
+
+        /// <summary>윗벽 앞면이 방 안쪽(InnerRect)으로 내려와 보이는 높이 (유닛, 32px 타일 기준 약 34px).</summary>
+        protected const float TopWallFace = 1.1f;
 
         /// <summary>from에서 dir로 가면 방 안쪽 가장자리까지 얼마나 되는지 (from이 방 밖이면 큰 값).</summary>
         static float DistanceToEdge(Rect r, Vector2 from, Vector2 dir)
