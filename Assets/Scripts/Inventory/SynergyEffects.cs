@@ -11,7 +11,8 @@ namespace AstralKin.Inventory
     /// <summary>
     /// 궤도 시너지 6종의 효과 (12/2 NK, 네이밍 시안 2절).
     /// - 시너지 번호: 0 별, 1 달, 2 오로라, 3 성운, 4 태양, 5 공허 (= 태그 번호 - 1). 줄기 위치와는 상관없다 (12/2).
-    /// - 어느 한 줄기의 네 고리 칸 + 핵에 같은 시너지 아이템이 몇 개 모였는지로 단계(2~5단)가 정해진다 (OrbitInventory.SynergyTier).
+    /// - 지름 한 줄(마주 보는 두 줄기 + 핵 = 9칸)에 같은 시너지 아이템이 몇 개 모였는지로 단계(2~9단)가 정해진다 (12/8 NK, OrbitInventory.SynergyTier).
+    /// - 효과는 9단이 예전 5단이 되게 너프했다. 아래 수치 배열과 설명은 예전 단계(2~5) 기준이고, StageOf로 바꿔 읽는다.
     /// - 시너지는 한 번에 하나만 켜진다 (12/4 NK): 먼저 켜진 시너지가 꺼질 때까지 나머지는 잠겨서 단계가 0으로 들어온다.
     /// - 인벤토리가 궤도가 바뀔 때마다 Rebuild로 단계를 넣는다. 전투·체력·이동에는 ItemEffects(전투 끼어들기)와 PlayerHealth·PlayerMotor의 연결 지점으로 끼어든다.
     /// 이 PC가 조종하는 플레이어에서만 돈다. 다른 PC에는 PlayerCombat.Broadcast로 이펙트만 보낸다.
@@ -153,13 +154,49 @@ namespace AstralKin.Inventory
         PlayerCombat combat;
         PlayerHealth health;
         SpriteRenderer bodySprite;
-        readonly int[] tier = new int[OrbitInventory.SynergyCount];
+        readonly int[] tier = new int[OrbitInventory.SynergyCount];   // 보이는 단계 (2~9)
         readonly List<IDamageable> scratch = new List<IDamageable>();
 
         bool Active => motor != null && !motor.IsRemote && PlayerMotor.Local == motor;
 
-        /// <summary>그 시너지의 지금 단계 (0 = 없음, 2~5).</summary>
-        public int Tier(int synergy) => synergy >= 0 && synergy < tier.Length ? tier[synergy] : 0;
+        /// <summary>그 시너지의 보이는 단계 (0 = 없음, 2~9). 화면에 쓰는 값이다.</summary>
+        public int DisplayTier(int synergy) => synergy >= 0 && synergy < tier.Length ? tier[synergy] : 0;
+
+        /// <summary>
+        /// 그 시너지 효과의 단계 (0 = 없음, 2~5 = 예전 단계 기준). 효과가 새로 붙는 문턱(≥3, ≥4, ≥5)은 이 값으로 본다.
+        /// 12/8 NK: 단계가 9단까지 늘면서 효과를 너프했다. 보이는 2·4·6·9단이 예전 2·3·4·5단 효과다 (StageOf).
+        /// </summary>
+        public int Tier(int synergy) => Mathf.FloorToInt(StageOf(DisplayTier(synergy)));
+
+        // ---- 9단 너프 (12/8 NK: "9단이 됐을 때 지금 5단 정도", TEMP) ----
+        // 보이는 단계 → 예전 단계 (소수). 2단 = 예전 2단, 4단 = 3단, 6단 = 4단, 9단 = 5단. 사이 단계는 수치만 비례해서 오른다.
+        // 같은 아이템 수로 보면 전체가 약해졌다 (예: 5개면 예전 5단 → 이제 예전 3.5단 정도).
+        static readonly float[] StageByTier = { 0f, 0f, 2f, 2.5f, 3f, 3.5f, 4f, 4.33f, 4.67f, 5f };
+
+        /// <summary>보이는 단계(0~9)를 예전 단계(0, 2~5, 소수)로 바꾼다.</summary>
+        public static float StageOf(int displayTier) =>
+            displayTier < OrbitInventory.MinSynergyTier ? 0f : StageByTier[Mathf.Min(displayTier, StageByTier.Length - 1)];
+
+        /// <summary>예전 단계별 수치 배열(번호 = 예전 단계 0~5)을 지금 단계로 읽는다. 예전 단계 사이는 선형으로 잇는다.</summary>
+        float L(float[] byStage, int synergy)
+        {
+            float st = StageOf(DisplayTier(synergy));
+            if (st < OrbitInventory.MinSynergyTier) return byStage[0];
+            int lo = Mathf.FloorToInt(st);
+            int hi = Mathf.Min(lo + 1, byStage.Length - 1);
+            return Mathf.Lerp(byStage[lo], byStage[hi], st - lo);
+        }
+
+        /// <summary>보이는 단계(2~9)의 설명. 예전 단계 문턱(2·4·6·9단)은 그 단계 설명, 사이 단계는 아래 문턱 설명 + 수치가 다음 쪽으로 오른다는 말.</summary>
+        public static string Describe(int synergy, int displayTier)
+        {
+            if (synergy < 0 || synergy >= Descriptions.Length || displayTier < OrbitInventory.MinSynergyTier) return "";
+            float st = StageOf(displayTier);
+            int lo = Mathf.FloorToInt(st);
+            string line = Descriptions[synergy][lo - OrbitInventory.MinSynergyTier];
+            float frac = st - lo;
+            return frac > 0.01f ? $"{line} (수치는 다음 효과 쪽으로 {frac * 100f:0}%)" : line;
+        }
 
         void Awake()
         {
@@ -221,14 +258,14 @@ namespace AstralKin.Inventory
             // 오로라: 무게 없는 몸 (맞아도 경직 없음), 대시 거리·대기시간·횟수, 대시 통과 피해
             int au = Tier(Aurora);
             b.NoHurtStagger = au >= 2;
-            b.DashDistancePercent = AuroraDashDistance[au];
+            b.DashDistancePercent = L(AuroraDashDistance, Aurora);
             b.DashCooldownReductionPercent = au >= 3 ? AuroraCooldownCut : 0f;
             b.MinDashCharges = au >= 4 ? AuroraDashCharges : 0;
-            b.SynergyDashDamagePercent = AuroraPassDamage[au];
+            b.SynergyDashDamagePercent = L(AuroraPassDamage, Aurora);
             b.DashFullInvulnerable = au >= 3;
 
             // 성운: 마법공격력 +%
-            b.SynergyMagicAttackPercent = NebulaMagic[Tier(Nebula)];
+            b.SynergyMagicAttackPercent = L(NebulaMagic, Nebula);
 
             // 공허: 주는 피해 +%
             b.SynergyDamageAmpPercent = VoidAmp();
@@ -262,7 +299,7 @@ namespace AstralKin.Inventory
             int vt = Tier(Void);
             if (vt >= 2 && health != null && !health.IsDown)
             {
-                float cost = health.MaxHealth * (skill ? VoidSkillCost[vt] : VoidAttackCost[vt]) / 100f;
+                float cost = health.MaxHealth * (skill ? L(VoidSkillCost, Void) : L(VoidAttackCost, Void)) / 100f;
                 float spent = health.Spend(cost);
                 if (vt >= 4 && !voidDouble)
                 {
@@ -291,8 +328,8 @@ namespace AstralKin.Inventory
                 {
                     mana = 0;
                     p.Empowered = true;
-                    p.RangeMul = 1f + NebulaRange[nt] / 100f;
-                    p.BonusMagicPercent = NebulaBonus[nt];
+                    p.RangeMul = 1f + L(NebulaRange, Nebula) / 100f;
+                    p.BonusMagicPercent = L(NebulaBonus, Nebula);
                 }
                 else mana++;
             }
@@ -345,7 +382,7 @@ namespace AstralKin.Inventory
         {
             if (!Active) return;
             // 달 4단: 은신 공격으로 처치하면 1초 만에 다시 은신
-            if (Tier(Moon) >= 4 && Time.time - lastStrikeAt < 2f) moonTimer = Mathf.Max(moonTimer, MoonDelay[Tier(Moon)] - MoonRestealthSeconds);
+            if (Tier(Moon) >= 4 && Time.time - lastStrikeAt < 2f) moonTimer = Mathf.Max(moonTimer, L(MoonDelay, Moon) - MoonRestealthSeconds);
             // 공허 5단: 체력 25% 아래에서 처치하면 최대 체력 5% 회복
             if (Tier(Void) >= 5 && health != null && !health.IsDown && health.Health <= health.MaxHealth * 0.25f)
                 health.Heal(health.MaxHealth * VoidKillHeal / 100f);
@@ -403,7 +440,7 @@ namespace AstralKin.Inventory
             starAngle = (starAngle + StarDegreesPerSecond * starSpeed * Time.deltaTime) % 360f;
             Vector2 center = Body;
             bool hidden = now < starsHiddenUntil;
-            float damage = StarDamage[st];
+            float damage = L(StarDamage, Star);
             for (int i = 0; i < stars.Count; i++)
             {
                 var s = stars[i];
@@ -469,7 +506,7 @@ namespace AstralKin.Inventory
             if (!stealthed)
             {
                 moonTimer += Time.deltaTime;
-                if (moonTimer >= MoonDelay[mt] && now >= strikeUntil) StartStealth();
+                if (moonTimer >= L(MoonDelay, Moon) && now >= strikeUntil) StartStealth();
             }
             UpdateStealthLook();
         }
@@ -674,10 +711,10 @@ namespace AstralKin.Inventory
             if (sunLayers.Count < SunLayers[su])
             {
                 sunTimer += Time.deltaTime;
-                if (sunTimer >= SunInterval[su])
+                if (sunTimer >= L(SunInterval, Sun))
                 {
                     sunTimer = 0f;
-                    sunLayers.Add(max * SunShield[su] / 100f);
+                    sunLayers.Add(max * L(SunShield, Sun) / 100f);
                     Ring(Body, 1.6f, PlayerCombat.FxColor.Sun);
                 }
             }
@@ -687,7 +724,7 @@ namespace AstralKin.Inventory
             if (su >= 5 && !sunEmergencyUsed && sunLayers.Count == 0 && health.Health <= max * SunEmergencyHealth / 100f)
             {
                 sunEmergencyUsed = true;
-                for (int i = 0; i < SunLayers[su]; i++) sunLayers.Add(max * SunShield[su] / 100f);
+                for (int i = 0; i < SunLayers[su]; i++) sunLayers.Add(max * L(SunShield, Sun) / 100f);
                 Ring(Body, 2.2f, PlayerCombat.FxColor.Sun);
             }
             ShowSun(sunLayers.Count > 0);
@@ -738,16 +775,16 @@ namespace AstralKin.Inventory
         void SunBreak(int su)
         {
             Vector2 c = Body;
-            float radius = SunHeatRadius[su];
+            float radius = L(SunHeatRadius, Sun);
             Ring(c, radius * 2f, PlayerCombat.FxColor.Sun);
             // 열기 피해: 내 최대 체력의 %
-            float heat = health.MaxHealth * SunHeat[su] / 100f;
+            float heat = health.MaxHealth * L(SunHeat, Sun) / 100f;
             CombatQuery.FindTargets(c, radius, Vector2.right, 360f, Team.Player, scratch);
             var hit = new List<IDamageable>(scratch);
             foreach (var t in hit)
             {
                 combat.Deal(t, new DamageInfo { Amount = heat, SourceTeam = Team.Player, Source = gameObject });
-                if (SunBurnSeconds[su] > 0f) StartCoroutine(Burn(t, SunBurnSeconds[su], SunBurnDamage));
+                if (L(SunBurnSeconds, Sun) > 0f) StartCoroutine(Burn(t, L(SunBurnSeconds, Sun), SunBurnDamage));
             }
             if (su >= 4) motor.AddInvulnerable(SunBreakInvulnerable);
         }
@@ -778,7 +815,7 @@ namespace AstralKin.Inventory
         {
             int vt = Tier(Void);
             if (vt < 2 || health == null) return 0f;
-            float amp = VoidDamage[vt];
+            float amp = L(VoidDamage, Void);
             float ratio = health.MaxHealth > 0f ? health.Health / health.MaxHealth : 1f;
             if (vt >= 5 && ratio < 0.25f) amp *= 2f;           // 5단: 체력 25% 아래면 피해 증가 2배 (160%)
             if (vt >= 3 && ratio < 0.5f) amp += VoidLowBonus;  // 3단부터: 체력 50% 아래면 +15%
@@ -793,7 +830,7 @@ namespace AstralKin.Inventory
 
         void Ring(Vector2 at, float diameter, PlayerCombat.FxColor color)
         {
-            RingBurstVfx.Spawn(at, diameter, PlayerCombat.FxColorOf(color), 0.3f);
+            RingBurstVfx.SpawnItem(at, diameter, PlayerCombat.FxColorOf(color), 0.3f);
             if (combat != null) combat.Broadcast(PlayerCombat.CastKind.ItemRing, at, Vector2.up, diameter, (int)color);
         }
 

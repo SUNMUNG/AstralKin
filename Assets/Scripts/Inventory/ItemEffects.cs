@@ -395,7 +395,7 @@ namespace AstralKin.Inventory
             if (Has(ItemSpecial.KillStardustFull) && Random.value * 100f < V(ItemSpecial.KillStardustFull))
             {
                 combat.FillStardust();
-                RingBurstVfx.Spawn((Vector2)transform.position + Vector2.up * 0.6f, 1.6f, PlayerCombat.FxColorOf(PlayerCombat.FxColor.Star), 0.3f);
+                RingBurstVfx.SpawnItem((Vector2)transform.position + Vector2.up * 0.6f, 1.6f, PlayerCombat.FxColorOf(PlayerCombat.FxColor.Star), 0.3f);
             }
             if (Has(ItemSpecial.KillMeteor) && Random.value * 100f < V(ItemSpecial.KillMeteor))
             {
@@ -475,7 +475,7 @@ namespace AstralKin.Inventory
                 CombatQuery.FindTargets(c, r, dir, 360f, Team.Player, scratchTargets);
                 foreach (var t in scratchTargets) EnemyStatus.Apply(t, EnemyStatus.Kind.Pull, 0.18f, -RepelSpeed, c);
                 ClearableBullets.ClearAround(c, r);
-                RingBurstVfx.Spawn(c, r * 2f, PlayerCombat.FxColorOf(PlayerCombat.FxColor.Sun), 0.25f);
+                RingBurstVfx.SpawnItem(c, r * 2f, PlayerCombat.FxColorOf(PlayerCombat.FxColor.Sun), 0.25f);
                 combat.Broadcast(PlayerCombat.CastKind.ItemRing, c, dir, r * 2f, (int)PlayerCombat.FxColor.Sun);
             }
             if (Has(ItemSpecial.FireTrail) || Has(ItemSpecial.DashStarSlash)) StartCoroutine(AfterDash(from, dir));
@@ -505,7 +505,7 @@ namespace AstralKin.Inventory
             {
                 // 작은 별 망토: 대시가 끝난 자리에서 주위를 벤다
                 Vector2 c = to + Vector2.up * 0.6f;
-                RingBurstVfx.Spawn(c, StarSlashRadius * 2f, PlayerCombat.FxColorOf(PlayerCombat.FxColor.Star), 0.2f);
+                RingBurstVfx.SpawnItem(c, StarSlashRadius * 2f, PlayerCombat.FxColorOf(PlayerCombat.FxColor.Star), 0.2f);
                 combat.Broadcast(PlayerCombat.CastKind.ItemRing, c, dir, StarSlashRadius * 2f, (int)PlayerCombat.FxColor.Star);
                 AreaHit(c, StarSlashRadius, V(ItemSpecial.DashStarSlash), PlayerCombat.DamageKind.Physical, 0.5f);
             }
@@ -538,7 +538,7 @@ namespace AstralKin.Inventory
             if (!Active || !roomShieldReady || !Has(ItemSpecial.RoomShield)) return false;
             roomShieldReady = false;
             Vector2 c = (Vector2)transform.position + Vector2.up * 0.6f;
-            RingBurstVfx.Spawn(c, 1.8f, PlayerCombat.FxColorOf(PlayerCombat.FxColor.Nebula), 0.3f);
+            RingBurstVfx.SpawnItem(c, 1.8f, PlayerCombat.FxColorOf(PlayerCombat.FxColor.Nebula), 0.3f);
             combat.Broadcast(PlayerCombat.CastKind.ItemRing, c, Vector2.up, 1.8f, (int)PlayerCombat.FxColor.Nebula);
             return true;
         }
@@ -566,7 +566,7 @@ namespace AstralKin.Inventory
                 CombatQuery.FindTargets(c, NovaRadius, Vector2.right, 360f, Team.Player, scratchTargets);
                 foreach (var t in scratchTargets)
                     EnemyStatus.Apply(t, EnemyStatus.Kind.Slow, V2(ItemSpecial.LowHealthNova), V(ItemSpecial.LowHealthNova) / 100f, Vector2.zero);
-                RingBurstVfx.Spawn(c, NovaRadius * 2f, PlayerCombat.FxColorOf(PlayerCombat.FxColor.Void), 0.4f);
+                RingBurstVfx.SpawnItem(c, NovaRadius * 2f, PlayerCombat.FxColorOf(PlayerCombat.FxColor.Void), 0.4f);
                 combat.Broadcast(PlayerCombat.CastKind.ItemRing, c, Vector2.up, NovaRadius * 2f, (int)PlayerCombat.FxColor.Void);
             }
         }
@@ -579,7 +579,7 @@ namespace AstralKin.Inventory
             health.Revive(Mathf.Clamp01(V(ItemSpecial.ReviveOnce) / 100f));
             motor.AddInvulnerable(V2(ItemSpecial.ReviveOnce));
             Vector2 c = (Vector2)transform.position + Vector2.up * 0.6f;
-            RingBurstVfx.Spawn(c, 3f, PlayerCombat.FxColorOf(PlayerCombat.FxColor.Star), 0.5f);
+            RingBurstVfx.SpawnItem(c, 3f, PlayerCombat.FxColorOf(PlayerCombat.FxColor.Star), 0.5f);
             combat.Broadcast(PlayerCombat.CastKind.ItemRing, c, Vector2.up, 3f, (int)PlayerCombat.FxColor.Star);
         }
 
@@ -709,7 +709,7 @@ namespace AstralKin.Inventory
             guardPercent = percent;
             guardUntil = Time.time + Mathf.Max(0.1f, seconds);
             Vector2 c = (Vector2)transform.position + Vector2.up * 0.6f;
-            RingBurstVfx.Spawn(c, 1.8f, PlayerCombat.FxColorOf(PlayerCombat.FxColor.Moon), 0.4f);
+            RingBurstVfx.SpawnItem(c, 1.8f, PlayerCombat.FxColorOf(PlayerCombat.FxColor.Moon), 0.4f);
             combat.Broadcast(PlayerCombat.CastKind.ItemRing, c, Vector2.up, 1.8f, (int)PlayerCombat.FxColor.Moon);
         }
 

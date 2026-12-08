@@ -90,6 +90,10 @@ namespace AstralKin.Enemies
         public event Action<Enemy> Damaged;
         /// <summary>죽었을 때 (한 번만). 방 클리어 판정용이라 방장·혼자일 때만 불린다.</summary>
         public event Action<Enemy> Died;
+        /// <summary>어느 적이든 맞았을 때 (Damaged와 같은 때, 모든 PC). 맞는 이펙트(EnemyHitFx)용.</summary>
+        public static event Action<Enemy> AnyDamaged;
+        /// <summary>어느 적이든 죽은 모습이 된 순간 (한 번만, 모든 PC). 죽는 이펙트(EnemyHitFx)용.</summary>
+        public static event Action<Enemy> AnyDeathShown;
 
         /// <summary>네트워크가 돌고 있는지 (방 열기·참가 뒤).</summary>
         protected static bool NetActive
@@ -294,8 +298,8 @@ namespace AstralKin.Enemies
                 knockUntil = Time.time + knockTime;
             }
             OnInterrupted();
-            if (IsDead && TryFinalPhase()) { Damaged?.Invoke(this); return; }
-            Damaged?.Invoke(this);
+            if (IsDead && TryFinalPhase()) { RaiseDamaged(); return; }
+            RaiseDamaged();
             if (IsDead) Die();
         }
 
@@ -315,8 +319,14 @@ namespace AstralKin.Enemies
                 hitFlash?.Flash(0.15f);
                 LastHurtTime = Time.time;
             }
-            Damaged?.Invoke(this);
+            RaiseDamaged();
             if (IsDead) ShowDeath();
+        }
+
+        void RaiseDamaged()
+        {
+            Damaged?.Invoke(this);
+            AnyDamaged?.Invoke(this);
         }
 
         // ---- 죽음 ----
@@ -337,6 +347,7 @@ namespace AstralKin.Enemies
         {
             if (deathShown) return;
             deathShown = true;
+            AnyDeathShown?.Invoke(this);
             ClearCollapse();
             body.linearVelocity = Vector2.zero;
             foreach (var col in GetComponentsInChildren<Collider2D>()) col.enabled = false;
