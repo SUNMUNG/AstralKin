@@ -32,17 +32,19 @@ namespace AstralKin.Vfx
         // TEMP 값 (미리보기 /mnt/project-files/hub-redraw/post/ 로 고름)
         static readonly Preset Hub = new Preset
         {
-            bloomIntensity = 1.3f, bloomThreshold = 0.5f, bloomScatter = 0.66f, vignette = 0.16f, contrast = 3f, saturation = 6f,
-            ambient = new Color(0.86f, 0.88f, 1f), lightShare = 0.9f,
+            bloomIntensity = 1.2f, bloomThreshold = 0.65f, bloomScatter = 0.66f, vignette = 0.16f, contrast = 3f, saturation = 6f,
+            ambient = new Color(0.86f, 0.88f, 1f), lightShare = 0.7f,
         };
         static readonly Preset Dungeon = new Preset
         {
-            bloomIntensity = 1.0f, bloomThreshold = 0.55f, bloomScatter = 0.62f, vignette = 0.12f, contrast = 3f, saturation = 4f,
-            ambient = new Color(0.93f, 0.94f, 1f), lightShare = 0.75f,
+            bloomIntensity = 0.85f, bloomThreshold = 0.68f, bloomScatter = 0.62f, vignette = 0.12f, contrast = 3f, saturation = 4f,
+            ambient = new Color(0.93f, 0.94f, 1f), lightShare = 0.7f,
         };
 
         const int MaxCharLights = 8;
         const float MinAmbient = 0.86f;
+        // 캐릭터 빛 세기 범위: 약한 빛(블랙홀 금빛 ~0.4)도 보이게, 센 빛(등불)은 흰 머리가 날아가지 않게
+        const float MinCharLight = 0.35f, MaxCharLight = 0.6f;
 
         Volume volume;
         Bloom bloom;
@@ -161,7 +163,7 @@ namespace AstralKin.Vfx
                 Vector3 col = ml.color;
                 float m = Mathf.Max(col.x, Mathf.Max(col.y, col.z));
                 cl.color = m > 0f ? new Color(col.x / m, col.y / m, col.z / m) : Color.white;
-                cl.intensity = m * p.lightShare * s;
+                cl.intensity = (m > 0f ? Mathf.Clamp(m * p.lightShare, MinCharLight, MaxCharLight) : 0f) * s;
             }
         }
 
