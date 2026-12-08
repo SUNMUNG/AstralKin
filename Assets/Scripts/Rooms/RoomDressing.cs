@@ -148,23 +148,42 @@ namespace AstralKin.Rooms
         }
 
         /// <summary>
-        /// 발밑에 붙는 그림자 (12/8): 그림 모양을 그대로 납작하게(키 28%) 눌러 남색으로 칠하고, 그 아래 1/4만 발밑 앞으로 보이게 깐다.
-        /// 물건 아래 가장자리와 이어져서 떠 보이지 않는다 (떨어진 타원 그림자는 물건이 떠 보였다). 안쪽에 아주 옅은 타원을 하나 더 깐다.
+        /// 발밑 그림자 (12/9 다시, 마을과 같은 방식): 빛이 위쪽 앞에서 오므로(아트 가이드) 그림 모양을 납작하게(키 38%) 눌러
+        /// 발밑에서 물건 '뒤'(화면 위쪽)로 눕힌다. 대부분 물건에 가리고 옆으로 나온 부분만 보인다. 발밑에는 넓고 얇은 접지 타원.
+        /// 예전(12/8)처럼 앞(아래)으로 깔면 물건이 어두운 받침 위에 떠 보였다 (마을에서 SH 확인).
+        /// BackShadows를 끄면 예전 방식 (비교용).
         /// </summary>
         void Shadow(Sprite sprite, float x, float y, bool flip)
         {
-            Ao(x, y, sprite.rect.width * 0.5f);
-            float sh = sprite.rect.height * ContactSquash;
-            var sr = Put("Shadow", sprite, x, y - sh * 0.25f, OrderShadow, flip);
-            sr.color = ContactColor;
-            sr.transform.localScale = new Vector3((sprite.rect.width + 4f) / sprite.rect.width, ContactSquash, 1f);
+            if (!BackShadows)
+            {
+                Ao(x, y, sprite.rect.width * 0.5f, 60f / 255f, 0.6f, 1f);
+                float sh = sprite.rect.height * ContactSquash;
+                var old = Put("Shadow", sprite, x, y - sh * 0.25f, OrderShadow, flip);
+                old.color = ContactColor;
+                old.transform.localScale = new Vector3((sprite.rect.width + 4f) / sprite.rect.width, ContactSquash, 1f);
+                return;
+            }
+            Ao(x, y, sprite.rect.width * BaseWidth, BaseAlpha, BaseHeightPx / 12f, 2f);
+            var sr = Put("Shadow", sprite, x + CastOffsetPx, y, OrderShadow, flip);
+            sr.color = CastColor;
+            sr.transform.localScale = new Vector3(1f, CastSquash, 1f);
         }
+
+        /// <summary>true = 뒤로 눕는 그림자 (기본), false = 12/8 앞쪽 그림자. 방을 만들 때 읽는다.</summary>
+        public static bool BackShadows = true;
 
         const float ContactSquash = 0.28f;
         static readonly Color ContactColor = new Color(1f / 255f, 4f / 255f, 33f / 255f, 0.55f);
+        const float CastSquash = 0.38f;
+        const float CastOffsetPx = 3f;
+        static readonly Color CastColor = new Color(1f / 255f, 4f / 255f, 33f / 255f, 0.34f);
+        const float BaseWidth = 0.84f;
+        const float BaseHeightPx = 6f;
+        const float BaseAlpha = 0.45f;
 
-        /// <summary>아주 옅은 바닥 어둠. 타원 아래 끝이 발밑보다 1px 아래 (앞으로 삐져나오지 않게).</summary>
-        void Ao(float x, float y, float width)
+        /// <summary>발밑 타원. below = 타원 아래 끝이 발밑보다 몇 px 아래인지, alpha = 진하기, yScale = 12px 기준 키 배율.</summary>
+        void Ao(float x, float y, float width, float alpha, float yScale, float below)
         {
             if (shadowSprite == null)
             {
@@ -175,15 +194,16 @@ namespace AstralKin.Rooms
                 for (int i = 0; i < W; i++)
                 {
                     float dx = (i + 0.5f - W / 2f) / (W / 2f), dy = (j + 0.5f - H / 2f) / (H / 2f);
-                    px[j * W + i] = new Color32(6, 6, 29, (byte)(dx * dx + dy * dy <= 1f ? 60 : 0));
+                    px[j * W + i] = new Color32(6, 6, 29, (byte)(dx * dx + dy * dy <= 1f ? 255 : 0)); // 진하기는 color 알파로
                 }
                 tex.SetPixels32(px);
                 tex.Apply();
                 shadowSprite = Sprite.Create(tex, new Rect(0, 0, W, H), new Vector2(0.5f, 0f), T);
                 shadowSprite.name = "DressingShadow (runtime)";
             }
-            var sr = Put("Ao", shadowSprite, x, y - 1, OrderShadow, false);
-            sr.transform.localScale = new Vector3(width / 32f, 0.6f, 1f);
+            var sr = Put("Ao", shadowSprite, x, y - below, OrderShadow, false);
+            sr.color = new Color(1f, 1f, 1f, alpha);
+            sr.transform.localScale = new Vector3(width / 32f, yScale, 1f);
         }
 
         bool NearDoor(float x, float y)
