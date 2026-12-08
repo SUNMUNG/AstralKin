@@ -32,13 +32,13 @@ namespace AstralKin.Vfx
         // TEMP 값 (미리보기 /mnt/project-files/hub-redraw/post/ 로 고름)
         static readonly Preset Hub = new Preset
         {
-            bloomIntensity = 0.9f, bloomThreshold = 0.72f, bloomScatter = 0.62f, vignette = 0.28f, contrast = 6f, saturation = 4f,
-            ambient = new Color(0.86f, 0.88f, 1f), lightShare = 0.35f,
+            bloomIntensity = 1.3f, bloomThreshold = 0.5f, bloomScatter = 0.66f, vignette = 0.16f, contrast = 3f, saturation = 6f,
+            ambient = new Color(0.86f, 0.88f, 1f), lightShare = 0.9f,
         };
         static readonly Preset Dungeon = new Preset
         {
-            bloomIntensity = 0.7f, bloomThreshold = 0.75f, bloomScatter = 0.6f, vignette = 0.22f, contrast = 5f, saturation = 3f,
-            ambient = new Color(0.93f, 0.94f, 1f), lightShare = 0.25f,
+            bloomIntensity = 1.0f, bloomThreshold = 0.55f, bloomScatter = 0.62f, vignette = 0.12f, contrast = 3f, saturation = 4f,
+            ambient = new Color(0.93f, 0.94f, 1f), lightShare = 0.75f,
         };
 
         const int MaxCharLights = 8;
