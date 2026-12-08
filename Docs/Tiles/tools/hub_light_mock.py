@@ -16,6 +16,8 @@ LT={'Hub_Lamp':[(LAMP,1.3,4.4,1.2,None)],'Hub_LanternString':[(LAMP,.95,3.4,1.0,
     'Hub_StallFruit':[(WARM,.5,2.4,.9,None)],'Hub_StallCloth':[(WARM,.5,2.4,.9,None)],'Hub_Crystals':[((.55,.65,1.0),.55,2.2,.6,(18,20))],
     'Hub_Sapling':[((.45,.85,1.0),.4,1.8,.6,(16,26))],'Hub_StarTree':[((1.0,.85,.55),.35,2.2,.8,None)],'Hub_Mailbox':[]}
 UNLIT=('Hub_NPC_',)
+NOSHADOW={'Hub_Flowers','Hub_Bridge','Hub_Reeds','Hub_Boat','Hub_LanternString','Hub_Laundry','Hub_Fence'}
+FLAT={'Hub_Campfire','Hub_Fountain','Hub_Portal','Hub_Crystals'}
 def loadset(name):
     m=json.load(open(tiledir+'/'+name+'_Meta.json')); im=Image.open(tiledir+'/'+name+'.png').convert('RGBA')
     C=lambda s:'u' if s=='upper' else ('t' if s=='transition' else 'l'); L={}
@@ -56,11 +58,17 @@ for p in props:
     if p.get('flip'): im=im.transpose(Image.FLIP_LEFT_RIGHT)
     bb=im.getbbox(); px=int(p['x']*T-im.width/2); py=int((H-p['y'])*T-bb[3])
     a=np.array(im).astype(np.float32)/255
-    if not p.get('decal') and p['file'] not in ('Hub_Flowers',):
-        # contact shadow: soft ellipse at the foot, width ~ 70% of opaque width
-        cols=np.nonzero(a[...,3].max(0)>.5)[0]; wpx=(cols[-1]-cols[0]+1)*.36; cx=px+(cols[0]+cols[-1])/2; cy=py+bb[3]-2
-        d=((xx-cx)/max(wpx,6))**2+((yy-cy)/max(wpx*.28,3.5))**2
-        shade*=1-P['sh']*np.clip(1-d,0,1)**.7
+    if not p.get('decal') and p['file'] not in NOSHADOW:
+        h_,w_=a.shape[:2]; foot=py+bb[3]
+        sq=np.array(Image.fromarray((a[...,3]*255).astype(np.uint8)).resize((w_+4,max(1,round(h_*.28))),Image.NEAREST)).astype(np.float32)/255
+        if p.get('flip'): pass
+        sy=round(foot + h_*.07 - bb[3]*.28); sx=px-2
+        rr=paste(alb,sq[...,None],None,sx,sy)
+        if rr is not None:
+            ds_,ss_=rr; shade[ds_]*=1-.55*sq[ss_]*.62
+        ew=w_*.25; eh=3.6; cx=px+w_/2; cy=foot+1-eh
+        d=((xx+.5-cx)/ew)**2+((yy+.5-cy)/eh)**2
+        shade*=np.where(d<=1,1-60/255*.62,1)
     r=paste(alb,a,None,px,py)
     if r is None: continue
     (ds,ss)=r; al=a[ss][...,3:4]
@@ -78,7 +86,10 @@ for p in props:
             ox,oy=xs.mean(),ys.mean()
         else: ox,oy=off
         if p.get('flip'): ox=a.shape[1]-1-ox
-        lights.append((px+ox,py+oy,hz*T,np.array(col)*pw,R*T,p['file']))
+        foot=py+bb[3]; up=foot-(py+oy)
+        if p['file'] in FLAT: gy=foot-up*.5; z=hz*T
+        else: gy=foot-8; z=max(hz*T,up)
+        lights.append((px+ox,gy,z,np.array(col)*pw,R*T,p['file']))
 alb_shaded=alb*shade[...,None]
 def lum(c): return c[...,0]*.299+c[...,1]*.587+c[...,2]*.114
 def normals(l,st=3.0):

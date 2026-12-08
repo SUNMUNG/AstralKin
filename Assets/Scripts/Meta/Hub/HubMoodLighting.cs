@@ -60,7 +60,13 @@ namespace AstralKin.Meta
         };
 
         /// <summary>그림자를 깔지 않는 소품 (바닥에 붙은 그림, 납작한 것).</summary>
-        static readonly HashSet<string> NoShadow = new HashSet<string> { "Hub_Flowers", "Hub_Bridge", "Hub_Reeds", "Hub_Boat" };
+        /// 줄등·빨랫줄·울타리는 기둥 사이 줄까지 납작하게 눌려 바닥에 떠 있는 띠처럼 보여서 뺐다 (12/9 SH "그림자가 어색한 것").
+        static readonly HashSet<string> NoShadow = new HashSet<string> { "Hub_Flowers", "Hub_Bridge", "Hub_Reeds", "Hub_Boat", "Hub_LanternString", "Hub_Laundry", "Hub_Fence" };
+
+        /// <summary>바닥에 놓인 납작한 빛(불, 물, 포털 받침): 그림 속 빛 자리의 절반 높이가 바닥 위치. 나머지(등불, 창문, 노점)는 높이 달린 빛이라 발밑 바로 앞 바닥을 밝힌다.</summary>
+        static readonly HashSet<string> FlatLight = new HashSet<string> { "Hub_Campfire", "Hub_Fountain", "Hub_Portal", "Hub_Crystals" };
+        /// <summary>높이 달린 빛이 밝히는 바닥 자리: 발밑에서 위로 이만큼 (유닛). 그림 속 빛 자리에 두면 빛 웅덩이가 물건 뒤(위쪽 풀밭)에 생겨서 어색했다.</summary>
+        const float HungLightGroundY = 0.25f;
 
         DungeonTheme theme;
         Sprite aoSprite;
@@ -102,7 +108,15 @@ namespace AstralKin.Meta
 
         void AddLight(Transform prop, SpriteRenderer sr, string file, LightSpec spec)
         {
+            // 탑뷰에서 그림 속 높이(y)는 '바닥에서 뜬 높이'라서, 빛 웅덩이는 그 아래 바닥(발밑 근처)에 두고 높이는 height로 준다.
             Vector2 off = spec.offset;
+            float height = spec.height;
+            if (FlatLight.Contains(file)) off.y *= 0.5f;
+            else
+            {
+                height = Mathf.Max(spec.height, off.y);
+                off.y = HungLightGroundY;
+            }
             if (sr.flipX) off.x = -off.x;
             float scale = prop.lossyScale.y;
             var go = new GameObject("MoodLight");
@@ -111,7 +125,7 @@ namespace AstralKin.Meta
             var l = go.AddComponent<MoodLight>();
             l.color = spec.color;
             l.radius = spec.radius;
-            l.height = spec.height;
+            l.height = height * scale;
             if (file == "Hub_Campfire") flicker.Add((l, spec.color));
         }
 
