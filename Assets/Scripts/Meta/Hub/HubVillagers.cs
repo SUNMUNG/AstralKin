@@ -20,12 +20,18 @@ namespace AstralKin.Meta
             "Villager_Stargazer", "Villager_Courier", "Villager_Native",
         };
 
-        // Hub_Path_Meta.json에서 네 모서리 중 둘 이상이 돌길인 타일 (길 가장자리까지 걷는다)
-        static readonly HashSet<string> PathSprites = new HashSet<string>
+        // Hub_Path_Meta.json에서 네 모서리 중 둘 이상이 돌길인 타일 (길 가장자리까지 걷는다).
+        // 별돌 광장(Hub_Plaza, 12/8 새 그림)도 같은 칸 배치라 같은 번호를 걷는다.
+        static readonly HashSet<string> PathSprites = MakePathSprites("Hub_Path", "Hub_Plaza");
+
+        static HashSet<string> MakePathSprites(params string[] sets)
         {
-            "Hub_Path_01", "Hub_Path_02", "Hub_Path_03", "Hub_Path_04", "Hub_Path_05", "Hub_Path_06",
-            "Hub_Path_07", "Hub_Path_09", "Hub_Path_10", "Hub_Path_11", "Hub_Path_14",
-        };
+            int[] ids = { 1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 14 };
+            var all = new HashSet<string>();
+            foreach (var s in sets)
+                foreach (int i in ids) all.Add($"{s}_{i:00}");
+            return all;
+        }
         const float Ppu = 32f;
         const float Speed = 1.0f;       // TEMP: 걷는 속도 (유닛/초). 플레이어보다 한참 느리게
         const float RestChance = 0.12f;  // TEMP: 한 칸 걸을 때마다 쉴 확률
