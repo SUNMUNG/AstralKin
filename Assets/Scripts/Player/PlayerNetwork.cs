@@ -92,6 +92,7 @@ namespace AstralKin.Player
                 LocalPlayer = this;
                 EnemyStatus.SendToServer = SendEnemyStatus;
                 health.Changed += PushHealth;
+                health.Hurt += OnHurt;
                 motor.ActionPlayed += OnActionPlayed;
                 combat.CastStarted += OnCastStarted;
                 PushHealth();
@@ -116,6 +117,7 @@ namespace AstralKin.Player
             if (LocalPlayer == this) LocalPlayer = null;
             if (IsOwner && EnemyStatus.SendToServer == (Action<NetworkObject, EnemyStatus.Kind, float, float, Vector2>)SendEnemyStatus) EnemyStatus.SendToServer = null;
             health.Changed -= PushHealth;
+            health.Hurt -= OnHurt;
             motor.ActionPlayed -= OnActionPlayed;
             combat.CastStarted -= OnCastStarted;
             netHealth.OnValueChanged -= OnNetHealthChanged;
@@ -236,6 +238,18 @@ namespace AstralKin.Player
         void PlayActionRpc(PlayerAction action, Vector2 facing, float duration)
         {
             motor.PlayRemoteAction(action, facing, duration);
+        }
+
+        // ---- 피해 숫자: 내가 맞은 양을 다른 PC에도 띄운다 (체력 동기화로 추측하면 공허 대가·진화도 피해처럼 보여서 따로 보낸다) ----
+        void OnHurt(float taken)
+        {
+            if (taken >= 0.5f) HurtNumberRpc(taken);
+        }
+
+        [Rpc(SendTo.NotOwner, InvokePermission = RpcInvokePermission.Owner)]
+        void HurtNumberRpc(float taken)
+        {
+            DamageNumbers.Show(DamageNumbers.HeadOf(health), taken, DamageNumbers.Kind.Hurt, false);
         }
 
         [Rpc(SendTo.NotOwner, InvokePermission = RpcInvokePermission.Owner)]

@@ -54,6 +54,10 @@ namespace AstralKin.Enemies
         Transform target;
         bool harmful;
         float nextContactHit;
+        float nextAscPattern;
+        bool finalPhaseUsed;
+        int bossAddsDone;
+        readonly List<EnemyHazard> collapseZones = new List<EnemyHazard>();
 
         public EnemyConfig Config => config;
         public float Health => health;
@@ -63,6 +67,8 @@ namespace AstralKin.Enemies
         public string DisplayName => displayName;
         /// <summary>보스면 HUD에 큰 체력 막대가 뜬다.</summary>
         public virtual bool IsBoss => false;
+        /// <summary>엘리트인지 (설정의 elite). 승천 규칙 2(별똥)가 쓴다.</summary>
+        public bool IsElite => config != null && config.elite;
         /// <summary>지금 피해를 받지 않는 상태인지 (보스 보호막 등). 맞아도 체력이 줄지 않는다.</summary>
         public virtual bool IsInvulnerable => false;
         /// <summary>마지막으로 맞은 시각 (모든 PC, 피격 모션용).</summary>
@@ -114,6 +120,7 @@ namespace AstralKin.Enemies
             if (TryGetComponent<CircleCollider2D>(out var bodyCollider)) bodyCollider.radius = config.bodyRadius;
             maxHealth = config.maxHealth;
             health = maxHealth;
+            nextAscPattern = Time.time + 2f;
         }
 
         protected virtual void OnEnable() => Alive.Add(this);
@@ -165,6 +172,7 @@ namespace AstralKin.Enemies
                 OnInterrupted();
                 return;
             }
+            AscensionTick();
             if (Time.time < stunUntil) { body.linearVelocity = Vector2.zero; return; }
             Think();
         }
@@ -201,6 +209,7 @@ namespace AstralKin.Enemies
         {
             if (!CanBeHit) return;
             float amount = info.Amount;
+            bool crit = info.SourceTeam == Team.Player && DamageNumbers.IsCrit(info.Amount);
             if (info.SourceTeam == Team.Player && PlayerDamageModifier != null) amount = Mathf.Max(0f, PlayerDamageModifier(this, amount));
             if (!RunsLogic)
             {
@@ -209,11 +218,18 @@ namespace AstralKin.Enemies
                 hitFlash?.Flash(0.15f);
                 localFlashAt = Time.time;
                 LastHurtTime = Time.time;
-                DamageServerRpc(amount, info.Knockback, SourcePosition(info));
+                DamageServerRpc(amount, info.Knockback, SourcePosition(info), crit);
                 return;
             }
-            ApplyDamage(amount, info.Knockback, SourcePosition(info));
+            ulong attacker = info.SourceTeam == Team.Player ? LocalAttackerId : NoAttacker;
+            ApplyDamage(amount, info.Knockback, SourcePosition(info), crit, attacker);
         }
+
+        /// <summary>피해 숫자의 '누가 때렸나': 플레이어가 아닌 것이 때리면 이 값 (아무의 것도 아님).</summary>
+        const ulong NoAttacker = ulong.MaxValue;
+
+        /// <summary>이 PC 플레이어의 번호 (네트워크 없이 혼자면 0).</summary>
+        ulong LocalAttackerId => NetworkManager != null && NetworkManager.IsListening ? NetworkManager.LocalClientId : 0UL;
 
         /// <summary>때린 쪽 위치. 때린 오브젝트가 없으면 넉백 반대쪽으로 친다.</summary>
         Vector2 SourcePosition(in DamageInfo info)
@@ -224,10 +240,18 @@ namespace AstralKin.Enemies
         }
 
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
-        void DamageServerRpc(float amount, Vector2 knockback, Vector2 from)
+        void DamageServerRpc(float amount, Vector2 knockback, Vector2 from, bool crit, RpcParams rpcParams = default)
         {
             if (!CanBeHit || amount <= 0f) return;
-            ApplyDamage(amount, knockback, from);
+            ApplyDamage(amount, knockback, from, crit, rpcParams.Receive.SenderClientId);
+        }
+
+        /// <summary>모든 PC: 방장이 계산한 실제 피해를 숫자로 띄운다. 내가 때린 것이면 진하게, 동료 것이면 옅게.</summary>
+        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
+        void DamageNumberRpc(float amount, bool crit, ulong attacker)
+        {
+            bool mine = NetworkManager != null && attacker == NetworkManager.LocalClientId;
+            DamageNumbers.Show(DamageNumbers.HeadOf(this), amount, crit ? DamageNumbers.Kind.Crit : DamageNumbers.Kind.Normal, mine);
         }
 
         /// <summary>방장·혼자일 때: 받는 피해를 바꾼다 (등껍질로 앞을 막기, 보호막 등). 기본은 그대로.</summary>
@@ -248,9 +272,15 @@ namespace AstralKin.Enemies
             if (RunsLogic) Kill();
         }
 
-        void ApplyDamage(float amount, Vector2 knockback, Vector2 from)
+        void ApplyDamage(float amount, Vector2 knockback, Vector2 from, bool crit = false, ulong attacker = NoAttacker)
         {
             amount = ModifyIncomingDamage(amount, from);
+            if (amount > 0f)
+            {
+                // 피해 숫자: 네트워크 판이면 모두에게 알리고, 혼자면 바로 띄운다.
+                if (IsSpawned) DamageNumberRpc(amount, crit, attacker);
+                else DamageNumbers.Show(DamageNumbers.HeadOf(this), amount, crit ? DamageNumbers.Kind.Crit : DamageNumbers.Kind.Normal, attacker != NoAttacker);
+            }
             LastHurtTime = Time.time;
             health = Mathf.Max(0f, health - amount);
             if (IsSpawned) netHealth.Value = health;
@@ -264,6 +294,7 @@ namespace AstralKin.Enemies
                 knockUntil = Time.time + knockTime;
             }
             OnInterrupted();
+            if (IsDead && TryFinalPhase()) { Damaged?.Invoke(this); return; }
             Damaged?.Invoke(this);
             if (IsDead) Die();
         }
@@ -293,6 +324,7 @@ namespace AstralKin.Enemies
         void Die()
         {
             ShowDeath();
+            DeathBurst();
             if (IsSpawned) DropCurrencyRpc(transform.position, UnityEngine.Random.Range(0, int.MaxValue));
             else DropCurrency(transform.position, UnityEngine.Random.Range(0, int.MaxValue));
             SetHarmful(false);
@@ -305,6 +337,7 @@ namespace AstralKin.Enemies
         {
             if (deathShown) return;
             deathShown = true;
+            ClearCollapse();
             body.linearVelocity = Vector2.zero;
             foreach (var col in GetComponentsInChildren<Collider2D>()) col.enabled = false;
         }
@@ -327,6 +360,13 @@ namespace AstralKin.Enemies
             if (currencyPrefab == null) return;
             var rng = new System.Random(seed);
             int count = rng.Next(config.currencyMin, config.currencyMax + 1);
+            // 승천 규칙 5: 재화 -20%. 한 개씩 80% 확률로 남긴다 (방장이 보낸 seed라 모든 PC에서 같은 개수).
+            if (count > 0 && AstralKin.Meta.Ascension.Now(5))
+            {
+                int kept = 0;
+                for (int i = 0; i < count; i++) if (rng.NextDouble() < AstralKin.Meta.Ascension.CurrencyDropRule5) kept++;
+                count = kept;
+            }
             for (int i = 0; i < count; i++)
             {
                 float angle = (float)rng.NextDouble() * Mathf.PI * 2f;
@@ -335,6 +375,133 @@ namespace AstralKin.Enemies
                 var pickup = Instantiate(currencyPrefab, position + scatter, Quaternion.identity);
                 pickup.Amount = 1;
             }
+        }
+
+        // ---- 승천 패턴 (12/7 시안, 수치는 MetaRules의 Ascension 상수, TEMP) ----
+        // 규칙 2: 엘리트가 4초마다 살아 있는 플레이어 발밑에 별똥(예고 원 → 떨어짐).
+        // 규칙 10: 보스가 체력 66%, 33%에서 그 맵의 몹 3마리를 부른다.
+        // 규칙 17: 일반 몹이 죽은 자리가 잠시 뒤 작게 터진다.
+        // 규칙 20: 블랙홀 보스는 쓰러지면 한 번 체력 30%로 일어나고, 방 가장자리부터 바닥이 무너진다.
+        // 패턴과 위치는 방장이 정해 모두에게 보내고, 맞았는지는 맞는 사람 PC에서 정한다 (EnemyHazard). 밀어내기(넉백)는 없다.
+
+        /// <summary>방장·혼자일 때 매 물리 프레임: 승천 패턴의 차례를 본다.</summary>
+        void AscensionTick()
+        {
+            if (AstralKin.Meta.Ascension.Current <= 0 || Time.time < nextAscPattern || IsDead) return;
+            if (IsElite && AstralKin.Meta.Ascension.Now(2))
+            {
+                nextAscPattern = Time.time + AstralKin.Meta.Ascension.EliteMeteorInterval;
+                var points = new List<Vector2>();
+                foreach (var p in PlayerNetwork.All)
+                    if (p != null && !p.IsDown) points.Add(p.transform.position);
+                if (points.Count == 0 && target != null) points.Add(target.position);
+                if (points.Count > 0)
+                    SendHazards(points.ToArray(), AstralKin.Meta.Ascension.EliteMeteorRadius, AstralKin.Meta.Ascension.EliteMeteorWarn, config.attackDamage);
+            }
+            else if (IsBoss && AstralKin.Meta.Ascension.Now(10) && bossAddsDone < AstralKin.Meta.Ascension.BossAddsAt.Length
+                     && health <= maxHealth * AstralKin.Meta.Ascension.BossAddsAt[bossAddsDone])
+            {
+                bossAddsDone++;
+                nextAscPattern = Time.time + 1f;
+                var room = RoomAround(transform.position);
+                var run = AstralKin.Map.RunDirector.Instance;
+                if (room != null && run != null) room.SpawnAdds(run.PickMobPrefab(), AstralKin.Meta.Ascension.BossAddsCount);
+            }
+            else nextAscPattern = Time.time + 0.5f;
+        }
+
+        /// <summary>방장·혼자일 때 죽는 순간: 규칙 17이면 그 자리에 작은 폭발을 예고한다 (보스와 움직이지 않는 것은 빼고).</summary>
+        void DeathBurst()
+        {
+            if (!RunsLogic || IsBoss || config.moveSpeed <= 0f || !AstralKin.Meta.Ascension.Now(17)) return;
+            float dmg = Mathf.Max(AstralKin.Meta.Ascension.DeathBurstMin, config.attackDamage * AstralKin.Meta.Ascension.DeathBurstScale);
+            SendHazards(new[] { (Vector2)transform.position }, AstralKin.Meta.Ascension.DeathBurstRadius, AstralKin.Meta.Ascension.DeathBurstWarn, dmg);
+        }
+
+        void SendHazards(Vector2[] points, float radius, float warn, float damage)
+        {
+            if (IsSpawned) AscHazardRpc(points, radius, warn, damage);
+            else ShowHazards(points, radius, warn, damage);
+        }
+
+        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
+        void AscHazardRpc(Vector2[] points, float radius, float warn, float damage) => ShowHazards(points, radius, warn, damage);
+
+        void ShowHazards(Vector2[] points, float radius, float warn, float damage)
+        {
+            foreach (var p in points)
+                EnemyHazard.Spawn(EnemyHazard.Shape.Circle, p, new Vector2(radius, 0f), 0f, warn, 0.2f, damage, 0f, 0f, gameObject);
+        }
+
+        /// <summary>그 점이 들어 있는 층 방 (없으면 null).</summary>
+        static AstralKin.Rooms.Room RoomAround(Vector2 at)
+        {
+            foreach (var r in AstralKin.Rooms.Room.FloorRooms)
+                if (r != null && r.WorldRect.Contains(at)) return r;
+            return null;
+        }
+
+        /// <summary>그 점이 들어 있는 층 방의 바닥 (없으면 그 점 둘레 16×9).</summary>
+        static Rect RoomRectAround(Vector2 at)
+        {
+            foreach (var r in AstralKin.Rooms.Room.FloorRooms)
+                if (r != null && r.WorldRect.Contains(at)) return r.WorldRect;
+            return new Rect(at.x - 8f, at.y - 4.5f, 16f, 9f);
+        }
+
+        /// <summary>
+        /// 방장·혼자일 때 체력이 0이 된 순간: 규칙 20이고 블랙홀 보스면 한 번 체력 30%로 일어나 3번째 페이즈를 시작한다.
+        /// TEMP: 블랙홀 보스가 아직 없어서(1맵 보스 재사용) 보스 공통으로 붙였다. 최종 보스가 생기면 그쪽 패턴으로 옮긴다.
+        /// </summary>
+        bool TryFinalPhase()
+        {
+            if (finalPhaseUsed || !IsBoss || !AstralKin.Meta.Ascension.Now(20)) return false;
+            var run = AstralKin.Map.RunDirector.Instance;
+            if (run == null || !run.IsBlackHole) return false;
+            finalPhaseUsed = true;
+            health = maxHealth * AstralKin.Meta.Ascension.FinalReviveRatio;
+            if (IsSpawned) netHealth.Value = health;
+            StartCoroutine(Collapse(RoomRectAround(transform.position)));
+            return true;
+        }
+
+        /// <summary>규칙 20: 방 가장자리부터 안쪽으로 바닥이 무너진다 (그 띠 위에 서 있으면 계속 아프다). 보스가 죽으면 멈춘다.</summary>
+        System.Collections.IEnumerator Collapse(Rect room)
+        {
+            float step = AstralKin.Meta.Ascension.CollapseStep;
+            for (int i = 0; i < AstralKin.Meta.Ascension.CollapseSteps && !IsDead; i++)
+            {
+                float inset = step * i;
+                Rect r = new Rect(room.xMin + inset, room.yMin + inset, room.width - inset * 2f, room.height - inset * 2f);
+                if (r.width < step * 3f || r.height < step * 3f) yield break;
+                if (IsSpawned) CollapseRpc(r.position, r.size, step);
+                else ShowCollapse(r, step);
+                yield return new WaitForSeconds(AstralKin.Meta.Ascension.CollapseInterval);
+            }
+        }
+
+        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
+        void CollapseRpc(Vector2 min, Vector2 size, float band) => ShowCollapse(new Rect(min, size), band);
+
+        /// <summary>사각형 r의 안쪽 가장자리를 band 두께로 무너뜨린다 (예고 1초 뒤, 보스가 살아 있는 동안 남는다: 최대 60초).</summary>
+        void ShowCollapse(Rect r, float band)
+        {
+            float dps = AstralKin.Meta.Ascension.CollapseDps;
+            const float tick = 0.5f, life = 60f;
+            var c = r.center;
+            if (IsDead) return;
+            collapseZones.Add(EnemyHazard.Spawn(EnemyHazard.Shape.Box, new Vector2(c.x, r.yMax - band / 2f), new Vector2(r.width, band), 0f, 1f, life, dps * tick, 0f, tick, gameObject));
+            collapseZones.Add(EnemyHazard.Spawn(EnemyHazard.Shape.Box, new Vector2(c.x, r.yMin + band / 2f), new Vector2(r.width, band), 0f, 1f, life, dps * tick, 0f, tick, gameObject));
+            collapseZones.Add(EnemyHazard.Spawn(EnemyHazard.Shape.Box, new Vector2(r.xMin + band / 2f, c.y), new Vector2(band, r.height - band * 2f), 0f, 1f, life, dps * tick, 0f, tick, gameObject));
+            collapseZones.Add(EnemyHazard.Spawn(EnemyHazard.Shape.Box, new Vector2(r.xMax - band / 2f, c.y), new Vector2(band, r.height - band * 2f), 0f, 1f, life, dps * tick, 0f, tick, gameObject));
+        }
+
+        /// <summary>보스가 죽으면 무너진 바닥을 걷는다 (모든 PC).</summary>
+        void ClearCollapse()
+        {
+            foreach (var z in collapseZones)
+                if (z != null) Destroy(z.gameObject);
+            collapseZones.Clear();
         }
 
         // ---- 몸에 닿으면 아픈 상태 (모든 PC에서 판정) ----

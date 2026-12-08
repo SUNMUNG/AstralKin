@@ -489,7 +489,7 @@ namespace AstralKin.Inventory
             b.Luck += AxisPercent(OrbitAxis.Luck);
 
             // TEMP: 방어력 1 = 받는 피해 -1% (미정이라 임시값). 방어 줄기와 합쳐 상한을 넘지 않는다
-            b.DamageReductionPercent = Mathf.Min(b.DamageReductionPercent + defense, Config != null ? Config.maxDefensePercent : 60f);
+            b.DamageReductionPercent = Mathf.Min(b.DamageReductionPercent + defense, Config != null ? Config.maxDefensePercent : 50f);
 
             // 궤도 아이템의 특수 효과 (같은 효과는 더한다)
             b.BasicAttackWavePercent = 0f;

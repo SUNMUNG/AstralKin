@@ -238,7 +238,10 @@ namespace AstralKin.Player
         public bool HideLocalUltVfx { get; set; }
         /// <summary>TEMP(시험): 0보다 크면 Q 검기가 누른 순간이 아니라 이만큼(초) 뒤에 나간다 (몸동작에서 검을 휘두르는 순간에 맞추려고). 쿨타임·스타더스트는 누른 순간에 쓴다.</summary>
         public float QFireDelay_TEMP { get; set; }
-        /// <summary>내가 검기를 하나 쏠 때마다: 검기, 종류(CrescentWave = Q, UltWave = R 강화 중 기본 공격). 그림을 따로 그리는 쪽이 듣는다.</summary>
+        /// <summary>
+        /// 검기가 하나 나갈 때마다: 검기, 종류(CrescentWave = Q, UltWave = R 강화 중 기본 공격). 그림을 따로 그리는 쪽이 듣는다.
+        /// 다른 사람의 플레이어(복사본)에서는 보여 주기용 검기(피해 없음)가 나갈 때 부른다 (PlayCastVisual).
+        /// </summary>
         public event Action<CrescentWave, CastKind> WaveSpawned;
         /// <summary>근접 타격(기본 공격, 강공격)이 대상에 맞았을 때: 맞은 위치, 기본 공격인지.</summary>
         public event Action<Vector2, bool> MeleeHitLanded;
@@ -523,7 +526,7 @@ namespace AstralKin.Player
             if (basic && Cfg.attackWaveDamage > 0f)
             {
                 // 기본 공격 검기: 작은 검기 하나가 앞으로 나간다
-                float waveAmount = Outgoing(Cfg.attackWaveDamage, DamageKind.Physical);
+                float waveAmount = CritTag(Outgoing(Cfg.attackWaveDamage, DamageKind.Physical));
                 var wave = CrescentWave.Spawn(center, aim, Cfg.qSpeed, Cfg.attackWaveRange, Cfg.attackWaveRadius,
                     new DamageInfo { Amount = waveAmount, SourceTeam = Team.Player, Source = gameObject },
                     0.2f, hits => Lifesteal(waveAmount * hits), false, Cfg.slashColor, AttackWaveScale);
@@ -534,7 +537,7 @@ namespace AstralKin.Player
             if (basic && motor.Bonuses.BasicAttackWavePercent > 0f)
             {
                 // 아이템(검술교본): 기본 공격 피해의 %만큼 검기가 하나 더 나간다
-                float itemWave = Outgoing(Cfg.attackDamage * motor.Bonuses.BasicAttackWavePercent / 100f, DamageKind.Physical);
+                float itemWave = CritTag(Outgoing(Cfg.attackDamage * motor.Bonuses.BasicAttackWavePercent / 100f, DamageKind.Physical));
                 var wave = CrescentWave.Spawn(center, aim, Cfg.qSpeed, ItemWaveRange, ItemWaveRadius,
                     new DamageInfo { Amount = itemWave, SourceTeam = Team.Player, Source = gameObject },
                     0.2f, hits => Lifesteal(itemWave * hits), false, Cfg.slashColor, ItemWaveScale);
@@ -549,7 +552,7 @@ namespace AstralKin.Player
                 float iceAmount = damage * motor.Bonuses.HeavyIceShardPercent / 100f;
                 for (int i = 0; i < shards; i++)
                 {
-                    float amount = Outgoing(iceAmount, DamageKind.Physical);
+                    float amount = CritTag(Outgoing(iceAmount, DamageKind.Physical));
                     var shard = IceShard.Spawn(Body, FanDirection(aim, i, shards, IceFanAngle), IceSpeed, IceRange, IceRadius,
                         new DamageInfo { Amount = amount, SourceTeam = Team.Player, Source = gameObject },
                         0.5f, hits => { GainUlt(hits); Lifesteal(amount * hits); });
@@ -571,7 +574,7 @@ namespace AstralKin.Player
             {
                 Vector2 dir = t.HitPoint - Body;
                 MeleeHitLanded?.Invoke(t.HitPoint, basic);
-                float amount = Outgoing(damage, kind) * (Hooks != null ? Hooks.MeleeTargetMultiplier(t) : 1f);
+                float amount = CritTag(Outgoing(damage, kind) * (Hooks != null ? Hooks.MeleeTargetMultiplier(t) : 1f));
                 dealt += amount;
                 Deal(t, new DamageInfo
                 {
@@ -679,7 +682,7 @@ namespace AstralKin.Player
         /// <summary>Q 검기를 쏜다. 키워드(거성): 크고 느린 검기.</summary>
         void FireQ(Vector2 from, Vector2 aim, SkillPower power, float damageMul)
         {
-            float qAmount = Outgoing(Cfg.qDamage + power.AddDamage, DamageKind.Magic) * power.DamageMul * GiantDamage * damageMul;
+            float qAmount = CritTag(Outgoing(Cfg.qDamage + power.AddDamage, DamageKind.Magic) * power.DamageMul * GiantDamage * damageMul);
             float size = power.RangeMul * GiantArea;
             int count = Mathf.Max(1, Cfg.qWaveCount);
             for (int i = 0; i < count; i++)
@@ -801,7 +804,7 @@ namespace AstralKin.Player
             foreach (var t in targets)
             {
                 Vector2 away = t.HitPoint - at;
-                float amount = Outgoing(Cfg.eBurstDamage + power.AddDamage, DamageKind.Magic) * power.DamageMul;
+                float amount = CritTag(Outgoing(Cfg.eBurstDamage + power.AddDamage, DamageKind.Magic) * power.DamageMul);
                 dealt += amount;
                 Deal(t, new DamageInfo
                 {
@@ -865,7 +868,7 @@ namespace AstralKin.Player
             {
                 if (!hitOnce.Add(t)) continue;
                 Vector2 side = t.HitPoint - Body;
-                float amount = Outgoing(damage, kind) * damageMul;
+                float amount = CritTag(Outgoing(damage, kind) * damageMul);
                 dealt += amount;
                 Deal(t, new DamageInfo
                 {
@@ -919,7 +922,7 @@ namespace AstralKin.Player
             ultBuffUntil = Time.time + Mathf.Max(0f, duration);
             nextUltAuraAt = Time.time + UltAuraInterval;
             ultPower = SkillPower.None;
-            if (!HideLocalUltVfx) RingBurstVfx.Spawn(Body, UltStartRingSize, Cfg.skillColor, 0.35f);
+            if (!HideLocalUltVfx && !RemoteFxHidden) RingBurstVfx.Spawn(Body, UltStartRingSize, RemoteDim(Cfg.skillColor), 0.35f);
         }
 
         /// <summary>검기 강화 중: 몸 주변에 고리를 주기적으로 그려 켜져 있음을 보여 준다 (모든 PC). 시간이 다 되거나 쓰러지면 끝낸다.</summary>
@@ -934,7 +937,7 @@ namespace AstralKin.Player
             }
             if (Time.time < nextUltAuraAt) return;
             nextUltAuraAt = Time.time + UltAuraInterval;
-            if (!HideLocalUltVfx) RingBurstVfx.Spawn(Body, UltAuraRingSize, Cfg.skillColor, UltAuraInterval);
+            if (!HideLocalUltVfx && !RemoteFxHidden) RingBurstVfx.Spawn(Body, UltAuraRingSize, RemoteDim(Cfg.skillColor), UltAuraInterval);
         }
 
         /// <summary>
@@ -944,7 +947,7 @@ namespace AstralKin.Player
         void FireUltWave(Vector2 from, Vector2 aim, float damageMul)
         {
             var power = ultPower.RangeMul > 0f ? ultPower : SkillPower.None;
-            float amount = Outgoing(Cfg.ultWaveDamage + power.AddDamage, DamageKind.Magic) * power.DamageMul * GiantDamage * damageMul;
+            float amount = CritTag(Outgoing(Cfg.ultWaveDamage + power.AddDamage, DamageKind.Magic) * power.DamageMul * GiantDamage * damageMul);
             float size = UltWaveScale * power.RangeMul * GiantArea;
             var wave = CrescentWave.Spawn(from, aim, Cfg.qSpeed / GiantSlow, Cfg.ultWaveRange * power.RangeMul, Cfg.ultWaveRadius * power.RangeMul * GiantArea,
                 new DamageInfo { Amount = amount, SourceTeam = Team.Player, Source = gameObject },
@@ -998,7 +1001,7 @@ namespace AstralKin.Player
         {
             if (power.RangeMul <= 0f) power = SkillPower.None;
             var rng = new System.Random(seed);
-            float amount = cosmetic ? 0f : Outgoing(Cfg.ultDamage + power.AddDamage, DamageKind.Magic) * power.DamageMul * GiantDamage;
+            float amount = cosmetic ? 0f : CritTag(Outgoing(Cfg.ultDamage + power.AddDamage, DamageKind.Magic) * power.DamageMul * GiantDamage);
             var dmg = new DamageInfo { Amount = amount, SourceTeam = Team.Player, Source = gameObject };
             System.Action<int> onHit = null;
             if (!cosmetic) onHit = hits => Lifesteal(amount * hits);
@@ -1014,41 +1017,54 @@ namespace AstralKin.Player
             }
         }
 
-        /// <summary>다른 사람이 쓴 공격의 이펙트만 보여 준다 (피해 없음). PlayerNetwork가 부른다.</summary>
+        /// <summary>다른 사람의 플레이어(복사본)이고, 옵션 '다른 사람 이펙트'가 꺼져 있는지.</summary>
+        bool RemoteFxHidden => motor != null && motor.IsRemote && OtherPlayerFx.Hidden;
+
+        /// <summary>다른 사람의 플레이어(복사본)면 옵션 '다른 사람 이펙트'에 맞춰 이펙트 색을 옅게 한다.</summary>
+        Color RemoteDim(Color c) => motor != null && motor.IsRemote ? OtherPlayerFx.Dim(c) : c;
+
+        /// <summary>
+        /// 다른 사람이 쓴 공격의 이펙트만 보여 준다 (피해 없음). PlayerNetwork가 부른다.
+        /// 옵션 '다른 사람 이펙트'가 '끔'이면 그리지 않고, '줄임'이면 옅게 그린다. R 강화 상태(UltBuff)는 그래도 켠다.
+        /// </summary>
         public void PlayCastVisual(CastKind kind, Vector2 position, Vector2 aim, float scale, int seed)
         {
+            if (OtherPlayerFx.Hidden && kind != CastKind.UltBuff) return;
+            Color F(Color c) => OtherPlayerFx.Dim(c);
             switch (kind)
             {
                 case CastKind.Slash:
-                    SlashVfx.Spawn(position, aim, scale, Cfg.slashColor, 0.12f);
+                    // 다른 이펙트(별의 아이 별자리 검 등)가 대신 그리면 기본 베기는 그리지 않는다.
+                    if (!HideLocalSlashVfx) SlashVfx.Spawn(position, aim, scale, F(Cfg.slashColor), 0.12f);
                     break;
                 case CastKind.CrescentWave:
                     int count = Mathf.Max(1, Cfg.qWaveCount);
                     for (int i = 0; i < count; i++)
                     {
-                        CrescentWave.Spawn(position, WaveDirection(aim, i, count), Cfg.qSpeed, Cfg.qRange, Cfg.qRadius,
-                            new DamageInfo { SourceTeam = Team.Player }, 0f, null, true, Cfg.skillColor);
+                        var qWave = CrescentWave.Spawn(position, WaveDirection(aim, i, count), Cfg.qSpeed, Cfg.qRange, Cfg.qRadius,
+                            new DamageInfo { SourceTeam = Team.Player }, 0f, null, true, F(Cfg.skillColor));
+                        WaveSpawned?.Invoke(qWave, CastKind.CrescentWave);
                     }
                     break;
                 case CastKind.DashSlash:
-                    SlashVfx.Spawn(position, aim, scale, Cfg.skillColor, 0.2f);
+                    SlashVfx.Spawn(position, aim, scale, F(Cfg.skillColor), 0.2f);
                     break;
                 case CastKind.Meteors:
                     SpawnMeteors(position, seed, true);
                     break;
                 case CastKind.Burst:
-                    RingBurstVfx.Spawn(position, scale, Cfg.skillColor, 0.25f);
+                    RingBurstVfx.Spawn(position, scale, F(Cfg.skillColor), 0.25f);
                     break;
                 case CastKind.SpinSlash:
-                    RingBurstVfx.Spawn(position, scale, Cfg.slashColor, 0.18f);
+                    RingBurstVfx.Spawn(position, scale, F(Cfg.slashColor), 0.18f);
                     break;
                 case CastKind.AttackWave:
                     CrescentWave.Spawn(position, aim, Cfg.qSpeed, Cfg.attackWaveRange, Cfg.attackWaveRadius,
-                        new DamageInfo { SourceTeam = Team.Player }, 0f, null, true, Cfg.slashColor, scale);
+                        new DamageInfo { SourceTeam = Team.Player }, 0f, null, true, F(Cfg.slashColor), scale);
                     break;
                 case CastKind.ItemWave:
                     CrescentWave.Spawn(position, aim, Cfg.qSpeed, ItemWaveRange, ItemWaveRadius,
-                        new DamageInfo { SourceTeam = Team.Player }, 0f, null, true, Cfg.slashColor, scale);
+                        new DamageInfo { SourceTeam = Team.Player }, 0f, null, true, F(Cfg.slashColor), scale);
                     break;
                 case CastKind.IceShards:
                     int shards = Mathf.Max(1, Mathf.RoundToInt(scale));
@@ -1060,26 +1076,27 @@ namespace AstralKin.Player
                     SpawnStarBurst(position, Mathf.Max(1, Mathf.RoundToInt(scale)), 0f, null);
                     break;
                 case CastKind.Beam:
-                    LineVfx.Spawn(position, aim, scale, BeamHalfWidth * 2f, Cfg.slashColor, 0.15f);
+                    LineVfx.Spawn(position, aim, scale, BeamHalfWidth * 2f, F(Cfg.slashColor), 0.15f);
                     break;
                 case CastKind.ItemMeteor:
                     MeteorStrike.Spawn(position, 0f, Mathf.Max(0.05f, seed / 1000f), scale, new DamageInfo { SourceTeam = Team.Player }, 0f, 0f, true);
                     break;
                 case CastKind.Area:
-                    AreaVfx.Spawn(position, scale, FxColorOf((FxColor)(seed / 100000)), (seed % 100000) / 1000f);
+                    AreaVfx.Spawn(position, scale, F(FxColorOf((FxColor)(seed / 100000))), (seed % 100000) / 1000f);
                     break;
                 case CastKind.ItemRing:
-                    RingBurstVfx.Spawn(position, scale, FxColorOf((FxColor)seed), 0.25f);
+                    RingBurstVfx.Spawn(position, scale, F(FxColorOf((FxColor)seed)), 0.25f);
                     break;
                 case CastKind.Heal:
-                    RingBurstVfx.Spawn(position, scale, HealColor, HealRingLife);
+                    if (!HideLocalHealVfx) RingBurstVfx.Spawn(position, scale, F(HealColor), HealRingLife);
                     break;
                 case CastKind.UltBuff:
                     StartUltBuff(scale);
                     break;
                 case CastKind.UltWave:
-                    CrescentWave.Spawn(position, aim, Cfg.qSpeed / GiantSlow, Cfg.ultWaveRange, Cfg.ultWaveRadius,
-                        new DamageInfo { SourceTeam = Team.Player }, 0f, null, true, Cfg.skillColor, scale);
+                    var uWave = CrescentWave.Spawn(position, aim, Cfg.qSpeed / GiantSlow, Cfg.ultWaveRange, Cfg.ultWaveRadius,
+                        new DamageInfo { SourceTeam = Team.Player }, 0f, null, true, F(Cfg.skillColor), scale);
+                    WaveSpawned?.Invoke(uWave, CastKind.UltWave);
                     break;
             }
         }
@@ -1129,11 +1146,25 @@ namespace AstralKin.Player
                 amount *= b.TotalCritMultiplier;
                 Hooks?.OnCrit();
             }
+            LastOutgoingCrit = crit;
             return Mathf.Max(0f, amount);
         }
 
+        /// <summary>바로 전 Outgoing이 치명타였는지 (피해 숫자용).</summary>
+        public bool LastOutgoingCrit { get; private set; }
+
+        /// <summary>
+        /// 피해 숫자: 바로 전 Outgoing이 치명타면, 배율을 다 곱한 최종 피해값을 적어 둔다.
+        /// 적이 이 값으로 맞으면 치명타 숫자로 띄운다 (공용 DamageInfo를 바꾸지 않으려고 값으로 맞춘다). 값은 그대로 돌려준다.
+        /// </summary>
+        float CritTag(float amount)
+        {
+            if (LastOutgoingCrit) DamageNumbers.MarkCrit(amount);
+            return amount;
+        }
+
         /// <summary>아이템 발동 피해: 공격력의 percent%. (예: 마법공격력 40%)</summary>
-        public float ProcAmount(float percent, DamageKind kind) => Outgoing(PlayerBonuses.BaseAttack * percent / 100f, kind);
+        public float ProcAmount(float percent, DamageKind kind) => CritTag(Outgoing(PlayerBonuses.BaseAttack * percent / 100f, kind));
 
         /// <summary>흡혈: 준 피해의 일부만큼 체력을 회복한다.</summary>
         void Lifesteal(float dealt)

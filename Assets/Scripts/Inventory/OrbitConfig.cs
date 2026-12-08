@@ -15,8 +15,8 @@ namespace AstralKin.Inventory
         public float[] axisScale = { 0.6f, 1f, 1f, 0.8f, 1f, 1f };
         [Tooltip("치명타가 났을 때 피해 배율")]
         public float critMultiplier = 1.5f;
-        [Tooltip("방어로 줄일 수 있는 피해의 최대 %")]
-        public float maxDefensePercent = 60f;
+        [Tooltip("방어로 줄일 수 있는 피해의 최대 %. TEMP (12/7 밸런스 봇: 60%까지 쌓인 판은 4맵부터 거의 안 맞았다)")]
+        public float maxDefensePercent = 50f;
 
         [Header("빙고 (기획서 7단계)")]
         [Tooltip("바퀴살 빙고: 같은 바퀴살의 네 고리 칸이 같은 태그면 그 축에 곱한다")]
