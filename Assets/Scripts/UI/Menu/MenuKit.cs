@@ -189,7 +189,7 @@ namespace AstralKin.GameUI
             t.horizontalOverflow = HorizontalWrapMode.Overflow;
             t.verticalOverflow = VerticalWrapMode.Overflow;
             t.raycastTarget = false;
-            t.text = text;
+            t.text = Loc.T(text); // 12/8: 영어를 골랐으면 표에 있는 글은 영어로
             var shadow = t.gameObject.AddComponent<Shadow>();
             shadow.effectColor = Frame;
             shadow.effectDistance = new Vector2(0, -1);

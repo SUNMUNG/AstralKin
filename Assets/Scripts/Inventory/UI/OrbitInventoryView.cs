@@ -1297,6 +1297,7 @@ namespace AstralKin.Inventory
                 int synergy = i;
                 var p = new Vector2(x0 + 1 + (i % 3) * 87, 137 - (i / 3) * 15);
                 synergyButtons[i] = Button(parent, "Synergy" + i, p, new Vector2(82, 11), TagNames[i + 1], () => ClickSynergy(synergy), true);
+                ButtonIcon(synergyButtons[i], gold != null ? gold.SynergyIcon(i) : null);
                 var tip = synergyButtons[i].Image.gameObject.AddComponent<HoverTip>();
                 tip.View = this; tip.Kind = 4; tip.Index = synergy;
             }
@@ -1306,6 +1307,7 @@ namespace AstralKin.Inventory
                 int spoke = i;
                 var p = new Vector2(x0 + 1 + (i % 3) * 87, 95 - (i / 3) * 15);
                 generalButtons[i] = Button(parent, "General" + i, p, new Vector2(82, 11), SpokeSynergies.Names[i], () => ClickAxis(spoke), true);
+                ButtonIcon(generalButtons[i], gold != null ? gold.SpokeIcon(i) : null);
                 var tip = generalButtons[i].Image.gameObject.AddComponent<HoverTip>();
                 tip.View = this; tip.Kind = 3; tip.Index = spoke;
             }
@@ -1315,6 +1317,15 @@ namespace AstralKin.Inventory
 
             Label(parent, "StashHint", new Vector2(x0, 30), new Vector2(260, 24), TextAnchor.UpperLeft).text =
                 "끌어다 금빛 입구 칸에 놓고, 고리를 돌려 옮긴다.\n마우스를 올리면 아이템·줄기·시너지 설명이 나온다.";
+        }
+
+        /// <summary>버튼 왼쪽에 12px 아이콘을 넣고 글자를 오른쪽으로 민다 (12/8 SH, TEMP 아이콘).</summary>
+        void ButtonIcon(ButtonWidget b, Sprite icon)
+        {
+            if (b == null || icon == null) return;
+            var img = Box(b.Image.rectTransform, "Icon", new Vector2(4, 1), new Vector2(12, 12), Color.white);
+            img.sprite = icon;
+            b.Label.rectTransform.anchoredPosition += new Vector2(7, 0);
         }
 
         /// <summary>소모품 칸 하나: 칸 + 키 번호(왼쪽 위) + 쌓인 수(오른쪽 아래).</summary>

@@ -44,6 +44,16 @@ namespace AstralKin.GameUI
         [Tooltip("알림판·툴팁·문 표시 (깎은 모서리, 9-slice)")] public Sprite toast;
         [Tooltip("키 모양 (F, 1~4, Q·E·R 글자는 코드가 쓴다)")] public Sprite key;
 
+        [Header("아이콘 12×12 (12/8 SH, 코드로 그린 TEMP. 최종 그림이 나오면 바꿔 끼운다)")]
+        [Tooltip("특수 시너지 순서: 별, 달, 오로라, 성운, 태양, 공허")] public Sprite[] synergyIcons = new Sprite[6];
+        [Tooltip("일반 시너지(줄기) 순서: 혜성, 초신성, 별자리, 중력, 쌍성, 북극성 (줄기 0~5)")] public Sprite[] spokeIcons = new Sprite[6];
+        [Tooltip("판 재화")] public Sprite coinIcon;
+        [Tooltip("별빛 (영구 화폐)")] public Sprite starlightIcon;
+        [Tooltip("지도에서 지금 있는 곳")] public Sprite hereIcon;
+
+        public Sprite SynergyIcon(int i) => synergyIcons != null && i >= 0 && i < synergyIcons.Length ? synergyIcons[i] : null;
+        public Sprite SpokeIcon(int i) => spokeIcons != null && i >= 0 && i < spokeIcons.Length ? spokeIcons[i] : null;
+
         [Header("작은 장식 (흰색, 코드에서 색을 입힌다)")]
         [Tooltip("별 반짝이 7×7")] public Sprite spark;
         [Tooltip("별 반짝이 3×3")] public Sprite sparkSmall;
