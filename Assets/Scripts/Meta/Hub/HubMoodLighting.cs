@@ -11,7 +11,7 @@ namespace AstralKin.Meta
     /// - 바닥 타일과 소품에만 MoodLit 재질을 입힌다. 플레이어, 마을 주민, 현자·상인 NPC는 원래 밝기 그대로다.
     /// - 등불·모닥불·분수·포털·창문 자리에 빛(MoodLight)을 붙인다. 자리는 그림의 빛나는 픽셀 가운데를 미리 재 둔 값이다
     ///   (Docs/Tiles/tools/hub_light_mock.py로 같은 계산을 해서 미리보기를 만든다).
-    /// - 소품 그림자는 뒤(화면 위쪽)로 눕히고, 발밑에 얇은 접지 타원을 깐다. 가는 소품과 사람은 발밑 타원만.
+    /// - 소품 그림자는 뒤(화면 위쪽)로 눕히고, 발밑에는 그림의 바닥 윤곽을 따라가는 접지 그림자를 깐다 (ContactShadow). 풀밭에 선 소품은 밑선에 풀잎을 세운다. 가는 소품과 사람은 발밑 타원만.
     /// - 풀밭 덧칠(Grid/GroundPaint)에도 같은 조명 재질을 입힌다.
     /// - 던전은 같은 Hub 씬 안 다른 자리에 만들어진다. 그래서 카메라가 마을 땅(HubVillage.Bounds) 안에 있을 때만 마을 값(밝기 한계, 더하는 빛)을 쓰고,
     ///   밖(던전)에서는 던전 기본값으로 돌린다. 씬이 바뀌어도 기본값으로 되돌린다.
@@ -34,9 +34,14 @@ namespace AstralKin.Meta
         const float CastSquash = 0.38f;
         const float CastOffsetPx = 3f;
         static readonly Color CastColor = new Color(1f / 255f, 4f / 255f, 33f / 255f, 0.34f);
-        const float BaseWidth = 0.84f;  // 접지 타원 폭 = 그림 폭 × 이것
+        const float BaseWidth = 0.84f;  // 접지 타원 폭 = 그림 폭 × 이것 (바닥 윤곽 그림자를 못 만들 때만)
         const float BaseHeightPx = 6f;
         const float BaseAlpha = 0.36f;
+        /// 바닥 윤곽 그림자 (12/9 SH "마름모 꼴 소품이 떠 보인다"): 가로 타원 대신 그림의 바닥 윤곽 바로 아래 4줄에만 깐다 (ContactShadow).
+        /// 비스듬히 그려진 소품(상자, 꽃밭, 벤치...)은 V자로, 정면 소품은 가로 띠로 땅에 붙는다.
+        const float ContactAlpha = 0.40f;
+        /// 풀밭에 선 소품은 바닥 윤곽 위에 풀잎(2~4px)을 세워 딱딱한 밑선을 덮는다. 색은 풀밭 타일에서 고른다.
+        const float TuftChance = 0.42f;
 
         struct LightSpec
         {
@@ -98,6 +103,10 @@ namespace AstralKin.Meta
 
         DungeonTheme theme;
         bool lit;
+        Tilemap groundMap;
+        TileBase grassTile;   // 마을에서 가장 많이 깔린 타일 = 풀밭
+        bool tuftColors;
+        Color32 tuftDark, tuftMid, tuftLight;
         Sprite aoSprite;
         readonly List<(MoodLight light, Vector3 baseColor)> flicker = new List<(MoodLight, Vector3)>();
 
@@ -125,6 +134,7 @@ namespace AstralKin.Meta
             if (grid != null)
                 foreach (var tr in grid.GetComponentsInChildren<TilemapRenderer>())
                     tr.sharedMaterial = tilesMat;
+            FindGrass(grid);
             var paint = grid != null ? grid.transform.Find("GroundPaint") : null; // 풀밭 덧칠 (한 장 그림)
             if (paint != null && paint.TryGetComponent<SpriteRenderer>(out var paintSr)) paintSr.sharedMaterial = propsMat;
 
@@ -146,7 +156,11 @@ namespace AstralKin.Meta
                 {
                     foreach (float x in thin.posts) FootShadow(child, thin.width, sr.flipX ? -x : x);
                 }
-                else if (!decal && !NoShadow.Contains(file)) Shadow(child, sr);
+                else if (!decal && !NoShadow.Contains(file))
+                {
+                    Shadow(child, sr);
+                    Tufts(child, sr, propsMat);
+                }
                 if (Lights.TryGetValue(file, out var spec)) AddLight(child, sr, file, spec);
             }
         }
@@ -193,6 +207,21 @@ namespace AstralKin.Meta
             s.transform.position = foot + new Vector3(CastOffsetPx / ppu * scale, 0f, 0f);
             s.transform.localScale = new Vector3(scale, CastSquash * scale, 1f);
 
+            // 바닥 윤곽 그림자 (그림과 기준점이 같아서 같은 자리·배율·flipX로 놓으면 겹친다)
+            var contact = ContactShadow.For(sprite);
+            if (contact != null)
+            {
+                var c = new GameObject("Contact").AddComponent<SpriteRenderer>();
+                c.transform.SetParent(transform, false);
+                c.sprite = contact;
+                c.flipX = sr.flipX;
+                c.color = new Color(1f, 1f, 1f, ContactAlpha);
+                c.sortingOrder = OrderShadow;
+                c.transform.position = foot;
+                c.transform.localScale = new Vector3(scale, scale, 1f);
+                return;
+            }
+
             var ao = new GameObject("Ao").AddComponent<SpriteRenderer>();
             ao.transform.SetParent(transform, false);
             ao.sprite = AoSprite();
@@ -201,6 +230,43 @@ namespace AstralKin.Meta
             // 타원 아래 끝이 발밑보다 2px 아래 (앞으로 살짝만 보이게)
             ao.transform.position = foot + new Vector3(0f, -2f / ppu, 0f);
             ao.transform.localScale = new Vector3(w * BaseWidth * scale / 32f, BaseHeightPx / 12f, 1f);
+        }
+
+        /// <summary>풀밭 타일과 풀잎 색을 찾는다 (가장 많이 깔린 타일 = 풀밭).</summary>
+        void FindGrass(GameObject grid)
+        {
+            var t = grid != null ? grid.transform.Find("Ground") : null;
+            if (t == null || !t.TryGetComponent(out groundMap)) return;
+            var count = new Dictionary<TileBase, int>();
+            var bounds = groundMap.cellBounds;
+            foreach (var pos in bounds.allPositionsWithin)
+            {
+                var tile = groundMap.GetTile(pos);
+                if (tile == null) continue;
+                count.TryGetValue(tile, out int n);
+                count[tile] = n + 1;
+            }
+            int best = 0;
+            foreach (var kv in count) if (kv.Value > best) { best = kv.Value; grassTile = kv.Key; }
+            var sprite = (grassTile as Tile)?.sprite;
+            tuftColors = sprite != null && ContactShadow.GroundColors(sprite, out tuftDark, out tuftMid, out tuftLight);
+        }
+
+        /// <summary>풀밭에 선 소품의 바닥 윤곽 위에 풀잎을 세운다 (소품 바로 앞에 그린다).</summary>
+        void Tufts(Transform prop, SpriteRenderer sr, Material mat)
+        {
+            if (!tuftColors || groundMap == null) return;
+            var cell = groundMap.WorldToCell(prop.position + new Vector3(0f, 0.05f, 0f));
+            if (groundMap.GetTile(cell) != grassTile) return; // 길·광장·밭·물가에는 풀을 세우지 않는다
+            int seed = Mathf.RoundToInt(prop.position.x * 31f) ^ Mathf.RoundToInt(prop.position.y * 17f) * 7919;
+            var sprite = ContactShadow.Tufts(sr.sprite, tuftDark, tuftMid, tuftLight, seed, TuftChance);
+            if (sprite == null) return;
+            var t = new GameObject("Tufts").AddComponent<SpriteRenderer>();
+            t.transform.SetParent(prop, false);
+            t.sprite = sprite;
+            t.flipX = sr.flipX;
+            t.sharedMaterial = mat;
+            t.sortingOrder = sr.sortingOrder + 1;
         }
 
         /// <summary>발밑 타원 하나. parent를 따라 움직인다 (걷는 주민에게도 쓴다). xPx = 발밑에서 옆으로 (px).</summary>
