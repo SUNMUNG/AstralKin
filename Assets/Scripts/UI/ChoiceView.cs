@@ -97,12 +97,10 @@ namespace AstralKin.GameUI
         {
             Instance = this;
             EvolutionChoiceUI.View = this;
-            AstralKin.Player.EvolutionRoom.Evolved += OnEvolved;
         }
 
         void OnDisable()
         {
-            AstralKin.Player.EvolutionRoom.Evolved -= OnEvolved;
             if (Instance == this) Instance = null;
             if (ReferenceEquals(EvolutionChoiceUI.View, this)) EvolutionChoiceUI.View = null;
         }
@@ -131,65 +129,7 @@ namespace AstralKin.GameUI
             ShowCards(header == "Hidden Evolution" ? "히든 진화" : header == "Evolution" ? "진화" : header, list, chosen);
         }
 
-        // ---- 진화의 축 강화 (테스트 기획 Q12) ----
-
-        static readonly string[] AxisNames = { "공격 속도", "물리 공격력", "마법 공격력", "방어력", "치명타 확률", "행운" };
-        /// <summary>16-3: 고른 바퀴살의 축 효과 +25%, 히든 진화는 +50%.</summary>
-        const float AxisBoostPercent = 25f, HiddenAxisBoostPercent = 50f;
-
-        void OnEvolved(AstralKin.Player.EvolutionRoom room, AstralKin.Player.PlayerForm who, AstralKin.Player.CharacterForm form)
-        {
-            var me = AstralKin.Player.PlayerMotor.Local;
-            if (me == null || who == null || who.gameObject != me.gameObject || form == null) return;
-            StartCoroutine(AxisChoiceAfter(who, form));
-        }
-
-        /// <summary>
-        /// 진화 연출이 끝나면 바퀴살 하나를 골라 그 축 효과를 키운다.
-        /// TEMP: 카드가 3장까지라 여섯 축 중 무작위 3개를 보여 준다. 궤도 화면에서 바퀴살을 직접 고르는 방식은 UI를 만들 때 바꾼다.
-        /// </summary>
-        System.Collections.IEnumerator AxisChoiceAfter(AstralKin.Player.PlayerForm who, AstralKin.Player.CharacterForm form)
-        {
-            yield return new WaitForSeconds(who.EvolveEffectTime + 0.15f);
-            while (IsOpen) yield return null;
-            var inventory = who != null ? who.GetComponent<AstralKin.Inventory.PlayerInventory>() : null;
-            var motor = who != null ? who.GetComponent<AstralKin.Player.PlayerMotor>() : null;
-            if (inventory == null || motor == null) yield break;
-
-            float boost = form.isHidden ? HiddenAxisBoostPercent : AxisBoostPercent;
-            var axes = new List<int> { 0, 1, 2, 3, 4, 5 };
-            for (int i = axes.Count - 1; i > 0; i--)
-            {
-                int j = UnityEngine.Random.Range(0, i + 1);
-                (axes[i], axes[j]) = (axes[j], axes[i]);
-            }
-            axes.RemoveRange(MaxCards, axes.Count - MaxCards);
-            var list = new List<Card>();
-            foreach (int a in axes)
-            {
-                float now = inventory.AxisBoost((AstralKin.Inventory.OrbitAxis)a);
-                list.Add(new Card
-                {
-                    Title = $"{AxisNames[a]} 줄기",
-                    Description = $"이 바퀴살의 축 효과 +{boost:0}%\n지금 +{now:0}%",
-                    Tint = Hex(0xF0BE55),
-                    Frame = Color.clear,
-                    Badge = "줄기 강화",
-                    Preview = null,
-                    Hidden = false,
-                    Item = null,
-                    Spoke = a + 1
-                });
-            }
-            motor.InputEnabled = false;
-            ShowCards($"{form.displayName}: 키울 줄기를 고르세요", list, index =>
-            {
-                if (motor != null && !motor.IsDowned) motor.InputEnabled = true;
-                if (index < 0 || index >= axes.Count || inventory == null) return;
-                inventory.AddAxisBoost((AstralKin.Inventory.OrbitAxis)axes[index], boost);
-                Notice.Show($"{AxisNames[axes[index]]} 줄기 +{boost:0}%");
-            });
-        }
+        // 진화 뒤 줄기 강화 고르기 (테스트 기획 Q12)는 12/8 NK 결정으로 없앴다. 진화가 끝나면 바로 게임으로 돌아간다.
 
         // ---- 공통 ----
 
