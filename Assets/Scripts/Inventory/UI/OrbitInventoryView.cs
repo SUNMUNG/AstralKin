@@ -47,8 +47,8 @@ namespace AstralKin.Inventory
         static readonly string[] RingNames = { "바깥", "둘째", "셋째", "안쪽", "핵" };
         const int CoreIndex = OrbitInventory.Rings; // 핵의 고리 번호
         // 12/2 NK: 줄기 끝 기본 스탯 (예전 별·달·오로라·성운·태양·공허 시너지 이름 자리)
-        static readonly string[] AxisNames = { "공속", "물리 공격력", "마법 공격력", "방어력", "치명타 확률", "행운" };
-        static readonly string[] AxisLongNames = { "공격 속도", "물리 공격력", "마법 공격력", "방어력 (받는 피해 -%)", "치명타 확률", "행운" };
+        // 12/8 NK: 줄기는 일반 시너지 이름(혜성·초신성…)으로 부른다. 줄기 스탯 이름(공속·물리 공격력…)은 화면에서 모두 뺐다
+        static readonly string[] AxisNames = SpokeSynergies.Names;
         static readonly string[] SynergyNames = { "별 시너지", "달 시너지", "오로라 시너지", "성운 시너지", "태양 시너지", "공허 시너지" };
         static readonly string[] GradeNames = { "일반", "희귀", "전설", "신화" };
         static readonly string[] TagNames = { "-", "별", "달", "오로라", "성운", "태양", "공허" };
@@ -153,7 +153,7 @@ namespace AstralKin.Inventory
         sealed class HoverTip : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
         {
             public OrbitInventoryView View;
-            public int Kind;
+            public int Kind; // 0 궤도 칸, 1 보관함, 2 소모품, 3 줄기 일반 시너지
             public OrbitRing Ring;
             public int Index;
 
@@ -562,11 +562,28 @@ namespace AstralKin.Inventory
             {
                 case 0: return inventory.Orbit.Get(h.Ring, h.Index);
                 case 1: return h.Index < inventory.Stash.Count ? inventory.Stash[h.Index] : null;
-                default: return inventory.ConsumableAt(h.Index);
+                case 2: return inventory.ConsumableAt(h.Index);
+                default: return null; // 3 = 줄기 일반 시너지 (아이템 아님)
             }
         }
 
         void ShowTip(HoverTip h) => tipOwner = h;
+
+        /// <summary>줄기 일반 시너지 툴팁 (12/8 NK): 켜는 법과 2~5단 효과 전부. 지금 단계는 금색.</summary>
+        static string SpokeTipText(OrbitInventory orbit, int spoke)
+        {
+            if (spoke < 0 || spoke >= SpokeSynergies.Count) return null;
+            int tier = orbit.SpokeSynergyTier(spoke);
+            int count = orbit.SpokeItemCount(spoke);
+            string text = $"{SpokeSynergies.Names[spoke]} 줄기 시너지  [{(tier > 0 ? tier + "단" : "꺼짐")} · {count}/{SpokeSynergies.MaxTier}칸]";
+            text += "\n이 줄기 네 칸 + 핵에 든 아이템 수가 단계 (종류 상관없음)";
+            for (int t = SpokeSynergies.MinTier; t <= SpokeSynergies.MaxTier; t++)
+            {
+                string line = $"{t}단: {SpokeSynergies.EffectText(spoke, t)}";
+                text += "\n" + (t == tier ? $"<color=#{HighlightHex}>{line}</color>" : line);
+            }
+            return text;
+        }
 
         void HideTip(HoverTip h)
         {
@@ -974,13 +991,13 @@ namespace AstralKin.Inventory
                 float mul = orbit.SpokeMultiplier(a);
                 bool bingo = mul > 1f;
                 bool isLocked = orbit.IsSpokeLocked(a);
-                // 맨 윗줄: 줄기 일반 시너지 이름 (12/8 NK). 아이템 2개 이상이면 금색 + 단계, 아니면 회색 + 개수
+                // 줄기 일반 시너지 이름 (12/8 NK). 아이템 2개 이상이면 금색 + 단계, 아니면 회색 + 개수
                 int spokeTier = orbit.SpokeSynergyTier(a);
                 string synergyLine = spokeTier > 0
                     ? $"<color=#{HighlightHex}>{SpokeSynergies.Names[a]} {spokeTier}단</color>"
                     : $"<color=#{LockedSynergyHex}>{SpokeSynergies.Names[a]} {orbit.SpokeItemCount(a)}/{SpokeSynergies.MinTier}</color>";
-                string axisName = a == gate ? $"<color=#{GateHex}>입구</color> {AxisNames[a]}" : AxisNames[a];
-                axisLabels[a].text = $"{synergyLine}\n{axisName}\n+{inventory.AxisPercent((OrbitAxis)a):0.#}%" + (bingo ? $" ×{mul:0.##}" : "");
+                // 12/8 NK: 줄기 끝에는 일반 시너지 이름만 (스탯 이름·수치 글자는 뺐다). 입구 줄기는 위에 "입구"를 붙인다
+                axisLabels[a].text = a == gate ? $"<color=#{GateHex}>입구</color>\n{synergyLine}" : synergyLine;
                 axisLabels[a].color = bingo ? Highlight : TextColor;
                 spokeLines[a].color = bingo ? new Color(Highlight.r, Highlight.g, Highlight.b, 0.8f) : SpokeLine;
                 var lb = lockButtons[a];
@@ -1089,13 +1106,13 @@ namespace AstralKin.Inventory
             }
         }
 
-        /// <summary>시너지 설명: 지금 단계와 다음 단계 효과. 가장 많이 모인 줄기 하나로 센다.</summary>
+        /// <summary>시너지 설명: 지금 단계와 다음 단계 효과. 가장 많이 모인 지름 줄 하나로 센다.</summary>
         static string SynergyText(OrbitInventory orbit, int synergy)
         {
             int tier = orbit.SynergyTier(synergy);
-            int count = orbit.SynergyItemCount(synergy, out int spoke);
-            var lines = SynergyEffects.Descriptions[synergy];
-            string where = spoke >= 0 ? $"{AxisNames[spoke]} 줄기에 {count}개" : "아직 없음";
+            int count = orbit.SynergyItemCount(synergy, out int line);
+            // 12/8 NK: 지름 한 줄 (line번 줄기 + 맞은편 줄기 + 핵 = 9칸)로 센다
+            string where = line >= 0 ? $"{AxisNames[line]}-{AxisNames[line + OrbitInventory.SynergyLines]} 줄에 {count}/{OrbitInventory.MaxSynergyTier}개" : "아직 없음";
             bool synergyLocked = orbit.IsSynergyLocked(synergy);
             string state = tier > 0 ? tier + "단" : synergyLocked ? "잠김" : "꺼짐";
             string text = $"{SynergyNames[synergy]}  [{state} · {where}]";
@@ -1106,9 +1123,10 @@ namespace AstralKin.Inventory
                 text += $"\n시너지는 하나만 켜진다. 지금 {SynergyEffects.Names[active]} 시너지가 켜져 있어서 잠겼다" + (raw > 0 ? $" (모인 개수로는 {raw}단)" : "") + ".";
                 text += $"\n{SynergyEffects.Names[active]} 시너지가 2단 아래로 내려가면 풀린다.";
             }
-            if (tier > 0) text += $"\n지금 {tier}단: {lines[tier - OrbitInventory.MinSynergyTier]}";
+            if (tier > 0) text += $"\n지금 {tier}단: {SynergyEffects.Describe(synergy, tier)}";
             int next = tier > 0 ? tier + 1 : OrbitInventory.MinSynergyTier;
-            if (next <= OrbitInventory.MaxSynergyTier) text += $"\n{next}단 (한 줄기에 {next}개): {lines[next - OrbitInventory.MinSynergyTier]}";
+            if (next <= OrbitInventory.MaxSynergyTier) text += $"\n{next}단 (한 줄에 {next}개): {SynergyEffects.Describe(synergy, next)}";
+            else text += "\n한 줄 9칸을 모두 채운 최고 단계다";
             return text;
         }
 
@@ -1119,19 +1137,14 @@ namespace AstralKin.Inventory
             float mul = orbit.SpokeMultiplier(spoke);
             int count = orbit.SpokeItemCount(spoke);
             int tier = orbit.SpokeSynergyTier(spoke);
-            string text = $"{SpokeSynergies.Names[spoke]} 줄기 시너지  [{(tier > 0 ? tier + "단" : "꺼짐")} · {count}/{OrbitInventory.Rings}칸]";
+            string text = $"{SpokeSynergies.Names[spoke]} 줄기 시너지  [{(tier > 0 ? tier + "단" : "꺼짐")} · 핵 포함 {count}/{SpokeSynergies.MaxTier}칸]";
             text += tier > 0 ? $"\n지금 {tier}단: {SpokeSynergies.EffectText(spoke, tier)}"
-                : "\n아이템 종류 상관없이 이 줄기에 2개 이상이면 켜진다";
+                : "\n아이템 종류 상관없이 이 줄기(핵 포함)에 2개 이상이면 켜진다";
             int next = tier > 0 ? tier + 1 : SpokeSynergies.MinTier;
             if (next <= SpokeSynergies.MaxTier) text += $"\n{next}개: {SpokeSynergies.EffectText(spoke, next)}";
-            text += $"\n줄기 스탯: {AxisLongNames[spoke]} +{inventory.AxisPercent((OrbitAxis)spoke):0.#}%" + (mul > 1f ? $" (빙고 ×{mul:0.##})" : "");
+            // 12/8 NK: 줄기 스탯 이름(공격 속도 등)은 화면에서 뺐다. 빙고 배율만 알려 준다
+            if (mul > 1f) text += $"\n줄기 빙고 ×{mul:0.##}";
             if (orbit.IsSpokeLocked(spoke)) text += "\n잠긴 줄기: 고리를 돌려도 움직이지 않는다";
-            if ((OrbitAxis)spoke == OrbitAxis.Luck)
-            {
-                // 행운의 쓰임새 (테스트 기획 Q15)
-                var fx = inventory.GetComponent<ItemEffects>();
-                if (fx != null) text += $"\n행운: 보상이 한 등급 위로 나올 확률 +{fx.LuckGradeUpPercent:0.#}% (상한 30%)";
-            }
             return text;
         }
 
@@ -1376,7 +1389,7 @@ namespace AstralKin.Inventory
                 button.onClick.AddListener(() => ClickAxis(spoke));
                 var axisTip = hit.gameObject.AddComponent<HoverTip>();
                 axisTip.View = this; axisTip.Kind = 3; axisTip.Index = spoke;
-                // 세 줄: 줄기 일반 시너지 이름 (12/8 NK) / 줄기 스탯 이름 / 수치
+                // 줄기 끝 글자: 일반 시너지 이름과 단계 (입구 줄기는 위에 "입구", 12/8 NK)
                 axisLabels[s] = Label(hit.rectTransform, "Axis" + s, Vector2.zero, new Vector2(60, 32), TextAnchor.MiddleCenter);
                 bool upper = s == 1 || s == OrbitInventory.Spokes - 1;
                 var lockPos = s == 0 ? pos + new Vector2(32, -6)
@@ -1434,7 +1447,7 @@ namespace AstralKin.Inventory
 
             // 12/8 SH: 아래 설명 칸 대신 시너지 버튼 두 묶음 (마우스를 올리면 설명, 누르면 고른 표시)
             kit.DotLine(parent, "SynergyLine", new Vector2(x0, 163), 258);
-            Label(parent, "SynergyTitle", new Vector2(x0, 151), new Vector2(258, 10), TextAnchor.MiddleLeft).text = "특수 시너지 (한 줄기 2~5개, 하나만 켜진다)";
+            Label(parent, "SynergyTitle", new Vector2(x0, 151), new Vector2(258, 10), TextAnchor.MiddleLeft).text = "특수 시너지 (한 줄 9칸에 2~9개, 하나만 켜진다)";
             for (int i = 0; i < OrbitInventory.SynergyCount; i++)
             {
                 int synergy = i;
