@@ -17,7 +17,7 @@ namespace AstralKin.GameUI
     [DefaultExecutionOrder(-200)] // 상점 같은 화면이 ESC로 닫히기 전에 입력 상태를 본다
     public class PauseMenu : MonoBehaviour
     {
-        const float WinW = 168;
+        const float WinW = 196;
 
         public static PauseMenu Instance { get; private set; }
         public static bool IsOpen => Instance != null && Instance.panel != null;
@@ -107,19 +107,17 @@ namespace AstralKin.GameUI
             bool inHub = SceneManager.GetActiveScene().name == SessionLaunch.HubScene;
             bool hubButton = !inHub && SessionLaunch.HasScene(SessionLaunch.HubScene);
             int buttons = hubButton ? 5 : 4;
-            float h = 64 + buttons * 24 + (frozeTime ? 0 : 12);
+            const float step = 25;
+            float h = 50 + buttons * step + (frozeTime ? 0 : 16);
 
-            var window = kit.Rect(panel, "Window", Vector2.zero, new Vector2(WinW, h));
-            window.anchorMin = window.anchorMax = new Vector2(0.5f, 0.5f);
-            window.pivot = new Vector2(0.5f, 0.5f);
-            kit.Skin(window, "Frame", Vector2.zero, new Vector2(WinW, h), kit.Art.window, MenuKit.Back, true);
-            kit.Label(window, "Title", new Vector2(0, h - 30), new Vector2(WinW, 16), "일시 정지", TextAnchor.MiddleCenter, 8, MenuKit.Gold);
+            var window = kit.Window(panel, "Window", Vector2.zero, new Vector2(WinW, h), "일시 정지");
+            MenuKit.Center(window, -4);
 
-            float y = h - 56;
+            float y = h - 46;
             void Add(string text, System.Action onClick)
             {
-                kit.Button(window, text, new Vector2((WinW - 112) / 2, y), new Vector2(112, 20), text, onClick);
-                y -= 24;
+                kit.Button(window, text, new Vector2(20, y), new Vector2(WinW - 40, 21), text, onClick);
+                y -= step;
             }
             Add("계속하기", Close);
             Add("옵션", OpenOptions);
@@ -127,7 +125,7 @@ namespace AstralKin.GameUI
             Add("타이틀로", () => SessionLaunch.LeaveTo(SessionLaunch.TitleScene));
             Add("게임 종료", Quit);
             if (!frozeTime)
-                kit.Label(window, "Note", new Vector2(0, 18), new Vector2(WinW, 12), "같이 하는 중이라 게임은 계속 흐른다", TextAnchor.MiddleCenter, 8, MenuKit.DimText);
+                kit.Label(window, "Note", new Vector2(0, 14), new Vector2(WinW, 12), "같이 하는 중이라 게임은 계속 흐른다", TextAnchor.MiddleCenter, MenuKit.SmallSize, MenuKit.DimText);
         }
 
         void OpenOptions()

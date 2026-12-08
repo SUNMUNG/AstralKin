@@ -12,11 +12,29 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 933837638adfad3478ef75d506295d19, type: 3}
   m_Name: MenuArt
   m_EditorClassIdentifier: Assembly-CSharp::AstralKin.GameUI.MenuArt
-  window: {fileID: 21300000, guid: e39e5152c41f19447906c16376dc46b7, type: 3}
-  button: {fileID: 21300000, guid: 16b365c1145301f489e102d3a15f8932, type: 3}
-  sliderTrack: {fileID: 21300000, guid: 858c76d92d6b67e42934078594a35793, type: 3}
-  sliderKnob: {fileID: 21300000, guid: ea3cf11185b6da143930b4e065182e5b, type: 3}
-  checkOff: {fileID: 21300000, guid: 22d9030c5a972da45afc9e229e7be91e, type: 3}
-  checkOn: {fileID: 21300000, guid: 50512f74f77ea8d4baf36227009a62ac, type: 3}
-  titleBanner: {fileID: 21300000, guid: 78149d2fffc99f2439e4aba69f7c2520, type: 3}
+  window: {fileID: 21300000, guid: eb367d7e03db459f8af1f03fc02d046d, type: 3}
+  windowStars: {fileID: 21300000, guid: eb197a7c9a5a42d4a1ee42a9514b2974, type: 3}
+  ribbon: {fileID: 21300000, guid: bfdc3e0a253f4789ab2a0d02ee415c23, type: 3}
+  dotLine: {fileID: 21300000, guid: 08075169e89348539e8dc7263469071a, type: 3}
+  button: {fileID: 21300000, guid: 9eda91860a2a432e94602f5d08c5a8f0, type: 3}
+  buttonHover: {fileID: 21300000, guid: 410febb83c4d4b45b60707bfbbaa5f2f, type: 3}
+  buttonPressed: {fileID: 21300000, guid: 8e330de84aa84e999eef249784a027f6, type: 3}
+  buttonDisabled: {fileID: 21300000, guid: 6fa0bd070f074c83ad72d825c64ff660, type: 3}
+  tab: {fileID: 21300000, guid: f8fc0e3b7c2c46f298aa35ff896e1bcc, type: 3}
+  tabOn: {fileID: 21300000, guid: 16b538b9a2004d11b07821dfb619e3f6, type: 3}
+  arrowLeft: {fileID: 21300000, guid: 54e97620c9d841d9a05d8184cb947618, type: 3}
+  arrowRight: {fileID: 21300000, guid: a139836a79e347fabf128777d2402121, type: 3}
+  sliderTrack: {fileID: 21300000, guid: 6d2e117f1629466ba80d46fcfcb638ca, type: 3}
+  sliderKnob: {fileID: 21300000, guid: 6b6d37764e994b668588cf43b0c2ff18, type: 3}
+  checkOff: {fileID: 21300000, guid: 4a1f6937250b4c7f80e51efd592c9a30, type: 3}
+  checkOn: {fileID: 21300000, guid: 1d709077a74a4b20a958f9ca97bd7efd, type: 3}
+  field: {fileID: 21300000, guid: 7051abf2163344d3b7602f736db4d8bf, type: 3}
+  spark: {fileID: 21300000, guid: afbe6f1a9b8a4f498f90e76a544b0984, type: 3}
+  sparkSmall: {fileID: 21300000, guid: e6d29464c7ef46609c162f78166fc664, type: 3}
+  gem: {fileID: 21300000, guid: 3a68fdbcb93f4a62aa8ed39785405f6a, type: 3}
   titleBackground: {fileID: 21300000, guid: 3a5651e46316d79498965f204a560932, type: 3}
+  titleLogo: {fileID: 21300000, guid: 34e59bb2f0b148fdb01ff229c8154891, type: 3}
+  titleShadeLeft: {fileID: 21300000, guid: d3cf4381691e447094ef9dc16fc48e7c, type: 3}
+  titleShadeBottom: {fileID: 21300000, guid: 1dae21e22a844c069aa9921f7e4e29d9, type: 3}
+  rowGlow: {fileID: 21300000, guid: fc325caedc214592bb94274a90ea4482, type: 3}
+  dotTrail: {fileID: 21300000, guid: f4b8f893ae3b431a959bd7597f3cb434, type: 3}
