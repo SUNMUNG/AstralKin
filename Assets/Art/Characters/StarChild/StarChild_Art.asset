@@ -1,0 +1,55 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 51469c5da55243f88f91e459673d2efb, type: 3}
+  m_Name: StarChild_Art
+  m_EditorClassIdentifier: Assembly-CSharp::AstralKin.Player.StarChild.StarChildArt
+  bodySet: {fileID: 11400000, guid: d6d3b36f014744c3bf41bf5b2368ce81, type: 2}
+  hit1: {fileID: 11400000, guid: a88558bc1f927c662ac95d119fa48401, type: 2}
+  hit2: {fileID: 11400000, guid: 2c37e1c7d4017b3c79acc845eb030cfc, type: 2}
+  hit3: {fileID: 11400000, guid: d5517d1845cda84d7d2aec15b91a3651, type: 2}
+  heavy: {fileID: 11400000, guid: c8539c4f94690d181b3560aa28799669, type: 2}
+  sheets:
+  - {fileID: 2800000, guid: c474d522229a306376e0249ed960b6e7, type: 3}
+  - {fileID: 2800000, guid: be32b7318a9d4e7ba7f71fe40ab1793e, type: 3}
+  - {fileID: 2800000, guid: 307944bed58d0126a05d016382483d1a, type: 3}
+  - {fileID: 2800000, guid: c1c955c22bb5b09499da31f37935770e, type: 3}
+  - {fileID: 2800000, guid: 8af4fd1a43c085b4f0741023c952c860, type: 3}
+  - {fileID: 2800000, guid: defed9aec14398e2a8e85c3529dc5ce2, type: 3}
+  - {fileID: 2800000, guid: e6c0364592f65c57d2cb1fb2f97949ae, type: 3}
+  - {fileID: 2800000, guid: 4fab9d83b8845df17b3f7d3311f14baa, type: 3}
+  - {fileID: 2800000, guid: ebebf95186308c016ee26b8a47412b4a, type: 3}
+  - {fileID: 2800000, guid: d0919910421ac9b24a06eb46035d4556, type: 3}
+  - {fileID: 2800000, guid: 7677edb1b71d90a25ba7a8a762c5ef28, type: 3}
+  - {fileID: 2800000, guid: 5c0d856cc96b4ecd58abe68f932c1116, type: 3}
+  - {fileID: 2800000, guid: fdef90f02291e425ad62318e9c681674, type: 3}
+  - {fileID: 2800000, guid: 0f30b33455bcf1a7945d89c4c9bb021c, type: 3}
+  - {fileID: 2800000, guid: d9b168c1103eb77240f8492e4abb9147, type: 3}
+  - {fileID: 2800000, guid: 6864d080d9c31ee9a933fb89669b9a96, type: 3}
+  - {fileID: 2800000, guid: 0bbf4719eda65a6abe153fbbb12e9381, type: 3}
+  - {fileID: 2800000, guid: 7a347540950ed57a3c64bfcbafff6e6d, type: 3}
+  - {fileID: 2800000, guid: ef5565836c70b082ad77f9bf1cceb98a, type: 3}
+  - {fileID: 2800000, guid: 51b258a9b10d1193456b46056c35a1e8, type: 3}
+  - {fileID: 2800000, guid: c12ee87180a38fcfc925977ca717e604, type: 3}
+  - {fileID: 2800000, guid: 3e11032e419e686c89ca138c76eec88d, type: 3}
+  - {fileID: 2800000, guid: b59d48a75fcac84ce5e9fa3f2d347c3f, type: 3}
+  - {fileID: 2800000, guid: ed004921c33616aa2d4a13405bdcae64, type: 3}
+  - {fileID: 2800000, guid: d9a52bb756bb7736d183b4e76ee0a0d4, type: 3}
+  - {fileID: 2800000, guid: ffb31a8415b4504626a4a54022aced4b, type: 3}
+  - {fileID: 2800000, guid: 7d479a84a5011a925cdef8de81619e1c, type: 3}
+  - {fileID: 2800000, guid: 2e73e57550407771cba74ab5ad6f6b40, type: 3}
+  - {fileID: 2800000, guid: 0d6118b352a72c899c1a1c9b3fd74551, type: 3}
+  - {fileID: 2800000, guid: 92d79d211e61d8bf4e6de31492e72383, type: 3}
+  - {fileID: 2800000, guid: 462a64cb6a0682dfbb76942ab00a016b, type: 3}
+  rollFillShader: {fileID: 4800000, guid: 96116aa8207699c4c90da24fad8fea8b, type: 3}
+  iconQ: {fileID: 21300000, guid: 6e64b9d428d5497eb328856e0fbeb7ee, type: 3}
+  iconE: {fileID: 21300000, guid: 8118badfe1a440868e9dcef9e6e4a29c, type: 3}
+  iconR: {fileID: 21300000, guid: 2b195165cdbd45118aae4375ccf4e78f, type: 3}

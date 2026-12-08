@@ -36,8 +36,8 @@ namespace AstralKin.Shop
         public int removeLimit = 1;
 
         [Header("팔기 (질답지 7-5)")]
-        [Tooltip("등급별 파는 값 (일반, 희귀, 전설, 신화). NK의 분해 값(5·15·40·100)보다 조금 더 받는다. TEMP")]
-        public int[] sellPrice = { 8, 22, 60, 150 };
+        [Tooltip("등급별 파는 값 (일반, 희귀, 전설, 신화). NK의 분해 값(5·15·40·100)과 비슷하게, 사는 값의 40~45%. TEMP (12/7 밸런스 봇: 예전 8·22·60·150은 전설 67%·신화 83%라 4맵부터 팔기만으로 재화가 700~870 남았다)")]
+        public int[] sellPrice = { 8, 20, 40, 80 };
 
         [Header("뽑기: 상점의 슬롯머신 (테스트 기획 Q24, 16-3)")]
         [Tooltip("첫 값")]

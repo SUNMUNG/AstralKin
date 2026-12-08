@@ -149,7 +149,14 @@ namespace AstralKin.TestSH
             if (Time.unscaledTime >= nextListenerCheck)
             {
                 nextListenerCheck = Time.unscaledTime + 1f;
-                if (FindAnyObjectByType<AudioListener>() == null) gameObject.AddComponent<AudioListener>();
+                // 씬 카메라에 이미 듣는 것이 있으면 내 것은 끈다 ("2 audio listeners" 경고 방지).
+                var mine = GetComponent<AudioListener>();
+                bool other = false;
+                foreach (var l in FindObjectsByType<AudioListener>())
+                    if (l != mine && l.isActiveAndEnabled) { other = true; break; }
+                if (other) { if (mine != null) mine.enabled = false; }
+                else if (mine == null) gameObject.AddComponent<AudioListener>();
+                else mine.enabled = true;
             }
 
             HookPlayer(PlayerMotor.Local);
@@ -184,6 +191,8 @@ namespace AstralKin.TestSH
             var run = RunDirector.Instance;
             int map = run != null && run.CurrentPhase != RunDirector.Phase.Idle ? run.Floor : 0;
             if (map <= 0) return;
+            // 맵 전용 보스(월식 골렘 등)는 자기 그림이 있으니 덮지 않는다. 2맵 이후에 빌려 쓰는 별빛 고목만 스킨을 씌운다.
+            if (enemy.IsBoss && !(enemy is StarTreeBoss)) return;
             string name = enemy.Config != null ? enemy.Config.name : enemy.name;
             if (enemy.IsBoss) name += " Boss";
             // 역할이 맞는 줄이 아무 몹(*) 줄보다 먼저, 그 맵을 적은 줄이 모든 맵(0) 줄보다 먼저다

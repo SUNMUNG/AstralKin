@@ -186,6 +186,10 @@ namespace AstralKin.Rooms
         byte floorFlags;
         int floorVariant;
         float floorHealth = 1f, floorCount = 1f;
+        /// <summary>보스·엘리트에게만 더 곱하는 체력 배율 (RunDirector가 맵마다 정함).</summary>
+        float bossHealth = 1f, eliteHealth = 1f;
+        // 승천 규칙 12: 첫 웨이브에 섞어 낼 엘리트 (방장만, 없으면 null)
+        Enemy extraElite;
         bool floorApplied;
         int appliedSize, appliedVariant;
         ulong appliedDoors;
@@ -532,19 +536,28 @@ namespace AstralKin.Rooms
             foreach (var entry in waves[waveIndex].spawns)
             {
                 if (entry == null || entry.prefab == null) continue;
+                var prefab = bossOverride != null && entry.prefab.IsBoss ? bossOverride : entry.prefab;
                 int count = partyScaling != null && !entry.fixedPoint ? partyScaling.Count(entry.count, players) : entry.count;
                 // 큰 방은 넓이만큼 적이 는다 (층 배치)
                 if (!entry.fixedPoint && count > 0 && floorCount != 1f) count = Mathf.Max(1, Mathf.RoundToInt(count * floorCount));
                 for (int i = 0; i < count; i++)
-                    Spawn(entry.prefab, hp, entry.fixedPoint ? Snap(Center + Mirrored(entry.point)) : PickSpawnPoint());
+                    Spawn(prefab, hp, entry.fixedPoint ? Snap(Center + Mirrored(entry.point)) : PickSpawnPoint());
             }
+            if (waveIndex == 0 && extraElite != null) Spawn(extraElite, hp, PickSpawnPoint()); // 승천 규칙 12
             SyncAlive();
             WaveStarted?.Invoke(this, waveIndex);
             if (alive.Count == 0) NextWave();
         }
 
+        Enemy bossOverride;
+
+        /// <summary>방장 전용: 이 방의 보스 자리(IsBoss인 적)에 대신 낼 보스. 맵별 보스 후보(BossPool)에서 고른다. null이면 프리팹 그대로.</summary>
+        public void SetBossOverride(Enemy boss) => bossOverride = boss;
+
         void Spawn(Enemy prefab, float healthMultiplier, Vector2 at)
         {
+            if (prefab.IsBoss) healthMultiplier *= bossHealth;
+            else if (prefab.IsElite) healthMultiplier *= eliteHealth;
             Enemy enemy;
             if (IsSpawned)
             {
@@ -718,6 +731,51 @@ namespace AstralKin.Rooms
             floorHealth = Mathf.Max(0.01f, healthMultiplier);
             floorCount = Mathf.Max(0.01f, countMultiplier);
             ApplyFloorConfig();
+        }
+
+        /// <summary>방장 전용: 보스와 엘리트에게만 더 곱하는 체력 배율 (맵 배율·인원 배율 위에 곱한다).</summary>
+        public void SetSpecialHealth(float boss, float elite)
+        {
+            bossHealth = Mathf.Max(0.01f, boss);
+            eliteHealth = Mathf.Max(0.01f, elite);
+        }
+
+        /// <summary>방장 전용: 승천 규칙 12로 첫 웨이브에 이 엘리트 하나를 섞는다.</summary>
+        public void SetExtraElite(Enemy prefab) => extraElite = prefab;
+
+        /// <summary>
+        /// 방장 전용: 싸우는 중에 적을 더 부른다 (승천 규칙 10: 보스가 부하를 부름). 이 방의 체력 배율(맵·인원)을 그대로 쓰고,
+        /// 방을 깨려면 이 적들도 잡아야 한다.
+        /// </summary>
+        public void SpawnAdds(Enemy prefab, int count)
+        {
+            if (IsClientCopy || prefab == null || state != State.Fighting) return;
+            int players = PlayerCount;
+            float hp = (partyScaling != null ? partyScaling.HealthMultiplier(players) : 1f) * floorHealth;
+            for (int i = 0; i < count; i++) Spawn(prefab, hp, PickSpawnPoint());
+            SyncAlive();
+        }
+
+        /// <summary>이 방 웨이브의 일반 몹(엘리트·보스·움직이지 않는 것 빼고) 프리팹 하나를 고른다 (없으면 null).</summary>
+        public Enemy PickMobPrefab(System.Random rng)
+        {
+            var list = new List<Enemy>();
+            foreach (var w in waves)
+                if (w != null)
+                    foreach (var e in w.spawns)
+                        if (e != null && e.prefab != null && !e.prefab.IsBoss && e.prefab.Config != null && !e.prefab.Config.elite && e.prefab.Config.moveSpeed > 0f)
+                            list.Add(e.prefab);
+            return list.Count > 0 ? list[rng.Next(list.Count)] : null;
+        }
+
+        /// <summary>이 방 웨이브에 들어 있는 엘리트(설정의 elite) 프리팹 하나 (없으면 null). 규칙 12가 엘리트 방에서 가져다 쓴다.</summary>
+        public Enemy FindElitePrefab()
+        {
+            foreach (var w in waves)
+                if (w != null)
+                    foreach (var e in w.spawns)
+                        if (e != null && e.prefab != null && e.prefab.Config != null && e.prefab.Config.elite) return e.prefab;
+            return null;
         }
 
         void OnNetFloorChanged(int previous, int current) => ApplyFloorConfig();

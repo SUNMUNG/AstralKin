@@ -29,14 +29,6 @@ namespace AstralKin.TestSH
     public class RunTest_TEMP : MonoBehaviour
     {
         [SerializeField] RunDirector directorPrefab;
-        [Tooltip("TEMP: 별의 아이 기본 공격 2타·3타 그림 묶음 (StarChildCombo_TEMP가 쓴다).")]
-        [SerializeField] CharacterAnimSet comboHit2_TEMP;
-        [SerializeField] CharacterAnimSet comboHit3_TEMP;
-        [Tooltip("TEMP: 별의 아이 Q 초승달 검기 그림 묶음 12장·8장·17장 (StarChildSkillQ_TEMP가 쓴다, 0 키로 바꾸기).")]
-        [SerializeField] CharacterAnimSet[] skillQSets_TEMP;
-        [Tooltip("TEMP: 이 그림 묶음(별의 아이 1단 기본)을 쓰는 플레이어는 대기 그림을 검 없는 맨손으로 바꾼 아래 묶음을 대신 쓴다.")]
-        [SerializeField] CharacterAnimSet emptyHandFrom_TEMP;
-        [SerializeField] CharacterAnimSet emptyHandSet_TEMP;
         [Tooltip("TEMP: 이 테스트 씬에서만 쓰는 기본 공격 간격(초). 0이면 NK 설정 그대로. 모션을 보기 쉽게 늦춘 임시값.")]
         [SerializeField] float attackIntervalOverride_TEMP = 0.5f;
         [Tooltip("TEMP: 이 테스트 씬에서만 쓰는 대시 시간(초). 0이면 NK 설정 그대로. 구르기 그림은 대시가 끝날 때 마지막 장에 닿게 맞춘다 (0.4면 구르기 0.4초). 미정이라 임시값.")]
@@ -103,6 +95,16 @@ namespace AstralKin.TestSH
                         if (GetComponent<RunBot_TEMP>() == null) gameObject.AddComponent<RunBot_TEMP>();
                         AstralKin.GameUI.ChoiceView.AutoPick = true; // 진화·보상 고르기를 자동으로
                         AstralKin.GameUI.ShopView.AutoBot = true; // 상점에서 하나 사고 닫기
+                        break;
+                    case "-shbalance":
+                        // TEMP: 수치 밸런스 시험 기록기 (12/7). -shbot과 같이 쓴다.
+                        if (GetComponent<BalanceProbe_TEMP>() == null) gameObject.AddComponent<BalanceProbe_TEMP>();
+                        break;
+                    case "-shundying":
+                        BalanceProbe_TEMP.Undying = true;
+                        break;
+                    case "-shbalquit":
+                        BalanceProbe_TEMP.QuitOnEnd = true;
                         break;
                     case "-shform":
                         if (i + 1 < args.Length) int.TryParse(args[i + 1], out formSteps);
@@ -203,47 +205,16 @@ namespace AstralKin.TestSH
             autoStarted = false;
         }
 
-        // TEMP: 플레이어 프리팹은 시작할 때 NK의 48px TEMP 그림 묶음을 쓰고, 형태의 그림은 진화할 때만 적용된다.
-        // 이 테스트 씬에서만 새로 생긴 플레이어에 현재 형태(1단)의 그림 묶음을 한 번 적용해 64px 그림을 바로 본다.
-        // NK가 시작 시 형태 그림을 적용하게 바꾸면 지운다.
+        // TEMP: 이 테스트 씬에서만 내 플레이어의 공격 간격과 대시 시간을 바꾼다.
+        // 별의 아이 그림·이펙트(맨손 몸, 별자리 검, Q·R·E, 쓰러짐, 구르기)는 이제 플레이어 프리팹의 StarChildKit이 붙인다.
         readonly System.Collections.Generic.HashSet<PlayerNetwork> formArtApplied = new System.Collections.Generic.HashSet<PlayerNetwork>();
 
         void ApplyFormArt_TEMP()
         {
             foreach (var p in PlayerNetwork.All)
             {
-                if (p == null) continue;
-                var form = p.Form != null ? p.Form.Current : null;
-                var animator = p.GetComponentInChildren<DirectionalSpriteAnimator>();
-                if (form == null || form.animSet == null || animator == null) continue;
-                // TEMP: 별의 아이 1단이면 대기 그림이 맨손인 묶음을 쓴다 (EmptyHand_TEMP 폴더 참고).
-                var baseSet = emptyHandSet_TEMP != null && form.animSet == emptyHandFrom_TEMP ? emptyHandSet_TEMP : form.animSet;
-                // PlayerForm.Start()나 새 판 시작(ResetToBase)이 그림 묶음을 형태의 원래 묶음으로 되돌리면 다시 맨손 묶음으로 바꾼다.
-                // 이게 없으면 플레이어가 생긴 프레임의 순서에 따라 맨손 묶음이 한 번 덮어씌워진 뒤 돌아오지 않아, 예전 검 든 그림만 보인다.
-                if (baseSet != form.animSet && animator.AnimSet == form.animSet) animator.AnimSet = baseSet;
-                if (formArtApplied.Contains(p)) continue;
-                if (animator.AnimSet != baseSet) animator.AnimSet = baseSet;
-                // TEMP: 맨손 별의 아이면 내 플레이어에 별자리 검 기본 공격 1~3타와 강공격을 연결한다 (StarSword_TEMP 폴더 참고).
-                // 이게 붙으면 예전 콤보 그림(검을 든 몸) 연결은 쓰지 않는다.
-                bool swordFx = p.GetComponent<StarChildSwordFx_TEMP>() != null;
-                if (p.IsOwner && !swordFx && emptyHandSet_TEMP != null && baseSet == emptyHandSet_TEMP && p.Motor != null && p.Combat != null)
-                {
-                    var fx = p.gameObject.AddComponent<StarChildSwordFx_TEMP>();
-                    swordFx = fx.Init(p.Motor, p.Combat, animator, baseSet);
-                    if (!swordFx) Destroy(fx);
-                    // TEMP: Q 초승달 검기와 R 검기 강화의 이펙트 그림 (SkillFx_TEMP 폴더 참고).
-                    else if (p.GetComponent<StarChildSkillFx_TEMP>() == null)
-                        p.gameObject.AddComponent<StarChildSkillFx_TEMP>().Init(p.Motor, p.Combat, animator, baseSet, fx);
-                }
-                // TEMP: 맨손 별의 아이면 쓰러짐 '별 남기기'와 부활 연출을 붙인다 (모든 플레이어, SkillFx_TEMP 폴더 참고).
-                if (emptyHandSet_TEMP != null && baseSet == emptyHandSet_TEMP && p.Health != null && p.GetComponent<StarChildDownFx_TEMP>() == null)
-                    p.gameObject.AddComponent<StarChildDownFx_TEMP>().Init(p.Health, animator, baseSet);
-                // TEMP: 내 플레이어에 1~3타 콤보 그림 연결 (Combo_TEMP 폴더 참고).
-                if (!swordFx && p.IsOwner && comboHit2_TEMP != null && p.GetComponent<StarChildCombo_TEMP>() == null)
-                    p.gameObject.AddComponent<StarChildCombo_TEMP>().Init(p.Motor, animator, baseSet, comboHit2_TEMP, comboHit3_TEMP);
-                // TEMP: 내 플레이어에 Q 초승달 검기 그림 연결 (SkillQ_TEMP 폴더 참고).
-                if (p.IsOwner && skillQSets_TEMP != null && skillQSets_TEMP.Length > 0 && p.GetComponent<StarChildSkillQ_TEMP>() == null)
-                    p.gameObject.AddComponent<StarChildSkillQ_TEMP>().Init(p.Motor, animator, skillQSets_TEMP, baseSet, comboHit2_TEMP, comboHit3_TEMP);
+                if (p == null || formArtApplied.Contains(p) || !p.IsSpawned) continue;
+                formArtApplied.Add(p);
                 // TEMP: 공격 간격을 늦춰 모션을 보기 쉽게 하고, 대시 시간을 구르기 그림 길이에 맞춘다.
                 // NK 설정 에셋은 건드리지 않고 복사본만 바꾼다 (진화하면 원래 수치로 돌아간다).
                 if (p.IsOwner && (attackIntervalOverride_TEMP > 0f || dashDurationOverride_TEMP > 0f) && p.Motor != null && p.Motor.Config != null)
@@ -253,20 +224,6 @@ namespace AstralKin.TestSH
                     if (dashDurationOverride_TEMP > 0f) cfg.dashDuration = dashDurationOverride_TEMP;
                     p.Motor.SetConfig(cfg);
                 }
-                // TEMP: NK 코드는 대시 그림을 '대시 시간+0.1초'로 늘리지만, 대시(밀려 움직이기)가 끝나면 바로 대기·달리기로 바뀌어
-                // 구르기 마지막 장(일어서기)이 잘린다. 이 테스트 씬에서만 대시 그림을 대시 시간에 딱 맞춰 다시 튼다.
-                if (p.IsOwner && p.Motor != null)
-                {
-                    var motor = p.Motor;
-                    motor.ActionPlayed += (action, dir, length) =>
-                    {
-                        if (action == PlayerAction.Dash && motor.Config != null && motor.Animator != null)
-                            motor.Animator.Play(PlayerAction.Dash, dir, true, motor.Config.dashDuration);
-                    };
-                    // TEMP: 구르기 시험 이펙트, 별가루 + 무적 테두리 (RollFx_TEMP 폴더 참고, F4로 끔/켬).
-                    if (p.GetComponent<RollFx_TEMP>() == null) p.gameObject.AddComponent<RollFx_TEMP>().Init(motor, animator);
-                }
-                formArtApplied.Add(p);
             }
             formArtApplied.RemoveWhere(x => x == null);
         }
@@ -489,6 +446,17 @@ namespace AstralKin.TestSH
             return s;
         }
 
+        /// <summary>TEMP: 시험 안내 글을 왼쪽 아래 Q·E·R 칸(게임 픽셀 기준 높이 약 46) 위로 올리는 화면 픽셀 값.
+        /// 정수 배율로 그리고 남는 아래 검은 테두리 높이도 더한다 (1366×768은 2배 + 아래 24px).</summary>
+        public static float GuiLift_TEMP
+        {
+            get
+            {
+                int scale = Mathf.Max(1, Mathf.Min(Screen.width / 640, Screen.height / 360));
+                return 48f * scale + (Screen.height - 360 * scale) / 2f;
+            }
+        }
+
         void OnGUI()
         {
             style ??= new GUIStyle(GUI.skin.label) { fontSize = 13, normal = { textColor = Color.white } };
@@ -505,14 +473,15 @@ namespace AstralKin.TestSH
                 if (!string.IsNullOrEmpty(session.LastDisconnectReason)) Line(ref y, "끊김: " + session.LastDisconnectReason);
                 return;
             }
-            y = Screen.height - 120f;
+            y = Screen.height - 120f - GuiLift_TEMP;
             Line(ref y, "[H] 히트스톱 (TEMP): " + (localHitStop_TEMP ? "때린 쪽·맞은 쪽만 멈춤" : "게임 전체 멈춤 (예전 동작)"));
             Line(ref y, "[J] 이동 반응 (TEMP: 물리 0.01초, 스킬 중 이동 0.6배, 속도 1.1배): " + (moveResponse_TEMP ? "켬" : "끔 (예전 동작)"));
             Line(ref y, "[F3] 조작감 옵션 (TEMP: 입력 기억, 뒷동작 끊기, 구르기 0.3초): " + (controlFeel_TEMP ? "켬" : "끔 (예전 동작)"));
             Line(ref y, "[F6] 움직이며 공격 고침 (TEMP): " + (moveAttackFix_TEMP ? "켬" : "끔 (예전 동작)"));
             Line(ref y, StatusLine());
             Line(ref y, IsServer ? "[Enter] 판 시작 / 처음부터   [M] 큰 지도   [F1] 치트   [F7] 아이템 3개 (TEMP)" : "[M] 큰 지도   [F1] 치트   [F7] 아이템 3개 (TEMP)   판 시작은 방장이 합니다");
-            if (session != null && GUI.Button(new Rect(Screen.width - 90f, Screen.height - 32f, 80f, 24f), "나가기")) session.Leave();
+            // 12/7 HUD 시안 D: 오른쪽 아래는 Q·E·R 자리라 위 가운데로 옮겼다
+            if (session != null && GUI.Button(new Rect(Screen.width / 2f - 40f, 4f, 80f, 24f), "나가기")) session.Leave();
         }
 
         void Line(ref float y, string text)

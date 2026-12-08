@@ -138,3 +138,76 @@ MonoBehaviour:
   mirrorTiles: 1
   wallShadow: 0.45
   wallShadowLiftPx: 5
+  roomPickFraction: 0.5
+  midProps:
+  - sprite: {fileID: 21300000, guid: 5163602ab2c241968e6e03939880a781, type: 3}
+    glow: {r: 0, g: 0, b: 0, a: 0}
+    glowRadius: 1.0
+    glowOffset: {x: 0, y: 0.3}
+  - sprite: {fileID: 21300000, guid: 178f504801064c3580a247157b2dac7c, type: 3}
+    glow: {r: 0, g: 0, b: 0, a: 0}
+    glowRadius: 1.0
+    glowOffset: {x: 0, y: 0.3}
+  - sprite: {fileID: 21300000, guid: fcb45738e482408c87fb56dd6403a50a, type: 3}
+    glow: {r: 0, g: 0, b: 0, a: 0}
+    glowRadius: 1.0
+    glowOffset: {x: 0, y: 0.3}
+  - sprite: {fileID: 21300000, guid: 561e249a94e2424f821ddddc06983e06, type: 3}
+    glow: {r: 0, g: 0, b: 0, a: 0}
+    glowRadius: 1.0
+    glowOffset: {x: 0, y: 0.3}
+  - sprite: {fileID: 21300000, guid: abcca3fca68a4ddb9ee537d5a610f0d8, type: 3}
+    glow: {r: 0, g: 0, b: 0, a: 0}
+    glowRadius: 1.0
+    glowOffset: {x: 0, y: 0.3}
+  midPropsPerScreen: 4
+  landmarks:
+  - sprite: {fileID: 21300000, guid: 3503d5cf595a4868a73e67e095485530, type: 3}
+    glow: {r: 1.0, g: 0.75, b: 0.35, a: 0.07}
+    glowRadius: 1.4
+    glowOffset: {x: 0, y: 1.0}
+  - sprite: {fileID: 21300000, guid: eb45f758135c43fa8b8eea1357fe1ee1, type: 3}
+    glow: {r: 1.0, g: 0.75, b: 0.35, a: 0.07}
+    glowRadius: 1.4
+    glowOffset: {x: 0, y: 1.0}
+  - sprite: {fileID: 21300000, guid: a03afaf5926e4ac2b4d676859de1b7ad, type: 3}
+    glow: {r: 1.0, g: 0.75, b: 0.35, a: 0.07}
+    glowRadius: 1.4
+    glowOffset: {x: 0, y: 1.0}
+  - sprite: {fileID: 21300000, guid: 6801e1d7c00c47c495208ed0df8a634d, type: 3}
+    glow: {r: 1.0, g: 0.75, b: 0.35, a: 0.07}
+    glowRadius: 1.4
+    glowOffset: {x: 0, y: 1.0}
+  landmarkObstacleChance: 0.5
+  wallHangings:
+  - sprite: {fileID: 21300000, guid: 6037286b7c6e42a7a5c068fc37bde7b1, type: 3}
+    glow: {r: 0, g: 0, b: 0, a: 0}
+    glowRadius: 1.0
+    glowOffset: {x: 0, y: 0.3}
+  - sprite: {fileID: 21300000, guid: 6528709466bc468aaa5afb61ca435253, type: 3}
+    glow: {r: 0, g: 0, b: 0, a: 0}
+    glowRadius: 1.0
+    glowOffset: {x: 0, y: 0.3}
+  - sprite: {fileID: 21300000, guid: 1925efab804745589611802cd94ad2e8, type: 3}
+    glow: {r: 0, g: 0, b: 0, a: 0}
+    glowRadius: 1.0
+    glowOffset: {x: 0, y: 0.3}
+  - sprite: {fileID: 21300000, guid: 4a3c0d6c9f324e8db90f107ed403855b, type: 3}
+    glow: {r: 0, g: 0, b: 0, a: 0}
+    glowRadius: 1.0
+    glowOffset: {x: 0, y: 0.3}
+  - sprite: {fileID: 21300000, guid: 7ae670f89b784c3b9a9925d441c18ade, type: 3}
+    glow: {r: 0, g: 0, b: 0, a: 0}
+    glowRadius: 1.0
+    glowOffset: {x: 0, y: 0.3}
+  - sprite: {fileID: 21300000, guid: dfdb526e759a4a9784d6857d7216ccd9, type: 3}
+    glow: {r: 0, g: 0, b: 0, a: 0}
+    glowRadius: 1.0
+    glowOffset: {x: 0, y: 0.3}
+  wallHangingsPerScreen: 4
+  decals: []
+  decalsPerScreen: 0
+  motesPerScreen: 6
+  moteColor: {r: 0.75, g: 0.6, b: 1, a: 0.75}
+  moteDrift: 0.1
+  moteWind: {x: -0.2, y: -0.08}

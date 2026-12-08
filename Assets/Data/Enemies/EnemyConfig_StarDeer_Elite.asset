@@ -12,6 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0412955e0b1945e9a6be2f0f7143421a, type: 3}
   m_Name: EnemyConfig_StarDeer_Elite
   m_EditorClassIdentifier: Assembly-CSharp::AstralKin.Enemies.EnemyConfig
+  elite: 1
   maxHealth: 150
   moveSpeed: 2.0
   hitStun: 0.2

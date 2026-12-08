@@ -98,7 +98,6 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 74665314fa4cb70f377a0b12700cd762, type: 3}
   - {fileID: 21300000, guid: ed1aae6ea957e104f1f9c1cfe255cf23, type: 3}
   - {fileID: 21300000, guid: 7fd9c2aa312a6548e31ff762388f07ba, type: 3}
-  - {fileID: 21300000, guid: 6da8a284077009523b67287a3e93d2a7, type: 3}
   - {fileID: 21300000, guid: bdccc1c88f4693302e13e58aea7ea610, type: 3}
   - {fileID: 21300000, guid: 34dda215ea80cdf54978e6bd7ab38b38, type: 3}
   - {fileID: 21300000, guid: 68073baa4a0bc7dc80922b30a257834f, type: 3}
@@ -138,3 +137,88 @@ MonoBehaviour:
   mirrorTiles: 1
   wallShadow: 0.45
   wallShadowLiftPx: 4
+  roomPickFraction: 0.5
+  midProps:
+  - sprite: {fileID: 21300000, guid: c464d48aa02a438497fe7cb3f20d0ac9, type: 3}
+    glow: {r: 0, g: 0, b: 0, a: 0}
+    glowRadius: 1.0
+    glowOffset: {x: 0, y: 0.3}
+  - sprite: {fileID: 21300000, guid: b12fc26c35df4076a2547bab44318a2e, type: 3}
+    glow: {r: 0, g: 0, b: 0, a: 0}
+    glowRadius: 1.0
+    glowOffset: {x: 0, y: 0.3}
+  - sprite: {fileID: 21300000, guid: 9bd384fe71b843ca8f81706b9ac0415c, type: 3}
+    glow: {r: 0, g: 0, b: 0, a: 0}
+    glowRadius: 1.0
+    glowOffset: {x: 0, y: 0.3}
+  - sprite: {fileID: 21300000, guid: 6c0c1c23a01f4c69aebf2b6c74bcfc07, type: 3}
+    glow: {r: 0, g: 0, b: 0, a: 0}
+    glowRadius: 1.0
+    glowOffset: {x: 0, y: 0.3}
+  - sprite: {fileID: 21300000, guid: 9b7292fc5cf545a5a0269ddec80915f6, type: 3}
+    glow: {r: 0, g: 0, b: 0, a: 0}
+    glowRadius: 1.0
+    glowOffset: {x: 0, y: 0.3}
+  - sprite: {fileID: 21300000, guid: e55f2c68d182476abc88b65f477793e5, type: 3}
+    glow: {r: 0, g: 0, b: 0, a: 0}
+    glowRadius: 1.0
+    glowOffset: {x: 0, y: 0.3}
+  - sprite: {fileID: 21300000, guid: e20d3d102b5c4a9ab0c240b36cf9b0d8, type: 3}
+    glow: {r: 0, g: 0, b: 0, a: 0}
+    glowRadius: 1.0
+    glowOffset: {x: 0, y: 0.3}
+  - sprite: {fileID: 21300000, guid: 3e84721f86c94b58ba0704964f6a5328, type: 3}
+    glow: {r: 0, g: 0, b: 0, a: 0}
+    glowRadius: 1.0
+    glowOffset: {x: 0, y: 0.3}
+  midPropsPerScreen: 4
+  landmarks:
+  - sprite: {fileID: 21300000, guid: 19cfee9fcb2e4f478f58647977b22fe2, type: 3}
+    glow: {r: 0.45, g: 0.75, b: 1.0, a: 0.08}
+    glowRadius: 1.4
+    glowOffset: {x: 0, y: 1.0}
+  - sprite: {fileID: 21300000, guid: daf5b79060ab46bc856274beb7d8b9bb, type: 3}
+    glow: {r: 0.45, g: 0.75, b: 1.0, a: 0.08}
+    glowRadius: 1.4
+    glowOffset: {x: 0, y: 1.0}
+  - sprite: {fileID: 21300000, guid: 071e5d0565244f8eb41c419706bf901d, type: 3}
+    glow: {r: 0.45, g: 0.75, b: 1.0, a: 0.08}
+    glowRadius: 1.4
+    glowOffset: {x: 0, y: 1.0}
+  - sprite: {fileID: 21300000, guid: 20a532f3193e40c49da561a4e95cca7a, type: 3}
+    glow: {r: 0.45, g: 0.75, b: 1.0, a: 0.08}
+    glowRadius: 1.4
+    glowOffset: {x: 0, y: 1.0}
+  landmarkObstacleChance: 0.5
+  wallHangings:
+  - sprite: {fileID: 21300000, guid: 327f20ff394441f0b743aaf2a03a01f4, type: 3}
+    glow: {r: 0, g: 0, b: 0, a: 0}
+    glowRadius: 1.0
+    glowOffset: {x: 0, y: 0.3}
+  - sprite: {fileID: 21300000, guid: 0b4165c81e9a4cea986ec4d2450e81f6, type: 3}
+    glow: {r: 0, g: 0, b: 0, a: 0}
+    glowRadius: 1.0
+    glowOffset: {x: 0, y: 0.3}
+  - sprite: {fileID: 21300000, guid: 6026fb7f3564405fb4842f6d38849d4a, type: 3}
+    glow: {r: 0, g: 0, b: 0, a: 0}
+    glowRadius: 1.0
+    glowOffset: {x: 0, y: 0.3}
+  - sprite: {fileID: 21300000, guid: 1fe458f112a84215b1bee7a6f087cf9a, type: 3}
+    glow: {r: 0, g: 0, b: 0, a: 0}
+    glowRadius: 1.0
+    glowOffset: {x: 0, y: 0.3}
+  - sprite: {fileID: 21300000, guid: a19b928863b2473cb489c18b60662e2a, type: 3}
+    glow: {r: 0, g: 0, b: 0, a: 0}
+    glowRadius: 1.0
+    glowOffset: {x: 0, y: 0.3}
+  - sprite: {fileID: 21300000, guid: a9cdbac51f3f416da002fd9e02d52492, type: 3}
+    glow: {r: 0, g: 0, b: 0, a: 0}
+    glowRadius: 1.0
+    glowOffset: {x: 0, y: 0.3}
+  wallHangingsPerScreen: 4
+  decals: []
+  decalsPerScreen: 0
+  motesPerScreen: 6
+  moteColor: {r: 0.85, g: 0.7, b: 1, a: 0.8}
+  moteDrift: 0.2
+  moteWind: {x: 0, y: 0.05}

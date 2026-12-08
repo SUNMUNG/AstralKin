@@ -73,9 +73,18 @@ namespace AstralKin.Map
         [Tooltip("방을 깨면 쓰러진 동료가 일어날 때의 체력 비율. 16-3 '방을 깨면 일어나기'")]
         [SerializeField] float reviveOnClearRatio = 0.3f;
         [Tooltip("맵별 적 체력 배율 (1~5맵, 블랙홀). 16-3")]
-        [SerializeField] float[] floorHealth = { 1f, 1.4f, 1.9f, 2.5f, 3.2f, 3.6f };
+        // TEMP (12/7 밸런스 봇): 16-3 값(1, 1.4, 1.9, 2.5, 3.2, 3.6)으로는 플레이어 DPS가 5맵까지 약 6배 크는 동안 적 체력은 3.2배라
+        // 3맵부터 방이 4~10초에 끝나고 받는 피해가 거의 0이 됐다. 1맵은 그대로 두고 2맵부터 올렸다. 미정이라 임시값.
+        [SerializeField] float[] floorHealth = { 1f, 1.8f, 2.9f, 4f, 5.2f, 6f };
         [Tooltip("맵별 적 피해 배율 (1~5맵, 블랙홀). 16-3")]
-        [SerializeField] float[] floorDamage = { 1f, 1.2f, 1.45f, 1.7f, 2f, 2.2f };
+        // TEMP (12/7 밸런스 봇): 16-3 값은 1, 1.2, 1.45, 1.7, 2, 2.2. 4맵 이후 방당 받은 피해가 0~7이라 올렸다. 미정이라 임시값.
+        [SerializeField] float[] floorDamage = { 1f, 1.3f, 1.7f, 2.1f, 2.5f, 2.8f };
+        [Tooltip("맵별 보스 체력에만 더 곱하는 배율 (1~5맵, 블랙홀). TEMP (12/7 밸런스 봇: 1~5맵 보스가 승천 0에서 10~22초에 잡혔다)")]
+        // 별나무(체력 900) 기준 x1.8로 맞췄다. 12/7 새 보스들은 기본 체력이 맵마다 이미 커서(1맵 약 900 → 5맵 약 1,470, 블랙홀 2,600)
+        // 같은 목표 체력이 되도록 뒤 맵일수록 낮췄다. 미정이라 임시값.
+        [SerializeField] float[] bossHealthScale = { 1.8f, 1.6f, 1.45f, 1.25f, 1.1f, 1f };
+        [Tooltip("엘리트 체력에만 더 곱하는 배율. TEMP (12/7 밸런스 봇: 3맵부터 엘리트가 1~5초에 잡혔다)")]
+        [SerializeField] float eliteHealthScale = 2f;
         [Tooltip("큰 방의 적 수 배율: 가로 두 화면, 가로세로 두 화면. TEMP")]
         [SerializeField] float wideRoomCount = 1.6f;
         [SerializeField] float bigRoomCount = 2.4f;
@@ -142,6 +151,8 @@ namespace AstralKin.Map
         public int Floor => netFloor.Value;
         /// <summary>이번 판의 승천 단계 (0 = 없음).</summary>
         public int Ascension => netAscension.Value;
+        /// <summary>이번 판의 시드 (판별 기록기가 남긴다).</summary>
+        public int Seed => netSeed.Value;
         /// <summary>방장만: 이번 판이 끝나는 맵 (방장에게 열린 마지막 맵. 시험용으로 더 뒤에서 시작했으면 그 맵).</summary>
         int lastOpenFloor = FloorLayout.LastFloor;
         public bool IsBlackHole => FloorLayout.IsBlackHole(netFloor.Value);
@@ -279,6 +290,7 @@ namespace AstralKin.Map
             bool idle = netPhase.Value == Phase.Idle;
             RunScaling.EnemyDamage = idle ? 1f : Pick(floorDamage, netFloor.Value) * Meta.Ascension.EnemyDamage(netAscension.Value);
             AstralKin.Inventory.ItemDrops.Map = idle ? 1 : Mathf.Max(1, netFloor.Value); // 상자 등급 확률이 맵마다 다르다 (16-3)
+            Meta.Ascension.Current = idle ? 0 : netAscension.Value; // 적 패턴·재화 드랍이 읽는 승천 단계 (모든 PC)
         }
 
         static float Pick(float[] values, int floor)
@@ -356,7 +368,8 @@ namespace AstralKin.Map
             if (layout == null) return;
 
             float hp = Pick(floorHealth, netFloor.Value) * Meta.Ascension.EnemyHealth(netAscension.Value);
-            float bossHp = hp * Meta.Ascension.BossHealth(netAscension.Value);
+            // 보스 배율은 방 전체가 아니라 보스 자신에게만 곱한다 (보스 방의 부하·승천 10의 부하는 일반 체력)
+            float bossHp = Meta.Ascension.BossHealth(netAscension.Value) * Pick(bossHealthScale, netFloor.Value);
             var doorList = new List<Room.FloorDoor>();
             foreach (var r in layout.Rooms)
             {
@@ -376,11 +389,25 @@ namespace AstralKin.Map
 
                 var room = Instantiate(prefab, (Vector3)RoomCenter(r), Quaternion.identity);
                 room.name = $"{prefab.name} ({netFloor.Value}맵 {r.Index}번 {FloorMap.NameOf(r.Type)})";
-                room.ConfigureForFloor(r.Index, new Vector2Int(r.W, r.H), doorList, flags, r.Variant, r.Type == NodeType.Boss ? bossHp : hp, count);
+                room.ConfigureForFloor(r.Index, new Vector2Int(r.W, r.H), doorList, flags, r.Variant, hp, count);
+                room.SetSpecialHealth(bossHp, eliteHealthScale);
+                if (r.Type == NodeType.Boss)
+                {
+                    // 12/7: 맵마다 보스 후보 3마리 중 하나 (BossPool). 후보가 없는 맵은 보스 방 프리팹의 보스 그대로.
+                    var pool = AstralKin.Enemies.BossPool.Load();
+                    var pick = pool != null ? pool.Pick(netFloor.Value, layout.Seed, IsBlackHole) : null;
+                    if (pick != null)
+                    {
+                        room.SetBossOverride(pick);
+                        Debug.Log($"[RunDirector] {(IsBlackHole ? "블랙홀" : netFloor.Value + "맵")} 보스: {pick.DisplayName}");
+                    }
+                }
                 room.NetworkObject.Spawn(true);
                 room.Cleared += OnRoomCleared;
                 rooms.Add(room);
             }
+
+            MixElites();
 
             settling.Clear();
             foreach (var p in PlayerNetwork.All)
@@ -394,6 +421,41 @@ namespace AstralKin.Map
             // 싸움 없는 시작 방(NodeType.Start)은 지금 배치에 없다. 있으면 적이 없어서 바로 깬 방이 된다.
             if (rooms.Count > 0 && rooms[0] != null && rooms[0].Peaceful) rooms[0].StartFight();
             FloorBuiltRpc();
+        }
+
+        /// <summary>
+        /// 승천 규칙 12: 맵마다 전투 방 2곳(첫 방 빼고)에 엘리트 하나를 섞는다. 고르는 방은 seed로 정해서 판마다 같다.
+        /// 엘리트는 엘리트 방 프리팹에 든 엘리트를 쓴다. TEMP: 맵별 엘리트가 생기면 그 맵 엘리트로.
+        /// </summary>
+        void MixElites()
+        {
+            if (!Meta.Ascension.Has(netAscension.Value, 12) || layout == null || eliteRoom == null || IsBlackHole) return;
+            var elite = eliteRoom.FindElitePrefab();
+            if (elite == null) return;
+            var candidates = new List<int>();
+            foreach (var r in layout.Rooms)
+                if (r.Type == NodeType.Combat && r.Index != FloorLayout.StartIndex && r.Index < rooms.Count && rooms[r.Index] != null) candidates.Add(r.Index);
+            var rng = new System.Random(netSeed.Value ^ (netFloor.Value * 7919));
+            for (int n = 0; n < Meta.Ascension.EliteMixRooms && candidates.Count > 0; n++)
+            {
+                int pick = rng.Next(candidates.Count);
+                rooms[candidates[pick]].SetExtraElite(elite);
+                candidates.RemoveAt(pick);
+            }
+        }
+
+        /// <summary>방장 전용: 그 맵의 일반 몹 프리팹 하나 (전투 방 프리팹에서 고른다). 승천 규칙 10(보스가 부하를 부름)이 쓴다.</summary>
+        public Enemies.Enemy PickMobPrefab()
+        {
+            if (combatRooms.Length == 0) return null;
+            var rng = new System.Random(UnityEngine.Random.Range(0, int.MaxValue));
+            for (int tries = 0; tries < 8; tries++)
+            {
+                var room = combatRooms[rng.Next(combatRooms.Length)];
+                var mob = room != null ? room.PickMobPrefab(rng) : null;
+                if (mob != null) return mob;
+            }
+            return null;
         }
 
         Room PrefabFor(LayoutRoom r)

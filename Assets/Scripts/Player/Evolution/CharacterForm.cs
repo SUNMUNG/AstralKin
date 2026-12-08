@@ -42,6 +42,9 @@ namespace AstralKin.Player
         public CharacterAnimSet animSet;
         [Tooltip("TEMP: 최종 그림이 오기 전에 형태를 구분하려고 그림에 입히는 색. 흰색이면 그대로")]
         public Color tint = Color.white;
+        [Tooltip("이펙트 색 (어두운 색 → 밝은 색). 1단 이펙트의 푸른 계열 점을 밝기 순서대로 이 색들로 바꾼다 (FxRecolor). 비우면 1단 색 그대로. " +
+                 "기획서 진화 표 '모션·이펙트 메모': 샛별 검사 남색, 행성 기사 보라, 은하 기사 자두색·연보라")]
+        public Color[] effectRamp = new Color[0];
 
         [Header("키워드 규칙 (테스트 기획 Q6~Q8. 수치는 모두 제안값 TEMP)")]
         public FormKeyword keyword = FormKeyword.None;

@@ -335,14 +335,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AstralKin.TestSH.RunTest_TEMP
   directorPrefab: {fileID: 2293806908545214332, guid: 1f16cc806d77495793fea31e5fd79eee, type: 3}
-  comboHit2_TEMP: {fileID: 11400000, guid: 333102ca5197401383a094cf376c5f14, type: 2}
-  comboHit3_TEMP: {fileID: 11400000, guid: 4c7281adc9ee45d39ae15532428eab75, type: 2}
-  skillQSets_TEMP:
-  - {fileID: 11400000, guid: 735454eaa16f47a39a8d0178a6a06a90, type: 2}
-  - {fileID: 11400000, guid: c4533c55bb8c4b479ef3f2e263df1f79, type: 2}
-  - {fileID: 11400000, guid: 92a1bfed5d7c4b098ebcd3ba40c24639, type: 2}
-  emptyHandFrom_TEMP: {fileID: 11400000, guid: 3362e0b6c6124ff18f3adc99d5262f81, type: 2}
-  emptyHandSet_TEMP: {fileID: 11400000, guid: d6d3b36f014744c3bf41bf5b2368ce81, type: 2}
 --- !u!1 &4522599454175340465
 GameObject:
   m_ObjectHideFlags: 0
@@ -388,7 +380,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::AstralKin.GameUI.MapView
   pixelCamera: {fileID: 0}
-  fontSize: 8
+  fontSize: 10
 --- !u!1001 &5523710984460117713
 PrefabInstance:
   m_ObjectHideFlags: 0

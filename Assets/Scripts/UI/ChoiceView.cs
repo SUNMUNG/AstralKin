@@ -384,6 +384,9 @@ namespace AstralKin.GameUI
             int descY = art ? 22 : 20;
             w.Description = Label(w.Rect, "Description", new Vector2(side, descY), new Vector2(CardWidth - side * 2, CardHeight - 108 - top - descY), TextAnchor.UpperLeft, fontSize, TextColor);
             w.Description.horizontalOverflow = HorizontalWrapMode.Wrap;
+            // 등급·시너지 줄과 이름이 길면 카드 밖으로 넘쳐 잘렸다 (예: "…· 오로라"). 카드 폭 안에서 글자를 조금 줄여 맞춘다.
+            FitInWidth(w.Badge);
+            FitInWidth(w.Title);
             w.Key = Label(w.Rect, "Key", new Vector2(0, bottom), new Vector2(CardWidth, 12), TextAnchor.MiddleCenter, fontSize, BadgeColor);
             return w;
         }
@@ -423,6 +426,16 @@ namespace AstralKin.GameUI
             img.color = color;
             img.raycastTarget = false;
             return img;
+        }
+
+        static void FitInWidth(Text t)
+        {
+            if (t == null) return;
+            t.horizontalOverflow = HorizontalWrapMode.Wrap;
+            t.verticalOverflow = VerticalWrapMode.Truncate;
+            t.resizeTextForBestFit = true;
+            t.resizeTextMaxSize = t.fontSize;
+            t.resizeTextMinSize = Mathf.Max(6, t.fontSize - 3);
         }
 
         Text Label(RectTransform parent, string name, Vector2 pos, Vector2 size, TextAnchor anchor, int size_, Color color)

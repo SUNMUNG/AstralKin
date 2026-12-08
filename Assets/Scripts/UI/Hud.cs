@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using AstralKin.Enemies;
 using AstralKin.Player;
 using AstralKin.Shop;
@@ -8,41 +9,60 @@ using UnityEngine.UI;
 namespace AstralKin.GameUI
 {
     /// <summary>
-    /// 전투 HUD: 체력, 별가루(스타더스트), 대시 충전 수, Q·E 쿨타임, R 궁극기 게이지, 판 안 재화, 보스 체력.
-    /// (12/5 NK: 체력바 아래 방어막 칸을 별가루 칸으로 바꿨다. Q·E가 별가루를 쓰고, 모자라서 안 나가면 칸이 깜빡인다.)
-    /// 값은 NK의 플레이어 컴포넌트(PlayerHealth, PlayerCombat, PlayerMotor)에서 매 프레임 그대로 읽는다.
+    /// 전투 HUD, 시안 D "파티 카드" (12/7 사용자 선택, 시안 페이지 artifact 8jSm9QLtXZxykA6LmZFAnU).
+    ///  - 왼쪽 위: 내 카드 (얼굴, 형태 이름, 단계, 체력·별가루, 대시) + 그 아래 동료 카드 (얼굴, 이름, 체력)
+    ///    (12/5 NK: 체력 아래 방어막 줄을 별가루(스타더스트) 줄로 바꿨다. Q·E가 별가루를 쓰고, 모자라서 안 나가면 줄이 깜빡인다.)
+    ///  - 동료 머리 위: 이름과 작은 체력 줄
+    ///  - 오른쪽 아래: Q·E·R 큰 칸 (키 배지, 쿨타임 숫자, 쓸 수 있으면 금색 테두리). 소모품 칸은 그 위 (OrbitInventoryView)
+    ///  - 오른쪽 위: 지도 (MapView), 그 왼쪽에 판 정보 글과 재화
+    ///  - 아래 가운데: 보스 체력 (보스가 있을 때만)
+    /// 값은 NK의 플레이어 컴포넌트(PlayerHealth, PlayerCombat, PlayerMotor, PlayerForm)에서 매 프레임 그대로 읽는다.
     ///
     /// 화면은 게임 내부 해상도(640×360) 기준 픽셀로 배치하고, Pixel Perfect Camera와 같은 정수 배율로 키운다.
-    /// 그래서 1366×768에서도 게임 화면(1280×720) 안에 딱 맞게 놓인다.
-    /// TEMP: 배치·색·글꼴은 UI 그림이 나오기 전까지 쓰는 임시 모양. 그림 파일 없이 코드로 만든다.
+    /// 글꼴은 Galmuri (UiFont). 판·칸은 그림 파일 없이 코드로 만든다.
+    /// TEMP: 얼굴은 캐릭터 대기 그림에서 머리 부분을 잘라 쓴다 (얼굴 그림이 나오면 교체).
     /// </summary>
     public class Hud : MonoBehaviour
     {
         const int RefWidth = 640;
         const int RefHeight = 360;
+        const int MaxAllies = 3;
+        const int FaceBig = 34;   // 내 얼굴 칸: 그림 1px = HUD 1px (늘리지 않는다)
+        const int FaceSmall = 20; // 동료 얼굴 칸
 
         [SerializeField] PixelPerfectCamera pixelCamera;
-        [SerializeField] int fontSize = 8;
 
+        static readonly Color Ink = Hex(0x010421);
         static readonly Color Back = Hex(0x151342);
-        static readonly Color Frame = Hex(0x010407);
+        static readonly Color PanelFill = new Color32(0x15, 0x13, 0x42, 214);
+        static readonly Color AllyFill = new Color32(0x15, 0x13, 0x42, 176);
+        static readonly Color Line = Hex(0x484A80);
+        static readonly Color Slot2 = Hex(0x2A2760);
         static readonly Color HealthColor = Hex(0xC9695B);
-        // TEMP: 별가루 칸 색 (연보라), 모자랄 때 깜빡이는 색 (최종 색은 SH)
+        static readonly Color HealthBack = Hex(0x3E0E27);
+        // TEMP: 별가루 줄 색 (연보라), 모자랄 때 깜빡이는 색 (최종 색은 SH)
         static readonly Color StardustColor = Hex(0xB49CF6);
         static readonly Color StardustShortColor = Hex(0xE0605A);
         static readonly Color DashColor = Hex(0x92E8FA);
-        static readonly Color CooldownShade = new Color(0.004f, 0.016f, 0.03f, 0.75f);
-        static readonly Color UltColor = Hex(0xF0BE55);
+        static readonly Color CooldownShade = new Color(0.004f, 0.016f, 0.13f, 0.72f);
+        static readonly Color UltShade = new Color(0.004f, 0.016f, 0.13f, 0.66f);
+        static readonly Color Gold = Hex(0xF0BE55);
+        static readonly Color ReadyEdge = Hex(0xF2D768);
         static readonly Color TextColor = Hex(0xF6FDFD);
+        static readonly Color Dim = Hex(0xA094C7);
+        static readonly Color AllyColor = Hex(0xC683ED);
+        static readonly Color DownColor = Hex(0xE07E6C);
+        static readonly Color DownBar = Hex(0x525994);
         static readonly Color BossColor = Hex(0xB25654);
         static readonly Color BossShieldColor = Hex(0x92E8FA);
 
         CanvasScaler scaler;
-        Font font;
+        RectTransform root, plates, mine;
         Sprite white;
 
-        Image healthFill, stardustFill;
-        Text healthText, stardustText, dashText, currencyText, noticeText;
+        // 내 카드
+        Image portrait, healthFill, stardustFill;
+        Text nameText, tierText, healthText, stardustText, currencyText, noticeText;
         Image[] dashPips = new Image[0];
         Image dashRecharge;
         Slot qSlot, eSlot, rSlot;
@@ -53,6 +73,8 @@ namespace AstralKin.GameUI
         PlayerMotor motor;
         PlayerHealth health;
         PlayerCombat combat;
+        PlayerForm form;
+        DirectionalSpriteAnimator animator;
         PlayerCombat hookedCombat;
         float shortFlashUntil = -1f;
         PlayerCombat.SkillSlot shortSlot;
@@ -60,16 +82,60 @@ namespace AstralKin.GameUI
         /// <summary>TEMP: 별가루가 모자랄 때 깜빡이는 시간 (초).</summary>
         const float ShortFlashSeconds = 0.45f;
 
+        // 동료
+        readonly AllyCard[] allyCards = new AllyCard[MaxAllies];
+        readonly List<Ally> allies = new List<Ally>();
+        float nextAllyScan;
+        ulong nextLocalOrder = 1000; // 네트워크 없는 동료(시험용)의 정렬 순서
+
+        static readonly Dictionary<(Sprite, int), Sprite> portraitCache = new Dictionary<(Sprite, int), Sprite>();
+
         class Slot
         {
-            public Image Fill;
-            public Image Frame;
+            public Image Shade;
+            public Image[] Edge;
+            public Image Icon;
+            public Image UltBar;
             public Text Value;
+        }
+
+        class AllyCard
+        {
+            public GameObject Root;
+            public Image Portrait, Fill;
+            public Text Name;
+        }
+
+        class Ally
+        {
+            public PlayerMotor Motor;
+            public PlayerHealth Health;
+            public PlayerForm Form;
+            public DirectionalSpriteAnimator Animator;
+            public SpriteRenderer Body;
+            public ulong Order;
+            public RectTransform Plate;
+            public Image PlateFill;
+            public Text PlateName;
+        }
+
+        /// <summary>Q·E·R 칸에 스킬 아이콘을 그린다. null이면 그 칸은 아이콘 없이 둔다.</summary>
+        public void SetSkillIcons(Sprite q, Sprite e, Sprite r)
+        {
+            SetIcon(qSlot, q);
+            SetIcon(eSlot, e);
+            SetIcon(rSlot, r);
+        }
+
+        static void SetIcon(Slot slot, Sprite sprite)
+        {
+            if (slot == null || slot.Icon == null || slot.Icon.sprite == sprite) return;
+            slot.Icon.sprite = sprite;
+            slot.Icon.enabled = sprite != null;
         }
 
         void Awake()
         {
-            font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             white = Sprite.Create(Texture2D.whiteTexture, new Rect(0, 0, 4, 4), new Vector2(0.5f, 0.5f), 4);
             white.name = "HudWhite";
             Build();
@@ -85,39 +151,91 @@ namespace AstralKin.GameUI
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ConstantPixelSize;
 
             // 게임 화면(640×360)과 같은 크기의 판을 화면 가운데에 둔다.
-            var root = NewRect("Root", transform);
+            root = NewRect("Root", transform);
             root.anchorMin = root.anchorMax = new Vector2(0.5f, 0.5f);
             root.sizeDelta = new Vector2(RefWidth, RefHeight);
 
-            // 왼쪽 위: 체력, 별가루, 대시
-            healthFill = Bar(root, "Health", new Vector2(10, RefHeight - 18), new Vector2(100, 8), HealthColor);
-            healthText = Label(root, "HealthText", new Vector2(114, RefHeight - 20), new Vector2(80, 12), TextAnchor.MiddleLeft);
-            stardustFill = Bar(root, "Stardust", new Vector2(10, RefHeight - 26), new Vector2(100, 5), StardustColor);
-            stardustText = Label(root, "StardustText", new Vector2(114, RefHeight - 30), new Vector2(120, 12), TextAnchor.MiddleLeft);
-            dashText = Label(root, "DashText", new Vector2(32, RefHeight - 42), new Vector2(40, 12), TextAnchor.MiddleLeft);
+            // 동료 머리 위 이름표 (판 가운데 기준 좌표). 다른 HUD보다 뒤에 그린다.
+            plates = NewRect("Nameplates", root);
+            plates.anchorMin = plates.anchorMax = new Vector2(0.5f, 0.5f);
+            plates.sizeDelta = Vector2.zero;
 
-            // 오른쪽 위: 재화
-            currencyText = Label(root, "CurrencyText", new Vector2(RefWidth - 110, RefHeight - 20), new Vector2(100, 12), TextAnchor.MiddleRight);
+            // 내 카드·스킬·재화: 내 캐릭터가 생기기 전(접속 화면 등)에는 숨긴다
+            mine = NewRect("Mine", root);
+            mine.anchorMin = mine.anchorMax = Vector2.zero;
+            mine.pivot = Vector2.zero;
+            mine.sizeDelta = new Vector2(RefWidth, RefHeight);
 
-            // 위 가운데, 지도 안내 글 아래: 잠깐 뜨는 알림 (Notice)
-            noticeText = Label(root, "NoticeText", new Vector2(RefWidth / 2 - 200, RefHeight - 46), new Vector2(400, 12), TextAnchor.MiddleCenter);
-            noticeText.color = UltColor;
+            BuildMyCard();
+            for (int i = 0; i < MaxAllies; i++) allyCards[i] = BuildAllyCard(i);
 
-            // 아래 가운데: Q, E, R
-            // 테스트 기획(이어진 방): 화면 아래 가운데에는 아래쪽 문이 와서, 스킬 칸은 왼쪽 아래로 옮겼다 (TEMP 자리)
-            qSlot = SkillSlot(root, "Q", new Vector2(12, 10), CooldownShade, true);
-            eSlot = SkillSlot(root, "E", new Vector2(44, 10), CooldownShade, true);
-            rSlot = SkillSlot(root, "R", new Vector2(76, 10), UltColor, false);
+            // 오른쪽 위, 지도 왼쪽 셋째 줄: 재화 (첫째·둘째 줄은 MapView의 판 정보와 안내)
+            currencyText = Label(mine, "CurrencyText", new Vector2(RefWidth - 96 - 300, RefHeight - 46), new Vector2(300, 12), TextAnchor.MiddleRight, UiFont.Body);
+            currencyText.color = Gold;
 
-            // 아래 가운데, 스킬 칸 위: 보스 체력 (보스가 있을 때만)
+            // 위 가운데: 잠깐 뜨는 알림 (Notice)
+            noticeText = Label(root, "NoticeText", new Vector2(RefWidth / 2 - 150, RefHeight - 46), new Vector2(300, 12), TextAnchor.MiddleCenter, UiFont.Body);
+            noticeText.color = Gold;
+
+            // 오른쪽 아래: Q, E, R (34×34, 32px 아이콘을 늘리지 않고 1px 안쪽에 그린다)
+            qSlot = SkillSlot(mine, "Q", new Vector2(RefWidth - 118, 10), false);
+            eSlot = SkillSlot(mine, "E", new Vector2(RefWidth - 80, 10), false);
+            rSlot = SkillSlot(mine, "R", new Vector2(RefWidth - 42, 10), true);
+
+            // 아래 가운데: 보스 체력 (보스가 있을 때만)
             var boss = NewRect("Boss", root);
             boss.anchorMin = boss.anchorMax = Vector2.zero;
             boss.pivot = Vector2.zero;
             boss.sizeDelta = new Vector2(RefWidth, RefHeight);
-            bossFill = Bar(boss, "BossHealth", new Vector2(RefWidth / 2 - 120, 46), new Vector2(240, 6), BossColor);
-            bossName = Label(boss, "BossName", new Vector2(RefWidth / 2 - 120, 54), new Vector2(240, 12), TextAnchor.MiddleCenter);
+            bossFill = Bar(boss, "BossHealth", new Vector2(RefWidth / 2 - 120, 20), new Vector2(240, 6), BossColor, HealthBack);
+            bossName = Label(boss, "BossName", new Vector2(RefWidth / 2 - 120, 28), new Vector2(240, 12), TextAnchor.MiddleCenter, UiFont.Body);
             bossGroup = boss.gameObject;
             bossGroup.SetActive(false);
+        }
+
+        void BuildMyCard()
+        {
+            // 판 150×44, 화면 왼쪽 위 6px 안쪽
+            var p = new Vector2(6, RefHeight - 50);
+            Panel(mine, "MyCard", p, new Vector2(150, 44), PanelFill);
+            // 얼굴: 금색 테두리 36×36
+            Box(mine, "PortraitEdge", p + new Vector2(4, 4), new Vector2(36, 36), Gold);
+            Box(mine, "PortraitBack", p + new Vector2(5, 5), new Vector2(34, 34), Slot2);
+            portrait = Box(mine, "Portrait", p + new Vector2(5, 5), new Vector2(FaceBig, FaceBig), Color.white);
+            portrait.enabled = false;
+
+            nameText = Label(mine, "Name", p + new Vector2(45, 30), new Vector2(80, 12), TextAnchor.MiddleLeft, UiFont.Small);
+            nameText.color = Gold;
+            tierText = Label(mine, "Tier", p + new Vector2(110, 30), new Vector2(36, 12), TextAnchor.MiddleRight, UiFont.Small);
+            tierText.color = Dim;
+
+            healthFill = Bar(mine, "Health", p + new Vector2(45, 18), new Vector2(100, 9), HealthColor, HealthBack);
+            healthText = Label(mine, "HealthText", p + new Vector2(45, 17), new Vector2(100, 11), TextAnchor.MiddleCenter, UiFont.Small);
+            stardustFill = Bar(mine, "Stardust", p + new Vector2(45, 12), new Vector2(100, 3), StardustColor, Slot2);
+            // 별가루 숫자: 대시 칸 줄의 오른쪽 (대시 칸은 왼쪽부터 13px씩)
+            stardustText = Label(mine, "StardustText", p + new Vector2(85, 1), new Vector2(60, 10), TextAnchor.MiddleRight, UiFont.Small);
+            stardustText.color = Dim;
+        }
+
+        AllyCard BuildAllyCard(int index)
+        {
+            var card = new AllyCard();
+            var holder = NewRect("Ally" + index, root);
+            holder.anchorMin = holder.anchorMax = Vector2.zero;
+            holder.pivot = Vector2.zero;
+            holder.sizeDelta = new Vector2(RefWidth, RefHeight);
+            card.Root = holder.gameObject;
+            var p = new Vector2(6, RefHeight - 78 - index * 28);
+            Panel(holder, "Card", p, new Vector2(112, 24), AllyFill);
+            Box(holder, "PortraitEdge", p + new Vector2(2, 1), new Vector2(FaceSmall + 2, FaceSmall + 2), AllyColor);
+            Box(holder, "PortraitBack", p + new Vector2(3, 2), new Vector2(FaceSmall, FaceSmall), Slot2);
+            card.Portrait = Box(holder, "Portrait", p + new Vector2(3, 2), new Vector2(FaceSmall, FaceSmall), Color.white);
+            card.Portrait.enabled = false;
+            card.Name = Label(holder, "Name", p + new Vector2(26, 11), new Vector2(84, 12), TextAnchor.MiddleLeft, UiFont.Small);
+            card.Name.color = AllyColor;
+            card.Fill = Bar(holder, "Health", p + new Vector2(26, 5), new Vector2(80, 4), HealthColor, HealthBack);
+            card.Root.SetActive(false);
+            return card;
         }
 
         /// <summary>살아 있는 보스가 있으면 이름과 체력 막대를 보여 준다. 보호막 중에는 막대 색이 바뀐다.</summary>
@@ -141,12 +259,20 @@ namespace AstralKin.GameUI
 
             UpdateBoss();
             noticeText.text = AstralKin.Shared.Notice.Active ? AstralKin.Shared.Notice.Text : "";
-            if (!Bind()) return;
+            currencyText.text = $"재화 {RunCurrency.Amount:#,0}";
+            UpdateAllies();
+            bool bound = Bind();
+            if (mine.gameObject.activeSelf != bound) mine.gameObject.SetActive(bound);
+            if (!bound) return;
             var cfg = motor.Config;
 
             healthFill.fillAmount = Ratio(health.Health, health.MaxHealth);
-            healthText.text = $"{Mathf.CeilToInt(health.Health)}/{Mathf.CeilToInt(health.MaxHealth)}";
+            healthText.text = $"{Mathf.CeilToInt(health.Health)} / {Mathf.CeilToInt(health.MaxHealth)}";
             UpdateStardust(cfg);
+
+            nameText.text = FormName(form);
+            tierText.text = form != null ? $"{form.Tier}단" : "";
+            SetPortrait(portrait, animator, form, FaceBig);
 
             UpdateDash(motor.DashCharges, cfg.dashCharges, motor.DashRechargeProgress);
 
@@ -155,11 +281,12 @@ namespace AstralKin.GameUI
             ShowCostIfShort(qSlot, combat.QCooldownLeft, cfg.qStardustCost, PlayerCombat.SkillSlot.Q);
             ShowCostIfShort(eSlot, combat.ECooldownLeft, cfg.eStardustCost, PlayerCombat.SkillSlot.E);
 
-            rSlot.Fill.fillAmount = Ratio(combat.UltGauge, combat.UltGaugeMax);
-            rSlot.Value.text = combat.UltReady ? "R!" : $"{Mathf.FloorToInt(combat.UltGauge)}";
-            rSlot.Frame.color = combat.UltReady ? UltColor : Frame;
-
-            currencyText.text = $"재화 {RunCurrency.Amount}";
+            // R: 아이콘을 덮은 그림자가 아래에서부터 걷히고, 칸 아래 금색 줄이 찬다. 다 차면 금색 테두리 + '!'.
+            float ult = Ratio(combat.UltGauge, combat.UltGaugeMax);
+            rSlot.Shade.fillAmount = combat.UltReady ? 0f : 1f - ult;
+            rSlot.UltBar.fillAmount = ult;
+            rSlot.Value.text = combat.UltReady ? "!" : "";
+            SetEdge(rSlot.Edge, combat.UltReady ? Gold : Line);
         }
 
         bool Bind()
@@ -169,6 +296,8 @@ namespace AstralKin.GameUI
             if (motor == null) return false;
             health = motor.GetComponent<PlayerHealth>();
             combat = motor.GetComponent<PlayerCombat>();
+            form = motor.GetComponent<PlayerForm>();
+            animator = motor.GetComponentInChildren<DirectionalSpriteAnimator>();
             if (hookedCombat != combat)
             {
                 if (hookedCombat != null) hookedCombat.StardustShort -= OnStardustShort;
@@ -189,67 +318,231 @@ namespace AstralKin.GameUI
             shortSlot = slot;
         }
 
-        /// <summary>별가루 칸: 지금/최대. 모자라서 스킬이 안 나갔으면 잠깐 붉게 깜빡인다.</summary>
+        /// <summary>별가루 줄과 숫자. 모자라서 Q·E가 안 나갔으면 잠깐 붉게 깜빡이고 드는 양을 보여 준다.</summary>
         void UpdateStardust(PlayerConfig cfg)
         {
             stardustFill.fillAmount = Ratio(combat.Stardust, combat.StardustMax);
             bool flashing = Time.unscaledTime < shortFlashUntil;
             bool blinkOn = flashing && Mathf.FloorToInt((shortFlashUntil - Time.unscaledTime) * 12f) % 2 == 0;
             stardustFill.color = blinkOn ? StardustShortColor : StardustColor;
-            string text = $"별가루 {Mathf.FloorToInt(combat.Stardust)}/{Mathf.CeilToInt(combat.StardustMax)}";
             if (flashing)
             {
                 float cost = shortSlot == PlayerCombat.SkillSlot.Q ? cfg.qStardustCost : cfg.eStardustCost;
-                text += $" (부족: {cost:0} 필요)";
+                stardustText.text = $"별가루 부족 {cost:0}";
+                stardustText.color = StardustShortColor;
             }
-            stardustText.text = text;
-            stardustText.color = flashing ? StardustShortColor : TextColor;
+            else
+            {
+                stardustText.text = $"별가루 {Mathf.FloorToInt(combat.Stardust)}";
+                stardustText.color = Dim;
+            }
         }
 
         /// <summary>쿨타임이 아닌데 별가루가 모자라면 스킬 칸에 드는 양을 붉게 보여 준다.</summary>
         void ShowCostIfShort(Slot slot, float cooldownLeft, float cost, PlayerCombat.SkillSlot which)
         {
             bool shortNow = cooldownLeft <= 0f && cost > 0f && combat.Stardust < cost;
-            if (shortNow) slot.Value.text = $"{cost:0}";
             slot.Value.color = shortNow ? StardustShortColor : TextColor;
-            slot.Frame.color = shortNow && Time.unscaledTime < shortFlashUntil && shortSlot == which ? StardustShortColor : Frame;
+            if (!shortNow) return;
+            slot.Value.text = $"{cost:0}";
+            SetEdge(slot.Edge, Time.unscaledTime < shortFlashUntil && shortSlot == which ? StardustShortColor : Line);
         }
+
+        static string FormName(PlayerForm f)
+        {
+            if (f == null) return "";
+            if (f.Current != null && !string.IsNullOrEmpty(f.Current.displayName)) return f.Current.displayName;
+            return f.Character != null ? f.Character.displayName : "";
+        }
+
+        // ---- 동료 ----
+
+        void UpdateAllies()
+        {
+            if (Time.unscaledTime >= nextAllyScan)
+            {
+                nextAllyScan = Time.unscaledTime + 0.5f;
+                ScanAllies();
+            }
+            for (int i = 0; i < MaxAllies; i++)
+            {
+                var card = allyCards[i];
+                var a = i < allies.Count ? allies[i] : null;
+                card.Root.SetActive(a != null);
+                if (a == null) continue;
+                bool down = a.Health != null && a.Health.IsDown;
+                float hp = a.Health != null ? Ratio(a.Health.Health, a.Health.MaxHealth) : 0f;
+                string tag = $"P{i + 2}"; // TEMP: 스팀 이름은 아직 네트워크로 나누지 않아 번호로 부른다
+                card.Name.text = down ? tag + " 쓰러짐" : AllyLabel(a, tag);
+                card.Name.color = down ? DownColor : AllyColor;
+                card.Fill.fillAmount = hp;
+                card.Fill.color = down ? DownBar : HealthColor;
+                SetPortrait(card.Portrait, a.Animator, a.Form, FaceSmall);
+                UpdatePlate(a, tag, hp, down);
+            }
+        }
+
+        static string AllyLabel(Ally a, string tag)
+        {
+            string name = FormName(a.Form);
+            return string.IsNullOrEmpty(name) ? tag : $"{tag} {name}";
+        }
+
+        void ScanAllies()
+        {
+            var found = FindObjectsByType<PlayerMotor>(FindObjectsSortMode.None);
+            // 사라진 동료 정리
+            for (int i = allies.Count - 1; i >= 0; i--)
+            {
+                var a = allies[i];
+                if (a.Motor != null && a.Motor != PlayerMotor.Local && a.Motor.isActiveAndEnabled) continue;
+                if (a.Plate != null) Destroy(a.Plate.gameObject);
+                allies.RemoveAt(i);
+            }
+            foreach (var m in found)
+            {
+                if (m == null || m == PlayerMotor.Local || !m.isActiveAndEnabled) continue;
+                if (allies.Exists(a => a.Motor == m)) continue;
+                var net = m.GetComponent<Unity.Netcode.NetworkObject>();
+                var a2 = new Ally
+                {
+                    Motor = m,
+                    Health = m.GetComponent<PlayerHealth>(),
+                    Form = m.GetComponent<PlayerForm>(),
+                    Animator = m.GetComponentInChildren<DirectionalSpriteAnimator>(),
+                    Body = m.GetComponentInChildren<SpriteRenderer>(),
+                    Order = net != null ? net.OwnerClientId : nextLocalOrder++,
+                };
+                BuildPlate(a2);
+                allies.Add(a2);
+            }
+            allies.Sort((x, y) => x.Order.CompareTo(y.Order));
+            // 4인 기준 동료 3명까지만 카드와 이름표를 보여 준다
+            for (int i = 0; i < allies.Count; i++)
+                if (allies[i].Plate != null) allies[i].Plate.gameObject.SetActive(i < MaxAllies);
+        }
+
+        void BuildPlate(Ally a)
+        {
+            var rt = NewRect("Plate", plates);
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+            rt.pivot = new Vector2(0.5f, 0f);
+            rt.sizeDelta = new Vector2(80, 16);
+            a.Plate = rt;
+            a.PlateName = Label(rt, "Name", new Vector2(0, 4), new Vector2(80, 12), TextAnchor.MiddleCenter, UiFont.Small);
+            a.PlateName.color = AllyColor;
+            a.PlateFill = Bar(rt, "Health", new Vector2(28, 1), new Vector2(24, 2), HealthColor, HealthBack);
+        }
+
+        void UpdatePlate(Ally a, string label, float hp, bool down)
+        {
+            if (a.Plate == null) return;
+            var cam = Camera.main;
+            if (cam == null || a.Motor == null) { a.Plate.gameObject.SetActive(false); return; }
+            float top = a.Body != null ? a.Body.bounds.max.y : a.Motor.transform.position.y + 1.5f;
+            var world = new Vector3(a.Motor.transform.position.x, top, 0f);
+            var screen = cam.WorldToScreenPoint(world);
+            bool visible = screen.z >= 0f;
+            a.Plate.gameObject.SetActive(visible);
+            if (!visible) return;
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(plates, screen, null, out var local);
+            a.Plate.anchoredPosition = new Vector2(Mathf.Round(local.x), Mathf.Round(local.y) + 1f);
+            a.PlateName.text = label;
+            a.PlateName.color = down ? DownColor : AllyColor;
+            a.PlateFill.fillAmount = hp;
+            a.PlateFill.color = down ? DownBar : HealthColor;
+        }
+
+        // ---- 얼굴 ----
+
+        /// <summary>TEMP: 대기(오른쪽 아래 방향) 그림에서 머리 부분을 정사각형으로 잘라 얼굴로 쓴다.</summary>
+        static void SetPortrait(Image target, DirectionalSpriteAnimator anim, PlayerForm f, int side)
+        {
+            var src = PortraitSource(anim, f);
+            var face = src != null ? Crop(src, side) : null;
+            if (target.sprite != face) target.sprite = face;
+            target.enabled = face != null;
+            target.color = f != null && f.Current != null ? f.Current.tint : Color.white;
+        }
+
+        static Sprite PortraitSource(DirectionalSpriteAnimator anim, PlayerForm f)
+        {
+            var set = anim != null && anim.AnimSet != null ? anim.AnimSet : f != null && f.Current != null ? f.Current.animSet : null;
+            if (set == null) return null;
+            var idle = set.Find(PlayerAction.Idle);
+            if (idle != null)
+            {
+                var frames = idle.Get(Dir5.SE);
+                if (frames != null && frames.Length > 0 && frames[0] != null) return frames[0];
+            }
+            return set.Rotation(Dir5.SE) ?? set.Rotation(Dir5.S);
+        }
+
+        /// <summary>
+        /// 칸 크기(side)와 같은 픽셀 수로 잘라 1:1로 그린다 (늘리면 HUD의 다른 부분보다 뭉툭해진다).
+        /// 76~80px 캔버스의 키 54px 치비 기준: 큰 칸(34)은 머리와 어깨, 작은 칸(20)은 얼굴만.
+        /// </summary>
+        static Sprite Crop(Sprite src, int side)
+        {
+            if (portraitCache.TryGetValue((src, side), out var cached) && cached != null) return cached;
+            Rect r;
+            try { r = src.textureRect; }
+            catch (System.Exception) { r = src.rect; } // 촘촘하게 묶인 아틀라스 그림은 textureRect가 없다
+            float s = Mathf.Min(side, r.width, r.height);
+            float topFrac = side >= 30 ? 0.13f : 0.2f;
+            float x = Mathf.Round(r.x + r.width / 2f - s / 2f + (side >= 30 ? 0f : 1f));
+            float y = Mathf.Round(r.y + r.height - r.height * topFrac - s);
+            var rect = new Rect(x, Mathf.Max(r.y, y), s, s);
+            var face = Sprite.Create(src.texture, rect, new Vector2(0.5f, 0.5f), src.pixelsPerUnit, 0, SpriteMeshType.FullRect);
+            face.name = src.name + "_Face_TEMP";
+            portraitCache[(src, side)] = face;
+            return face;
+        }
+
+        // ---- 대시·스킬 ----
 
         void UpdateDash(int charges, int max, float rechargeProgress)
         {
             if (dashPips.Length != max) BuildDashPips(max);
             for (int i = 0; i < dashPips.Length; i++)
-                dashPips[i].color = i < charges ? DashColor : Back;
+                dashPips[i].color = i < charges ? DashColor : Slot2;
             bool recharging = charges < max;
             dashRecharge.gameObject.SetActive(recharging);
             if (recharging)
             {
-                var rt = dashRecharge.rectTransform;
-                rt.anchoredPosition = new Vector2(10 + charges * 10, RefHeight - 38);
+                dashRecharge.rectTransform.anchoredPosition = DashPipPos(charges);
                 dashRecharge.fillAmount = Mathf.Clamp01(rechargeProgress);
             }
-            dashText.text = $"{charges}/{max}";
         }
+
+        static Vector2 DashPipPos(int i) => new Vector2(6 + 45 + i * 13, RefHeight - 50 + 5);
 
         void BuildDashPips(int max)
         {
-            foreach (var p in dashPips) if (p != null) Destroy(p.gameObject);
+            foreach (var p in dashPips) if (p != null) Destroy(p.transform.parent.gameObject);
             if (dashRecharge != null) Destroy(dashRecharge.gameObject);
-            var root = (RectTransform)transform.GetChild(0);
+            // 판 중에 만드는 칸도 Root(게임 화면 판) 아래에 둔다.
             dashPips = new Image[max];
             for (int i = 0; i < max; i++)
-                dashPips[i] = Box(root, "DashPip" + i, new Vector2(10 + i * 10, RefHeight - 38), new Vector2(8, 4), Back);
-            dashRecharge = Box(root, "DashRecharge", new Vector2(10, RefHeight - 38), new Vector2(8, 4), DashColor * 0.6f);
+            {
+                var holder = NewRect("DashPip" + i, mine);
+                holder.anchorMin = holder.anchorMax = Vector2.zero;
+                holder.pivot = Vector2.zero;
+                holder.sizeDelta = new Vector2(RefWidth, RefHeight);
+                Box(holder, "Frame", DashPipPos(i) - Vector2.one, new Vector2(12, 5), Ink);
+                dashPips[i] = Box(holder, "Fill", DashPipPos(i), new Vector2(10, 3), Slot2);
+            }
+            dashRecharge = Box(mine, "DashRecharge", DashPipPos(0), new Vector2(10, 3), DashColor * 0.6f);
             dashRecharge.type = Image.Type.Filled;
             dashRecharge.fillMethod = Image.FillMethod.Horizontal;
-            // 숫자는 칸 오른쪽에 둔다 (칸과 겹치지 않게).
-            dashText.rectTransform.anchoredPosition = new Vector2(10 + max * 10 + 2, RefHeight - 42);
         }
 
         static void UpdateCooldown(Slot slot, float left, float total)
         {
-            slot.Fill.fillAmount = total > 0f ? Mathf.Clamp01(left / total) : 0f;
-            slot.Value.text = left > 0f ? left.ToString("0.0") : "";
+            slot.Shade.fillAmount = total > 0f ? Mathf.Clamp01(left / total) : 0f;
+            // 1초 이상은 올림한 정수, 1초 미만만 소수 한 자리
+            slot.Value.text = left <= 0f ? "" : left >= 1f ? Mathf.CeilToInt(left).ToString() : left.ToString("0.0");
+            SetEdge(slot.Edge, left <= 0f ? ReadyEdge : Line);
         }
 
         static float Ratio(float v, float max) => max > 0f ? Mathf.Clamp01(v / max) : 0f;
@@ -278,17 +571,39 @@ namespace AstralKin.GameUI
             return img;
         }
 
-        Image Bar(RectTransform parent, string name, Vector2 pos, Vector2 size, Color color)
+        /// <summary>1px 테두리만 그린다 (네 변).</summary>
+        Image[] Edge(RectTransform parent, string name, Vector2 pos, Vector2 size, Color color) => new[]
         {
-            Box(parent, name + "Frame", pos - Vector2.one, size + Vector2.one * 2, Frame);
-            Box(parent, name + "Back", pos, size, Back);
+            Box(parent, name + "B", pos, new Vector2(size.x, 1), color),
+            Box(parent, name + "T", pos + new Vector2(0, size.y - 1), new Vector2(size.x, 1), color),
+            Box(parent, name + "L", pos + new Vector2(0, 1), new Vector2(1, size.y - 2), color),
+            Box(parent, name + "R", pos + new Vector2(size.x - 1, 1), new Vector2(1, size.y - 2), color),
+        };
+
+        static void SetEdge(Image[] sides, Color color)
+        {
+            foreach (var s in sides) if (s.color != color) s.color = color;
+        }
+
+        /// <summary>반투명 남색 판: 바깥 1px 아주 어두운 남색, 안쪽 1px 보라 회색 테두리.</summary>
+        void Panel(RectTransform parent, string name, Vector2 pos, Vector2 size, Color fill)
+        {
+            Box(parent, name + "Fill", pos + Vector2.one, size - Vector2.one * 2, fill);
+            Edge(parent, name + "Outer", pos - Vector2.one, size + Vector2.one * 2, Ink);
+            Edge(parent, name + "Border", pos, size, Line);
+        }
+
+        Image Bar(RectTransform parent, string name, Vector2 pos, Vector2 size, Color color, Color back)
+        {
+            Box(parent, name + "Frame", pos - Vector2.one, size + Vector2.one * 2, Ink);
+            Box(parent, name + "Back", pos, size, back);
             var fill = Box(parent, name + "Fill", pos, size, color);
             fill.type = Image.Type.Filled;
             fill.fillMethod = Image.FillMethod.Horizontal;
             return fill;
         }
 
-        Text Label(RectTransform parent, string name, Vector2 pos, Vector2 size, TextAnchor anchor)
+        Text Label(RectTransform parent, string name, Vector2 pos, Vector2 size, TextAnchor anchor, int fontSize, bool bold = false, bool outline = true)
         {
             var rt = NewRect(name, parent);
             rt.anchorMin = rt.anchorMax = Vector2.zero;
@@ -296,33 +611,46 @@ namespace AstralKin.GameUI
             rt.anchoredPosition = pos;
             rt.sizeDelta = size;
             var t = rt.gameObject.AddComponent<Text>();
-            t.font = font;
+            t.font = UiFont.For(fontSize, bold);
             t.fontSize = fontSize;
             t.color = TextColor;
             t.alignment = anchor;
             t.horizontalOverflow = HorizontalWrapMode.Overflow;
             t.verticalOverflow = VerticalWrapMode.Overflow;
             t.raycastTarget = false;
-            var shadow = rt.gameObject.AddComponent<Shadow>();
-            shadow.effectColor = Frame;
-            shadow.effectDistance = new Vector2(1, -1);
+            if (outline) rt.gameObject.AddComponent<PixelOutline>().color = Ink;
             return t;
         }
 
-        Slot SkillSlot(RectTransform parent, string key, Vector2 pos, Color fillColor, bool shadeFromTop)
+        Slot SkillSlot(RectTransform parent, string key, Vector2 pos, bool ult)
         {
-            var size = new Vector2(24, 24);
+            var size = new Vector2(34, 34);
             var slot = new Slot();
-            slot.Frame = Box(parent, key + "Frame", pos - Vector2.one, size + Vector2.one * 2, Frame);
-            Box(parent, key + "Back", pos, size, Back);
-            slot.Fill = Box(parent, key + "Fill", pos, size, fillColor);
-            slot.Fill.type = Image.Type.Filled;
-            slot.Fill.fillMethod = Image.FillMethod.Vertical;
-            // 쿨타임은 위에서부터 줄어드는 그림자, R은 아래에서부터 차오르는 게이지.
-            slot.Fill.fillOrigin = shadeFromTop ? (int)Image.OriginVertical.Top : (int)Image.OriginVertical.Bottom;
-            var keyLabel = Label(parent, key + "Key", pos + new Vector2(2, 14), new Vector2(10, 10), TextAnchor.MiddleLeft);
+            Box(parent, key + "Frame", pos - Vector2.one, size + Vector2.one * 2, Ink);
+            Box(parent, key + "Back", pos, size, Slot2);
+            slot.Icon = Box(parent, key + "Icon", pos + Vector2.one, new Vector2(32, 32), Color.white);
+            slot.Icon.sprite = null;
+            slot.Icon.enabled = false;
+            // 쿨타임은 위에서부터 줄어드는 그림자. R은 안 찬 만큼 위쪽을 덮는 그림자.
+            slot.Shade = Box(parent, key + "Shade", pos, size, ult ? UltShade : CooldownShade);
+            slot.Shade.type = Image.Type.Filled;
+            slot.Shade.fillMethod = Image.FillMethod.Vertical;
+            slot.Shade.fillOrigin = (int)Image.OriginVertical.Top;
+            slot.Shade.fillAmount = 0f;
+            if (ult)
+            {
+                slot.UltBar = Box(parent, key + "Gauge", pos, new Vector2(size.x, 2), Gold);
+                slot.UltBar.type = Image.Type.Filled;
+                slot.UltBar.fillMethod = Image.FillMethod.Horizontal;
+            }
+            slot.Edge = Edge(parent, key + "Edge", pos, size, Line);
+            // 키 배지: 칸 왼쪽 위 모서리의 흰 상자
+            Box(parent, key + "BadgeFrame", pos + new Vector2(-2, size.y - 9), new Vector2(11, 12), Ink);
+            Box(parent, key + "Badge", pos + new Vector2(-1, size.y - 8), new Vector2(9, 10), TextColor);
+            var keyLabel = Label(parent, key + "Key", pos + new Vector2(-1, size.y - 9), new Vector2(9, 12), TextAnchor.MiddleCenter, UiFont.Small, false, false);
+            keyLabel.color = Ink;
             keyLabel.text = key;
-            slot.Value = Label(parent, key + "Value", pos + new Vector2(0, 2), new Vector2(24, 10), TextAnchor.MiddleCenter);
+            slot.Value = Label(parent, key + "Value", pos, size, TextAnchor.MiddleCenter, UiFont.Body, true);
             return slot;
         }
 
