@@ -78,8 +78,6 @@ namespace AstralKin.Inventory
         static readonly Color[] GradeColors = { Hex(0xE6ECF7), Hex(0x7BBDF2), Hex(0xF0BE55), Hex(0xE58AD8) };
 
         [SerializeField] PixelPerfectCamera pixelCamera;
-        [Tooltip("12/8 SH: 쓰지 않는다. 글씨는 Galmuri 10px로 고정")]
-        [SerializeField] int fontSize = 8;
         [Tooltip("TEMP: 고리가 한 칸 돌아가는 데 걸리는 시간 (초)")]
         [SerializeField] float rotateSeconds = 0.2f;
 
@@ -90,8 +88,6 @@ namespace AstralKin.Inventory
         [SerializeField] Sprite slotSprite;
         [Tooltip("분해·내려놓기 버튼 (9-slice)")]
         [SerializeField] Sprite buttonSprite;
-        [Tooltip("설명 칸 (9-slice, 가운데는 반복)")]
-        [SerializeField] Sprite detailSprite;
         [Tooltip("궤도 고리판 (둘째, 셋째, 안쪽, 핵 고리). 원래 크기 그대로 가운데에 겹쳐 그린다. 12/2 전의 바깥·중간·안쪽 그림이 그대로 한 칸씩 안으로 들어갔다")]
         [SerializeField] Sprite[] ringSprites = new Sprite[4];
         [Tooltip("TEMP: 가장 바깥 고리판 (12/2 새로 생긴 고리). 비어 있으면 코드로 그린 원판을 쓴다")]
@@ -256,7 +252,6 @@ namespace AstralKin.Inventory
                 if (gold.window != null) windowSprite = null; // 창은 kit.Window로 그린다
                 if (gold.slot != null) slotSprite = gold.slot;
                 if (gold.button != null) buttonSprite = gold.button;
-                detailSprite = null;
             }
             white = Sprite.Create(Texture2D.whiteTexture, new Rect(0, 0, 4, 4), new Vector2(0.5f, 0.5f), 4);
             white.name = "InventoryWhite";
