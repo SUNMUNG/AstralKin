@@ -1,15 +1,15 @@
 using AstralKin.GameUI;
 using AstralKin.Map;
-using AstralKin.Player;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
 namespace AstralKin.Meta
 {
     /// <summary>
-    /// TEMP: 거점의 맵과 승천·도감 화면, 그리고 판이 끝났을 때의 결과 화면 (테스트 기획 9장, Q28, Q31).
-    /// 임시 화면이라 IMGUI로 그린다. 정식 화면(픽셀 UI)은 6단계 UI 작업에서 바꾼다.
+    /// 별빛 제단 화면을 여는 곳(F2, 마을 장소), 그리고 판이 끝났을 때의 결과 화면 (테스트 기획 9장, Q28, Q31).
     /// - 영구 강화와 선택지 해금은 픽셀 UI 별빛 나무(MetaTreeView)로 옮겼다 (12/4 NK). Upgrades·Unlocks 탭으로 열면 나무가 열린다.
+    /// - 맵과 승천·도감은 픽셀 UI MetaAltarView로 옮겼다 (12/8 NK). Maps·Codex 탭으로 열면 그 화면이 열린다.
+    /// TEMP: 결과 화면은 아직 IMGUI 임시 화면이다.
     /// - F2로 별빛 나무를 열고 닫는다. 마을에서는 해금·상점(나무), 게시판(맵과 승천) 장소에서 F로도 열린다.
     /// - 사는 것은 판 밖(마을, 판 시작 전)에서만 된다. 판 중에는 보기만 한다.
     /// - 결과 화면은 판이 끝나면 모든 PC에 뜨고, 각자 받은 별빛을 보여 준다.
@@ -19,15 +19,9 @@ namespace AstralKin.Meta
         public enum Tab { Upgrades, Unlocks, Maps, Codex }
 
         static MetaView instance;
-        static readonly string[] TabNames = { "별빛 나무", "", "맵과 승천", "도감" };
-
-        bool open;
-        Tab tab;
-        Vector2 scroll;
         RunResult result;
         float resultShownAt;
-        PlayerMotor lockedMotor;
-        GUIStyle title, label, small, good, warn;
+        GUIStyle title, label, small, good;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
@@ -45,16 +39,16 @@ namespace AstralKin.Meta
             // 영구 강화·선택지 해금은 별빛 나무 화면이다
             if (tab == Tab.Upgrades || tab == Tab.Unlocks)
             {
-                instance.SetOpen(false);
+                MetaAltarView.Close();
                 MetaTreeView.Open();
                 return;
             }
+            // 맵과 승천·도감은 픽셀 UI 화면이다
             MetaTreeView.Close();
-            instance.tab = tab;
-            instance.SetOpen(true);
+            MetaAltarView.Open(tab == Tab.Codex ? MetaAltarView.Page.Codex : MetaAltarView.Page.Maps);
         }
 
-        public static bool IsOpen => instance != null && (instance.open || instance.result != null) || MetaTreeView.IsOpen;
+        public static bool IsOpen => instance != null && instance.result != null || MetaTreeView.IsOpen || MetaAltarView.IsOpen;
 
         void OnEnable()
         {
@@ -98,44 +92,13 @@ namespace AstralKin.Meta
             GUI.color = old;
         }
 
-        static bool InRun
-        {
-            get
-            {
-                var run = RunDirector.Instance;
-                return run != null && run.CurrentPhase != RunDirector.Phase.Idle;
-            }
-        }
-
-        void SetOpen(bool value)
-        {
-            if (open == value) return;
-            open = value;
-            scroll = Vector2.zero;
-            // 화면이 열려 있는 동안은 캐릭터가 움직이거나 공격하지 않는다
-            if (open)
-            {
-                var motor = PlayerMotor.Local;
-                if (motor != null && motor.InputEnabled)
-                {
-                    motor.InputEnabled = false;
-                    lockedMotor = motor;
-                }
-            }
-            else
-            {
-                if (lockedMotor != null && !lockedMotor.IsDowned) lockedMotor.InputEnabled = true;
-                lockedMotor = null;
-            }
-        }
-
         void Update()
         {
             var kb = Keyboard.current;
-            // F2: 이 화면이 열려 있으면 닫고, 아니면 별빛 나무를 열고 닫는다
+            // F2: 맵과 승천·도감 화면이 열려 있으면 닫고, 아니면 별빛 나무를 열고 닫는다
             if (kb != null && kb.f2Key.wasPressedThisFrame)
             {
-                if (open) SetOpen(false);
+                if (MetaAltarView.IsOpen) MetaAltarView.Close();
                 else if (MetaTreeView.IsOpen) MetaTreeView.Close();
                 else MetaTreeView.Open();
             }
@@ -152,128 +115,19 @@ namespace AstralKin.Meta
             label = new GUIStyle(GUI.skin.label) { fontSize = 16, wordWrap = true, normal = { textColor = Color.white } };
             small = new GUIStyle(label) { fontSize = 13, normal = { textColor = new Color(0.78f, 0.8f, 0.88f) } };
             good = new GUIStyle(label) { normal = { textColor = new Color(0.6f, 0.95f, 0.65f) } };
-            warn = new GUIStyle(small) { normal = { textColor = new Color(0.95f, 0.6f, 0.5f) } };
         }
 
         void OnGUI()
         {
-            if (!open && result == null) return;
+            if (result == null) return;
             EnsureStyles();
             // 720p 기준으로 그리고 화면 높이에 맞춰 키운다
             float scale = Mathf.Max(0.5f, Screen.height / 720f);
             var old = GUI.matrix;
             GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
             float w = Screen.width / scale, h = Screen.height / scale;
-            if (result != null) DrawResult(w, h);
-            else DrawMeta(w, h);
+            DrawResult(w, h);
             GUI.matrix = old;
-        }
-
-        void DrawMeta(float w, float h)
-        {
-            var area = new Rect((w - 760f) / 2f, (h - 560f) / 2f, 760f, 560f);
-            Backdrop(w, h, area);
-            GUI.Box(area, "");
-            GUILayout.BeginArea(new Rect(area.x + 16f, area.y + 10f, area.width - 32f, area.height - 20f));
-            GUILayout.Label($"별빛 제단 (임시 화면)   {MetaRules.Currency} {MetaSave.Starlight}", title);
-            GUILayout.BeginHorizontal();
-            for (int i = 0; i < TabNames.Length; i++)
-            {
-                if (TabNames[i].Length == 0) continue;
-                GUI.enabled = (int)tab != i;
-                if (GUILayout.Button(TabNames[i], GUILayout.Height(30f)))
-                {
-                    if ((Tab)i == Tab.Upgrades) { Open(Tab.Upgrades); GUILayout.EndHorizontal(); GUILayout.EndArea(); return; }
-                    tab = (Tab)i;
-                    scroll = Vector2.zero;
-                }
-            }
-            GUI.enabled = true;
-            if (GUILayout.Button("닫기 (F2)", GUILayout.Height(30f), GUILayout.Width(100f))) SetOpen(false);
-            GUILayout.EndHorizontal();
-            bool canBuy = !InRun;
-            if (!canBuy) GUILayout.Label("판이 진행 중이라 보기만 할 수 있다. 사는 것은 판 밖에서 한다.", warn);
-            scroll = GUILayout.BeginScrollView(scroll);
-            switch (tab)
-            {
-                case Tab.Maps: DrawMaps(canBuy); break;
-                case Tab.Codex: DrawCodex(); break;
-            }
-            GUILayout.EndScrollView();
-            GUILayout.EndArea();
-        }
-
-        void DrawMaps(bool canBuy)
-        {
-            var data = MetaSave.Data;
-            GUILayout.Label($"열린 맵: 1맵 ~ {MetaRules.MapName(data.openMaps)}. 한 판은 열린 마지막 맵까지 이어진다.", label);
-            if (data.openMaps < MetaRules.LastMap)
-            {
-                int next = data.openMaps + 1;
-                bool can = MetaSave.CanOpenNextMap(out string reason);
-                GUILayout.BeginHorizontal(GUILayout.Height(34f));
-                GUILayout.Label($"{MetaRules.MapName(next)} 열기: {MetaRules.MapName(next - 1)} 보스를 한 번 잡고 {MetaRules.Currency} {MetaRules.MapCost(next)}" +
-                                (can ? "" : $"  ({reason})"), can ? label : small, GUILayout.Width(540f));
-                GUI.enabled = canBuy && can;
-                if (GUILayout.Button($"열기 ({MetaRules.MapCost(next)})", GUILayout.Width(130f), GUILayout.Height(30f))) MetaSave.TryOpenNextMap();
-                GUI.enabled = true;
-                GUILayout.EndHorizontal();
-            }
-            if (MetaSave.AllMapsOpenForTest) GUILayout.Label("시험용으로 모든 맵이 열려 있다 (저장되지 않는다).", warn);
-
-            GUILayout.Space(10f);
-            GUILayout.Label($"마을 하늘 밝기 {Mathf.Min(MetaRules.TrueEndingAscension, data.clears)}/{MetaRules.TrueEndingAscension}  (블랙홀을 깬 횟수 {data.clears})" +
-                            (data.sawTrueEnding ? "  진짜 엔딩을 봤다" : data.sawEnding ? "  첫 엔딩을 봤다" : ""), label);
-            GUILayout.Space(6f);
-            if (data.ascension <= 0)
-            {
-                GUILayout.Label("승천: 블랙홀을 처음 깨면 열린다. 깰 때마다 한 단계씩 열리고 규칙이 하나씩 쌓인다 (최대 20).", small);
-                return;
-            }
-            GUILayout.BeginHorizontal(GUILayout.Height(34f));
-            GUILayout.Label($"승천: 다음 판 {data.ascensionSelected}단계  (열린 단계 0 ~ {data.ascension}). 내가 방을 열 때 쓰인다.", label, GUILayout.Width(480f));
-            GUI.enabled = canBuy && data.ascensionSelected > 0;
-            if (GUILayout.Button("-", GUILayout.Width(60f), GUILayout.Height(30f))) MetaSave.SelectAscension(data.ascensionSelected - 1);
-            GUI.enabled = canBuy && data.ascensionSelected < data.ascension;
-            if (GUILayout.Button("+", GUILayout.Width(60f), GUILayout.Height(30f))) MetaSave.SelectAscension(data.ascensionSelected + 1);
-            GUI.enabled = true;
-            GUILayout.EndHorizontal();
-            for (int rule = 1; rule <= MetaRules.MaxAscension; rule++)
-            {
-                bool on = rule <= data.ascensionSelected;
-                bool opened = rule <= data.ascension;
-                string text = $"{rule}. {MetaRules.AscensionRules[rule - 1]}" + (MetaRules.AscensionRuleReady(rule) ? "" : "  (준비 중: 지금은 효과 없음)");
-                GUILayout.Label((on ? "● " : opened ? "○ " : "    ") + text, on ? good : small);
-            }
-        }
-
-        void DrawCodex()
-        {
-            var data = MetaSave.Data;
-            GUILayout.Label($"판 {data.runs}번, 얻어 본 아이템 {data.seenItems.Count}종, 해 본 형태 {data.seenForms.Count}종, 보스 첫 처치 {data.bossFirstKills.Count}/6", label);
-            GUILayout.Space(6f);
-            GUILayout.Label("히든 진화 (조건을 채우면 열린다. 열린 뒤에는 진화의 돌을 가지고 진화의 방에 가면 고를 수 있다)", small);
-            var me = PlayerNetwork.LocalPlayer;
-            var character = me != null && me.Form != null ? me.Form.Character : null;
-            if (character == null)
-            {
-                GUILayout.Label("캐릭터가 있어야 형태 목록이 보인다.", small);
-                return;
-            }
-            foreach (var parent in character.forms)
-            {
-                if (parent == null || parent.next == null) continue;
-                foreach (var next in parent.next)
-                {
-                    if (next == null || !next.isHidden) continue;
-                    bool unlocked = HiddenUnlocks.IsUnlocked(next);
-                    bool tried = data.seenForms.Contains(next.name);
-                    // 힌트(Q27): 히든 4단은 그 3단 형태로 3맵 보스, 히든 5단은 그 4단 형태로 4맵 보스
-                    string hint = $"{parent.displayName}(으)로 {(next.tier >= 5 ? 4 : 3)}맵 보스를 잡는다";
-                    GUILayout.Label($"{(unlocked ? "● " : "○ ")}{next.tier}단 {(unlocked || tried ? next.displayName : "???")}   조건: {hint}" +
-                                    (tried ? "  (해 봄)" : unlocked ? "  (열림)" : ""), unlocked ? good : small);
-                }
-            }
         }
 
         void DrawResult(float w, float h)
