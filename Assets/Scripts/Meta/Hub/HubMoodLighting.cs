@@ -12,9 +12,11 @@ namespace AstralKin.Meta
     /// - 등불·모닥불·분수·포털·창문 자리에 빛(MoodLight)을 붙인다. 자리는 그림의 빛나는 픽셀 가운데를 미리 재 둔 값이다
     ///   (Docs/Tiles/tools/hub_light_mock.py로 같은 계산을 해서 미리보기를 만든다).
     /// - 소품 발밑에 던전과 같은 붙는 그림자를 깐다.
-    /// - 마을을 떠나면(씬이 바뀌면) 밝기 한계와 더하는 빛을 던전 값으로 되돌린다.
+    /// - 던전은 같은 Hub 씬 안 다른 자리에 만들어진다. 그래서 카메라가 마을 땅(HubVillage.Bounds) 안에 있을 때만 마을 값(밝기 한계, 더하는 빛)을 쓰고,
+    ///   밖(던전)에서는 던전 기본값으로 돌린다. 씬이 바뀌어도 기본값으로 되돌린다.
     /// 수치는 모두 TEMP (미리보기로 고른 값, 플레이로 다듬는다).
     /// </summary>
+    [DefaultExecutionOrder(150)] // MoodLighting(200)이 값을 셰이더로 넘기기 전에 마을/던전 값을 고른다
     public class HubMoodLighting : MonoBehaviour
     {
         // ---- 세기 (TEMP) ----
@@ -61,7 +63,25 @@ namespace AstralKin.Meta
 
         /// <summary>그림자를 깔지 않는 소품 (바닥에 붙은 그림, 납작한 것).</summary>
         /// 줄등·빨랫줄·울타리는 기둥 사이 줄까지 납작하게 눌려 바닥에 떠 있는 띠처럼 보여서 뺐다 (12/9 SH "그림자가 어색한 것").
-        static readonly HashSet<string> NoShadow = new HashSet<string> { "Hub_Flowers", "Hub_Bridge", "Hub_Reeds", "Hub_Boat", "Hub_LanternString", "Hub_Laundry", "Hub_Fence" };
+        static readonly HashSet<string> NoShadow = new HashSet<string> { "Hub_Flowers", "Hub_Bridge", "Hub_Reeds", "Hub_Boat" };
+
+        /// <summary>
+        /// 가는 물건: 그림 모양 그림자 대신 발밑(기둥 밑)에 작은 타원만 깐다. 값 = 기둥들의 x 자리(px, 그림 가운데 기준), 타원 폭(px).
+        /// 그림 전체를 눌러 만든 그림자는 옆으로 나온 등불 머리, 공중에 걸린 옷·줄이 땅에 따로 찍혀 어색했다 (12/9 PC 확인).
+        /// </summary>
+        static readonly Dictionary<string, (float[] posts, float width)> ThinShadow = new Dictionary<string, (float[], float)>
+        {
+            { "Hub_Lamp", (new[] { -1f }, 16f) },
+            { "Hub_Banner", (new[] { -1f }, 12f) },
+            { "Hub_Mailbox", (new[] { -4f }, 14f) },
+            { "Hub_Signpost", (new[] { 0f }, 14f) },
+            { "Hub_Sapling", (new[] { 0f }, 12f) },
+            { "Hub_LanternString", (new[] { -30f, 30f }, 10f) },
+            { "Hub_Laundry", (new[] { -37f, 37f }, 10f) },
+        };
+        const float ThinShadowAlpha = 0.42f;
+        /// <summary>현자·상인·걷는 주민 발밑 타원 (소품만 그림자가 있으면 사람만 떠 보여서).</summary>
+        const float PersonShadowWidth = 20f;
 
         /// <summary>바닥에 놓인 납작한 빛(불, 물, 포털 받침): 그림 속 빛 자리의 절반 높이가 바닥 위치. 나머지(등불, 창문, 노점)는 높이 달린 빛이라 발밑 바로 앞 바닥을 밝힌다.</summary>
         static readonly HashSet<string> FlatLight = new HashSet<string> { "Hub_Campfire", "Hub_Fountain", "Hub_Portal", "Hub_Crystals" };
@@ -69,11 +89,17 @@ namespace AstralKin.Meta
         const float HungLightGroundY = 0.25f;
 
         DungeonTheme theme;
+        bool lit;
         Sprite aoSprite;
         readonly List<(MoodLight light, Vector3 baseColor)> flicker = new List<(MoodLight, Vector3)>();
 
+        void Awake() => instance = this;
+
         void Start()
         {
+            foreach (var t in pendingPeople) if (t != null) FootShadow(t, PersonShadowWidth, 0f);
+            pendingPeople.Clear();
+
             theme = ScriptableObject.CreateInstance<DungeonTheme>();
             theme.name = "Hub (runtime)";
             theme.moodLighting = true;
@@ -85,11 +111,12 @@ namespace AstralKin.Meta
             var tilesMat = MoodLighting.MaterialFor(theme, true);
             var propsMat = MoodLighting.MaterialFor(theme, false);
             if (tilesMat == null || propsMat == null) return; // 셰이더가 없으면 조명 없이 예전 그대로
-            MoodLighting.Cap = Cap;
-            MoodLighting.AddGlow = AddGlow;
+            lit = true;
 
-            foreach (var tr in FindObjectsByType<TilemapRenderer>(FindObjectsSortMode.None))
-                tr.sharedMaterial = tilesMat;
+            var grid = GameObject.Find("Grid"); // 마을 바닥만 (던전 방 타일맵은 자기 테마 재질을 쓴다)
+            if (grid != null)
+                foreach (var tr in grid.GetComponentsInChildren<TilemapRenderer>())
+                    tr.sharedMaterial = tilesMat;
 
             var props = GameObject.Find("Props");
             if (props == null) return;
@@ -98,10 +125,18 @@ namespace AstralKin.Meta
                 var sr = child.GetComponent<SpriteRenderer>();
                 if (sr == null || sr.sprite == null) continue;
                 string file = child.name;
-                if (file.StartsWith("Hub_NPC_")) continue; // 사람은 원래 밝기
+                if (file.StartsWith("Hub_NPC_")) // 사람은 원래 밝기, 발밑 타원만
+                {
+                    FootShadow(child, PersonShadowWidth, 0f);
+                    continue;
+                }
                 sr.sharedMaterial = propsMat;
                 bool decal = sr.sortingOrder <= -31990;
-                if (!decal && !NoShadow.Contains(file)) Shadow(child, sr);
+                if (ThinShadow.TryGetValue(file, out var thin))
+                {
+                    foreach (float x in thin.posts) FootShadow(child, thin.width, sr.flipX ? -x : x);
+                }
+                else if (!decal && !NoShadow.Contains(file)) Shadow(child, sr);
                 if (Lights.TryGetValue(file, out var spec)) AddLight(child, sr, file, spec);
             }
         }
@@ -150,9 +185,40 @@ namespace AstralKin.Meta
             var ao = new GameObject("Ao").AddComponent<SpriteRenderer>();
             ao.transform.SetParent(transform, false);
             ao.sprite = AoSprite();
+            ao.color = new Color(1f, 1f, 1f, 60f / 255f); // 던전과 같은 아주 옅은 바닥 어둠
             ao.sortingOrder = OrderShadow;
             ao.transform.position = foot + new Vector3(0f, -1f / ppu, 0f);
             ao.transform.localScale = new Vector3(w * 0.5f * scale / 32f, 0.6f, 1f);
+        }
+
+        /// <summary>발밑 타원 하나. parent를 따라 움직인다 (걷는 주민에게도 쓴다). xPx = 발밑에서 옆으로 (px).</summary>
+        void FootShadow(Transform parent, float widthPx, float xPx)
+        {
+            var sr = new GameObject("FootShadow").AddComponent<SpriteRenderer>();
+            sr.transform.SetParent(parent, false);
+            float s = parent.lossyScale.y;
+            sr.transform.localPosition = new Vector3(xPx / 32f, -1.5f / 32f / s, 0f);
+            sr.transform.localScale = new Vector3(widthPx / 32f / s, 0.55f / s, 1f);
+            sr.sprite = AoSprite();
+            sr.color = new Color(1f, 1f, 1f, ThinShadowAlpha);
+            sr.sortingOrder = OrderShadow;
+        }
+
+        /// <summary>걷는 주민(HubVillagers)이 자기 몸을 만들 때 부른다.</summary>
+        public static void AddPersonShadow(Transform walkerRoot)
+        {
+            if (instance != null) instance.FootShadow(walkerRoot, PersonShadowWidth, 0f);
+            else pendingPeople.Add(walkerRoot);
+        }
+
+        static HubMoodLighting instance;
+        static readonly List<Transform> pendingPeople = new List<Transform>();
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics()
+        {
+            instance = null;
+            pendingPeople.Clear();
         }
 
         Sprite AoSprite()
@@ -165,13 +231,24 @@ namespace AstralKin.Meta
             for (int i = 0; i < W; i++)
             {
                 float dx = (i + 0.5f - W / 2f) / (W / 2f), dy = (j + 0.5f - H / 2f) / (H / 2f);
-                px[j * W + i] = new Color32(6, 6, 29, (byte)(dx * dx + dy * dy <= 1f ? 60 : 0));
+                px[j * W + i] = new Color32(6, 6, 29, (byte)(dx * dx + dy * dy <= 1f ? 255 : 0)); // 진하기는 SpriteRenderer.color 알파로
             }
             tex.SetPixels32(px);
             tex.Apply();
             aoSprite = Sprite.Create(tex, new Rect(0, 0, W, H), new Vector2(0.5f, 0f), 32f);
             aoSprite.name = "HubShadow (runtime)";
             return aoSprite;
+        }
+
+        void LateUpdate()
+        {
+            // 카메라가 마을 땅 위에 있을 때만 마을 값. 던전(같은 씬 다른 자리)에서는 던전 기본값.
+            if (!lit) return;
+            var cam = UnityEngine.Camera.main;
+            var village = HubVillage.Instance;
+            bool inHub = cam != null && village != null && village.Bounds.Contains((Vector2)cam.transform.position);
+            MoodLighting.Cap = inHub ? Cap : MoodLighting.DefaultCap;
+            MoodLighting.AddGlow = inHub ? AddGlow : 0f;
         }
 
         void Update()
@@ -184,6 +261,7 @@ namespace AstralKin.Meta
 
         void OnDestroy()
         {
+            if (instance == this) instance = null;
             MoodLighting.Cap = MoodLighting.DefaultCap;
             MoodLighting.AddGlow = 0f;
             if (theme != null) Destroy(theme);

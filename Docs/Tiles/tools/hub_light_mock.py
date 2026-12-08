@@ -16,7 +16,8 @@ LT={'Hub_Lamp':[(LAMP,1.3,4.4,1.2,None)],'Hub_LanternString':[(LAMP,.95,3.4,1.0,
     'Hub_StallFruit':[(WARM,.5,2.4,.9,None)],'Hub_StallCloth':[(WARM,.5,2.4,.9,None)],'Hub_Crystals':[((.55,.65,1.0),.55,2.2,.6,(18,20))],
     'Hub_Sapling':[((.45,.85,1.0),.4,1.8,.6,(16,26))],'Hub_StarTree':[((1.0,.85,.55),.35,2.2,.8,None)],'Hub_Mailbox':[]}
 UNLIT=('Hub_NPC_',)
-NOSHADOW={'Hub_Flowers','Hub_Bridge','Hub_Reeds','Hub_Boat','Hub_LanternString','Hub_Laundry','Hub_Fence'}
+NOSHADOW={'Hub_Flowers','Hub_Bridge','Hub_Reeds','Hub_Boat'}
+THIN={'Hub_Lamp':([-1],16),'Hub_Banner':([-1],12),'Hub_Mailbox':([-4],14),'Hub_Signpost':([0],14),'Hub_Sapling':([0],12),'Hub_LanternString':([-30,30],10),'Hub_Laundry':([-37,37],10),'Hub_NPC_Merchant':([0],20),'Hub_NPC_Sage':([0],20)}
 FLAT={'Hub_Campfire','Hub_Fountain','Hub_Portal','Hub_Crystals'}
 def loadset(name):
     m=json.load(open(tiledir+'/'+name+'_Meta.json')); im=Image.open(tiledir+'/'+name+'.png').convert('RGBA')
@@ -58,7 +59,13 @@ for p in props:
     if p.get('flip'): im=im.transpose(Image.FLIP_LEFT_RIGHT)
     bb=im.getbbox(); px=int(p['x']*T-im.width/2); py=int((H-p['y'])*T-bb[3])
     a=np.array(im).astype(np.float32)/255
-    if not p.get('decal') and p['file'] not in NOSHADOW:
+    if p['file'] in THIN:
+        posts,tw=THIN[p['file']]; foot=py+bb[3]
+        for x0 in posts:
+            cx=px+a.shape[1]/2+(-x0 if p.get('flip') else x0); cy=foot+1.5-3.3
+            d=((xx+.5-cx)/(tw/2))**2+((yy+.5-cy)/3.3)**2
+            shade*=np.where(d<=1,1-.42*.62,1)
+    elif not p.get('decal') and p['file'] not in NOSHADOW:
         h_,w_=a.shape[:2]; foot=py+bb[3]
         sq=np.array(Image.fromarray((a[...,3]*255).astype(np.uint8)).resize((w_+4,max(1,round(h_*.28))),Image.NEAREST)).astype(np.float32)/255
         if p.get('flip'): pass

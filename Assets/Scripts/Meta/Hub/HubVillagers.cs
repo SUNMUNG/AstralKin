@@ -171,6 +171,7 @@ namespace AstralKin.Meta
                 dir = 0, restUntil = Time.time + (float)rng.NextDouble() * 2f,
             };
             sr.sprite = dirs[0];
+            HubMoodLighting.AddPersonShadow(go.transform); // 발밑 타원 그림자
             return w;
         }
 
