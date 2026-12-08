@@ -118,12 +118,26 @@ namespace AstralKin.Rooms
             int seed = (int)(roomId * 7919 % int.MaxValue) ^ StableHash(theme.displayName);
             if (theme.landmarks != null && theme.landmarks.Length > 0 && theme.landmarkObstacleChance > 0f)
             {
+                // 12/8 녹이기: 큰 장식물은 화면 한 장에 하나까지, 벽에 가까운 장애물부터 고른다 (방 한가운데 혼자 서지 않게).
+                // 그림(줄여서 56~80픽셀)이 장애물을 덮도록 2칸×2칸 장애물만 쓴다 (3칸짜리는 그림보다 넓어 안 보이는 벽이 생긴다).
                 var lrng = new System.Random(seed ^ 0x1a2b);
+                var cands = new List<int>();
                 for (int n = 0; n < obstacles.Count; n++)
                 {
                     var o = obstacles[n];
-                    // 장식물 그림(70~90픽셀)과 크기가 비슷한 장애물만
-                    if (o.width < 2 * T || o.width > 3 * T || o.height != 2 * T) continue;
+                    if (o.width == 2 * T && o.height == 2 * T) cands.Add(n);
+                }
+                int WallGap(int n)
+                {
+                    var o = obstacles[n];
+                    int ox = w / 2 + o.x, oy = h / 2 + o.y;
+                    return Mathf.Min(Mathf.Min(ox - wall, w - wall - (ox + o.width)), Mathf.Min(oy - wall, h - wall - (oy + o.height)));
+                }
+                cands.Sort((a, b) => WallGap(a) != WallGap(b) ? WallGap(a).CompareTo(WallGap(b)) : a.CompareTo(b));
+                int maxLandmarks = Mathf.Max(1, Mathf.RoundToInt((w * h) / (640f * 360f)));
+                foreach (int n in cands)
+                {
+                    if (asLandmark.Count >= maxLandmarks) break;
                     if (lrng.NextDouble() < theme.landmarkObstacleChance) asLandmark.Add(n);
                 }
             }
@@ -154,7 +168,7 @@ namespace AstralKin.Rooms
             dressing.WallHangings(nx, ny, cellKey);
             dressing.Decals();
             dressing.MidProps();
-            PlaceDecor(theme, w, h, InWallAll);
+            PlaceDecor(theme, w, h, InWallAll, dressing);
             AmbientMotes.Spawn(layer.transform, theme, w, h, seed);
         }
 
@@ -352,7 +366,7 @@ namespace AstralKin.Rooms
             return doorSpots;
         }
 
-        void PlaceDecor(DungeonTheme theme, int w, int h, Func<int, int, bool> inWall)
+        void PlaceDecor(DungeonTheme theme, int w, int h, Func<int, int, bool> inWall, RoomDressing dressing)
         {
             if (theme.decor == null || theme.decor.Length == 0) return;
             float screens = (w * h) / (640f * 360f);
@@ -363,7 +377,7 @@ namespace AstralKin.Rooms
             parent.SetParent(layer.transform, false);
             var doorSpots = DoorSpotsPx(w, h);
 
-            for (int n = 0, tries = 0; n < count && tries < count * 20; tries++)
+            for (int n = 0, tries = 0; n < count && tries < count * 60; tries++)
             {
                 var sprite = theme.decor[rng.Next(theme.decor.Length)];
                 if (sprite == null) continue;
@@ -374,6 +388,12 @@ namespace AstralKin.Rooms
                 bool nearDoor = false;
                 foreach (var d in doorSpots) if (Vector2.Distance(d, new Vector2(x, y)) < 3.5f * T) { nearDoor = true; break; }
                 if (nearDoor) continue;
+                // 12/8 모으기: 벽·장애물 옆이나 큰 장식물·중간 소품 둘레가 아니면 대부분 버린다
+                bool anchored = RoomDressing.NearBlocked(inWall, x, y, T * 3 / 2);
+                if (!anchored)
+                    foreach (var a in dressing.Anchors)
+                        if (Vector2.Distance(new Vector2(a.x, a.y), new Vector2(x, y)) < a.z + 1.5f * T) { anchored = true; break; }
+                if (!anchored && rng.NextDouble() < 0.85) continue;
                 var go = new GameObject(sprite.name);
                 go.transform.SetParent(parent, false);
                 go.transform.localPosition = new Vector3((x - w / 2f) / T, (y - h / 2f) / T, 0f);
