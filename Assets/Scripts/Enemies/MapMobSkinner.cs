@@ -44,7 +44,7 @@ namespace AstralKin.Enemies
             var run = RunDirector.Instance;
             if (run == null || run.CurrentPhase == RunDirector.Phase.Idle) return;
             int floor = run.Floor;
-            if (floor <= 1) return;
+            if (floor < 1) return; // 1맵 근접(별꽃 꼬마)은 목록에 없어서 원래 모션 그림이 그대로 나온다
             var skins = MapMobSkins.Load();
             if (skins == null) return;
             skins.Find(floor, MapMobSkins.RoleOf(enemy), picks);
