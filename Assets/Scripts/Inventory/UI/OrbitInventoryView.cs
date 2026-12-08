@@ -1294,7 +1294,7 @@ namespace AstralKin.Inventory
             dropButton = Button(parent, "Drop", new Vector2(x0 + 88, 72), new Vector2(172, 14), "내려놓기 (동료에게 주기)", ClickDrop, true);
 
             Label(parent, "StashHint", new Vector2(x0, 28), new Vector2(260, 38), TextAnchor.UpperLeft).text =
-                "끌어다 궤도 입구 칸(금빛)에 놓고, 고리를 돌려 옮긴다.\n아이템 수치는 넣은 줄기 끝 스탯으로 들어간다.\n한 줄기에 같은 시너지가 2개 이상이면 시너지 2~5단.\n잠금 버튼: 그 줄기는 고리를 돌려도 그대로 있다.";
+                "끌어다 궤도 입구 칸(금빛)에 놓고, 고리를 돌려 옮긴다.\n아이템 수치는 넣은 줄기 끝 스탯으로 들어간다.\n마주 보는 두 줄기+핵 9칸 한 줄에 같은 시너지 2개부터 2~9단.\n잠금 버튼: 그 줄기는 고리를 돌려도 그대로 있다.";
         }
 
         /// <summary>소모품 칸 하나: 칸 + 키 번호(왼쪽 위) + 쌓인 수(오른쪽 아래).</summary>
