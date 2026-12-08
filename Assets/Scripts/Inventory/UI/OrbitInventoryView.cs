@@ -43,7 +43,8 @@ namespace AstralKin.Inventory
         static readonly string[] RingNames = { "바깥", "둘째", "셋째", "안쪽", "핵" };
         const int CoreIndex = OrbitInventory.Rings; // 핵의 고리 번호
         // 12/2 NK: 줄기 끝 기본 스탯 (예전 별·달·오로라·성운·태양·공허 시너지 이름 자리)
-        static readonly string[] AxisNames = { "공속", "물리 공격력", "마법 공격력", "방어력", "치명타 확률", "행운" };
+        // 12/8 NK: 줄기는 일반 시너지 이름(혜성·초신성…)으로 부른다. 줄기 끝 스탯 이름(공속·물리 공격력…)은 화면에서 뺐다 (설명창에만 AxisLongNames)
+        static readonly string[] AxisNames = SpokeSynergies.Names;
         static readonly string[] AxisLongNames = { "공격 속도", "물리 공격력", "마법 공격력", "방어력 (받는 피해 -%)", "치명타 확률", "행운" };
         static readonly string[] SynergyNames = { "별 시너지", "달 시너지", "오로라 시너지", "성운 시너지", "태양 시너지", "공허 시너지" };
         static readonly string[] GradeNames = { "일반", "희귀", "전설", "신화" };
@@ -822,13 +823,13 @@ namespace AstralKin.Inventory
                 float mul = orbit.SpokeMultiplier(a);
                 bool bingo = mul > 1f;
                 bool isLocked = orbit.IsSpokeLocked(a);
-                // 맨 윗줄: 줄기 일반 시너지 이름 (12/8 NK). 아이템 2개 이상이면 금색 + 단계, 아니면 회색 + 개수
+                // 줄기 일반 시너지 이름 (12/8 NK). 아이템 2개 이상이면 금색 + 단계, 아니면 회색 + 개수
                 int spokeTier = orbit.SpokeSynergyTier(a);
                 string synergyLine = spokeTier > 0
                     ? $"<color=#{HighlightHex}>{SpokeSynergies.Names[a]} {spokeTier}단</color>"
                     : $"<color=#{LockedSynergyHex}>{SpokeSynergies.Names[a]} {orbit.SpokeItemCount(a)}/{SpokeSynergies.MinTier}</color>";
-                string axisName = a == gate ? $"<color=#{GateHex}>입구</color> {AxisNames[a]}" : AxisNames[a];
-                axisLabels[a].text = $"{synergyLine}\n{axisName}\n+{inventory.AxisPercent((OrbitAxis)a):0.#}%" + (bingo ? $" ×{mul:0.##}" : "");
+                // 12/8 NK: 줄기 끝에는 일반 시너지 이름만 (스탯 이름·수치 글자는 뺐다). 입구 줄기는 위에 "입구"를 붙인다
+                axisLabels[a].text = a == gate ? $"<color=#{GateHex}>입구</color>\n{synergyLine}" : synergyLine;
                 axisLabels[a].color = bingo ? Highlight : TextColor;
                 spokeLines[a].color = bingo ? new Color(Highlight.r, Highlight.g, Highlight.b, 0.8f) : SpokeLine;
                 var lb = lockButtons[a];
@@ -1211,7 +1212,7 @@ namespace AstralKin.Inventory
                 var button = hit.gameObject.AddComponent<UI.Button>();
                 button.transition = UI.Selectable.Transition.None;
                 button.onClick.AddListener(() => ClickAxis(spoke));
-                // 세 줄: 줄기 일반 시너지 이름 (12/8 NK) / 줄기 스탯 이름 / 수치
+                // 줄기 끝 글자: 일반 시너지 이름과 단계 (입구 줄기는 위에 "입구", 12/8 NK)
                 axisLabels[s] = Label(hit.rectTransform, "Axis" + s, Vector2.zero, new Vector2(60, 32), TextAnchor.MiddleCenter);
                 bool upper = s == 1 || s == OrbitInventory.Spokes - 1;
                 var lockPos = s == 0 ? pos + new Vector2(32, -6)
