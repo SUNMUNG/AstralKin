@@ -58,6 +58,8 @@ namespace AstralKin.Inventory
         static readonly Color Highlight = Hex(0xF0BE55);
         /// <summary>TEMP: 다른 시너지가 켜져 있어서 잠긴 시너지 이름 색.</summary>
         static readonly Color LockedSynergyText = new Color(0.55f, 0.55f, 0.62f, 1f);
+        static readonly string HighlightHex = ColorUtility.ToHtmlStringRGB(Highlight);
+        static readonly string LockedSynergyHex = ColorUtility.ToHtmlStringRGB(LockedSynergyText);
         static readonly Color Selected = Hex(0x92E8FA);
         static readonly Color LockColor = Hex(0xC9695B);
         static readonly Color BoostColor = Hex(0x6FBF73);   // 자리 효과를 받는 칸
@@ -802,7 +804,12 @@ namespace AstralKin.Inventory
                 float mul = orbit.SpokeMultiplier(a);
                 bool bingo = mul > 1f;
                 bool isLocked = orbit.IsSpokeLocked(a);
-                axisLabels[a].text = $"{AxisNames[a]}\n+{inventory.AxisPercent((OrbitAxis)a):0.#}%" + (bingo ? $" ×{mul:0.##}" : "");
+                // 맨 윗줄: 줄기 일반 시너지 이름 (12/8 NK). 아이템 2개 이상이면 금색 + 단계, 아니면 회색 + 개수
+                int spokeTier = orbit.SpokeSynergyTier(a);
+                string synergyLine = spokeTier > 0
+                    ? $"<color=#{HighlightHex}>{SpokeSynergies.Names[a]} {spokeTier}단</color>"
+                    : $"<color=#{LockedSynergyHex}>{SpokeSynergies.Names[a]} {orbit.SpokeItemCount(a)}/{SpokeSynergies.MinTier}</color>";
+                axisLabels[a].text = $"{synergyLine}\n{AxisNames[a]}\n+{inventory.AxisPercent((OrbitAxis)a):0.#}%" + (bingo ? $" ×{mul:0.##}" : "");
                 axisLabels[a].color = bingo ? Highlight : TextColor;
                 spokeLines[a].color = bingo ? new Color(Highlight.r, Highlight.g, Highlight.b, 0.8f) : SpokeLine;
                 var lb = lockButtons[a];
@@ -966,15 +973,20 @@ namespace AstralKin.Inventory
             return text;
         }
 
-        /// <summary>줄기 끝 스탯 설명.</summary>
+        /// <summary>줄기 설명: 줄기 일반 시너지 (12/8 NK) + 줄기 끝 스탯. 설명창이 여섯 줄 남짓이라 짧게 쓴다.</summary>
         static string AxisText(PlayerInventory inventory, int spoke)
         {
             var orbit = inventory.Orbit;
             float mul = orbit.SpokeMultiplier(spoke);
-            string text = $"{AxisLongNames[spoke]} 줄기  [+{inventory.AxisPercent((OrbitAxis)spoke):0.#}%]";
-            text += "\n이 줄기 네 고리 칸에 넣은 아이템 수치의 합이 이 스탯으로 들어간다";
-            text += mul > 1f ? $"\n빙고 ×{mul:0.##} 적용 중" : "\n네 칸이 같은 시너지면 빙고 ×1.2 (핵까지 같으면 ×1.44)";
-            text += orbit.IsSpokeLocked(spoke) ? "\n잠긴 줄기: 고리를 돌려도 움직이지 않는다" : "";
+            int count = orbit.SpokeItemCount(spoke);
+            int tier = orbit.SpokeSynergyTier(spoke);
+            string text = $"{SpokeSynergies.Names[spoke]} 줄기 시너지  [{(tier > 0 ? tier + "단" : "꺼짐")} · {count}/{OrbitInventory.Rings}칸]";
+            text += tier > 0 ? $"\n지금 {tier}단: {SpokeSynergies.EffectText(spoke, tier)}"
+                : "\n아이템 종류 상관없이 이 줄기에 2개 이상이면 켜진다";
+            int next = tier > 0 ? tier + 1 : SpokeSynergies.MinTier;
+            if (next <= SpokeSynergies.MaxTier) text += $"\n{next}개: {SpokeSynergies.EffectText(spoke, next)}";
+            text += $"\n줄기 스탯: {AxisLongNames[spoke]} +{inventory.AxisPercent((OrbitAxis)spoke):0.#}%" + (mul > 1f ? $" (빙고 ×{mul:0.##})" : "");
+            if (orbit.IsSpokeLocked(spoke)) text += "\n잠긴 줄기: 고리를 돌려도 움직이지 않는다";
             if ((OrbitAxis)spoke == OrbitAxis.Luck)
             {
                 // 행운의 쓰임새 (테스트 기획 Q15)
@@ -1172,16 +1184,17 @@ namespace AstralKin.Inventory
             {
                 int spoke = s;
                 Vector2 pos = Polar(RingDiscRadius[0] + 18f, s);
-                var hit = Box(parent, "AxisButton" + s, pos - new Vector2(30, 12), new Vector2(60, 24), new Color(0, 0, 0, 0));
+                var hit = Box(parent, "AxisButton" + s, pos - new Vector2(30, 16), new Vector2(60, 32), new Color(0, 0, 0, 0));
                 hit.raycastTarget = true;
                 var button = hit.gameObject.AddComponent<UI.Button>();
                 button.transition = UI.Selectable.Transition.None;
                 button.onClick.AddListener(() => ClickAxis(spoke));
-                axisLabels[s] = Label(hit.rectTransform, "Axis" + s, Vector2.zero, new Vector2(60, 24), TextAnchor.MiddleCenter);
+                // 세 줄: 줄기 일반 시너지 이름 (12/8 NK) / 줄기 스탯 이름 / 수치
+                axisLabels[s] = Label(hit.rectTransform, "Axis" + s, Vector2.zero, new Vector2(60, 32), TextAnchor.MiddleCenter);
                 bool upper = s == 1 || s == OrbitInventory.Spokes - 1;
                 var lockPos = s == 0 ? pos + new Vector2(32, -6)
                     : s == OrbitInventory.Spokes / 2 ? pos + new Vector2(-62, -6)
-                    : pos + new Vector2(-15, upper ? 14 : -26);
+                    : pos + new Vector2(-15, upper ? 17 : -29);
                 lockButtons[s] = Button(parent, "LockButton" + s, lockPos, new Vector2(30, 11), "잠금", () => ClickLock(spoke), true);
             }
             // 특수 시너지 단계 목록 (궤도 오른쪽 아래, 누르면 단계별 효과 설명)

@@ -24,6 +24,9 @@ namespace AstralKin.Inventory
     /// - 인장(그 캐릭터에게 효과가 있는 직업 전용 아이템)은 어느 시너지로도 센다 (와일드).
     /// - 시너지는 한 번에 하나만 켜진다 (12/4 NK): 처음 2단이 된 시너지가 켜지고, 그 시너지가 꺼질 때까지 나머지는 잠긴다 (ActiveSynergy).
     ///
+    /// 줄기 일반 시너지 (12/8 NK, SpokeSynergies): 줄기마다 하나씩 정해져 있고, 그 줄기 네 고리 칸에 아이템이 2개 이상이면 켜진다.
+    /// 특수 시너지와 따로 센다 (여섯 줄기 모두 동시에 켜질 수 있다).
+    ///
     /// 줄기 잠금 (돌리기 잠금):
     /// - 잠긴 줄기의 칸은 고리를 돌려도 움직이지 않고, 나머지 칸이 건너뛰며 돈다. 잠긴 아이템은 뺄 수 없다 (상점에서도).
     /// - 줄기마다 잠금 버튼으로 언제든 잠그고 풀 수 있다 (무료).
@@ -509,6 +512,24 @@ namespace AstralKin.Inventory
 
         /// <summary>그 태그 시너지의 단계 (0 = 없음, 2~5).</summary>
         public int SynergyTier(ItemTag tag) => SynergyTier(SynergyIndex(tag));
+
+        // ---- 줄기 일반 시너지 (12/8 NK, SpokeSynergies) ----
+
+        /// <summary>그 줄기 네 고리 칸에 들어 있고 지금 캐릭터에게 효과가 있는 아이템 수 (핵은 세지 않는다).</summary>
+        public int SpokeItemCount(int spoke)
+        {
+            if (spoke < 0 || spoke >= Spokes) return 0;
+            int n = 0;
+            for (int r = 0; r < Rings; r++) if (ActiveAt(r, spoke) != null) n++;
+            return n;
+        }
+
+        /// <summary>그 줄기 일반 시너지의 단계 (0 = 꺼짐, 2~4 = 아이템 수). 특수 시너지의 "하나만" 규칙과 상관없다.</summary>
+        public int SpokeSynergyTier(int spoke)
+        {
+            int n = SpokeItemCount(spoke);
+            return n >= SpokeSynergies.MinTier ? Math.Min(n, SpokeSynergies.MaxTier) : 0;
+        }
 
         // ---- 신화: 핵에서 깨어남 (테스트 기획 Q14) ----
 
