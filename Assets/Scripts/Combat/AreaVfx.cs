@@ -38,7 +38,7 @@ namespace AstralKin.Combat
                 v.sr.sprite = ProceduralSprites.Disc(32); // TEMP: 그림이 없을 때
                 v.sr.color = color;
             }
-            v.sr.sortingOrder = -40; // 바닥 쪽 (캐릭터 아래)
+            v.sr.sortingOrder = -30990; // 바닥(-32000~)과 적 예고 장판(-31000) 바로 위, 캐릭터(y 정렬, 약 -6000대)보다 아래
             v.color = color;
             v.life = life;
             v.follow = follow;

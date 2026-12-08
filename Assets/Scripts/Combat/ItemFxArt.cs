@@ -6,7 +6,7 @@ namespace AstralKin.Combat
     /// <summary>
     /// 아이템 효과 이펙트 그림 (12/8, PixelLab 이펙트 도구로 만든 1차 그림).
     /// 그림: Assets/Art/Effects/Items/Resources/ItemFx/ (README_TEMP.md에 출처·크기).
-    /// 장판(AreaVfx)·고리(RingBurstVfx.SpawnItem)·폭발(PlayBurst)·유성(MeteorStrike)·별 폭발(혜성 별, PlayStarFlash)이 쓴다.
+    /// 장판(AreaVfx)·고리(RingBurstVfx.SpawnItem)·폭발(PlayBurst)·유성(MeteorStrike)·별 폭발(혜성 별, PlayStarFlash)·검술교본 검기(DressItemWave)가 쓴다.
     /// 그림 파일이 없으면 null을 돌려주고, 부르는 쪽은 예전 임시 도형을 그대로 쓴다.
     /// TEMP: 크기는 그림을 게임 반지름에 맞춰 늘이고 줄인다 (정수배 아님). 크기별 그림은 나중에 다시 뽑는다.
     /// </summary>
@@ -129,6 +129,48 @@ namespace AstralKin.Combat
             if (fx == null) RingBurstVfx.Spawn(position, size, color, fallbackLife);
         }
 
+        // ---- 검술교본 검기 ----
+        // 별의아이 R 검기 그림(96x96, 8칸)을 보라색으로 바꾼 것. 0·22.5·45·67.5도 4장을 90도씩 돌려 16방향을 낸다.
+        static readonly string[] WaveAngles = { "a0", "a22", "a45", "a67" };
+        static Sprite[][] itemWave;
+        static bool itemWaveLoaded;
+
+        /// <summary>검술교본 검기 그림 4방향. 하나라도 없으면 null.</summary>
+        public static Sprite[][] ItemWaveFrames
+        {
+            get
+            {
+                if (itemWaveLoaded) return itemWave;
+                itemWaveLoaded = true;
+                var sets = new Sprite[4][];
+                for (int i = 0; i < 4; i++)
+                {
+                    sets[i] = Frames(new Sheet("itemwave_" + WaveAngles[i], 96, 96, 8, 3, 15f, 48f, 48f, 96f));
+                    if (sets[i] == null) return null;
+                }
+                itemWave = sets;
+                return itemWave;
+            }
+        }
+
+        /// <summary>
+        /// 검술교본 검기에 그림을 입힌다: 코드 도형은 끄고, 검기를 따라다니며 그림을 재생한다.
+        /// baseScale = 이 검기의 기본 크기 (그림은 이 크기일 때 1배). 그림이 없으면 false (도형 그대로).
+        /// </summary>
+        public static bool DressItemWave(CrescentWave wave, float baseScale, bool remote)
+        {
+            if (wave == null) return false;
+            var sheets = ItemWaveFrames;
+            if (sheets == null) return false;
+            var old = wave.GetComponent<SpriteRenderer>();
+            int layer = old != null ? old.sortingLayerID : 0;
+            if (old != null) old.enabled = false;
+            var go = new GameObject("ItemWave art");
+            float scale = wave.transform.localScale.x / Mathf.Max(0.01f, baseScale);
+            go.AddComponent<WaveArtFollower>().Init(wave, sheets, layer, scale, remote);
+            return true;
+        }
+
         /// <summary>별 폭발 시작 섬광.</summary>
         public static void PlayStarFlash(Vector2 position, float alpha = 1f)
         {
@@ -175,6 +217,45 @@ namespace AstralKin.Combat
             int i = Mathf.FloorToInt(time * fps);
             if (!loop && i >= frames.Length) { Destroy(gameObject); return; }
             sr.sprite = frames[((i % frames.Length) + frames.Length) % frames.Length];
+        }
+    }
+
+    /// <summary>날아가는 검기 하나를 따라다니며 16방향 그림을 재생한다. 검기가 사라지면 같이 사라진다.</summary>
+    public class WaveArtFollower : MonoBehaviour
+    {
+        const float PPU = 32f;
+        CrescentWave wave;
+        Sprite[][] sheets;
+        SpriteRenderer sr;
+        float born;
+        bool remote;
+
+        public void Init(CrescentWave w, Sprite[][] s, int layer, float scale, bool fromRemote)
+        {
+            wave = w; sheets = s; born = Time.time; remote = fromRemote;
+            sr = gameObject.AddComponent<SpriteRenderer>();
+            sr.sortingLayerID = layer;
+            transform.localScale = Vector3.one * Mathf.Max(0.1f, scale);
+            LateUpdate();
+        }
+
+        void LateUpdate()
+        {
+            if (wave == null) { Destroy(gameObject); return; }
+            Vector2 v = wave.Velocity;
+            Vector3 p = wave.transform.position;
+            // 16방향 중 가장 가까운 방향: 0·22.5·45·67.5도 그림을 90도씩 돌려 쓴다 (90도 회전은 픽셀이 뭉개지지 않는다).
+            int k = ((Mathf.RoundToInt(Mathf.Atan2(v.y, v.x) * Mathf.Rad2Deg / 22.5f) % 16) + 16) % 16;
+            var frames = sheets[k % 4] ?? sheets[0];
+            sr.sprite = frames[Mathf.FloorToInt((Time.time - born) * 15f) % frames.Length];
+            transform.rotation = Quaternion.Euler(0f, 0f, 90f * (k / 4));
+            transform.position = new Vector3(Mathf.Round(p.x * PPU) / PPU, Mathf.Round(p.y * PPU) / PPU, p.z);
+            // 검기는 몸 높이(발에서 0.6유닛 위)로 날아간다. 발 자리 기준으로 캐릭터·적과 앞뒤를 가린다.
+            sr.sortingOrder = Mathf.RoundToInt(-(p.y - 0.6f) * 32f) + 1;
+            // 다른 사람이 쏜 검기면 옵션 '다른 사람 이펙트'를 따른다.
+            float a = remote ? OtherPlayerFx.Alpha : 1f;
+            sr.enabled = a > 0f;
+            sr.color = new Color(1f, 1f, 1f, a);
         }
     }
 }

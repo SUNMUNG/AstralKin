@@ -38,7 +38,7 @@ namespace AstralKin.Combat
             m.sr = go.AddComponent<SpriteRenderer>();
             m.sr.sprite = ProceduralSprites.Circle(32); // TEMP: 유성 이펙트 그림으로 교체
             m.sr.color = new Color(1f, 0.85f, 0.4f, 0f);
-            m.sr.sortingOrder = -50;
+            m.sr.sortingOrder = -30995; // 바닥 예고 자리 (캐릭터보다 아래). 예전 -50은 던전 방에서 캐릭터 위에 그려졌다
             m.telegraph = telegraph;
             m.radius = radius;
             m.damage = damage;
