@@ -9,12 +9,17 @@ namespace AstralKin.Rooms
     /// DungeonSkin이 벽·바닥 타일을 칠한 다음 부른다. 모든 자리는 방 번호로 정해서 모든 PC에서 같다. 충돌은 만들지 않는다.
     /// 방마다 테마 목록에서 일부(roomPickFraction)만 골라 써서, 같은 맵 안에서도 방마다 분위기가 달라진다.
     /// 좌표는 방 왼쪽 아래 기준 픽셀.
+    /// 바닥에 녹이기 (SH 12/8, 사용자 "혼자 노는 느낌"): 그림 파일은 맵 바닥 색으로 맞추고 줄여 두었다 (Docs/Tiles/tools/prop_blend.py).
+    /// 여기서는 소품을 벽·장애물·큰 장식물 옆에 모으고(넓은 바닥 한가운데에는 잘 안 놓는다), 그림 모양을 납작하게 눌러
+    /// 발밑에 붙는 그림자를 깔고, 빛은 방마다 하나만 켠다.
     /// </summary>
     class RoomDressing
     {
         const int T = Room.PixelsPerUnit;
         const int OrderDecal = -31997;
         const int OrderGlow = -31996;
+        /// <summary>발밑 그림자는 바닥 바로 위 (캐릭터·소품보다 항상 아래). 뒤에 선 캐릭터 발을 덮지 않는다.</summary>
+        const int OrderShadow = -31995;
 
         readonly DungeonTheme theme;
         readonly Transform parent;
@@ -22,7 +27,30 @@ namespace AstralKin.Rooms
         readonly System.Random rng;
         readonly Func<int, int, bool> blocked;
         readonly List<Vector2> doorSpots;
+        readonly Room room;
         readonly List<Vector3> taken = new List<Vector3>(); // x, y, 반지름 (픽셀)
+        bool glowUsed; // 빛(밝은 것)은 방마다 하나만
+
+        /// <summary>소품을 모을 기준 자리 (큰 장식물·중간 소품 발밑, 픽셀). 작은 소품(DungeonSkin.PlaceDecor)이 이 둘레에 모인다.</summary>
+        public IReadOnlyList<Vector3> Anchors => taken;
+
+        /// <summary>가까운 곳(반지름 r 픽셀 안)에 벽·장애물이 있는지. 소품을 벽 옆에 모으는 데 쓴다.</summary>
+        public static bool NearBlocked(Func<int, int, bool> blocked, int x, int y, int r)
+        {
+            for (int k = 0; k < 8; k++)
+            {
+                float a = k * Mathf.PI / 4f;
+                if (blocked(x + Mathf.RoundToInt(Mathf.Cos(a) * r), y + Mathf.RoundToInt(Mathf.Sin(a) * r))) return true;
+            }
+            return false;
+        }
+
+        bool NearAnchor(int x, int y, float r)
+        {
+            foreach (var t in taken) if (Vector2.Distance(new Vector2(t.x, t.y), new Vector2(x, y)) < r + t.z) return true;
+            return false;
+        }
+
         readonly Material moodProps; // 분위기 조명 재질 (조명을 안 쓰는 테마면 null)
 
         static Sprite glowSprite, shadowSprite;
@@ -35,6 +63,7 @@ namespace AstralKin.Rooms
             this.blocked = blocked;
             rng = new System.Random(seed ^ 0x6d2f);
             doorSpots = skin.DoorSpotsPx(w, h);
+            room = skin.Room;
             moodProps = MoodLighting.MaterialFor(theme, false);
             parent = new GameObject("Dressing").transform;
             parent.SetParent(layer, false);
@@ -92,7 +121,8 @@ namespace AstralKin.Rooms
 
         void Glow(DungeonTheme.DressingItem item, float x, float y, bool flip)
         {
-            if (item.glow.a <= 0f || item.glowRadius <= 0f) return;
+            if (item.glow.a <= 0f || item.glowRadius <= 0f || glowUsed) return;
+            glowUsed = true;
             if (glowSprite == null)
             {
                 const int S = 64;
@@ -117,9 +147,24 @@ namespace AstralKin.Rooms
             sr.transform.localScale = Vector3.one * item.glowRadius;
         }
 
-        /// <summary>발밑 그림자. 타원의 아래 끝이 그림 발밑(y)보다 1px 아래에 오게 놓는다.
-        /// 타원 가운데를 발밑에 두면 아래 절반이 그림 앞으로 삐져나와 물건이 떠 보인다 (빛은 위쪽 앞에서).</summary>
-        void Shadow(float x, float y, float width, int order)
+        /// <summary>
+        /// 발밑에 붙는 그림자 (12/8): 그림 모양을 그대로 납작하게(키 28%) 눌러 남색으로 칠하고, 그 아래 1/4만 발밑 앞으로 보이게 깐다.
+        /// 물건 아래 가장자리와 이어져서 떠 보이지 않는다 (떨어진 타원 그림자는 물건이 떠 보였다). 안쪽에 아주 옅은 타원을 하나 더 깐다.
+        /// </summary>
+        void Shadow(Sprite sprite, float x, float y, bool flip)
+        {
+            Ao(x, y, sprite.rect.width * 0.5f);
+            float sh = sprite.rect.height * ContactSquash;
+            var sr = Put("Shadow", sprite, x, y - sh * 0.25f, OrderShadow, flip);
+            sr.color = ContactColor;
+            sr.transform.localScale = new Vector3((sprite.rect.width + 4f) / sprite.rect.width, ContactSquash, 1f);
+        }
+
+        const float ContactSquash = 0.28f;
+        static readonly Color ContactColor = new Color(1f / 255f, 4f / 255f, 33f / 255f, 0.55f);
+
+        /// <summary>아주 옅은 바닥 어둠. 타원 아래 끝이 발밑보다 1px 아래 (앞으로 삐져나오지 않게).</summary>
+        void Ao(float x, float y, float width)
         {
             if (shadowSprite == null)
             {
@@ -130,15 +175,15 @@ namespace AstralKin.Rooms
                 for (int i = 0; i < W; i++)
                 {
                     float dx = (i + 0.5f - W / 2f) / (W / 2f), dy = (j + 0.5f - H / 2f) / (H / 2f);
-                    px[j * W + i] = new Color32(6, 6, 29, (byte)(dx * dx + dy * dy <= 1f ? 110 : 0));
+                    px[j * W + i] = new Color32(6, 6, 29, (byte)(dx * dx + dy * dy <= 1f ? 60 : 0));
                 }
                 tex.SetPixels32(px);
                 tex.Apply();
                 shadowSprite = Sprite.Create(tex, new Rect(0, 0, W, H), new Vector2(0.5f, 0f), T);
                 shadowSprite.name = "DressingShadow (runtime)";
             }
-            var sr = Put("Shadow", shadowSprite, x, y - 1, order - 1, false);
-            sr.transform.localScale = new Vector3(width * 0.95f / 32f, 1f, 1f);
+            var sr = Put("Ao", shadowSprite, x, y - 1, OrderShadow, false);
+            sr.transform.localScale = new Vector3(width / 32f, 0.6f, 1f);
         }
 
         bool NearDoor(float x, float y)
@@ -178,7 +223,8 @@ namespace AstralKin.Rooms
                 bool flip = rng.Next(2) == 0;
                 var sr = PutArt(item.sprite, x, y - 2, 0, flip);
                 sr.sortingOrder = OrderAt(sr.transform);
-                Shadow(x, y - 2, Mathf.Max(o.width, item.sprite.rect.width), sr.sortingOrder);
+                Shadow(item.sprite, x, y - 2, flip);
+                if (room != null) room.FitObstacleCollider(o, item.sprite.rect.width); // 그림 옆 안 보이는 벽 없애기
                 Glow(item, x, y, flip);
                 MoodLightAt(item, x, y - 2, flip);
                 taken.Add(new Vector3(x, y + o.height / 2f, Mathf.Max(o.width, o.height) * 0.6f));
@@ -250,17 +296,20 @@ namespace AstralKin.Rooms
             var items = Pick(theme.midProps);
             if (items.Count == 0 || theme.midPropsPerScreen <= 0f) return;
             int count = Mathf.RoundToInt(theme.midPropsPerScreen * Screens);
-            for (int n = 0, tries = 0; n < count && tries < count * 30; tries++)
+            for (int n = 0, tries = 0; n < count && tries < count * 80; tries++)
             {
                 var item = items[rng.Next(items.Count)];
                 if (item.sprite == null) continue;
                 int sw = Mathf.CeilToInt(item.sprite.rect.width), sh = Mathf.CeilToInt(item.sprite.rect.height);
                 int x = rng.Next(T, w - T), y = rng.Next(T, h - T);
                 if (!FitsFloor(x, y, sw, sh) || NearDoor(x, y) || Overlaps(x, y, sw * 0.6f)) continue;
+                // 모으기: 벽·장애물(1.5칸 안)이나 이미 놓은 소품 옆이 아니면 대부분 버린다 (넓은 바닥 한가운데에 혼자 서지 않게)
+                bool anchored = NearBlocked(blocked, x, y, T * 3 / 2) || NearAnchor(x, y, sw * 0.9f);
+                if (!anchored && rng.NextDouble() < 0.9) continue;
                 bool flip = rng.Next(2) == 0;
                 var sr = PutArt(item.sprite, x, y, 0, flip);
                 sr.sortingOrder = OrderAt(sr.transform);
-                Shadow(x, y, sw, sr.sortingOrder);
+                Shadow(item.sprite, x, y, flip);
                 Glow(item, x, y, flip);
                 MoodLightAt(item, x, y, flip);
                 taken.Add(new Vector3(x, y, sw * 0.6f));

@@ -63,13 +63,14 @@ namespace AstralKin.GameUI
         RectTransform root, plates, mine;
         Sprite white;
         MenuKit kit;
-        Image noticePlate, bossRibbon, coinIcon;
+        Image noticePlate, bossRibbon;
+        MenuKit.Chip currencyChip;
         string bossRibbonText;
         RectTransform bossRect;
 
         // 내 카드
         Image portrait, healthFill, stardustFill;
-        Text nameText, tierText, healthText, stardustText, currencyText, noticeText;
+        Text nameText, tierText, healthText, stardustText, noticeText;
         Image[] dashPips = new Image[0];
         Image dashRecharge;
         Slot qSlot, eSlot, rSlot;
@@ -178,12 +179,8 @@ namespace AstralKin.GameUI
             for (int i = 0; i < MaxAllies; i++) allyCards[i] = BuildAllyCard(i);
 
             // 오른쪽 위, 지도 왼쪽 셋째 줄: 재화 (첫째·둘째 줄은 MapView의 판 정보와 안내)
-            currencyText = Label(mine, "CurrencyText", new Vector2(RefWidth - 96 - 300, RefHeight - 46), new Vector2(300, 12), TextAnchor.MiddleRight, UiFont.Body);
-            currencyText.color = Gold;
-            // 재화 아이콘 (12/8 SH, TEMP 그림): 글자 바로 왼쪽
-            coinIcon = Box(mine, "CurrencyIcon", new Vector2(RefWidth - 96 - 14, RefHeight - 46), new Vector2(12, 12), Color.white);
-            coinIcon.sprite = kit.Art != null ? kit.Art.coinIcon : null;
-            coinIcon.enabled = coinIcon.sprite != null;
+            // 12/8 SH: 재화 판 (금테 판 + 픽셀랩 동전 아이콘 + 숫자). 오른쪽 끝을 지도 판 왼쪽에 맞춘다
+            currencyChip = kit.CurrencyChip(mine, "Currency", RefWidth - 96, RefHeight - 54, true, kit.Art != null ? kit.Art.coinIcon : null, Gold);
 
             // 위 가운데: 잠깐 뜨는 알림 (Notice). 글 길이에 맞춘 금테 알림판 위에 쓴다.
             noticePlate = kit.Toast(root, "NoticePlate", new Vector2(RefWidth / 2 - 60, RefHeight - 50), new Vector2(120, 20));
@@ -310,13 +307,7 @@ namespace AstralKin.GameUI
                     noticePlate.rectTransform.sizeDelta = new Vector2(w, 20);
                 }
             }
-            string currency = $"재화 {RunCurrency.Amount:#,0}";
-            if (currencyText.text != currency)
-            {
-                currencyText.text = currency;
-                if (coinIcon.enabled)
-                    coinIcon.rectTransform.anchoredPosition = new Vector2(RefWidth - 96 - Mathf.Ceil(currencyText.preferredWidth) - 15, RefHeight - 46);
-            }
+            currencyChip.Set($"{RunCurrency.Amount:#,0}");
             UpdateAllies();
             bool bound = Bind();
             if (mine.gameObject.activeSelf != bound) mine.gameObject.SetActive(bound);
