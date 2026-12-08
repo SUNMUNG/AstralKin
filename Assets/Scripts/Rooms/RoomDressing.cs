@@ -180,7 +180,7 @@ namespace AstralKin.Rooms
         static readonly Color CastColor = new Color(1f / 255f, 4f / 255f, 33f / 255f, 0.34f);
         const float BaseWidth = 0.84f;
         const float BaseHeightPx = 6f;
-        const float BaseAlpha = 0.36f;
+        const float BaseAlpha = 0.45f;
 
         /// <summary>발밑 타원. below = 타원 아래 끝이 발밑보다 몇 px 아래인지, alpha = 진하기, yScale = 12px 기준 키 배율.</summary>
         void Ao(float x, float y, float width, float alpha, float yScale, float below)
