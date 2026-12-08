@@ -47,10 +47,15 @@ namespace AstralKin.Combat
         public static Sheet Ring(Color c) => new Sheet("ring_A_" + ColorName(c), 112, 72, 9, 3, 24f, 56f, 38f, 107f);
         /// <summary>폭발 C '별빛 충격파' (한 번). 바닥 파동 폭 약 108px.</summary>
         public static readonly Sheet Burst = new Sheet("burst_C", 116, 66, 12, 4, 16f, 58f, 34f, 108f);
-        /// <summary>유성 B '별똥별' (한 번). 떨어지는 별 + 착지 별빛·파동. 파동 폭 약 108px.</summary>
-        public static readonly Sheet Meteor = new Sheet("meteor_B", 122, 132, 12, 4, 12f, 58f, 104f, 108f);
-        /// <summary>유성 B에서 땅에 닿는 칸 (0부터). 이 칸이 예고가 끝나는 순간에 오게 맞춘다.</summary>
-        public const int MeteorImpactFrame = 5;
+        /// <summary>
+        /// 황금 유성 (12/9, 한 번, 1.8초). 공중 시트: 떨어지는 별·섬광·불꽃 폭발·불티·돌 조각·연기 (캐릭터 위에 그린다).
+        /// 기준점 = 떨어지는 자리. 크기 기준 폭 80px (구덩이 56px와 흙먼지 124px 사이) → 반지름 1.25칸일 때 1배.
+        /// </summary>
+        public static readonly Sheet Meteor = new Sheet("fx_meteor_air", 136, 143, 36, 6, 20f, 58f, 124f, 80f);
+        /// <summary>황금 유성 바닥 시트: 데워지는 땅(예고)·구덩이·균열·그을음·흙먼지 (캐릭터 아래에 그린다). 공중 시트와 같은 칸 수·속도.</summary>
+        public static readonly Sheet MeteorGround = new Sheet("fx_meteor_ground", 128, 57, 36, 6, 20f, 68f, 27f, 80f);
+        /// <summary>황금 유성에서 땅에 닿는 칸 (0부터). 이 칸이 예고가 끝나는 순간에 오게 맞춘다.</summary>
+        public const int MeteorImpactFrame = 10;
         /// <summary>별 폭발 시작 섬광 (별 폭발 C의 앞 2칸).</summary>
         public static readonly Sheet StarFlash = new Sheet("starburst_flash", 48, 48, 2, 2, 16f, 24f, 24f, 48f);
 

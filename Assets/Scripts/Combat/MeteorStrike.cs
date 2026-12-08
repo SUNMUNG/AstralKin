@@ -7,8 +7,8 @@ namespace AstralKin.Combat
     /// <summary>
     /// 궁극기 R의 유성 하나: 떨어질 자리를 잠깐 보여 준 뒤(예고) 범위 피해를 준다.
     /// cosmetic이면 보여 주기만 하고 피해는 주지 않는다 (멀티에서 다른 사람이 쓴 궁극기).
-    /// 12/8: 떨어지는 그림은 ItemFxArt 유성 B '별똥별'. 땅에 닿는 칸이 예고가 끝나는 순간에 오게 맞춘다.
-    /// 예고 원판(금색)은 아직 임시 도형이고, 그림이 없으면 착지 섬광도 예전 원판으로 낸다.
+    /// 12/9: 그림은 ItemFxArt '황금 유성' 두 장 (공중 = 캐릭터 위, 바닥 = 캐릭터 아래). 땅에 닿는 칸이 예고가 끝나는 순간에 오게 맞춘다.
+    /// 그림이 있으면 예고 원판은 감추고 그림 속 '데워지는 땅'이 예고를 대신한다. 그림이 없으면 예전 원판(임시 도형)을 그대로 쓴다.
     /// </summary>
     public class MeteorStrike : MonoBehaviour
     {
@@ -63,15 +63,21 @@ namespace AstralKin.Combat
                 if (time >= telegraph - lead)
                 {
                     artSpawned = true;
-                    // TEMP: 크기는 반지름에 맞춰 늘이고 줄임 (작은 유성도 보이게 0.75배 아래로는 줄이지 않음)
+                    // TEMP: 크기는 반지름에 맞춰 늘이고 줄임 (작은 유성도 보이게 0.75배 아래로는 줄이지 않음).
+                    // 정수배에 가까우면 정수배로 맞춰 픽셀이 뭉개지지 않게 한다 (R 유성 반지름 1.2 → 1배, 거대 유성 2.6 → 2배).
                     float scale = Mathf.Max(0.75f, ItemFxArt.Meteor.ScaleFor(radius * 2f));
+                    float whole = Mathf.Round(scale);
+                    if (whole >= 1f && Mathf.Abs(scale - whole) < 0.2f) scale = whole;
                     var fx = ItemFxArt.Play(ItemFxArt.Meteor, transform.position, scale, Color.white, 4900, impactT - lead);
                     if (fx == null) hasArt = false;
+                    // 바닥 시트: 바닥(-32000~)과 적 예고 장판(-31000) 바로 위, 캐릭터(y 정렬, 약 -6000대)보다 아래
+                    else ItemFxArt.Play(ItemFxArt.MeteorGround, transform.position, scale, Color.white, -30990, impactT - lead);
                 }
             }
             if (!landed)
             {
-                sr.color = new Color(1f, 0.85f, 0.4f, Mathf.Lerp(0.15f, 0.5f, time / telegraph));
+                // 그림이 있으면 원판은 감춘다 (그림 속 데워지는 땅이 예고)
+                sr.color = new Color(1f, 0.85f, 0.4f, hasArt ? 0f : Mathf.Lerp(0.15f, 0.5f, time / telegraph));
                 if (time >= telegraph) Land();
                 return;
             }
