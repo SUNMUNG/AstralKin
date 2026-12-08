@@ -536,7 +536,8 @@ namespace AstralKin.Inventory
                 if (tipFrame.gameObject.activeSelf) tipFrame.gameObject.SetActive(false);
                 return;
             }
-            string text = spokeTip ?? Describe(item);
+            // 아이템 툴팁 (12/8 NK): 누른 칸 설명과 같은 내용 (칸 위치·자리 효과·소모품 개수까지)
+            string text = spokeTip ?? Describe(item) + SlotExtra(item, tipOwner.Kind, tipOwner.Ring, tipOwner.Index);
             if (tipText.text != text) tipText.text = text;
             float h = Mathf.Ceil(tipText.preferredHeight) + 7f;
             tipText.rectTransform.sizeDelta = new Vector2(TipWidth - 8, h - 6);
@@ -902,36 +903,17 @@ namespace AstralKin.Inventory
             if (selectedStash >= 0)
             {
                 shown = inventory.Stash[selectedStash];
-                extra = shown.IsOrbitItem
-                    ? (orbit.HasRoomFor(shown) ? (orbit.UsesEntryGate ? "\n끌어다 궤도의 입구 칸(금빛 테두리)에 놓으면 들어간다" : "\n끌어다 궤도의 칸에 놓으면 들어간다")
-                        : orbit.HasRoomAfterRotate(shown) ? "\n입구 칸이 차 있다. 고리를 돌려 빈 칸을 입구로 가져온다"
-                        : "\n지금은 넣을 수 있는 칸이 없다")
-                    : shown.kind == ItemKind.Consumable ? "\n끌어다 소모품 칸에 놓으면 들어간다" : "";
+                extra = SlotExtra(shown, 1, OrbitRing.Outer, selectedStash);
             }
             else if (selectedConsumable >= 0)
             {
                 shown = inventory.ConsumableAt(selectedConsumable);
-                extra = $"\n소모품 {selectedConsumable + 1}번 칸, {inventory.ConsumableCount(selectedConsumable)}개. 숫자 키 {selectedConsumable + 1}로 쓴다";
+                extra = SlotExtra(shown, 2, OrbitRing.Outer, selectedConsumable);
             }
             else if (hasOrbitSelection)
             {
                 shown = orbit.Get(selectedRing, selectedSpoke);
-                if (shown != null)
-                {
-                    extra = selectedRing == OrbitRing.Core
-                        ? "\n핵 칸 (모든 줄기의 시너지 개수에 함께 센다. 스탯 수치는 아직 정해지지 않았다)" +
-                          (orbit.CoreAwakened ? "\n핵에서 깨어나 있다" : "")
-                        : $"\n{RingNames[(int)selectedRing]} 고리, {AxisNames[selectedSpoke]} 줄기 칸" +
-                          (orbit.IsCellLocked(selectedRing, selectedSpoke) ? "\n잠긴 줄기라 상점에서도 뺄 수 없다" : "\n궤도에서는 상점에서만 뺄 수 있다");
-                    if (selectedRing != OrbitRing.Core)
-                    {
-                        float valueBoost = orbit.ValueBoostPercent(selectedRing, selectedSpoke);
-                        float statBoost = orbit.StatBoostPercent(selectedRing, selectedSpoke);
-                        if (valueBoost > 0f) extra += $"\n자리 효과를 받아 수치 +{valueBoost:0.#}% (지금 {orbit.CellValue(selectedRing, selectedSpoke):0.#})";
-                        if (statBoost > 0f) extra += $"\n자리 효과를 받아 능력치 +{statBoost:0.#}%";
-                        if (shown.IsPositionEffect) extra += "\n밝은 초록 테두리가 이 아이템의 효과가 닿는 칸이다";
-                    }
-                }
+                if (shown != null) extra = SlotExtra(shown, 0, selectedRing, selectedSpoke);
             }
             detailText.text = shown != null ? Describe(shown) + extra
                 : selectedSynergy >= 0 ? SynergyText(orbit, selectedSynergy)
@@ -1031,6 +1013,38 @@ namespace AstralKin.Inventory
             if (mul > 1f) text += $"\n줄기 빙고 ×{mul:0.##}";
             if (orbit.IsSpokeLocked(spoke)) text += "\n잠긴 줄기: 고리를 돌려도 움직이지 않는다";
             return text;
+        }
+
+        /// <summary>
+        /// 아이템이 든 칸에 따라 붙는 설명: 어느 칸인지, 자리 효과, 넣는 법, 소모품 개수.
+        /// 누른 칸의 설명과 마우스 툴팁(12/8 NK)이 같이 쓴다. kind: 0 궤도, 1 보관함, 2 소모품.
+        /// </summary>
+        string SlotExtra(ItemData shown, int kind, OrbitRing ring, int index)
+        {
+            if (shown == null || inventory == null) return "";
+            var orbit = inventory.Orbit;
+            switch (kind)
+            {
+                case 1:
+                    return shown.IsOrbitItem
+                        ? (orbit.HasRoomFor(shown) ? (orbit.UsesEntryGate ? "\n끌어다 궤도의 입구 칸(금빛 테두리)에 놓으면 들어간다" : "\n끌어다 궤도의 칸에 놓으면 들어간다")
+                            : orbit.HasRoomAfterRotate(shown) ? "\n입구 칸이 차 있다. 고리를 돌려 빈 칸을 입구로 가져온다"
+                            : "\n지금은 넣을 수 있는 칸이 없다")
+                        : shown.kind == ItemKind.Consumable ? "\n끌어다 소모품 칸에 놓으면 들어간다" : "";
+                case 2:
+                    return $"\n소모품 {index + 1}번 칸, {inventory.ConsumableCount(index)}개. 숫자 키 {index + 1}로 쓴다";
+            }
+            if (ring == OrbitRing.Core)
+                return "\n핵 칸 (모든 줄기의 시너지 개수에 함께 센다. 수치는 아직 정해지지 않았다)" +
+                       (orbit.CoreAwakened ? "\n핵에서 깨어나 있다" : "");
+            string extra = $"\n{RingNames[(int)ring]} 고리, {AxisNames[index]} 줄기 칸" +
+                           (orbit.IsCellLocked(ring, index) ? "\n잠긴 줄기라 상점에서도 뺄 수 없다" : "\n궤도에서는 상점에서만 뺄 수 있다");
+            float valueBoost = orbit.ValueBoostPercent(ring, index);
+            float statBoost = orbit.StatBoostPercent(ring, index);
+            if (valueBoost > 0f) extra += $"\n자리 효과를 받아 수치 +{valueBoost:0.#}% (지금 {orbit.CellValue(ring, index):0.#})";
+            if (statBoost > 0f) extra += $"\n자리 효과를 받아 능력치 +{statBoost:0.#}%";
+            if (shown.IsPositionEffect) extra += "\n밝은 초록 테두리가 이 아이템의 효과가 닿는 칸이다";
+            return extra;
         }
 
         string Describe(ItemData item)
