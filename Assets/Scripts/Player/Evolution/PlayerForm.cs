@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using AstralKin.Combat;
 using UnityEngine;
 
@@ -17,13 +18,24 @@ namespace AstralKin.Player
         [SerializeField] DirectionalSpriteAnimator animator;
         [SerializeField] HitFlash hitFlash;
         [SerializeField] SpriteRenderer sprite;
-        [Tooltip("진화 연출 길이 (초). 기획: 2초 이내")]
+        [Tooltip("진화 연출 길이 (초). 기획: 2초 이내. 연출 그림이 있으면 그림 길이(1.25초)를 쓴다.")]
         [SerializeField] float evolveEffectTime = 0.8f;
+        [Header("진화 연출 (후보 C 별자리 상승)")]
+        [Tooltip("몸 뒤 그림 (Assets/Art/Effects/Evolve/fx_evolve_back). 비어 있으면 예전 임시 연출(깜빡임 + 고리)")]
+        [SerializeField] Texture2D evolveBackSheet;
+        [Tooltip("몸 앞 그림 (Assets/Art/Effects/Evolve/fx_evolve_front)")]
+        [SerializeField] Texture2D evolveFrontSheet;
+        [Tooltip("흰 실루엣용 셰이더 (AstralKin/RollFxFill). 빌드에 들어가도록 여기서 잡는다")]
+        [SerializeField] Shader evolveFillShader;
+
+        EvolveMomentFx evolveFx;
+        Coroutine pendingLook;
 
         public CharacterDefinition Character => character;
         public CharacterForm Current { get; private set; }
         public int Tier => Current != null ? Current.tier : 1;
-        public float EvolveEffectTime => evolveEffectTime;
+        public float EvolveEffectTime => HasEvolveArt ? EvolveMomentFx.Duration : evolveEffectTime;
+        bool HasEvolveArt => evolveBackSheet != null && evolveFrontSheet != null && sprite != null;
 
         /// <summary>지금 열려 있는 가장 안쪽 궤도 (궤도 인벤토리가 5단계에서 이 값을 쓴다).</summary>
         public OrbitRing UnlockedOrbit => EvolutionRules.OrbitFor(Current);
@@ -82,17 +94,45 @@ namespace AstralKin.Player
 
             if (form.config != null) motor.SetConfig(form.config);
             if (!motor.IsRemote) health.RescaleForNewMax(oldMaxHealth);
-            ApplyLook(form);
+            if (pendingLook != null) { StopCoroutine(pendingLook); pendingLook = null; }
 
-            if (showEffect)
+            if (showEffect && HasEvolveArt)
             {
-                // TEMP 연출: 깜빡임 + 퍼지는 고리. 최종 연출 그림은 SH.
-                if (hitFlash != null) hitFlash.Flash(evolveEffectTime * 0.5f);
-                RingBurstVfx.Spawn((Vector2)transform.position + Vector2.up * 0.6f, 2.5f, new Color(1f, 0.92f, 0.55f, 0.9f), evolveEffectTime);
+                // 별자리 상승: 수치는 바로 바뀌고, 겉모습은 몸이 가장 하얀 때(SwapTime) 새 형태로 바뀐다.
+                if (evolveFx == null)
+                {
+                    evolveFx = gameObject.AddComponent<EvolveMomentFx>();
+                    evolveFx.Init(sprite, motor, evolveBackSheet, evolveFrontSheet, evolveFillShader);
+                }
+                evolveFx.Play(form.effectRamp);
+                pendingLook = StartCoroutine(LookAfter(form, EvolveMomentFx.SwapTime));
+            }
+            else
+            {
+                ApplyLook(form);
+                if (showEffect)
+                {
+                    // TEMP 연출(연출 그림이 없는 캐릭터용): 깜빡임 + 퍼지는 고리.
+                    if (hitFlash != null) hitFlash.Flash(evolveEffectTime * 0.5f);
+                    RingBurstVfx.Spawn((Vector2)transform.position + Vector2.up * 0.6f, 2.5f, new Color(1f, 0.92f, 0.55f, 0.9f), evolveEffectTime);
+                }
             }
 
             FormChanged?.Invoke(previous, form);
             if (UnlockedOrbit > previousOrbit) OrbitUnlocked?.Invoke(UnlockedOrbit);
+        }
+
+        void OnDisable()
+        {
+            // 바뀌기 전에 꺼지면(씬 이동 등) 코루틴이 멈추므로 새 형태 모습을 바로 입힌다.
+            if (pendingLook != null) { pendingLook = null; if (Current != null) ApplyLook(Current); }
+        }
+
+        IEnumerator LookAfter(CharacterForm form, float delay)
+        {
+            yield return new WaitForSeconds(delay);
+            pendingLook = null;
+            if (form == Current) ApplyLook(form);
         }
 
         /// <summary>형태의 겉모습(그림 묶음, 색)을 입힌다.</summary>

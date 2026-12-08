@@ -150,7 +150,8 @@ namespace AstralKin.Shop
                 Preview = it.icon,
                 Tint = it.icon != null ? Color.white : color,
                 Frame = color,
-                Badge = GradeName(it.grade)
+                Badge = GradeName(it.grade),
+                Item = it // 12/8 SH: 금빛 카드가 등급·시너지 칩과 설명을 아이템에서 바로 그린다
             };
         }
 

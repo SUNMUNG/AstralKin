@@ -21,6 +21,8 @@ namespace AstralKin.GameUI
     /// 화면은 게임 내부 해상도(640×360) 기준 픽셀로 배치하고, Pixel Perfect Camera와 같은 정수 배율로 키운다.
     /// 글꼴은 Galmuri (UiFont). 판·칸은 그림 파일 없이 코드로 만든다.
     /// TEMP: 얼굴은 캐릭터 대기 그림에서 머리 부분을 잘라 쓴다 (얼굴 그림이 나오면 교체).
+    /// 12/8 SH: 배치는 D 그대로, 판·칸만 메뉴와 같은 '금빛 장식'(금테 작은 판, 주황·금 칸 테, 금 키 표, 보스 이름 리본)으로 바꿨다.
+    /// 글씨는 12px·10px만 쓴다 (체력 숫자가 막대 안에 들어가게 막대를 11px로 키움).
     /// </summary>
     public class Hud : MonoBehaviour
     {
@@ -36,7 +38,8 @@ namespace AstralKin.GameUI
         static readonly Color Back = Hex(0x151342);
         static readonly Color PanelFill = new Color32(0x15, 0x13, 0x42, 214);
         static readonly Color AllyFill = new Color32(0x15, 0x13, 0x42, 176);
-        static readonly Color Line = Hex(0x484A80);
+        static readonly Color Line = Hex(0xE59936);       // 12/8: 칸 테두리 = 금빛 장식의 주황
+        static readonly Color SlotBack = Hex(0x06072C);
         static readonly Color Slot2 = Hex(0x2A2760);
         static readonly Color HealthColor = Hex(0xC9695B);
         static readonly Color HealthBack = Hex(0x3E0E27);
@@ -59,10 +62,15 @@ namespace AstralKin.GameUI
         CanvasScaler scaler;
         RectTransform root, plates, mine;
         Sprite white;
+        MenuKit kit;
+        Image noticePlate, bossRibbon;
+        MenuKit.Chip currencyChip;
+        string bossRibbonText;
+        RectTransform bossRect;
 
         // 내 카드
         Image portrait, healthFill, stardustFill;
-        Text nameText, tierText, healthText, stardustText, currencyText, noticeText;
+        Text nameText, tierText, healthText, stardustText, noticeText;
         Image[] dashPips = new Image[0];
         Image dashRecharge;
         Slot qSlot, eSlot, rSlot;
@@ -138,6 +146,7 @@ namespace AstralKin.GameUI
         {
             white = Sprite.Create(Texture2D.whiteTexture, new Rect(0, 0, 4, 4), new Vector2(0.5f, 0.5f), 4);
             white.name = "HudWhite";
+            kit = new MenuKit();
             Build();
         }
 
@@ -170,12 +179,14 @@ namespace AstralKin.GameUI
             for (int i = 0; i < MaxAllies; i++) allyCards[i] = BuildAllyCard(i);
 
             // 오른쪽 위, 지도 왼쪽 셋째 줄: 재화 (첫째·둘째 줄은 MapView의 판 정보와 안내)
-            currencyText = Label(mine, "CurrencyText", new Vector2(RefWidth - 96 - 300, RefHeight - 46), new Vector2(300, 12), TextAnchor.MiddleRight, UiFont.Body);
-            currencyText.color = Gold;
+            // 12/8 SH: 재화 판 (금테 판 + 픽셀랩 동전 아이콘 + 숫자). 오른쪽 끝을 지도 판 왼쪽에 맞춘다
+            currencyChip = kit.CurrencyChip(mine, "Currency", RefWidth - 96, RefHeight - 54, true, kit.Art != null ? kit.Art.coinIcon : null, Gold);
 
-            // 위 가운데: 잠깐 뜨는 알림 (Notice)
+            // 위 가운데: 잠깐 뜨는 알림 (Notice). 글 길이에 맞춘 금테 알림판 위에 쓴다.
+            noticePlate = kit.Toast(root, "NoticePlate", new Vector2(RefWidth / 2 - 60, RefHeight - 50), new Vector2(120, 20));
+            noticePlate.gameObject.SetActive(false);
             noticeText = Label(root, "NoticeText", new Vector2(RefWidth / 2 - 150, RefHeight - 46), new Vector2(300, 12), TextAnchor.MiddleCenter, UiFont.Body);
-            noticeText.color = Gold;
+            noticeText.color = Hex(0xF2D768);
 
             // 오른쪽 아래: Q, E, R (34×34, 32px 아이콘을 늘리지 않고 1px 안쪽에 그린다)
             qSlot = SkillSlot(mine, "Q", new Vector2(RefWidth - 118, 10), false);
@@ -187,30 +198,47 @@ namespace AstralKin.GameUI
             boss.anchorMin = boss.anchorMax = Vector2.zero;
             boss.pivot = Vector2.zero;
             boss.sizeDelta = new Vector2(RefWidth, RefHeight);
-            bossFill = Bar(boss, "BossHealth", new Vector2(RefWidth / 2 - 120, 20), new Vector2(240, 6), BossColor, HealthBack);
-            bossName = Label(boss, "BossName", new Vector2(RefWidth / 2 - 120, 28), new Vector2(240, 12), TextAnchor.MiddleCenter, UiFont.Body);
+            // 금테 막대 (잉크 1 + 금 1 + 아래 주황 1) + 위에 이름 리본
+            const int bossW = 300;
+            Box(boss, "BossGold", new Vector2(RefWidth / 2 - bossW / 2 - 2, 16), new Vector2(bossW + 4, 11), Gold);
+            Box(boss, "BossGoldBottom", new Vector2(RefWidth / 2 - bossW / 2 - 1, 16), new Vector2(bossW + 2, 1), Hex(0xE59936));
+            bossFill = Bar(boss, "BossHealth", new Vector2(RefWidth / 2 - bossW / 2, 19), new Vector2(bossW, 5), BossColor, HealthBack);
+            bossName = Label(boss, "BossName", new Vector2(RefWidth / 2 - 150, 34), new Vector2(300, 12), TextAnchor.MiddleCenter, UiFont.Small);
+            bossName.color = Hex(0xF2D768);
+            bossRect = boss;
             bossGroup = boss.gameObject;
             bossGroup.SetActive(false);
         }
 
         void BuildMyCard()
         {
-            // 판 150×44, 화면 왼쪽 위 6px 안쪽
-            var p = new Vector2(6, RefHeight - 50);
-            Panel(mine, "MyCard", p, new Vector2(150, 44), PanelFill);
-            // 얼굴: 금색 테두리 36×36
-            Box(mine, "PortraitEdge", p + new Vector2(4, 4), new Vector2(36, 36), Gold);
-            Box(mine, "PortraitBack", p + new Vector2(5, 5), new Vector2(34, 34), Slot2);
+            // 판 150×46, 화면 왼쪽 위 6px 안쪽
+            var p = new Vector2(6, RefHeight - 52);
+            Panel(mine, "MyCard", p, new Vector2(150, 46), PanelFill);
+            // 얼굴: 금테 칸 36×36 + 안쪽 별 무늬 + 모서리 반짝이 (12/8 SH 장식)
+            bool gold = kit.Art != null && kit.Art.slotOn != null;
+            if (gold) kit.FigureFrame(mine, "PortraitFrame", p + new Vector2(4, 4), new Vector2(36, 36), true);
+            else
+            {
+                Box(mine, "PortraitEdge", p + new Vector2(4, 4), new Vector2(36, 36), Gold);
+                Box(mine, "PortraitBack", p + new Vector2(5, 5), new Vector2(34, 34), Slot2);
+            }
             portrait = Box(mine, "Portrait", p + new Vector2(5, 5), new Vector2(FaceBig, FaceBig), Color.white);
             portrait.enabled = false;
+            if (gold) kit.CornerSparks(mine, p + new Vector2(4, 4), new Vector2(36, 36));
 
-            nameText = Label(mine, "Name", p + new Vector2(45, 30), new Vector2(80, 12), TextAnchor.MiddleLeft, UiFont.Small);
+            // 이름 앞 금빛 보석
+            if (gold) kit.Deco(mine, "NameGem", p + new Vector2(48, 38), kit.Art.gem, Gold);
+            nameText = Label(mine, "Name", p + new Vector2(gold ? 53 : 45, 32), new Vector2(72, 12), TextAnchor.MiddleLeft, UiFont.Small);
             nameText.color = Gold;
-            tierText = Label(mine, "Tier", p + new Vector2(110, 30), new Vector2(36, 12), TextAnchor.MiddleRight, UiFont.Small);
-            tierText.color = Dim;
+            tierText = Label(mine, "Tier", p + new Vector2(110, 32), new Vector2(36, 12), TextAnchor.MiddleRight, UiFont.Small);
+            tierText.color = Gold;
 
-            healthFill = Bar(mine, "Health", p + new Vector2(45, 18), new Vector2(100, 9), HealthColor, HealthBack);
-            healthText = Label(mine, "HealthText", p + new Vector2(45, 17), new Vector2(100, 11), TextAnchor.MiddleCenter, UiFont.Small);
+            // 체력 막대: 위 1px 밝은 줄이 있는 금빛 장식 막대 (정보창·결과와 같은 막대)
+            healthFill = gold
+                ? kit.Bar(mine, "Health", p + new Vector2(44, 17), new Vector2(102, 13), MenuKit.HealthFill, MenuKit.HealthTop, HealthBack)
+                : Bar(mine, "Health", p + new Vector2(45, 18), new Vector2(100, 11), HealthColor, HealthBack);
+            healthText = Label(mine, "HealthText", p + new Vector2(45, 18), new Vector2(100, 11), TextAnchor.MiddleCenter, UiFont.Small);
             stardustFill = Bar(mine, "Stardust", p + new Vector2(45, 12), new Vector2(100, 3), StardustColor, Slot2);
             // 별가루 숫자: 대시 칸 줄의 오른쪽 (대시 칸은 왼쪽부터 13px씩)
             stardustText = Label(mine, "StardustText", p + new Vector2(85, 1), new Vector2(60, 10), TextAnchor.MiddleRight, UiFont.Small);
@@ -225,8 +253,8 @@ namespace AstralKin.GameUI
             holder.pivot = Vector2.zero;
             holder.sizeDelta = new Vector2(RefWidth, RefHeight);
             card.Root = holder.gameObject;
-            var p = new Vector2(6, RefHeight - 78 - index * 28);
-            Panel(holder, "Card", p, new Vector2(112, 24), AllyFill);
+            var p = new Vector2(6, RefHeight - 82 - index * 28);
+            Panel(holder, "Card", p, new Vector2(112, 24), AllyFill, false);
             Box(holder, "PortraitEdge", p + new Vector2(2, 1), new Vector2(FaceSmall + 2, FaceSmall + 2), AllyColor);
             Box(holder, "PortraitBack", p + new Vector2(3, 2), new Vector2(FaceSmall, FaceSmall), Slot2);
             card.Portrait = Box(holder, "Portrait", p + new Vector2(3, 2), new Vector2(FaceSmall, FaceSmall), Color.white);
@@ -248,7 +276,15 @@ namespace AstralKin.GameUI
             if (boss == null) return;
             bossFill.fillAmount = Ratio(boss.Health, boss.MaxHealth);
             bossFill.color = boss.IsInvulnerable ? BossShieldColor : BossColor;
-            bossName.text = boss.IsInvulnerable ? boss.DisplayName + " (보호막)" : boss.DisplayName;
+            string label = boss.IsInvulnerable ? boss.DisplayName + " (보호막)" : boss.DisplayName;
+            if (label != bossRibbonText)
+            {
+                // 이름이 바뀔 때만 리본을 다시 만든다 (글 길이에 맞춘 폭)
+                bossRibbonText = label;
+                if (bossRibbon != null) Destroy(bossRibbon.gameObject);
+                bossRibbon = kit.Ribbon(bossRect, "BossRibbon", RefWidth / 2f, 29, label, true, Hex(0xF2D768));
+                bossName.text = "";
+            }
         }
 
         void LateUpdate()
@@ -258,15 +294,27 @@ namespace AstralKin.GameUI
             if (!Mathf.Approximately(scaler.scaleFactor, scale)) scaler.scaleFactor = scale;
 
             UpdateBoss();
-            noticeText.text = AstralKin.Shared.Notice.Active ? AstralKin.Shared.Notice.Text : "";
-            currencyText.text = $"재화 {RunCurrency.Amount:#,0}";
+            string notice = AstralKin.Shared.Notice.Active ? AstralKin.Shared.Notice.Text : "";
+            if (noticeText.text != notice)
+            {
+                noticeText.text = notice;
+                bool on = !string.IsNullOrEmpty(notice);
+                noticePlate.gameObject.SetActive(on);
+                if (on)
+                {
+                    float w = Mathf.Ceil(noticeText.preferredWidth) + 24;
+                    noticePlate.rectTransform.anchoredPosition = new Vector2(Mathf.Round(RefWidth / 2f - w / 2f), RefHeight - 50);
+                    noticePlate.rectTransform.sizeDelta = new Vector2(w, 20);
+                }
+            }
+            currencyChip.Set($"{RunCurrency.Amount:#,0}");
             UpdateAllies();
             bool bound = Bind();
             if (mine.gameObject.activeSelf != bound) mine.gameObject.SetActive(bound);
             if (!bound) return;
             var cfg = motor.Config;
 
-            healthFill.fillAmount = Ratio(health.Health, health.MaxHealth);
+            MenuKit.SetBar(healthFill, Ratio(health.Health, health.MaxHealth));
             healthText.text = $"{Mathf.CeilToInt(health.Health)} / {Mathf.CeilToInt(health.MaxHealth)}";
             UpdateStardust(cfg);
 
@@ -505,7 +553,7 @@ namespace AstralKin.GameUI
         {
             if (dashPips.Length != max) BuildDashPips(max);
             for (int i = 0; i < dashPips.Length; i++)
-                dashPips[i].color = i < charges ? DashColor : Slot2;
+                dashPips[i].color = i < charges ? DashColor : Hex(0x3A3971);
             bool recharging = charges < max;
             dashRecharge.gameObject.SetActive(recharging);
             if (recharging)
@@ -515,7 +563,7 @@ namespace AstralKin.GameUI
             }
         }
 
-        static Vector2 DashPipPos(int i) => new Vector2(6 + 45 + i * 13, RefHeight - 50 + 5);
+        static Vector2 DashPipPos(int i) => new Vector2(6 + 45 + i * 13, RefHeight - 52 + 5);
 
         void BuildDashPips(int max)
         {
@@ -530,7 +578,7 @@ namespace AstralKin.GameUI
                 holder.pivot = Vector2.zero;
                 holder.sizeDelta = new Vector2(RefWidth, RefHeight);
                 Box(holder, "Frame", DashPipPos(i) - Vector2.one, new Vector2(12, 5), Ink);
-                dashPips[i] = Box(holder, "Fill", DashPipPos(i), new Vector2(10, 3), Slot2);
+                dashPips[i] = Box(holder, "Fill", DashPipPos(i), new Vector2(10, 3), Hex(0x3A3971));
             }
             dashRecharge = Box(mine, "DashRecharge", DashPipPos(0), new Vector2(10, 3), DashColor * 0.6f);
             dashRecharge.type = Image.Type.Filled;
@@ -585,12 +633,10 @@ namespace AstralKin.GameUI
             foreach (var s in sides) if (s.color != color) s.color = color;
         }
 
-        /// <summary>반투명 남색 판: 바깥 1px 아주 어두운 남색, 안쪽 1px 보라 회색 테두리.</summary>
-        void Panel(RectTransform parent, string name, Vector2 pos, Vector2 size, Color fill)
+        /// <summary>금테 작은 판 (12/8 금빛 장식). pos·size는 안쪽 판 기준이고 바깥 잉크 1px는 그 밖에 그린다.</summary>
+        void Panel(RectTransform parent, string name, Vector2 pos, Vector2 size, Color fill, bool gems = true)
         {
-            Box(parent, name + "Fill", pos + Vector2.one, size - Vector2.one * 2, fill);
-            Edge(parent, name + "Outer", pos - Vector2.one, size + Vector2.one * 2, Ink);
-            Edge(parent, name + "Border", pos, size, Line);
+            kit.Plate(parent, name, pos - Vector2.one, size + Vector2.one * 2, gems);
         }
 
         Image Bar(RectTransform parent, string name, Vector2 pos, Vector2 size, Color color, Color back)
@@ -627,7 +673,7 @@ namespace AstralKin.GameUI
             var size = new Vector2(34, 34);
             var slot = new Slot();
             Box(parent, key + "Frame", pos - Vector2.one, size + Vector2.one * 2, Ink);
-            Box(parent, key + "Back", pos, size, Slot2);
+            Box(parent, key + "Back", pos, size, SlotBack);
             slot.Icon = Box(parent, key + "Icon", pos + Vector2.one, new Vector2(32, 32), Color.white);
             slot.Icon.sprite = null;
             slot.Icon.enabled = false;
@@ -646,7 +692,7 @@ namespace AstralKin.GameUI
             slot.Edge = Edge(parent, key + "Edge", pos, size, Line);
             // 키 배지: 칸 왼쪽 위 모서리의 흰 상자
             Box(parent, key + "BadgeFrame", pos + new Vector2(-2, size.y - 9), new Vector2(11, 12), Ink);
-            Box(parent, key + "Badge", pos + new Vector2(-1, size.y - 8), new Vector2(9, 10), TextColor);
+            Box(parent, key + "Badge", pos + new Vector2(-1, size.y - 8), new Vector2(9, 10), Gold);
             var keyLabel = Label(parent, key + "Key", pos + new Vector2(-1, size.y - 9), new Vector2(9, 12), TextAnchor.MiddleCenter, UiFont.Small, false, false);
             keyLabel.color = Ink;
             keyLabel.text = key;

@@ -43,6 +43,12 @@ namespace AstralKin.Rooms
             public float glowRadius = 1f;
             [Tooltip("빛 가운데 위치 (그림 발밑 기준, 유닛)")]
             public Vector2 glowOffset = new Vector2(0f, 0.3f);
+            [Tooltip("분위기 조명: 이 그림이 둘레를 밝히는 빛 색 (알파가 세기, 0이면 빛 없음). 그림의 빛나는 픽셀 색에서 뽑았다")]
+            public Color light = new Color(0f, 0f, 0f, 0f);
+            [Tooltip("분위기 조명: 빛이 닿는 반지름 (유닛)")]
+            public float lightRadius = 4f;
+            [Tooltip("분위기 조명: 빛 가운데 위치 (그림 발밑 기준, 유닛). 그림의 빛나는 부분 한가운데")]
+            public Vector2 lightOffset = new Vector2(0f, 0.8f);
         }
 
         public string displayName = "";
@@ -85,6 +91,18 @@ namespace AstralKin.Rooms
         [Tooltip("바닥에 납작하게 까는 무늬 (룬, 꽃잎, 돌길). 소품보다 아래에 그린다")]
         public Sprite[] decals = new Sprite[0];
         public float decalsPerScreen = 2f;
+
+        [Header("분위기 조명 (SH 12/8). 맵 바닥·벽·소품에만 걸린다. 캐릭터·적·예고 표시는 그대로")]
+        [Tooltip("끄면 이 맵은 조명 없이 예전처럼 그린다")]
+        public bool moodLighting = true;
+        [Tooltip("빛이 안 닿는 곳의 밝기 (원래 그림에 곱하는 색, 0.6쯤이 '중간 세기'). 맵 분위기 색을 살짝 섞는다")]
+        public Color moodAmbient = new Color(0.57f, 0.60f, 0.72f, 1f);
+        [Tooltip("이 맵의 모든 소품 빛에 곱하는 색. 바닥 색이 빛에 씻겨 회색이 되는 맵은 따뜻한 쪽으로 준다")]
+        public Color moodLightTint = Color.white;
+        [Tooltip("스스로 빛나는 픽셀로 보는 밝기 범위 (x부터 조금씩, y 이상은 전혀 어두워지지 않음). 용암·수정·금테가 조명에 죽지 않게")]
+        public Vector2 moodEmissive = new Vector2(0.62f, 0.85f);
+        [Tooltip("스스로 빛나는 픽셀의 최소 채도. 밝지만 빛나지는 않는 회색 돌·흰 바위는 어두워지게")]
+        [Range(0f, 1f)] public float moodEmissiveSaturation = 0.2f;
 
         [Header("떠다니는 빛 입자 (반딧불, 재, 별가루). 0이면 없음")]
         public float motesPerScreen = 0f;

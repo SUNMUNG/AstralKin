@@ -410,13 +410,13 @@ namespace AstralKin.TestSH
                     for (int r = 0; r < OrbitInventory.Rings; r++)
                     {
                         var ring = (OrbitRing)r;
-                        if (!inv.Orbit.CanPlace(item, ring, s)) continue;
+                        if (!RunTest_TEMP.CanPlaceThroughGate_TEMP(inv.Orbit, item, ring, s)) continue; // 입구 칸 규칙(#86): 고리를 돌려 넣을 수 있는 칸
                         if (score > best) { best = score; bestRing = ring; bestSpoke = s; }
                         break;
                     }
                 }
                 if (bestSpoke < 0 && inv.Orbit.CanPlace(item, OrbitRing.Core, 0)) { inv.PlaceFromStash(i, OrbitRing.Core, 0); continue; }
-                if (bestSpoke >= 0) inv.PlaceFromStash(i, bestRing, bestSpoke);
+                if (bestSpoke >= 0) RunTest_TEMP.PlaceThroughGate_TEMP(inv, i, bestRing, bestSpoke);
             }
         }
 
