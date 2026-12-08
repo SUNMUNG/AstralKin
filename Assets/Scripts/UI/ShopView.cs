@@ -377,11 +377,14 @@ namespace AstralKin.GameUI
                 var card = Button(content, "Card" + i, pos, new Vector2(cw, ch), CardColor, "", () => TryBuy(captured));
                 var icon = Box(card, "Icon", new Vector2((cw - 32) / 2, ch - 40), new Vector2(32, 32), it.icon != null ? Color.white : color);
                 if (it.icon != null) { icon.sprite = it.icon; icon.preserveAspect = true; }
-                Label(card, "Grade", new Vector2(0, ch - 52), new Vector2(cw, 10), TextAnchor.MiddleCenter, color).text = GradeNames[Mathf.Clamp((int)it.grade, 0, 3)];
+                // 12/8 NK: 등급 옆에 시너지를 같이 보여 준다 (예: "희귀 · 달 시너지")
+                string synergy = it.SynergyLabel;
+                Label(card, "Grade", new Vector2(0, ch - 52), new Vector2(cw, 10), TextAnchor.MiddleCenter, color).text =
+                    GradeNames[Mathf.Clamp((int)it.grade, 0, 3)] + (string.IsNullOrEmpty(synergy) ? "" : " · " + synergy);
                 Label(card, "Name", new Vector2(2, ch - 66), new Vector2(cw - 4, 12), TextAnchor.MiddleCenter, TitleColor).text = it.displayName;
                 var desc = Label(card, "Desc", new Vector2(6, 26), new Vector2(cw - 12, ch - 96), TextAnchor.UpperLeft, TextColor);
                 desc.horizontalOverflow = HorizontalWrapMode.Wrap;
-                desc.text = it.kind == ItemKind.Passive ? it.SummaryText : $"{it.description}\n수치 {it.value:0.#}";
+                desc.text = it.SummaryText; // 12/8 NK: 소모품도 효과로 적는다 (예전에는 "수치 30"만 보였다)
                 Label(card, "Price", new Vector2(0, 6), new Vector2(cw, 12), TextAnchor.MiddleCenter, price <= RunCurrency.Amount ? GoldColor : WarnColor).text = $"[{i + 1}] {price}";
             }
             const int bw = 150, bgap = 8;

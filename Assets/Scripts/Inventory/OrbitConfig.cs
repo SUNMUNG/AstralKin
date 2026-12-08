@@ -34,13 +34,14 @@ namespace AstralKin.Inventory
         public int[] dismantleValue = { 5, 15, 40, 100 };
 
         [Header("드랍 확률 가중치 (순서: 일반, 희귀, 전설, 신화)")]
-        [Tooltip("1맵 기준 상자 확률 (테스트 기획 16-3: 60/30/9/1)")]
-        public float[] chestWeights = { 60f, 30f, 9f, 1f };
-        public float[] bossWeights = { 30f, 45f, 20f, 5f };
+        [Tooltip("1맵 기준 상자 확률. 테스트 기획 16-3은 60/30/9/1. 12/8 NK \"전설·신화 드랍률 많이 낮게\"로 68/28.5/3.2/0.3 (TEMP)")]
+        public float[] chestWeights = { 68f, 28.5f, 3.2f, 0.3f };
+        [Tooltip("보스 보상 확률. 예전 30/45/20/5, 12/8 NK로 40/48/10.5/1.5 (TEMP)")]
+        public float[] bossWeights = { 40f, 48f, 10.5f, 1.5f };
         [Tooltip("맵이 하나 오를 때마다 상자의 일반 확률에서 위 등급으로 옮겨 가는 양 (%p, 16-3)")]
         public float chestShiftPerMap = 5f;
         [Tooltip("TEMP: 옮겨 간 양을 희귀·전설·신화가 나눠 갖는 비율 (기획서에 없어 넣은 임시값)")]
-        public float[] chestShiftShare = { 0.6f, 0.3f, 0.1f };
+        public float[] chestShiftShare = { 0.85f, 0.13f, 0.02f }; // 12/8 NK: 예전 0.6/0.3/0.1 (전설·신화가 맵마다 덜 오르게)
         [Tooltip("보물상자 방 상자의 확률: 그 맵의 전투 방 상자(0)와 보스(1) 사이 어디인지. TEMP: 기획서에는 '전투 방 상자보다 좋고 보스 상자보다 낮다'만 있다")]
         [Range(0f, 1f)] public float treasureBlend = 0.5f;
 

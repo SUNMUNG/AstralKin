@@ -16,6 +16,8 @@ namespace AstralKin.Inventory
     /// 오른쪽: 보관함, 소모품 칸 4개(숫자 키 1~4), 진화의 돌 개수, 고른 아이템 설명, 분해 / 내려놓기(동료에게 주기).
     /// 보관함 아이템을 끌어다 궤도의 칸(패시브)이나 소모품 칸(소모품)에 놓으면 들어간다 (끄는 동안 넣을 수 있는 칸이 금색).
     /// 고리를 돌리면 그 고리의 칸들이 돌아가는 움직임이 나온다. 잠긴 줄기의 칸은 움직이지 않는다.
+    /// 12/8 NK: 고리를 마우스로 잡고 끌어서 돌릴 수도 있다 (한 칸 = 60도 끌기). 칸 위에서 끌어도 그 고리가 돈다.
+    /// 12/8 NK: 궤도 칸·보관함·소모품 칸에 마우스를 올리면 그 아이템 설명이 커서 옆에 뜬다.
     /// 스탯 이름을 누르면 그 줄기 스탯 설명이, 시너지 목록을 누르면 그 시너지의 단계별 효과가 나온다. 잠금 버튼은 그 줄기를 잠그거나 푼다.
     /// 화면이 닫혀 있을 때는 오른쪽 아래에 소모품 칸과 알림만 보인다.
     ///
@@ -126,6 +128,32 @@ namespace AstralKin.Inventory
 
             public void OnDrag(PointerEventData e) => View.MoveDrag(e.position);
             public void OnEndDrag(PointerEventData e) => View.EndDrag();
+        }
+
+        /// <summary>궤도 고리 끌기 (12/8 NK): 고리판이나 궤도 칸을 잡고 끌면 그 고리가 돈다.</summary>
+        sealed class RingDragSource : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler
+        {
+            public OrbitInventoryView View;
+
+            public void OnBeginDrag(PointerEventData e)
+            {
+                if (e.button == PointerEventData.InputButton.Left) View.BeginRingDrag(e.position);
+            }
+
+            public void OnDrag(PointerEventData e) => View.MoveRingDrag(e.position);
+            public void OnEndDrag(PointerEventData e) => View.EndRingDrag();
+        }
+
+        /// <summary>마우스를 올리면 설명을 띄우는 칸 (12/8 NK). Kind: 0 궤도, 1 보관함, 2 소모품.</summary>
+        sealed class HoverTip : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
+        {
+            public OrbitInventoryView View;
+            public int Kind;
+            public OrbitRing Ring;
+            public int Index;
+
+            public void OnPointerEnter(PointerEventData e) => View.ShowTip(this);
+            public void OnPointerExit(PointerEventData e) => View.HideTip(this);
         }
 
         /// <summary>궤도 칸: 끌어온 아이템을 여기에 놓았을 때 화면에 알려 준다.</summary>
@@ -243,6 +271,7 @@ namespace AstralKin.Inventory
 
             if (open) UpdateSpin();
             if (dirty) Refresh();
+            UpdateTip();
             UpdateToast();
         }
 
@@ -442,6 +471,128 @@ namespace AstralKin.Inventory
             ClearSelection();
             selectedSynergy = synergy;
             message = "";
+            dirty = true;
+        }
+
+        // ---- 마우스를 올리면 뜨는 설명 (12/8 NK) ----
+
+        /// <summary>TEMP: 설명 상자 너비 (게임 픽셀).</summary>
+        const float TipWidth = 196f;
+        RectTransform tipPanel;
+        UI.Image tipFrame, tipBack;
+        UI.Text tipText;
+        HoverTip tipOwner;
+
+        ItemData TipItem(HoverTip h)
+        {
+            if (inventory == null || h == null) return null;
+            switch (h.Kind)
+            {
+                case 0: return inventory.Orbit.Get(h.Ring, h.Index);
+                case 1: return h.Index < inventory.Stash.Count ? inventory.Stash[h.Index] : null;
+                default: return inventory.ConsumableAt(h.Index);
+            }
+        }
+
+        void ShowTip(HoverTip h) => tipOwner = h;
+
+        void HideTip(HoverTip h)
+        {
+            if (tipOwner == h) tipOwner = null;
+        }
+
+        /// <summary>올린 칸에 아이템이 있으면 커서 오른쪽 아래에 설명을 띄운다. 끄는 중이거나 창이 닫히면 숨긴다.</summary>
+        void UpdateTip()
+        {
+            if (tipFrame == null) return;
+            var item = open && dragIndex < 0 && dragRing < 0 ? TipItem(tipOwner) : null;
+            var mouse = Mouse.current;
+            if (item == null || mouse == null)
+            {
+                if (tipFrame.gameObject.activeSelf) tipFrame.gameObject.SetActive(false);
+                return;
+            }
+            string text = Describe(item);
+            if (tipText.text != text) tipText.text = text;
+            float h = Mathf.Ceil(tipText.preferredHeight) + 7f;
+            tipText.rectTransform.sizeDelta = new Vector2(TipWidth - 8, h - 6);
+            tipBack.rectTransform.sizeDelta = new Vector2(TipWidth, h);
+            tipFrame.rectTransform.sizeDelta = new Vector2(TipWidth + 2, h + 2);
+            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(tipPanel, mouse.position.ReadValue(), null, out var local)) return;
+            Vector2 p = local - tipPanel.rect.min + new Vector2(10f, -12f - h); // 커서 오른쪽 아래
+            p.x = Mathf.Clamp(p.x, 2f, RefWidth - TipWidth - 4f);
+            p.y = Mathf.Clamp(p.y, 2f, RefHeight - h - 4f);
+            tipFrame.rectTransform.anchoredPosition = new Vector2(Mathf.Round(p.x), Mathf.Round(p.y));
+            if (!tipFrame.gameObject.activeSelf) tipFrame.gameObject.SetActive(true);
+            tipFrame.transform.SetAsLastSibling();
+        }
+
+        // ---- 고리 끌어서 돌리기 (12/8 NK) ----
+
+        RectTransform ringDragArea;
+        int dragRing = -1;
+        float dragAngle;
+        float dragAccum;
+
+        /// <summary>TEMP: 고리가 한 칸 도는 데 끌어야 하는 각도 (바퀴살 사이 60도).</summary>
+        const float DegreesPerStep = 60f;
+
+        /// <summary>화면 좌표를 궤도 가운데 기준 좌표로 바꾼다 (게임 픽셀). 실패하면 false.</summary>
+        bool OrbitLocal(Vector2 screen, out Vector2 fromCenter)
+        {
+            fromCenter = default;
+            if (ringDragArea == null) return false;
+            if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(ringDragArea, screen, null, out var local)) return false;
+            fromCenter = local - ringDragArea.rect.center;
+            return true;
+        }
+
+        /// <summary>가운데에서의 거리로 고리를 고른다 (핵이나 고리판 밖이면 -1).</summary>
+        static int RingAtRadius(float d)
+        {
+            if (d > RingDiscRadius[0] + 6f || d < RingDiscRadius[CoreIndex]) return -1;
+            int best = -1;
+            float bestGap = float.MaxValue;
+            for (int r = 0; r < OrbitInventory.Rings; r++)
+            {
+                float gap = Mathf.Abs(d - RingSlotRadius[r]);
+                if (gap < bestGap) { bestGap = gap; best = r; }
+            }
+            return best;
+        }
+
+        public void BeginRingDrag(Vector2 screen)
+        {
+            dragRing = -1;
+            if (inventory == null || dragIndex >= 0 || !OrbitLocal(screen, out var v)) return;
+            dragRing = RingAtRadius(v.magnitude);
+            if (dragRing < 0) return;
+            dragAngle = Mathf.Atan2(v.y, v.x) * Mathf.Rad2Deg;
+            dragAccum = 0f;
+            message = $"{RingNames[dragRing]} 고리를 돌리는 중 (60도 끌면 한 칸)";
+            dirty = true;
+        }
+
+        public void MoveRingDrag(Vector2 screen)
+        {
+            if (dragRing < 0 || !OrbitLocal(screen, out var v) || v.sqrMagnitude < 16f) return;
+            float angle = Mathf.Atan2(v.y, v.x) * Mathf.Rad2Deg;
+            dragAccum += Mathf.DeltaAngle(dragAngle, angle);
+            dragAngle = angle;
+            // 화면에서 각도가 줄어드는 쪽(시계 방향)이 회전 버튼 '>' (+1)
+            while (Mathf.Abs(dragAccum) >= DegreesPerStep)
+            {
+                int direction = dragAccum < 0f ? 1 : -1;
+                dragAccum += direction * DegreesPerStep;
+                ClickRotate((OrbitRing)dragRing, direction);
+            }
+        }
+
+        public void EndRingDrag()
+        {
+            if (dragRing < 0) return;
+            dragRing = -1;
+            if (message.EndsWith("(60도 끌면 한 칸)")) message = "";
             dirty = true;
         }
 
@@ -839,11 +990,11 @@ namespace AstralKin.Inventory
             switch (item.kind)
             {
                 case ItemKind.Consumable:
-                    return head + $"]\n{EffectText(item)}" + (string.IsNullOrEmpty(item.description) ? "" : "\n" + item.description);
+                    return head + "]\n" + item.SummaryText;
                 case ItemKind.EvolutionStone:
-                    return head + "]\n3·4층 진화의 방에서 히든 진화를 열 때 쓴다" + (string.IsNullOrEmpty(item.description) ? "" : "\n" + item.description);
+                    return head + "]\n" + item.SummaryText;
             }
-            string text = head + $" · {(item.classOnly ? "와일드" : TagNames[(int)item.tag] + " 시너지")} · 수치 {item.value:0.#}]";
+            string text = head + $" · {(item.classOnly ? "와일드" : TagNames[(int)item.tag] + " 시너지")} · 줄기 수치 +{item.value:0.#}]";
             if (item.classOnly)
             {
                 var character = item.requiredCharacter;
@@ -930,6 +1081,14 @@ namespace AstralKin.Inventory
             ghost.Label = Label(ghost.Frame.rectTransform, "Label", Vector2.zero, new Vector2(StashCell, StashCell), TextAnchor.MiddleCenter);
             ghost.Label.color = FrameColor;
             ghost.Frame.gameObject.SetActive(false);
+
+            // 마우스를 올리면 뜨는 설명 (12/8 NK). 맨 위에 그려지게 마지막에 만들고, 눌리지 않는다
+            tipPanel = panelRect;
+            tipFrame = Box(panelRect, "TipFrame", Vector2.zero, new Vector2(TipWidth + 2, 20), Highlight); // 금색 테두리로 칸들과 구분한다
+            tipBack = Box(tipFrame.rectTransform, "TipBack", Vector2.one, new Vector2(TipWidth, 18), new Color(0.06f, 0.05f, 0.18f, 0.96f));
+            tipText = Label(tipFrame.rectTransform, "TipText", new Vector2(5, 3), new Vector2(TipWidth - 8, 14), TextAnchor.UpperLeft);
+            tipText.horizontalOverflow = HorizontalWrapMode.Wrap;
+            tipFrame.gameObject.SetActive(false);
         }
 
         /// <summary>화면이 닫혀 있을 때 오른쪽 아래에 보이는 소모품 칸 4개 (숫자 키 1~4).</summary>
@@ -980,6 +1139,12 @@ namespace AstralKin.Inventory
                 line.rectTransform.localRotation = Quaternion.Euler(0, 0, -60f * s);
                 spokeLines[s] = line;
             }
+            // 고리 끌기 영역 (12/8 NK): 고리판 전체를 덮는 투명한 판. 칸보다 먼저 만들어 칸 밑에 둔다
+            var dragArea = Box(parent, "RingDragArea", Center - Vector2.one * RingDiscRadius[0], Vector2.one * RingDiscRadius[0] * 2, new Color(0f, 0f, 0f, 0f));
+            dragArea.sprite = disc;
+            dragArea.raycastTarget = true;
+            ringDragArea = dragArea.rectTransform;
+            dragArea.gameObject.AddComponent<RingDragSource>().View = this;
             // 칸
             for (int r = 0; r <= CoreIndex; r++)
             {
@@ -995,6 +1160,9 @@ namespace AstralKin.Inventory
                     target.View = this;
                     target.Ring = ring;
                     target.Spoke = spoke;
+                    if (r != CoreIndex) w.Frame.gameObject.AddComponent<RingDragSource>().View = this; // 칸 위에서 끌어도 고리가 돈다
+                    var tip = w.Frame.gameObject.AddComponent<HoverTip>();
+                    tip.View = this; tip.Kind = 0; tip.Ring = ring; tip.Index = spoke;
                     orbitSlots[r][s] = w;
                 }
             }
@@ -1052,6 +1220,8 @@ namespace AstralKin.Inventory
                 var source = w.Frame.gameObject.AddComponent<StashDragSource>();
                 source.View = this;
                 source.Index = index;
+                var tip = w.Frame.gameObject.AddComponent<HoverTip>();
+                tip.View = this; tip.Kind = 1; tip.Index = index;
                 stashSlots[i] = w;
             }
 
@@ -1063,6 +1233,8 @@ namespace AstralKin.Inventory
                 var target = w.Frame.gameObject.AddComponent<ConsumableDropTarget>();
                 target.View = this;
                 target.Slot = slot;
+                var tip = w.Frame.gameObject.AddComponent<HoverTip>();
+                tip.View = this; tip.Kind = 2; tip.Index = slot;
                 consumableSlots[i] = w;
             }
             stoneText = Label(parent, "Stones", new Vector2(x0 + 130, 168), new Vector2(120, StashCell), TextAnchor.MiddleLeft);

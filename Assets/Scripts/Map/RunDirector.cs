@@ -693,7 +693,10 @@ namespace AstralKin.Map
             {
                 MarkVisited(roomIndex);
                 // Q21: 누가 새 방에 들어가면 3초 뒤 나머지도 그 방 입구로 옮겨진다 (혼자면 그냥 지나간다)
-                if (PlayerNetwork.All.Count > 1 && netFollowRoom.Value < 0) StartFollow(roomIndex, DoorFrom(roomIndex, previous));
+                // 12/8 NK 버그 "가끔 다른 플레이어가 안 넘어간다": 따라가기가 걸려 있는 3초 안에 앞사람이 또 새 방으로 가면
+                // 예전에는 새 방 따라가기를 버렸다. 그 방이 싸움 없는 방(상점·보물·진화)이면 뒷사람은 끝내 옮겨지지 않았다.
+                // 이제는 가장 최근에 처음 들어간 방으로 목표를 바꾼다.
+                if (PlayerNetwork.All.Count > 1) StartFollow(roomIndex, DoorFrom(roomIndex, previous));
             }
             if (room.CurrentState == Room.State.Idle && !room.SealedUntilFight && !pendingFights.ContainsKey(roomIndex))
                 pendingFights[roomIndex] = Time.time + (!room.HasEnemies ? 0.05f : roomIndex == FloorLayout.StartIndex ? startRoomFightDelay : fightStartDelay);
@@ -775,6 +778,12 @@ namespace AstralKin.Map
             int target = netFollowRoom.Value;
             if (target < 0 || NetworkManager.ServerTime.Time < netFollowAt.Value) return;
             ClearFollow();
+            // 그사이 그 방에 아무도 없게 됐으면(앞사람이 되돌아감) 아무도 옮기지 않는다. 빈 방으로 끌려가 혼자 남지 않게
+            if (PlayersIn(target) == 0)
+            {
+                Debug.Log($"[RunDirector] 따라가기 취소: {target}번 방이 비어 있음");
+                return;
+            }
             PullAll(target, followDoor, true);
         }
 
