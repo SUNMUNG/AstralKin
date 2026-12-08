@@ -27,19 +27,20 @@ MonoBehaviour:
   consumableStack: 5
   dismantleValue: 050000000f0000002800000064000000i
   chestWeights:
-  - 60
-  - 30
-  - 9
-  - 1
+  - 68
+  - 28.5
+  - 3.2
+  - 0.3
   bossWeights:
-  - 30
-  - 45
-  - 20
-  - 5
+  - 40
+  - 48
+  - 10.5
+  - 1.5
   chestShiftPerMap: 5
   chestShiftShare:
-  - 0.6
-  - 0.3
-  - 0.1
+  - 0.85
+  - 0.13
+  - 0.02
+  treasureBlend: 0.5
   luckGradeUpPerPoint: 1
   luckGradeUpCap: 30

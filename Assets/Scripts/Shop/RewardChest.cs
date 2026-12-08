@@ -30,7 +30,6 @@ namespace AstralKin.Shop
 
         static readonly string[] GradeNames = { "일반", "희귀", "전설", "신화" };
         static readonly int[] GradeColors = { 0xC0C1DB, 0x6FA0E3, 0xF0BE55, 0xC683ED };
-        static readonly string[] TagNames = { "", "별", "달", "오로라", "성운", "태양", "공허" }; // 12/2: 유성 -> 오로라, 태양·공허 추가
 
         Mode mode = Mode.Item;
         DropSource source = DropSource.Chest;
@@ -143,11 +142,11 @@ namespace AstralKin.Shop
         public static ChoiceView.Card ToCard(ItemData it)
         {
             var color = ChoiceView.Hex(GradeColors[Mathf.Clamp((int)it.grade, 0, 3)]);
-            string tag = (int)it.tag > 0 && (int)it.tag < TagNames.Length ? $" · {TagNames[(int)it.tag]}" : "";
+            string synergy = it.SynergyLabel; // 12/8 NK: 시너지를 설명 첫 줄에
             return new ChoiceView.Card
             {
                 Title = it.displayName,
-                Description = it.SummaryText + tag,
+                Description = string.IsNullOrEmpty(synergy) ? it.SummaryText : synergy + "\n" + it.SummaryText,
                 Preview = it.icon,
                 Tint = it.icon != null ? Color.white : color,
                 Frame = color,

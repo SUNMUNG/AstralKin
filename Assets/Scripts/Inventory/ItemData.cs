@@ -424,20 +424,80 @@ namespace AstralKin.Inventory
             }
         }
 
-        /// <summary>보상 카드와 상점 카드에 보일 짧은 설명 (수치, 능력치, 특수 효과, 깨어남). 줄바꿈으로 잇는다.</summary>
+        /// <summary>시너지 이름 (태그 순서: 없음, 별, 달, 오로라, 성운, 태양, 공허).</summary>
+        public static readonly string[] SynergyNames = { "", "별", "달", "오로라", "성운", "태양", "공허" };
+
+        /// <summary>
+        /// 어느 시너지로 세는지 (12/8 NK: 상점·보상 카드에 시너지가 안 보여서 더했다). 궤도 아이템이 아니면 빈 문자열.
+        /// 와일드(직업 전용 인장)는 어느 시너지로도 센다.
+        /// </summary>
+        public string SynergyLabel
+        {
+            get
+            {
+                if (kind != ItemKind.Passive) return "";
+                if (classOnly) return "와일드 (모든 시너지)";
+                int t = (int)tag;
+                return t > 0 && t < SynergyNames.Length ? SynergyNames[t] + " 시너지" : "";
+            }
+        }
+
+        /// <summary>소모품을 쓰면 일어나는 일 (12/8 NK: 상점에서 별빛 물약이 '수치 30'으로만 보여서 효과로 적는다).</summary>
+        public string ConsumableText
+        {
+            get
+            {
+                if (kind != ItemKind.Consumable) return "";
+                switch (consumableEffect)
+                {
+                    case ConsumableEffect.HealPercent: return $"마시면 최대 체력의 {value:0.#}%를 회복한다";
+                    case ConsumableEffect.UltGaugePercent: return $"마시면 R 게이지가 {value:0.#}% 찬다";
+                    case ConsumableEffect.DamageGuard: return $"{consumableSeconds:0.#}초 동안 받는 피해 -{value:0.#}%";
+                    case ConsumableEffect.ScreenBlast: return $"화면 안의 모든 적에게 물리공격력 {value:0.#}% 피해";
+                    case ConsumableEffect.Stealth: return $"{consumableSeconds:0.#}초 동안 투명해지고 이동속도 +{value:0.#}%";
+                    default: return "";
+                }
+            }
+        }
+
+        /// <summary>궤도 아이템의 줄기 수치 (넣은 줄기 끝 기본 스탯에 더해지는 값). 상점 카드가 좁아서 짧게 적는다.</summary>
+        public string AxisValueText => kind == ItemKind.Passive ? $"줄기 수치 +{value:0.#}" : "";
+
+        /// <summary>
+        /// 보상 카드·상점 카드·인벤토리에 보일 설명. 줄바꿈으로 잇는다.
+        /// 궤도 아이템: 줄기 수치, 능력치, 특수 효과, 와일드 안내, 깨어남. 소모품: 효과와 쓰는 법. 진화의 돌: 쓰는 곳.
+        /// </summary>
         public string SummaryText
         {
             get
             {
-                string text = kind == ItemKind.Passive ? $"수치 {value:0.#}" : "";
+                string text = "";
                 void Add(string line)
                 {
                     if (string.IsNullOrEmpty(line)) return;
                     text = string.IsNullOrEmpty(text) ? line : text + "\n" + line;
                 }
-                Add(StatText);
-                Add(SpecialText);
-                if (CanAwaken) Add("핵에 넣으면 깨어난다: " + AwakenText);
+                switch (kind)
+                {
+                    case ItemKind.Consumable:
+                        Add(ConsumableText);
+                        Add("소모품 칸에 넣고 숫자 키(1~4)로 쓴다");
+                        break;
+                    case ItemKind.EvolutionStone:
+                        Add("3·4맵 진화의 방에서 히든 진화를 열 때 쓴다");
+                        break;
+                    default:
+                        Add(AxisValueText);
+                        Add(StatText);
+                        Add(SpecialText);
+                        if (classOnly)
+                        {
+                            string who = requiredCharacter != null && !string.IsNullOrEmpty(requiredCharacter.displayName) ? requiredCharacter.displayName : "정해진 캐릭터";
+                            Add($"{who} 전용 인장: 어느 줄기에 넣어도 그 줄기의 시너지로 센다");
+                        }
+                        if (CanAwaken) Add("핵에 넣으면 깨어난다: " + AwakenText);
+                        break;
+                }
                 Add(description);
                 return text;
             }

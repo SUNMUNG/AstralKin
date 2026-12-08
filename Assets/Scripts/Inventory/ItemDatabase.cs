@@ -75,11 +75,29 @@ namespace AstralKin.Inventory
                     }
             }
 
-            // 2) 그 등급 안에서 고르게 뽑는다
+            // 2) 그 등급 안에서 뽑는다. 와일드(직업 전용 인장)는 12/8 NK "드랍률 매우 낮게"로 WildcardWeight만큼만 나온다
             var pool = new List<ItemData>();
-            foreach (var it in items) if (Droppable(it) && (int)it.grade == grade) pool.Add(it);
-            if (pool.Count == 0) foreach (var it in items) if (Droppable(it)) pool.Add(it);
-            return pool.Count > 0 ? pool[Random.Range(0, pool.Count)] : null;
+            // 목록에 같은 아이템이 두 번 들어 있어도(예: 검술교본·고드름) 한 번으로 센다
+            foreach (var it in items) if (Droppable(it) && (int)it.grade == grade && !pool.Contains(it)) pool.Add(it);
+            if (pool.Count == 0) foreach (var it in items) if (Droppable(it) && !pool.Contains(it)) pool.Add(it);
+            return PickWeighted(pool);
+        }
+
+        /// <summary>TEMP (12/8 NK): 와일드(classOnly 인장) 아이템이 같은 등급의 다른 아이템보다 나오는 비율. 0.1 = 10분의 1.</summary>
+        public const float WildcardWeight = 0.1f;
+
+        static ItemData PickWeighted(List<ItemData> pool)
+        {
+            if (pool.Count == 0) return null;
+            float total = 0f;
+            foreach (var it in pool) total += it.classOnly ? WildcardWeight : 1f;
+            float roll = Random.value * total;
+            foreach (var it in pool)
+            {
+                roll -= it.classOnly ? WildcardWeight : 1f;
+                if (roll <= 0f) return it;
+            }
+            return pool[pool.Count - 1];
         }
 
         /// <summary>
