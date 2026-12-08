@@ -218,18 +218,29 @@ namespace AstralKin.GameUI
             // 판 150×46, 화면 왼쪽 위 6px 안쪽
             var p = new Vector2(6, RefHeight - 52);
             Panel(mine, "MyCard", p, new Vector2(150, 46), PanelFill);
-            // 얼굴: 금색 테두리 36×36
-            Box(mine, "PortraitEdge", p + new Vector2(4, 4), new Vector2(36, 36), Gold);
-            Box(mine, "PortraitBack", p + new Vector2(5, 5), new Vector2(34, 34), Slot2);
+            // 얼굴: 금테 칸 36×36 + 안쪽 별 무늬 + 모서리 반짝이 (12/8 SH 장식)
+            bool gold = kit.Art != null && kit.Art.slotOn != null;
+            if (gold) kit.FigureFrame(mine, "PortraitFrame", p + new Vector2(4, 4), new Vector2(36, 36), true);
+            else
+            {
+                Box(mine, "PortraitEdge", p + new Vector2(4, 4), new Vector2(36, 36), Gold);
+                Box(mine, "PortraitBack", p + new Vector2(5, 5), new Vector2(34, 34), Slot2);
+            }
             portrait = Box(mine, "Portrait", p + new Vector2(5, 5), new Vector2(FaceBig, FaceBig), Color.white);
             portrait.enabled = false;
+            if (gold) kit.CornerSparks(mine, p + new Vector2(4, 4), new Vector2(36, 36));
 
-            nameText = Label(mine, "Name", p + new Vector2(45, 32), new Vector2(80, 12), TextAnchor.MiddleLeft, UiFont.Small);
+            // 이름 앞 금빛 보석
+            if (gold) kit.Deco(mine, "NameGem", p + new Vector2(48, 38), kit.Art.gem, Gold);
+            nameText = Label(mine, "Name", p + new Vector2(gold ? 53 : 45, 32), new Vector2(72, 12), TextAnchor.MiddleLeft, UiFont.Small);
             nameText.color = Gold;
             tierText = Label(mine, "Tier", p + new Vector2(110, 32), new Vector2(36, 12), TextAnchor.MiddleRight, UiFont.Small);
             tierText.color = Gold;
 
-            healthFill = Bar(mine, "Health", p + new Vector2(45, 18), new Vector2(100, 11), HealthColor, HealthBack);
+            // 체력 막대: 위 1px 밝은 줄이 있는 금빛 장식 막대 (정보창·결과와 같은 막대)
+            healthFill = gold
+                ? kit.Bar(mine, "Health", p + new Vector2(44, 17), new Vector2(102, 13), MenuKit.HealthFill, MenuKit.HealthTop, HealthBack)
+                : Bar(mine, "Health", p + new Vector2(45, 18), new Vector2(100, 11), HealthColor, HealthBack);
             healthText = Label(mine, "HealthText", p + new Vector2(45, 18), new Vector2(100, 11), TextAnchor.MiddleCenter, UiFont.Small);
             stardustFill = Bar(mine, "Stardust", p + new Vector2(45, 12), new Vector2(100, 3), StardustColor, Slot2);
             // 별가루 숫자: 대시 칸 줄의 오른쪽 (대시 칸은 왼쪽부터 13px씩)
@@ -312,7 +323,7 @@ namespace AstralKin.GameUI
             if (!bound) return;
             var cfg = motor.Config;
 
-            healthFill.fillAmount = Ratio(health.Health, health.MaxHealth);
+            MenuKit.SetBar(healthFill, Ratio(health.Health, health.MaxHealth));
             healthText.text = $"{Mathf.CeilToInt(health.Health)} / {Mathf.CeilToInt(health.MaxHealth)}";
             UpdateStardust(cfg);
 

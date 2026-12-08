@@ -178,10 +178,11 @@ namespace AstralKin.GameUI
         }
 
         /// <summary>칸 왼쪽 위·오른쪽 아래 모서리에 노란 별 반짝이 (그림 위에 오도록 마지막에 부른다).</summary>
-        public void CornerSparks(Transform parent, Vector2 pos, Vector2 size)
+        public void CornerSparks(Transform parent, Vector2 pos, Vector2 size, bool small = false)
         {
-            Deco(parent, "SparkTL", pos + new Vector2(1, size.y - 2), Art.spark, Yellow);
-            Deco(parent, "SparkBR", pos + new Vector2(size.x - 2, 1), Art.spark, Yellow);
+            var sprite = small ? Art.sparkSmall : Art.spark;
+            Deco(parent, "SparkTL", pos + new Vector2(1, size.y - 2), sprite, Yellow);
+            Deco(parent, "SparkBR", pos + new Vector2(size.x - 2, 1), sprite, Yellow);
         }
 
         /// <summary>고른 줄 띠 (반투명 보라 + 위아래 연보라 1px).</summary>
