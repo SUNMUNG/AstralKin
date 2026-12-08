@@ -152,7 +152,7 @@ namespace AstralKin.Inventory
         sealed class HoverTip : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler
         {
             public OrbitInventoryView View;
-            public int Kind;
+            public int Kind; // 0 궤도 칸, 1 보관함, 2 소모품, 3 줄기 일반 시너지
             public OrbitRing Ring;
             public int Index;
 
@@ -494,11 +494,28 @@ namespace AstralKin.Inventory
             {
                 case 0: return inventory.Orbit.Get(h.Ring, h.Index);
                 case 1: return h.Index < inventory.Stash.Count ? inventory.Stash[h.Index] : null;
-                default: return inventory.ConsumableAt(h.Index);
+                case 2: return inventory.ConsumableAt(h.Index);
+                default: return null; // 3 = 줄기 일반 시너지 (아이템 아님)
             }
         }
 
         void ShowTip(HoverTip h) => tipOwner = h;
+
+        /// <summary>줄기 일반 시너지 툴팁 (12/8 NK): 켜는 법과 2~5단 효과 전부. 지금 단계는 금색.</summary>
+        static string SpokeTipText(OrbitInventory orbit, int spoke)
+        {
+            if (spoke < 0 || spoke >= SpokeSynergies.Count) return null;
+            int tier = orbit.SpokeSynergyTier(spoke);
+            int count = orbit.SpokeItemCount(spoke);
+            string text = $"{SpokeSynergies.Names[spoke]} 줄기 시너지  [{(tier > 0 ? tier + "단" : "꺼짐")} · {count}/{SpokeSynergies.MaxTier}칸]";
+            text += "\n이 줄기 네 칸 + 핵에 든 아이템 수가 단계 (종류 상관없음)";
+            for (int t = SpokeSynergies.MinTier; t <= SpokeSynergies.MaxTier; t++)
+            {
+                string line = $"{t}단: {SpokeSynergies.EffectText(spoke, t)}";
+                text += "\n" + (t == tier ? $"<color=#{HighlightHex}>{line}</color>" : line);
+            }
+            return text;
+        }
 
         void HideTip(HoverTip h)
         {
@@ -509,14 +526,17 @@ namespace AstralKin.Inventory
         void UpdateTip()
         {
             if (tipFrame == null) return;
-            var item = open && dragIndex < 0 && dragRing < 0 ? TipItem(tipOwner) : null;
+            bool canShow = open && dragIndex < 0 && dragRing < 0;
+            var item = canShow ? TipItem(tipOwner) : null;
+            // 줄기 끝 일반 시너지 글자 (Kind 3, 12/8 NK): 단계별 상세 효과
+            string spokeTip = canShow && tipOwner != null && tipOwner.Kind == 3 && inventory != null ? SpokeTipText(inventory.Orbit, tipOwner.Index) : null;
             var mouse = Mouse.current;
-            if (item == null || mouse == null)
+            if ((item == null && spokeTip == null) || mouse == null)
             {
                 if (tipFrame.gameObject.activeSelf) tipFrame.gameObject.SetActive(false);
                 return;
             }
-            string text = Describe(item);
+            string text = spokeTip ?? Describe(item);
             if (tipText.text != text) tipText.text = text;
             float h = Mathf.Ceil(tipText.preferredHeight) + 7f;
             tipText.rectTransform.sizeDelta = new Vector2(TipWidth - 8, h - 6);
@@ -1206,6 +1226,8 @@ namespace AstralKin.Inventory
                 var button = hit.gameObject.AddComponent<UI.Button>();
                 button.transition = UI.Selectable.Transition.None;
                 button.onClick.AddListener(() => ClickAxis(spoke));
+                var axisTip = hit.gameObject.AddComponent<HoverTip>(); // 마우스를 올리면 단계별 효과 (12/8 NK)
+                axisTip.View = this; axisTip.Kind = 3; axisTip.Index = spoke;
                 // 줄기 끝 글자: 일반 시너지 이름과 단계 (입구 줄기는 위에 "입구", 12/8 NK)
                 axisLabels[s] = Label(hit.rectTransform, "Axis" + s, Vector2.zero, new Vector2(60, 32), TextAnchor.MiddleCenter);
                 bool upper = s == 1 || s == OrbitInventory.Spokes - 1;
