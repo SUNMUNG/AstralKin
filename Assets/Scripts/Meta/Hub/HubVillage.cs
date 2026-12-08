@@ -28,7 +28,7 @@ namespace AstralKin.Meta
         [Tooltip("플레이어가 처음 서는 자리 (들어온 순서대로)")]
         [SerializeField] Transform[] spawnPoints = new Transform[0];
         [Tooltip("카메라가 보여 줄 마을 범위 (월드 좌표)")]
-        [SerializeField] Rect bounds = new Rect(-18, -10, 36, 20);
+        [SerializeField] Rect bounds = new Rect(-26, -16, 52, 32); // HubVillageBuilder.MapW×MapH와 같게
 
         [Header("던전")]
         [Tooltip("판 진행 (네트워크 프리팹)")]
@@ -58,6 +58,7 @@ namespace AstralKin.Meta
             Instance = this;
             BuildUi();
             gameObject.AddComponent<HubVillagers>(); // 길을 걷는 마을 주민 (꾸밈)
+            gameObject.AddComponent<HubMoodLighting>(); // 밤 조명 (등불·모닥불·창문 빛, 소품 그림자)
         }
 
         void OnEnable()

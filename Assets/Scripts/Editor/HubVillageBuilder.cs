@@ -15,9 +15,12 @@ namespace AstralKin.EditorTools
 {
     /// <summary>
     /// 거점 마을 씬(Assets/Scenes/Hub.unity)을 만드는 에디터 도구.
-    /// - 땅: Art/Tiles/Hub/Hub_Layout.txt (한 글자 = 타일 꼭짓점 하나, '.' 우주, 'g' 풀밭, 'p' 돌길)를 읽어
-    ///   픽셀랩 Wang 타일셋 두 장(섬 가장자리·절벽 / 돌길)으로 칠한다. 우주와 절벽 칸은 막힌 칸이 된다.
-    /// - 소품: 아래 Props 표대로 놓고 발밑에 충돌 상자를 붙인다.
+    /// - 땅: Art/Tiles/Hub/Hub_Layout.txt (한 글자 = 타일 꼭짓점 하나, 'g' 풀밭, 'p' 사암 돌길, 'q' 별돌 광장, 'd' 마당·밭 흙, 'w' 물, 'k' 다리 밑 물)를 읽어
+    ///   픽셀랩 Wang 타일셋 네 장(돌길 / 광장 / 물 / 흙, 모두 같은 풀밭과 이어짐)으로 칠한다. 물 칸과 마을 가장자리 한 칸은 막힌 칸이 된다.
+    ///   풀·광장·돌길·흙의 속 칸은 반복 무늬가 덜 보이게 칸마다 정해진 규칙으로 좌우를 뒤집는다.
+    /// - 소품: 아래 Props 표대로 놓고 발밑에 충돌 상자를 붙인다. 땅 장식(D)은 충돌 없이 캐릭터 아래에 깐다.
+    /// 12/8 (SH): 마을 그림을 별의아이 64px 스타일로 다시 그렸다 (Docs/Tiles/HubVillage_v2.md). 배치도 52×32칸으로 넓혔다.
+    /// 12/9 (SH): 떠 있는 우주섬을 그만두고, 풀밭 위 사람 사는 마을(가운데 시장 광장, 서쪽 호수, 남쪽 개울·밭, 길 따라 늘어선 집)로 다시 짰다.
     /// 메뉴 AstralKin > 마을(거점)에서 "땅 다시 칠하기"(배치 글만 고쳤을 때)나 "씬 새로 만들기"를 누른다.
     /// TEMP (NK 12/2): 배치·크기는 기획서에 없어서 임시로 정했다. 거점은 SH 담당이라 SH가 고쳐 쓰면 된다.
     /// </summary>
@@ -27,7 +30,7 @@ namespace AstralKin.EditorTools
         const string PropDir = "Assets/Art/Props/Hub/";
         const string ScenePath = "Assets/Scenes/Hub.unity";
         const int T = 32;
-        public const int MapW = 36, MapH = 20;
+        public const int MapW = 52, MapH = 32;
         static readonly Vector2Int Origin = new Vector2Int(-MapW / 2, -MapH / 2);
 
         // ---- 소품 배치 (칸 좌표: 마을 왼쪽 아래가 0,0. 그림 발밑 가운데 자리) ----
@@ -41,50 +44,140 @@ namespace AstralKin.EditorTools
             public string title, message;
             public Vector2 spotOffset;
             public float spotRadius;
+            public float scale;      // 0이면 1. NPC는 플레이어 그림(Visual ×0.75)과 같은 배율
+            public bool flip;        // 좌우 반전
+            public bool decal;       // 땅 장식: 충돌 없음, 캐릭터 아래
         }
 
-        static Prop P(string file, float x, float y, float cw = 0, float ch = 0) =>
-            new Prop { file = file, x = x, y = y, collider = new Vector2(cw, ch) };
+        const int DecalOrder = -31990; // 바닥(-32000) 바로 위, 캐릭터·소품 아래
+
+        static Prop P(string file, float x, float y, float cw = 0, float ch = 0, float scale = 1f, bool flip = false) =>
+            new Prop { file = file, x = x, y = y, collider = new Vector2(cw, ch), scale = scale, flip = flip };
+
+        static Prop D(string file, float x, float y) =>
+            new Prop { file = file, x = x, y = y, decal = true, scale = 1f };
 
         static Prop S(string file, float x, float y, float cw, float ch, HubSpot.Kind kind, string title, string message, Vector2 offset, float radius) =>
-            new Prop { file = file, x = x, y = y, collider = new Vector2(cw, ch), spot = kind, title = title, message = message, spotOffset = offset, spotRadius = radius };
+            new Prop { file = file, x = x, y = y, collider = new Vector2(cw, ch), spot = kind, title = title, message = message, spotOffset = offset, spotRadius = radius, scale = 1f };
 
         static readonly Prop[] Props =
         {
-            S("Hub_Portal", 31f, 10.3f, 96, 14, HubSpot.Kind.Portal, "출발 포털 (던전 지도)",
-                "", new Vector2(0, -0.9f), 1.6f),
-            S("Hub_Observatory", 17.5f, 13.2f, 150, 44, HubSpot.Kind.Unlock, "별 관측소 (해금)",
-                "히든 진화 해금은 아직 준비 중이다.", new Vector2(0.8f, -0.7f), 1.7f),
-            P("Hub_NPC_Sage", 20.6f, 12.9f, 18, 8),
-            S("Hub_ShopStall", 24.5f, 12.3f, 100, 30, HubSpot.Kind.Shop, "떠돌이 상점",
-                "영구 강화 상점은 아직 준비 중이다.", new Vector2(0, -0.8f), 1.6f),
-            P("Hub_NPC_Merchant", 26.7f, 12.4f, 18, 8),
-            P("Hub_Fountain", 9f, 8.7f, 84, 40),
-            S("Hub_NoticeBoard", 8.5f, 4.4f, 36, 8, HubSpot.Kind.Board, "게시판",
-                "아직 붙은 글이 없다.", new Vector2(0, -0.6f), 1.3f),
-            P("Hub_Cottage", 5.2f, 13.3f, 120, 44),
-            P("Hub_MushroomHouse", 29.4f, 3.7f, 104, 40),
-            P("Hub_StarTree", 3.6f, 6.4f, 14, 8),
-            P("Hub_StarTree", 13.6f, 5.0f, 14, 8),
-            P("Hub_StarTree", 20.6f, 5.4f, 14, 8),
-            P("Hub_StarTree", 11.6f, 15.4f, 14, 8),
-            P("Hub_StarTree", 23.2f, 15.6f, 14, 8),
-            P("Hub_Lamp", 12.7f, 11.9f, 6, 4),
-            P("Hub_Lamp", 12.7f, 8.1f, 6, 4),
-            P("Hub_Lamp", 21.5f, 11.8f, 6, 4),
-            P("Hub_Lamp", 21.5f, 8.2f, 6, 4),
-            P("Hub_Lamp", 28.4f, 11.9f, 6, 4),
-            P("Hub_Lamp", 28.4f, 8.1f, 6, 4),
-            P("Hub_Bush", 15.4f, 12.0f, 36, 10),
-            P("Hub_Bush", 25.8f, 6.4f, 36, 10),
-            P("Hub_Bush", 4.8f, 7.6f, 36, 10),
-            P("Hub_Bush", 32.8f, 12.8f, 36, 10),
-            P("Hub_Crystals", 18.4f, 3.2f, 30, 10),
-            P("Hub_Crystals", 23.6f, 3.4f, 30, 10),
-            P("Hub_Crystals", 3.4f, 15.0f, 30, 10),
+            P("Hub_Fountain", 25.5f, 14.6f, 66, 30),
+            S("Hub_NoticeBoard", 21.2f, 18.4f, 34, 8, HubSpot.Kind.Board, "게시판", "아직 붙은 글이 없다.", new Vector2(0, -0.6f), 1.3f),
+            S("Hub_ShopStall", 29.8f, 18.6f, 86, 26, HubSpot.Kind.Shop, "떠돌이 상점", "영구 강화 상점은 아직 준비 중이다.", new Vector2(0, -0.8f), 1.6f),
+            P("Hub_NPC_Merchant", 31.8f, 18f, 18, 8, 0.75f, false),
+            P("Hub_StallFruit", 21f, 11.4f, 64, 22),
+            P("Hub_StallCloth", 30.2f, 11.4f, 60, 22),
+            P("Hub_Cart", 23.4f, 9.9f, 46, 16),
+            P("Hub_Crates", 32.2f, 12.4f, 40, 16),
+            P("Hub_Crates", 19.4f, 16.8f, 40, 16),
+            P("Hub_LanternString", 23f, 19f, 0, 0),
+            P("Hub_LanternString", 27.8f, 13f, 0, 0),
+            P("Hub_Banner", 19.4f, 13.3f, 6, 4),
+            P("Hub_Banner", 31f, 16f, 6, 4),
+            P("Hub_Planter", 27.8f, 9.8f, 52, 14),
+            P("Hub_Bench", 22.6f, 17f, 38, 10),
+            S("Hub_Observatory", 25.6f, 28.6f, 92, 36, HubSpot.Kind.Unlock, "별 관측소 (해금)", "히든 진화 해금은 아직 준비 중이다.", new Vector2(0.2f, -0.8f), 1.7f),
+            P("Hub_NPC_Sage", 28.6f, 27.4f, 18, 8, 0.75f, false),
+            P("Hub_Crystals", 22.6f, 29.4f, 26, 10),
+            P("Hub_Crystals", 29f, 29.4f, 26, 10),
+            P("Hub_Lamp", 24f, 23.6f, 6, 4),
+            P("Hub_Lamp", 27.2f, 23.6f, 6, 4),
+            D("Hub_Flowers", 23f, 25.6f),
+            D("Hub_Flowers", 28.8f, 25f),
+            S("Hub_Portal", 45.6f, 15.4f, 80, 14, HubSpot.Kind.Portal, "출발 포털 (던전 지도)", "", new Vector2(0, -0.9f), 1.6f),
+            P("Hub_Lamp", 43f, 17.6f, 6, 4),
+            P("Hub_Lamp", 43f, 11.8f, 6, 4),
+            P("Hub_Crystals", 48.8f, 17.6f, 26, 10),
+            P("Hub_Crystals", 48.6f, 11.8f, 26, 10),
+            P("Hub_Signpost", 42.4f, 15.9f, 8, 6),
+            P("Hub_House2", 15.6f, 17f, 66, 34),
+            P("Hub_Mailbox", 17.3f, 16.4f, 10, 6),
+            P("Hub_Planter", 13.4f, 16.6f, 52, 14),
+            P("Hub_House4", 35.6f, 17f, 96, 40),
+            P("Hub_Mailbox", 33.4f, 16.4f, 10, 6),
+            P("Hub_Cottage", 38.6f, 17.4f, 78, 38, 1f, true),
+            P("Hub_House3", 16.2f, 11f, 62, 30),
+            P("Hub_Planter", 17.8f, 11.4f, 52, 14),
+            P("Hub_Laundry", 13.8f, 10f, 0, 0),
+            P("Hub_House2", 35.4f, 10.8f, 66, 34, 1f, true),
+            P("Hub_Mailbox", 33f, 11f, 10, 6),
+            P("Hub_Cottage", 39.4f, 11f, 78, 38),
+            P("Hub_Laundry", 42f, 8.6f, 0, 0),
+            P("Hub_GardenBed", 37.2f, 8f, 42, 18),
+            P("Hub_Cottage", 12.6f, 22.6f, 78, 38),
+            P("Hub_House4", 17.6f, 22.4f, 96, 40, 1f, true),
+            P("Hub_GardenBed", 15.4f, 27f, 42, 18),
+            P("Hub_GardenBed", 19.6f, 27f, 42, 18),
+            P("Hub_Laundry", 20.8f, 24.6f, 0, 0),
+            P("Hub_Mailbox", 15f, 21.9f, 10, 6),
+            P("Hub_House3", 33.4f, 22.6f, 62, 30),
+            P("Hub_MushroomHouse", 37.4f, 22.4f, 70, 34),
+            P("Hub_House2", 43.4f, 22.6f, 66, 34, 1f, true),
+            P("Hub_GardenBed", 33.8f, 27f, 42, 18),
+            P("Hub_GardenBed", 37.6f, 27f, 42, 18),
+            P("Hub_Laundry", 40.6f, 25.2f, 0, 0),
+            P("Hub_Planter", 46.4f, 21.6f, 52, 14),
+            P("Hub_Lamp", 22.4f, 21.8f, 6, 4),
+            P("Hub_Lamp", 29f, 21.8f, 6, 4),
+            P("Hub_Lamp", 10.2f, 21.6f, 6, 4),
+            P("Hub_Lamp", 41.6f, 21.6f, 6, 4),
+            P("Hub_Fence", 13.6f, 25.6f, 68, 6),
+            P("Hub_Fence", 36.8f, 25.6f, 68, 6),
+            P("Hub_Campfire", 15.4f, 7.6f, 56, 18),
+            P("Hub_Bench", 13.6f, 13f, 38, 10),
+            P("Hub_Lamp", 13.2f, 16.2f, 6, 4),
+            P("Hub_Lamp", 13f, 11.8f, 6, 4),
+            P("Hub_Boat", 6.6f, 9.4f, 0, 0),
+            P("Hub_Boat", 6.6f, 16.2f, 0, 0, 1f, true),
+            P("Hub_Reeds", 12.4f, 18f, 0, 0),
+            P("Hub_Reeds", 12.8f, 8.6f, 0, 0),
+            P("Hub_Reeds", 2.6f, 19.4f, 0, 0),
+            P("Hub_Reeds", 1.4f, 6.4f, 0, 0),
+            P("Hub_Reeds", 10.8f, 5.4f, 0, 0),
+            P("Hub_Rocks", 8.6f, 20.4f, 32, 12),
+            D("Hub_Bridge", 25.5f, 4f),
+            P("Hub_GardenBed", 16.2f, 2.2f, 42, 18),
+            P("Hub_GardenBed", 19.4f, 2.2f, 42, 18),
+            P("Hub_GardenBed", 22.4f, 1.6f, 42, 18),
+            P("Hub_GardenBed", 29.6f, 1.6f, 42, 18),
+            P("Hub_GardenBed", 32.8f, 2.2f, 42, 18),
+            P("Hub_GardenBed", 36f, 2.2f, 42, 18),
+            P("Hub_Cart", 34.4f, 3.5f, 46, 16, 1f, true),
+            P("Hub_Lamp", 24.2f, 7.6f, 6, 4),
+            P("Hub_Lamp", 27f, 7.6f, 6, 4),
+            P("Hub_Fence", 14.6f, 0.6f, 68, 6),
+            P("Hub_Fence", 37.6f, 0.6f, 68, 6),
+            P("Hub_RoundTree", 2.6f, 30.4f, 22, 10),
+            P("Hub_RoundTree", 8.2f, 30.4f, 22, 10),
+            P("Hub_RoundTree", 13f, 30.4f, 22, 10),
+            P("Hub_RoundTree", 31f, 30.4f, 22, 10),
+            P("Hub_RoundTree", 40.2f, 30.4f, 22, 10),
+            P("Hub_RoundTree", 45f, 30.4f, 22, 10),
+            P("Hub_RoundTree", 49f, 30.4f, 22, 10),
+            P("Hub_StarTree", 5.4f, 31.2f, 16, 8),
+            P("Hub_StarTree", 17f, 31.2f, 16, 8),
+            P("Hub_StarTree", 35.6f, 31.2f, 16, 8),
+            P("Hub_RoundTree", 50.6f, 28f, 22, 10),
+            P("Hub_RoundTree", 50.6f, 24.6f, 22, 10),
+            P("Hub_RoundTree", 50.6f, 8.6f, 22, 10),
+            P("Hub_RoundTree", 50.6f, 4.4f, 22, 10),
+            P("Hub_StarTree", 51f, 20.2f, 16, 8),
+            P("Hub_RoundTree", 3f, 0.4f, 22, 10),
+            P("Hub_RoundTree", 8.6f, 0.4f, 22, 10),
+            P("Hub_RoundTree", 42.6f, 0.4f, 22, 10),
+            P("Hub_RoundTree", 47.8f, 0.4f, 22, 10),
+            P("Hub_RoundTree", 1.6f, 25.6f, 22, 10),
+            P("Hub_StarTree", 1.2f, 28.8f, 16, 8),
+            P("Hub_Bush", 4.4f, 1.6f, 30, 10),
+            P("Hub_Bush", 44.6f, 1.05f, 30, 10),
+            P("Hub_RoundTree", 6.4f, 23.4f, 22, 10),
+            P("Hub_Bush", 46.8f, 26.6f, 30, 10),
+            P("Hub_Sapling", 47.6f, 8.8f, 8, 6),
+            P("Hub_RoundTree", 44.6f, 6f, 22, 10),
         };
 
-        static readonly Vector2[] Spawns = { new Vector2(6.4f, 9.6f), new Vector2(11.6f, 9.6f), new Vector2(6.4f, 11.6f), new Vector2(11.6f, 11.6f) };
+        static readonly Vector2[] Spawns = { new Vector2(23.2f, 13.2f), new Vector2(27.8f, 13.2f), new Vector2(23.2f, 16.6f), new Vector2(27.8f, 16.6f) }; // 분수 광장 둘레
 
         // ---- 메뉴 ----
 
@@ -120,7 +213,7 @@ namespace AstralKin.EditorTools
             var gr = ground.gameObject.AddComponent<TilemapRenderer>();
             gr.sortingOrder = -32000;
             ground.color = Color.white; // 바닥 그림 자체를 맵별 색 표(Docs/ArtStyle README 4-3)로 어둡게 칠했다
-            var blocking = new GameObject("Blocking (우주·절벽)").AddComponent<Tilemap>();
+            var blocking = new GameObject("Blocking (물·가장자리)").AddComponent<Tilemap>();
             blocking.transform.SetParent(grid.transform, false);
             var body = blocking.gameObject.AddComponent<Rigidbody2D>();
             body.bodyType = RigidbodyType2D.Static;
@@ -129,6 +222,7 @@ namespace AstralKin.EditorTools
             blocking.gameObject.AddComponent<CompositeCollider2D>();
 
             Paint(ground, blocking);
+            PlaceGroundPaint(grid.transform);
 
             var village = new GameObject("HubVillage");
             var spawnParent = new GameObject("Spawns").transform;
@@ -162,7 +256,7 @@ namespace AstralKin.EditorTools
         public static void RepaintGround()
         {
             var ground = GameObject.Find("Grid/Ground")?.GetComponent<Tilemap>();
-            var blocking = GameObject.Find("Grid/Blocking (우주·절벽)")?.GetComponent<Tilemap>();
+            var blocking = GameObject.Find("Grid/Blocking (물·가장자리)")?.GetComponent<Tilemap>();
             if (ground == null || blocking == null)
             {
                 Debug.LogWarning("[HubVillageBuilder] Hub 씬을 열고 눌러야 한다.");
@@ -201,54 +295,107 @@ namespace AstralKin.EditorTools
 
         static void Paint(Tilemap ground, Tilemap blocking)
         {
-            var island = LoadSet("Hub_Island");
             var path = LoadSet("Hub_Path");
+            var plaza = LoadSet("Hub_Plaza");
+            var water = LoadSet("Hub_Water");
+            var dirt = LoadSet("Hub_Dirt");
             var block = BlockTile();
             var layout = File.ReadAllLines(TileDir + "Hub_Layout.txt");
 
             char Terrain(int x, int y)
             {
                 int row = MapH - y;
-                if (row < 0 || row >= layout.Length || x < 0 || x >= layout[row].Length) return '.';
+                if (row < 0 || row >= layout.Length || x < 0 || x >= layout[row].Length) return 'g';
                 return layout[row][x];
-            }
-            char Isl(int x, int y)
-            {
-                if (Terrain(x, y) != '.') return 'u';
-                return Terrain(x, y + 1) != '.' ? 't' : 'l';
             }
 
             ground.ClearAllTiles();
             blocking.ClearAllTiles();
-            TileBase grass = island.Find(t => t.corners == "uuuu")?.tile;
-            var ctx = new char[16];
+            foreach (var old in blocking.GetComponents<BoxCollider2D>()) UnityEngine.Object.DestroyImmediate(old); // 물가 절반 막기 (다시 칠할 때)
+            // 풀밭 = 돌길 세트의 upper 속 칸 (네 세트 모두 같은 풀 base를 사슬로 써서 이음매가 없다)
+            TileBase grass = path.Find(t => t.corners == "uuuu")?.tile;
             for (int j = 0; j < MapH; j++)
             for (int i = 0; i < MapW; i++)
             {
-                string c = new string(new[] { Isl(i, j + 1), Isl(i + 1, j + 1), Isl(i, j), Isl(i + 1, j) });
+                char nw = Terrain(i, j + 1), ne = Terrain(i + 1, j + 1), sw = Terrain(i, j), se = Terrain(i + 1, j);
                 var cell = new Vector3Int(i + Origin.x, j + Origin.y, 0);
+                bool anyW = IsWater(nw) || IsWater(ne) || IsWater(sw) || IsWater(se);
+                bool anyQ = nw == 'q' || ne == 'q' || sw == 'q' || se == 'q';
+                bool anyP = nw == 'p' || ne == 'p' || sw == 'p' || se == 'p';
+                bool anyD = nw == 'd' || ne == 'd' || sw == 'd' || se == 'd';
                 TileBase tile;
-                if (c != "uuuu")
+                if (anyW)
                 {
-                    for (int r = 0; r < 4; r++)
-                    for (int k = 0; k < 4; k++)
-                        ctx[r * 4 + k] = Isl(i - 1 + k, j + 2 - r);
-                    tile = Choose(island, c, ctx).tile;
-                    blocking.SetTile(cell, block);
+                    // 물: lower = 물(w, 다리 밑 k), upper = 풀. 꼭짓점 둘 이상이 물(w)이면 못 지나간다 (다리 밑 k는 지나간다)
+                    string wc = new string(new[] { Wt(nw), Wt(ne), Wt(sw), Wt(se) });
+                    tile = water.Find(t => t.corners == wc)?.tile ?? grass;
+                    BlockWater(blocking, cell, nw, ne, sw, se, block);
                 }
-                else
+                else if (anyQ)
                 {
-                    // 돌길: lower = 돌길(p), upper = 풀밭
-                    string pc = new string(new[] { P(Terrain(i, j + 1)), P(Terrain(i + 1, j + 1)), P(Terrain(i, j)), P(Terrain(i + 1, j)) });
-                    tile = pc == "uuuu" ? grass : path.Find(t => t.corners == pc)?.tile ?? grass;
+                    // 광장: lower = 광장(q, 이어지는 돌길 p도 광장으로), upper = 풀
+                    string qc = new string(new[] { Q(nw), Q(ne), Q(sw), Q(se) });
+                    tile = plaza.Find(t => t.corners == qc)?.tile ?? grass;
                 }
+                else if (anyP)
+                {
+                    string pc = new string(new[] { P(nw), P(ne), P(sw), P(se) });
+                    tile = path.Find(t => t.corners == pc)?.tile ?? grass;
+                }
+                else if (anyD)
+                {
+                    // 마당·밭 흙
+                    string dc = new string(new[] { Dt(nw), Dt(ne), Dt(sw), Dt(se) });
+                    tile = dirt.Find(t => t.corners == dc)?.tile ?? grass;
+                }
+                else tile = grass;
+                // 마을 가장자리 한 칸은 못 나가게 막는다 (그림은 풀밭, 나무가 둘러선다)
+                if (i == 0 || j == 0 || i == MapW - 1 || j == MapH - 1) blocking.SetTile(cell, block);
                 ground.SetTile(cell, tile);
+                // 속 칸(네 꼭짓점이 같은 땅)은 칸마다 정해진 규칙으로 좌우 반전해 반복 무늬를 줄인다
+                bool flip = nw == ne && ne == sw && sw == se && (((i * 73856093) ^ (j * 19349663)) & 1) == 1;
+                if (flip) ground.SetTransformMatrix(cell, Matrix4x4.Scale(new Vector3(-1f, 1f, 1f)));
             }
             ground.CompressBounds();
             blocking.CompressBounds();
         }
 
+        /// <summary>
+        /// 물 칸 막기 (12/9 동선 다듬기). 물가 칸 그림은 칸 가운데 줄에서 물과 풀이 나뉘므로:
+        /// - 한쪽 변의 두 꼭짓점만 물이면 그 절반만 막는다 (예전엔 칸 전체를 막아서 물가 길의 위쪽 반을 못 걸었다).
+        /// - 꼭짓점 셋 이상, 또는 대각선 둘이 물이면 칸 전체를 막는다.
+        /// - 다리(k) 옆 칸은 물(w)이 하나라도 있으면 막는다 (다리 그림보다 넓게 물 위를 걸을 수 있었다).
+        /// 절반 막기는 Blocking 오브젝트에 BoxCollider2D를 붙여 타일 충돌과 합친다 (CompositeCollider2D).
+        /// </summary>
+        static void BlockWater(Tilemap blocking, Vector3Int cell, char nw, char ne, char sw, char se, TileBase block)
+        {
+            bool a = nw == 'w', b = ne == 'w', c = sw == 'w', d = se == 'w';
+            int wet = (a ? 1 : 0) + (b ? 1 : 0) + (c ? 1 : 0) + (d ? 1 : 0);
+            bool bridge = nw == 'k' || ne == 'k' || sw == 'k' || se == 'k';
+            if (wet == 0) return;
+            if (bridge || wet >= 3 || (wet == 2 && ((a && d) || (b && c))))
+            {
+                blocking.SetTile(cell, block);
+                return;
+            }
+            if (wet < 2) return;
+            Vector2 center = blocking.GetCellCenterLocal(cell);
+            Vector2 size, offset;
+            if (a && b) { size = new Vector2(1f, 0.5f); offset = new Vector2(0f, 0.25f); }       // 위쪽 반이 물
+            else if (c && d) { size = new Vector2(1f, 0.5f); offset = new Vector2(0f, -0.25f); } // 아래쪽 반
+            else if (a && c) { size = new Vector2(0.5f, 1f); offset = new Vector2(-0.25f, 0f); } // 왼쪽 반
+            else { size = new Vector2(0.5f, 1f); offset = new Vector2(0.25f, 0f); }              // 오른쪽 반
+            var box = blocking.gameObject.AddComponent<BoxCollider2D>();
+            box.size = size;
+            box.offset = center + offset;
+            box.compositeOperation = Collider2D.CompositeOperation.Merge;
+        }
+
+        static bool IsWater(char terrain) => terrain == 'w' || terrain == 'k';
+        static char Wt(char terrain) => IsWater(terrain) ? 'l' : 'u';
         static char P(char terrain) => terrain == 'p' ? 'l' : 'u';
+        static char Q(char terrain) => terrain == 'q' || terrain == 'p' ? 'l' : 'u';
+        static char Dt(char terrain) => terrain == 'd' ? 'l' : 'u';
 
         static TileInfo Choose(List<TileInfo> set, string corners, char[] ctx)
         {
@@ -366,6 +513,44 @@ namespace AstralKin.EditorTools
             return tile;
         }
 
+        // ---- 풀밭 덧칠 ----
+
+        const int GroundPaintOrder = -31998; // 바닥(-32000) 위, 그림자(-31995)·바닥 장식(-31990) 아래
+
+        /// <summary>
+        /// 풀밭 덧칠 (12/9 SH "타일과 건물 퀄리티가 안 맞아 떠 보인다"): 풀밭 타일이 거의 한 색이라 그림이 밋밋해서,
+        /// 풀 타일 자기 색으로 밝고 어두운 얼룩·풀포기·작은 꽃을 마을 전체 한 장(Hub_GroundPaint.png)으로 그려 바닥 바로 위에 깐다.
+        /// 그림은 Docs/Tiles/tools/hub_ground_paint.py가 배치 글과 타일로 만든다 (배치를 바꾸면 다시 돌린다).
+        /// </summary>
+        static void PlaceGroundPaint(Transform parent)
+        {
+            string path = TileDir + "Hub_GroundPaint.png";
+            if (!File.Exists(path)) { Debug.LogWarning("[HubVillageBuilder] 풀밭 덧칠 그림이 없다: " + path); return; }
+            var imp = (TextureImporter)AssetImporter.GetAtPath(path);
+            imp.textureType = TextureImporterType.Sprite;
+            imp.spriteImportMode = SpriteImportMode.Single;
+            imp.spritePixelsPerUnit = T;
+            imp.filterMode = FilterMode.Point;
+            imp.textureCompression = TextureImporterCompression.Uncompressed;
+            imp.mipmapEnabled = false;
+            imp.alphaIsTransparency = true;
+            imp.maxTextureSize = 2048;
+            var st = new TextureImporterSettings();
+            imp.ReadTextureSettings(st);
+            st.spriteMode = (int)SpriteImportMode.Single;
+            st.spriteMeshType = SpriteMeshType.FullRect;
+            st.spriteAlignment = (int)SpriteAlignment.BottomLeft;
+            st.spritePivot = Vector2.zero;
+            imp.SetTextureSettings(st);
+            imp.SaveAndReimport();
+            var go = new GameObject("GroundPaint");
+            go.transform.SetParent(parent, false);
+            go.transform.position = World(Vector2.zero); // 그림 왼쪽 아래 = 마을 왼쪽 아래 칸 모서리
+            var sr = go.AddComponent<SpriteRenderer>();
+            sr.sprite = AssetDatabase.LoadAssetAtPath<Sprite>(path);
+            sr.sortingOrder = GroundPaintOrder;
+        }
+
         // ---- 소품 ----
 
         static void PlaceProps()
@@ -377,14 +562,18 @@ namespace AstralKin.EditorTools
                 var go = new GameObject(p.file);
                 go.transform.SetParent(parent, false);
                 go.transform.position = World(new Vector2(p.x, p.y));
+                float scale = p.scale > 0f ? p.scale : 1f;
+                if (scale != 1f) go.transform.localScale = new Vector3(scale, scale, 1f);
                 var sr = go.AddComponent<SpriteRenderer>();
                 sr.sprite = sprite;
-                sr.sortingOrder = Mathf.RoundToInt(-go.transform.position.y * T);
-                if (p.collider.x > 0 && p.collider.y > 0)
+                sr.flipX = p.flip;
+                sr.sortingOrder = p.decal ? DecalOrder : Mathf.RoundToInt(-go.transform.position.y * T);
+                if (!p.decal && p.collider.x > 0 && p.collider.y > 0)
                 {
+                    // 충돌 상자는 그림 배율과 상관없이 표의 px 크기 그대로 (부모 배율을 되돌린다)
                     var box = go.AddComponent<BoxCollider2D>();
-                    box.size = p.collider / T;
-                    box.offset = new Vector2(0, p.collider.y / T / 2f);
+                    box.size = p.collider / T / scale;
+                    box.offset = new Vector2(0, p.collider.y / T / 2f / scale);
                 }
                 if (p.spot.HasValue)
                 {
