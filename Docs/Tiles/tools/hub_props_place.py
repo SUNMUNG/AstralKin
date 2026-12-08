@@ -1,0 +1,55 @@
+import json,sys
+P=[]
+def a(f,x,y,**k): d={'file':f,'x':x,'y':y}; d.update(k); P.append(d)
+# plaza & market
+a('Hub_Fountain',25.5,14.6)
+a('Hub_NoticeBoard',21.2,18.4)
+a('Hub_ShopStall',29.8,18.6); a('Hub_NPC_Merchant',31.8,18.0,scale=0.75)
+a('Hub_StallFruit',21.0,11.4); a('Hub_StallCloth',30.2,11.4)
+a('Hub_Cart',23.0,10.2); a('Hub_Crates',32.2,12.4); a('Hub_Crates',19.4,16.8)
+a('Hub_LanternString',23.0,19.0); a('Hub_LanternString',27.8,13.0)
+a('Hub_Banner',20.0,13.0); a('Hub_Banner',31.0,16.0)
+a('Hub_Planter',27.8,9.8); a('Hub_Bench',22.6,17.0)
+# north: observatory + sage
+a('Hub_Observatory',25.6,28.6); a('Hub_NPC_Sage',28.6,27.4,scale=0.75)
+a('Hub_Crystals',22.6,29.4); a('Hub_Crystals',29.4,29.8); a('Hub_Lamp',24.0,23.6); a('Hub_Lamp',27.2,23.6)
+a('Hub_Flowers',23.0,25.6,decal=True); a('Hub_Flowers',28.8,25.0,decal=True)
+# east: portal plaza
+a('Hub_Portal',45.6,15.4); a('Hub_Lamp',43.0,17.6); a('Hub_Lamp',43.0,11.8); a('Hub_Crystals',48.8,17.6); a('Hub_Crystals',48.6,11.8)
+a('Hub_Signpost',42.4,15.9)
+# front row north of the main street (doors to the street)
+a('Hub_House2',15.6,17.0); a('Hub_Mailbox',17.8,16.4); a('Hub_Planter',13.4,16.6)
+a('Hub_House4',35.6,17.0); a('Hub_Mailbox',33.4,16.4)
+a('Hub_Cottage',38.6,17.4,flip=True)
+# front row south of the main street
+a('Hub_House3',16.2,11.0); a('Hub_Planter',18.4,11.4); a('Hub_Laundry',13.8,10.0)
+a('Hub_House2',35.4,10.8,flip=True); a('Hub_Mailbox',33.4,11.6)
+a('Hub_Cottage',39.4,11.0); a('Hub_Laundry',42.0,8.6); a('Hub_GardenBed',37.2,8.0)
+# back row (north of the back street, gardens behind)
+a('Hub_Cottage',12.6,22.6); a('Hub_House4',17.6,22.4,flip=True); a('Hub_GardenBed',15.4,27.0); a('Hub_GardenBed',19.6,27.0)
+a('Hub_Laundry',20.8,24.6); a('Hub_Mailbox',14.6,21.9)
+a('Hub_House3',33.4,22.6); a('Hub_MushroomHouse',37.4,22.4); a('Hub_House2',43.4,22.6,flip=True)
+a('Hub_GardenBed',33.8,27.0); a('Hub_GardenBed',37.6,27.0); a('Hub_Laundry',40.6,25.2); a('Hub_Planter',45.6,21.6)
+a('Hub_Lamp',22.4,21.8); a('Hub_Lamp',29.0,21.8); a('Hub_Lamp',10.2,21.6); a('Hub_Lamp',41.6,21.6)
+a('Hub_Fence',13.6,25.6); a('Hub_Fence',36.8,25.6)
+# west: lake, campfire
+a('Hub_Campfire',15.4,7.6); a('Hub_Bench',13.6,13.0); a('Hub_Lamp',13.2,16.2); a('Hub_Lamp',13.0,11.8)
+a('Hub_Boat',6.6,9.4); a('Hub_Boat',9.4,16.2,flip=True)
+a('Hub_Reeds',12.4,18.0); a('Hub_Reeds',12.8,8.6); a('Hub_Reeds',2.6,19.4); a('Hub_Reeds',1.4,6.4); a('Hub_Reeds',10.8,5.4)
+a('Hub_Rocks',8.6,20.4)
+# south: bridge, fields
+a('Hub_Bridge',25.5,4.0,decal=True)  # PNG is already turned 90 degrees
+a('Hub_GardenBed',16.2,2.2); a('Hub_GardenBed',19.4,2.2); a('Hub_GardenBed',22.4,1.6)
+a('Hub_GardenBed',29.6,1.6); a('Hub_GardenBed',32.8,2.2); a('Hub_GardenBed',36.0,2.2)
+a('Hub_Cart',27.8,3.0,flip=True); a('Hub_Lamp',24.2,7.6); a('Hub_Lamp',27.0,7.6)
+a('Hub_Fence',14.6,0.6); a('Hub_Fence',37.6,0.6)
+# edge belt of trees
+for x in (2.6,8.2,13.0,31.0,40.2,45.0,49.0): a('Hub_RoundTree',x,30.4)
+for x in (5.4,17.0,35.6): a('Hub_StarTree',x,31.2)
+for y in (28.0,24.6,8.6,4.4): a('Hub_RoundTree',50.6,y)
+for y in (20.2,): a('Hub_StarTree',51.0,y)
+for x in (3.0,8.6,42.6,47.8): a('Hub_RoundTree',x,0.4)
+a('Hub_RoundTree',1.6,25.6); a('Hub_StarTree',1.2,28.8); a('Hub_Bush',4.4,1.6); a('Hub_Bush',44.6,1.8)
+a('Hub_RoundTree',6.4,23.4); a('Hub_Bush',46.8,26.6); a('Hub_Sapling',47.6,8.8); a('Hub_RoundTree',44.6,6.0)
+json.dump(P,open(sys.argv[1],'w'),ensure_ascii=False,indent=0)
+print(len(P),'props')

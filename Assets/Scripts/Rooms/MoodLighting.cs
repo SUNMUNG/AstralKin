@@ -21,8 +21,12 @@ namespace AstralKin.Rooms
         /// <summary>조명 세기. 0 = 끔(원래 화면), 1 = 켬.</summary>
         public static float Strength = 1f;
 
-        /// <summary>밝기 합의 위쪽 한계 (원래 밝기의 배수). 빛이 겹쳐도 이 위로는 안 밝아져서 눈이 부시지 않다.</summary>
-        const float Cap = 1.28f;
+        /// <summary>밝기 합의 위쪽 한계 기본값 (원래 밝기의 배수). 빛이 겹쳐도 이 위로는 안 밝아져서 눈이 부시지 않다.</summary>
+        public const float DefaultCap = 1.28f;
+        /// <summary>지금 쓰는 밝기 한계. 마을(HubMoodLighting)처럼 분위기를 세게 까는 곳만 잠깐 바꾸고, 떠날 때 DefaultCap으로 되돌린다.</summary>
+        public static float Cap = DefaultCap;
+        /// <summary>빛 둘레에 색을 더하는 양. 던전은 0(곱하기만), 마을만 켠다.</summary>
+        public static float AddGlow = 0f;
         /// <summary>플레이어 둘레를 고르게 밝히는 약한 빛: 어두운 구석에서도 내 주변은 읽히게.</summary>
         static readonly Vector3 PlayerLight = new Vector3(0.25f, 0.25f, 0.28f);
         const float PlayerLightRadius = 4.7f;
@@ -39,6 +43,7 @@ namespace AstralKin.Rooms
         static readonly int CountId = Shader.PropertyToID("_AKMoodCount");
         static readonly int StrengthId = Shader.PropertyToID("_AKMoodStrength");
         static readonly int CapId = Shader.PropertyToID("_AKMoodCap");
+        static readonly int AddId = Shader.PropertyToID("_AKMoodAdd");
 
         class ThemeMaterials
         {
@@ -61,6 +66,8 @@ namespace AstralKin.Rooms
             shader = null;
             shaderLooked = false;
             runner = null;
+            Cap = DefaultCap;
+            AddGlow = 0f;
             MoodLight.Active.Clear();
             Shader.SetGlobalFloat(StrengthId, 0f);
             Shader.SetGlobalFloat(CountId, 0f);
@@ -201,6 +208,7 @@ namespace AstralKin.Rooms
             Shader.SetGlobalVectorArray(ColId, col);
             Shader.SetGlobalFloat(CountId, count);
             Shader.SetGlobalFloat(CapId, Cap);
+            Shader.SetGlobalFloat(AddId, Mathf.Max(0f, AddGlow));
             Shader.SetGlobalFloat(StrengthId, Mathf.Clamp01(Strength));
         }
     }
