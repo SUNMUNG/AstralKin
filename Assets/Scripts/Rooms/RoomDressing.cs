@@ -149,7 +149,8 @@ namespace AstralKin.Rooms
 
         /// <summary>
         /// 발밑 그림자 (12/9 다시, 마을과 같은 방식): 빛이 위쪽 앞에서 오므로(아트 가이드) 그림 모양을 납작하게(키 38%) 눌러
-        /// 발밑에서 물건 '뒤'(화면 위쪽)로 눕힌다. 대부분 물건에 가리고 옆으로 나온 부분만 보인다. 발밑에는 넓고 얇은 접지 타원.
+        /// 발밑에서 물건 '뒤'(화면 위쪽)로 눕힌다. 대부분 물건에 가리고 옆으로 나온 부분만 보인다.
+        /// 발밑에는 그림의 바닥 윤곽 바로 아래 4줄만 어둡게 하는 접지 그림자 (ContactShadow, 12/9). 비스듬히 그려진 받침이 가로 타원 위에 떠 보이던 문제.
         /// 예전(12/8)처럼 앞(아래)으로 깔면 물건이 어두운 받침 위에 떠 보였다 (마을에서 SH 확인).
         /// BackShadows를 끄면 예전 방식 (비교용).
         /// </summary>
@@ -164,7 +165,10 @@ namespace AstralKin.Rooms
                 old.transform.localScale = new Vector3((sprite.rect.width + 4f) / sprite.rect.width, ContactSquash, 1f);
                 return;
             }
-            Ao(x, y, sprite.rect.width * BaseWidth, BaseAlpha, BaseHeightPx / 12f, 2f);
+            // 발밑: 그림의 바닥 윤곽을 따라가는 접지 그림자 (12/9 SH "마름모 꼴 소품이 떠 보인다"). 못 만들면 예전 가로 타원.
+            var contact = ContactShadow.For(sprite);
+            if (contact != null) Put("Contact", contact, x, y, OrderShadow, flip).color = new Color(1f, 1f, 1f, ContactAlpha);
+            else Ao(x, y, sprite.rect.width * BaseWidth, BaseAlpha, BaseHeightPx / 12f, 2f);
             var sr = Put("Shadow", sprite, x + CastOffsetPx, y, OrderShadow, flip);
             sr.color = CastColor;
             sr.transform.localScale = new Vector3(1f, CastSquash, 1f);
@@ -181,6 +185,8 @@ namespace AstralKin.Rooms
         const float BaseWidth = 0.84f;
         const float BaseHeightPx = 6f;
         const float BaseAlpha = 0.45f;
+        /// <summary>바닥 윤곽 그림자 진하기 (ContactShadow 그림 알파에 곱한다). 마름모 받침은 V자, 정면 그림은 가로 띠로 붙는다.</summary>
+        const float ContactAlpha = 0.45f;
 
         /// <summary>발밑 타원. below = 타원 아래 끝이 발밑보다 몇 px 아래인지, alpha = 진하기, yScale = 12px 기준 키 배율.</summary>
         void Ao(float x, float y, float width, float alpha, float yScale, float below)
