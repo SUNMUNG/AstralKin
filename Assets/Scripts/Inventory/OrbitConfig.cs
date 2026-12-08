@@ -26,6 +26,12 @@ namespace AstralKin.Inventory
         [Tooltip("궤도 빙고: 한 고리 6칸이 같은 태그면 그 고리 아이템 수치에 곱한다")]
         public float ringBingoMultiplier = 1.5f;
 
+        [Header("입구 칸 (12/8 NK A안: 고리를 돌릴 이유)")]
+        [Tooltip("켜면 새 아이템은 각 고리의 입구 칸으로만 넣는다. 원하는 줄기로 보내려면 고리를 돌린다. 끄면 예전처럼 아무 빈 칸에나 넣는다")]
+        public bool useEntryGate = true;
+        [Tooltip("TEMP: 입구가 있는 바퀴살 번호 (0 공격 속도 = 맨 위 12시). 이 줄기가 잠기면 시계 방향 다음 잠기지 않은 줄기가 입구가 된다")]
+        [Range(0, 5)] public int entryGateSpoke = 0;
+
         [Header("소모품")]
         [Tooltip("TEMP: 소모품 칸 하나에 같은 소모품을 몇 개까지 쌓는지")]
         public int consumableStack = 5;

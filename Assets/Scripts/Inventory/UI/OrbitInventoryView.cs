@@ -64,6 +64,8 @@ namespace AstralKin.Inventory
         static readonly Color LockColor = Hex(0xC9695B);
         static readonly Color BoostColor = Hex(0x6FBF73);   // 자리 효과를 받는 칸
         static readonly Color ReachColor = Hex(0xB5F29B);   // 고른 자리 효과 아이템이 닿는 칸
+        static readonly Color GateColor = Hex(0xF2D768);    // 비어 있는 입구 칸 (12/8 NK A안)
+        static readonly string GateHex = ColorUtility.ToHtmlStringRGB(GateColor);
         static readonly Color LockedColor = Hex(0x0A0A1C);
         static readonly Color ButtonColor = Hex(0x652B96);
         static readonly Color ButtonOff = Hex(0x2A2848);
@@ -669,8 +671,19 @@ namespace AstralKin.Inventory
             ShowItem(ghost, item);
             ghost.Frame.gameObject.SetActive(true);
             MoveDrag(screenPosition);
-            message = HasAnyPlace(item) ? "금색 칸에 놓으면 들어간다" : "지금은 넣을 수 있는 칸이 없다";
+            message = HasAnyPlace(item) ? (item.IsOrbitItem && inventory.Orbit.UsesEntryGate ? "금색 입구 칸에 놓으면 들어간다" : "금색 칸에 놓으면 들어간다")
+                : item.IsOrbitItem && inventory.Orbit.HasRoomAfterRotate(item) ? "입구 칸이 차 있다. 고리를 돌려 빈 칸을 입구로 가져온다"
+                : "지금은 넣을 수 있는 칸이 없다";
             dirty = true;
+        }
+
+        /// <summary>입구가 아닌 빈 칸에 놓으려 했을 때 안내 글.</summary>
+        static string GateHint(OrbitInventory orbit)
+        {
+            int gate = orbit.GateSpoke;
+            return gate >= 0
+                ? $"새 아이템은 입구({AxisNames[gate]} 줄기) 칸으로만 넣는다. 고리를 돌려 빈 칸을 입구로 가져온다"
+                : "모든 줄기가 잠겨서 고리 칸에는 넣을 수 없다. 잠금을 하나 풀어야 한다";
         }
 
         bool HasAnyPlace(ItemData item)
@@ -703,7 +716,9 @@ namespace AstralKin.Inventory
                 ClearSelection();
             }
             else if (!item.IsOrbitItem) message = $"{item.KindName}은 궤도에 넣을 수 없다";
-            else message = "그 칸은 이미 차 있다";
+            else if (inventory.Orbit.Get(ring, spoke) != null) message = "그 칸은 이미 차 있다";
+            else if (!inventory.Orbit.IsGate(ring, spoke)) message = GateHint(inventory.Orbit);
+            else message = "그 칸에는 넣을 수 없다";
             FinishDrop();
         }
 
@@ -780,7 +795,9 @@ namespace AstralKin.Inventory
                     var picked = hasOrbitSelection ? orbit.Get(selectedRing, selectedSpoke) : null;
                     bool reached = picked != null && picked.IsPositionEffect && OrbitInventory.Reaches(picked.special, selectedRing, selectedSpoke, ring, s);
                     bool boosted = item != null && ring != OrbitRing.Core && (orbit.ValueBoostPercent(ring, s) > 0f || orbit.StatBoostPercent(ring, s) > 0f);
-                    w.Frame.color = FrameTint(w, canPlace ? Highlight : isSelected ? Selected : reached ? ReachColor : cellLocked ? LockColor : boosted ? BoostColor : FrameColor);
+                    // 입구 칸 (12/8 NK A안): 끄는 중이 아닐 때도 비어 있는 입구 칸은 금빛 테두리로 보여 준다
+                    bool openGate = dragging == null && item == null && ring != OrbitRing.Core && orbit.UsesEntryGate && orbit.IsGate(ring, s);
+                    w.Frame.color = FrameTint(w, canPlace ? Highlight : isSelected ? Selected : reached ? ReachColor : cellLocked ? LockColor : boosted ? BoostColor : openGate ? GateColor : FrameColor);
                     if (w.Art)
                         w.Fill.color = item != null ? FillTint(w, GradeColors[(int)item.grade], false) : unlocked ? Color.clear : OrbitLockedFill;
                     else
@@ -799,6 +816,7 @@ namespace AstralKin.Inventory
                     ringLabels[r].color = ringBingo ? Highlight : TextColor;
                 }
             }
+            int gate = orbit.GateSpoke; // 입구 줄기 (-1 = 입구 규칙 끔 또는 모두 잠김)
             for (int a = 0; a < OrbitInventory.Spokes; a++)
             {
                 float mul = orbit.SpokeMultiplier(a);
@@ -809,7 +827,8 @@ namespace AstralKin.Inventory
                 string synergyLine = spokeTier > 0
                     ? $"<color=#{HighlightHex}>{SpokeSynergies.Names[a]} {spokeTier}단</color>"
                     : $"<color=#{LockedSynergyHex}>{SpokeSynergies.Names[a]} {orbit.SpokeItemCount(a)}/{SpokeSynergies.MinTier}</color>";
-                axisLabels[a].text = $"{synergyLine}\n{AxisNames[a]}\n+{inventory.AxisPercent((OrbitAxis)a):0.#}%" + (bingo ? $" ×{mul:0.##}" : "");
+                string axisName = a == gate ? $"<color=#{GateHex}>입구</color> {AxisNames[a]}" : AxisNames[a];
+                axisLabels[a].text = $"{synergyLine}\n{axisName}\n+{inventory.AxisPercent((OrbitAxis)a):0.#}%" + (bingo ? $" ×{mul:0.##}" : "");
                 axisLabels[a].color = bingo ? Highlight : TextColor;
                 spokeLines[a].color = bingo ? new Color(Highlight.r, Highlight.g, Highlight.b, 0.8f) : SpokeLine;
                 var lb = lockButtons[a];
@@ -864,7 +883,9 @@ namespace AstralKin.Inventory
             {
                 shown = inventory.Stash[selectedStash];
                 extra = shown.IsOrbitItem
-                    ? (orbit.HasRoomFor(shown) ? "\n끌어다 궤도의 칸에 놓으면 들어간다" : "\n지금은 넣을 수 있는 칸이 없다")
+                    ? (orbit.HasRoomFor(shown) ? (orbit.UsesEntryGate ? "\n끌어다 궤도의 입구 칸(금빛 테두리)에 놓으면 들어간다" : "\n끌어다 궤도의 칸에 놓으면 들어간다")
+                        : orbit.HasRoomAfterRotate(shown) ? "\n입구 칸이 차 있다. 고리를 돌려 빈 칸을 입구로 가져온다"
+                        : "\n지금은 넣을 수 있는 칸이 없다")
                     : shown.kind == ItemKind.Consumable ? "\n끌어다 소모품 칸에 놓으면 들어간다" : "";
             }
             else if (selectedConsumable >= 0)
@@ -1272,7 +1293,7 @@ namespace AstralKin.Inventory
             dropButton = Button(parent, "Drop", new Vector2(x0 + 88, 72), new Vector2(172, 14), "내려놓기 (동료에게 주기)", ClickDrop, true);
 
             Label(parent, "StashHint", new Vector2(x0, 28), new Vector2(260, 38), TextAnchor.UpperLeft).text =
-                "끌어다 궤도 빈 칸에 놓고, 고리를 돌려서만 옮긴다.\n아이템 수치는 넣은 줄기 끝 스탯으로 들어간다.\n한 줄기에 같은 시너지가 2개 이상이면 시너지 2~5단.\n잠금 버튼: 그 줄기는 고리를 돌려도 그대로 있다.";
+                "끌어다 궤도 입구 칸(금빛)에 놓고, 고리를 돌려 옮긴다.\n아이템 수치는 넣은 줄기 끝 스탯으로 들어간다.\n한 줄기에 같은 시너지가 2개 이상이면 시너지 2~5단.\n잠금 버튼: 그 줄기는 고리를 돌려도 그대로 있다.";
         }
 
         /// <summary>소모품 칸 하나: 칸 + 키 번호(왼쪽 위) + 쌓인 수(오른쪽 아래).</summary>
