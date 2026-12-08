@@ -498,36 +498,62 @@ namespace AstralKin.Inventory
         UI.Image tipFrame;
         UI.Text tipText;
         HoverTip tipOwner;
+        // 12/8 SH 시안 툴팁 조각
+        UI.Image tipStrip, tipSlot, tipIcon;
+        UI.Text tipName, tipFoot;
+        RectTransform tipChips;
+        UI.Image tipLine;
+        ItemData tipShown;
 
         const float TipPad = 8f;
 
-        /// <summary>마우스를 올린 곳의 설명 글 (아이템·줄기·시너지). 없으면 null. 12/8 SH: 아래 설명 칸 대신 여기서 다 보여 준다.</summary>
-        string TipText(HoverTip h)
+        /// <summary>
+        /// 아이템 툴팁의 아래 흐린 줄 (12/8 시안 + NK #97 칸 정보): 줄기 수치와 가는 줄기, 칸 위치, 자리 효과, 넣는 법, 소모품 개수.
+        /// </summary>
+        string TipFoot(HoverTip h, ItemData item)
         {
-            if (inventory == null || h == null) return null;
-            if (h.Kind == 3) return AxisText(inventory, h.Index);
-            if (h.Kind == 4) return SynergyText(inventory.Orbit, h.Index);
-            var item = TipItem(h);
-            if (item == null) return null;
-            string text = Describe(item);
-            if (h.Kind == 0)
+            var orbit = inventory.Orbit;
+            var lines = new System.Collections.Generic.List<string>();
+            bool passive = item.kind == ItemKind.Passive;
+            switch (h.Kind)
             {
-                var orbit = inventory.Orbit;
-                if (h.Ring == OrbitRing.Core)
-                    text += "\n핵 칸: 모든 줄기의 시너지 개수에 함께 센다" + (orbit.CoreAwakened ? "\n핵에서 깨어나 있다" : "");
-                else
-                {
-                    text += $"\n{RingNames[(int)h.Ring]} 고리, {AxisNames[h.Index]} 줄기 칸" + (orbit.IsCellLocked(h.Ring, h.Index) ? " (잠긴 줄기)" : "");
+                case 0:
+                    if (h.Ring == OrbitRing.Core)
+                    {
+                        if (passive) lines.Add($"수치 {item.value:0.#}");
+                        lines.Add("핵 칸: 모든 줄기의 시너지 개수에 함께 센다");
+                        if (orbit.CoreAwakened) lines.Add("핵에서 깨어나 있다");
+                        break;
+                    }
+                    if (passive) lines.Add($"수치 {orbit.CellValue(h.Ring, h.Index):0.#} → {AxisNames[h.Index]} 줄기");
+                    lines.Add($"{RingNames[(int)h.Ring]} 고리, {AxisNames[h.Index]} 줄기 칸" + (orbit.IsCellLocked(h.Ring, h.Index) ? " (잠긴 줄기)" : ""));
                     float valueBoost = orbit.ValueBoostPercent(h.Ring, h.Index);
                     float statBoost = orbit.StatBoostPercent(h.Ring, h.Index);
-                    if (valueBoost > 0f) text += $"\n자리 효과를 받아 수치 +{valueBoost:0.#}% (지금 {orbit.CellValue(h.Ring, h.Index):0.#})";
-                    if (statBoost > 0f) text += $"\n자리 효과를 받아 능력치 +{statBoost:0.#}%";
-                }
+                    if (valueBoost > 0f) lines.Add($"자리 효과를 받아 수치 +{valueBoost:0.#}%");
+                    if (statBoost > 0f) lines.Add($"자리 효과를 받아 능력치 +{statBoost:0.#}%");
+                    if (item.IsPositionEffect) lines.Add("밝은 초록 테두리가 효과가 닿는 칸이다");
+                    break;
+                case 1:
+                    if (passive) lines.Add($"수치 {item.value:0.#}");
+                    if (item.IsOrbitItem)
+                        lines.Add(orbit.HasRoomFor(item) ? (orbit.UsesEntryGate ? "끌어다 궤도의 입구 칸(금빛 테두리)에 놓으면 들어간다" : "끌어다 궤도의 칸에 놓으면 들어간다")
+                            : orbit.HasRoomAfterRotate(item) ? "입구 칸이 차 있다. 고리를 돌려 빈 칸을 입구로 가져온다"
+                            : "지금은 넣을 수 있는 칸이 없다");
+                    else if (item.kind == ItemKind.Consumable) lines.Add("끌어다 소모품 칸에 놓으면 들어간다");
+                    break;
+                default:
+                    lines.Add($"소모품 {h.Index + 1}번 칸, {inventory.ConsumableCount(h.Index)}개. 숫자 키 {h.Index + 1}로 쓴다");
+                    break;
             }
-            else if (h.Kind == 2)
-                text += $"\n숫자 키 {h.Index + 1}로 쓴다 ({inventory.ConsumableCount(h.Index)}개)";
-            return text;
+            return string.Join("\n", lines);
         }
+
+        /// <summary>툴팁 칩: 시너지(패시브) 또는 종류 이름.</summary>
+        static string TipChipLabel(ItemData item) =>
+            item.kind != ItemKind.Passive ? item.KindName : item.classOnly ? "와일드" : TagNames[(int)item.tag] + " 시너지";
+
+        static Color TipChipColor(ItemData item) =>
+            item.kind != ItemKind.Passive ? MenuKit.LabelText : item.classOnly ? MenuKit.Gold : MenuKit.TagColor(item);
 
         ItemData TipItem(HoverTip h)
         {
@@ -547,24 +573,30 @@ namespace AstralKin.Inventory
             if (tipOwner == h) tipOwner = null;
         }
 
-        /// <summary>올린 칸에 아이템이 있으면 커서 오른쪽 아래에 설명을 띄운다. 끄는 중이거나 창이 닫히면 숨긴다.</summary>
+        /// <summary>
+        /// 올린 칸에 아이템이 있으면 커서 오른쪽 아래에 설명을 띄운다. 끄는 중이거나 창이 닫히면 숨긴다.
+        /// 12/8 SH 시안: 아이템은 위에 등급 색 줄, 아이콘 칸, 금색 굵은 이름, 등급·시너지 칩, 점선, 설명, 흐린 아래 줄.
+        /// 줄기·시너지 설명은 글만 (첫 줄 노란 글자).
+        /// </summary>
         void UpdateTip()
         {
             if (tipFrame == null) return;
-            string raw = open && dragIndex < 0 && dragRing < 0 ? TipText(tipOwner) : null;
             var mouse = Mouse.current;
-            if (raw == null || mouse == null)
+            ItemData item = null;
+            string plain = null;
+            if (open && dragIndex < 0 && dragRing < 0 && mouse != null && inventory != null && tipOwner != null)
+            {
+                if (tipOwner.Kind == 3) plain = AxisText(inventory, tipOwner.Index);
+                else if (tipOwner.Kind == 4) plain = SynergyText(inventory.Orbit, tipOwner.Index);
+                else item = TipItem(tipOwner);
+            }
+            if (item == null && plain == null)
             {
                 if (tipFrame.gameObject.activeSelf) tipFrame.gameObject.SetActive(false);
+                tipShown = null;
                 return;
             }
-            // 첫 줄(이름·상태)은 노란 글자
-            int cut = raw.IndexOf('\n');
-            string text = cut < 0 ? $"<color=#F2D768>{raw}</color>" : $"<color=#F2D768>{raw.Substring(0, cut)}</color>{raw.Substring(cut)}";
-            if (tipText.text != text) tipText.text = text;
-            tipText.rectTransform.sizeDelta = new Vector2(TipWidth - TipPad * 2, 12);
-            float h = Mathf.Ceil(tipText.preferredHeight) + 10f;
-            tipText.rectTransform.sizeDelta = new Vector2(TipWidth - TipPad * 2, h - 10f);
+            float h = item != null ? LayoutItemTip(item) : LayoutPlainTip(plain);
             tipFrame.rectTransform.sizeDelta = new Vector2(TipWidth, h);
             if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(tipPanel, mouse.position.ReadValue(), null, out var local)) return;
             Vector2 p = local - tipPanel.rect.min + new Vector2(10f, -12f - h); // 커서 오른쪽 아래
@@ -573,6 +605,81 @@ namespace AstralKin.Inventory
             tipFrame.rectTransform.anchoredPosition = new Vector2(Mathf.Round(p.x), Mathf.Round(p.y));
             if (!tipFrame.gameObject.activeSelf) tipFrame.gameObject.SetActive(true);
             tipFrame.transform.SetAsLastSibling();
+        }
+
+        void SetTipHeader(bool on)
+        {
+            if (tipStrip.gameObject.activeSelf == on) return;
+            tipStrip.gameObject.SetActive(on);
+            tipSlot.gameObject.SetActive(on);
+            tipName.gameObject.SetActive(on);
+            tipChips.gameObject.SetActive(on);
+            tipLine.gameObject.SetActive(on);
+            tipFoot.gameObject.SetActive(on);
+        }
+
+        /// <summary>글만 있는 설명 (줄기·시너지). 판 높이를 돌려준다.</summary>
+        float LayoutPlainTip(string raw)
+        {
+            SetTipHeader(false);
+            tipShown = null;
+            int cut = raw.IndexOf('\n');
+            string text = cut < 0 ? $"<color=#F2D768>{raw}</color>" : $"<color=#F2D768>{raw.Substring(0, cut)}</color>{raw.Substring(cut)}";
+            if (tipText.text != text) tipText.text = text;
+            tipText.color = TextColor;
+            tipText.rectTransform.sizeDelta = new Vector2(TipWidth - TipPad * 2, 12);
+            float h = Mathf.Ceil(tipText.preferredHeight) + 10f;
+            tipText.rectTransform.sizeDelta = new Vector2(TipWidth - TipPad * 2, h - 10f);
+            tipText.rectTransform.anchoredPosition = new Vector2(TipPad, 5);
+            return h;
+        }
+
+        /// <summary>아이템 설명 (시안 모양). 판 높이를 돌려준다.</summary>
+        float LayoutItemTip(ItemData item)
+        {
+            SetTipHeader(true);
+            const float inner = TipWidth - TipPad * 2;
+            if (tipShown != item)
+            {
+                tipShown = item;
+                tipStrip.color = MenuKit.GradeColor(item);
+                tipName.text = item.displayName;
+                var sprite = item.icon;
+                tipIcon.enabled = sprite != null;
+                if (sprite != null)
+                {
+                    tipIcon.sprite = sprite;
+                    // 그림은 늘리지 않는다 (32px까지 그대로, 더 크면 32칸에 맞춘다)
+                    float size = Mathf.Min(32f, Mathf.Max(sprite.rect.width, sprite.rect.height));
+                    tipIcon.rectTransform.sizeDelta = new Vector2(size, size);
+                    tipIcon.rectTransform.anchoredPosition = new Vector2(Mathf.Round((36 - size) / 2f), Mathf.Round((36 - size) / 2f));
+                }
+                for (int i = tipChips.childCount - 1; i >= 0; i--) Destroy(tipChips.GetChild(i).gameObject);
+                float x = kit.GradeChip(tipChips, Vector2.zero, item) + 4f;
+                kit.TagChip(tipChips, new Vector2(x, 0), TipChipLabel(item), TipChipColor(item));
+            }
+            string body = DescribeBody(item);
+            string foot = TipFoot(tipOwner, item);
+            if (tipText.text != body) tipText.text = body;
+            tipText.color = MenuKit.LabelText;
+            tipText.rectTransform.sizeDelta = new Vector2(inner, 12);
+            float bodyH = string.IsNullOrEmpty(body) ? 0f : Mathf.Ceil(tipText.preferredHeight);
+            if (tipFoot.text != foot) tipFoot.text = foot;
+            tipFoot.rectTransform.sizeDelta = new Vector2(inner, 12);
+            float footH = string.IsNullOrEmpty(foot) ? 0f : Mathf.Ceil(tipFoot.preferredHeight);
+
+            float h = 50f + bodyH + (footH > 0f ? footH + 4f : 0f) + 6f;
+            tipStrip.rectTransform.anchoredPosition = new Vector2(3, h - 5);
+            tipSlot.rectTransform.anchoredPosition = new Vector2(TipPad - 2, h - 43);
+            tipName.rectTransform.anchoredPosition = new Vector2(TipPad + 40, h - 21);
+            tipChips.anchoredPosition = new Vector2(TipPad + 40, h - 37);
+            tipLine.rectTransform.anchoredPosition = new Vector2(TipPad, h - 48);
+            float y = h - 52f - bodyH;
+            tipText.rectTransform.sizeDelta = new Vector2(inner, bodyH);
+            tipText.rectTransform.anchoredPosition = new Vector2(TipPad, y);
+            tipFoot.rectTransform.sizeDelta = new Vector2(inner, footH);
+            tipFoot.rectTransform.anchoredPosition = new Vector2(TipPad, y - 4f - footH);
+            return h;
         }
 
         // ---- 고리 끌어서 돌리기 (12/8 NK) ----
@@ -1028,6 +1135,30 @@ namespace AstralKin.Inventory
             return text;
         }
 
+        /// <summary>툴팁 본문 (이름·등급·시너지·수치는 머리와 아래 줄에 따로 쓴다).</summary>
+        string DescribeBody(ItemData item)
+        {
+            var lines = new System.Collections.Generic.List<string>();
+            if (item.kind == ItemKind.Consumable || item.kind == ItemKind.EvolutionStone)
+            {
+                if (!string.IsNullOrEmpty(item.SummaryText)) lines.Add(item.SummaryText);
+                return string.Join("\n", lines);
+            }
+            if (item.classOnly)
+            {
+                var character = item.requiredCharacter;
+                string who = character != null && !string.IsNullOrEmpty(character.displayName) ? character.displayName : "정해진 캐릭터";
+                lines.Add($"{who} 전용. 어느 줄기에서도 그 시너지로 센다 (와일드)");
+                var current = PlayerMotor.Local != null ? PlayerMotor.Local.GetComponent<PlayerForm>() : null;
+                if (current != null && !item.WorksFor(current.Character)) lines.Add("지금 캐릭터에게는 효과가 없다");
+            }
+            if (!string.IsNullOrEmpty(item.StatText)) lines.Add(item.StatText);
+            if (!string.IsNullOrEmpty(item.SpecialText)) lines.Add(item.SpecialText);
+            if (item.CanAwaken) lines.Add("핵에 넣으면 깨어난다: " + item.AwakenText);
+            if (!string.IsNullOrEmpty(item.description)) lines.Add(item.description);
+            return string.Join("\n", lines);
+        }
+
         string Describe(ItemData item)
         {
             string head = $"{item.displayName}  [{GradeNames[(int)item.grade]} · {item.KindName}";
@@ -1142,6 +1273,18 @@ namespace AstralKin.Inventory
             tipText = Label(tipFrame.rectTransform, "TipText", new Vector2(TipPad, 5), new Vector2(TipWidth - TipPad * 2, 12), TextAnchor.UpperLeft);
             tipText.supportRichText = true;
             tipText.horizontalOverflow = HorizontalWrapMode.Wrap;
+            // 12/8 SH 시안: 아이템 머리 (등급 색 줄, 아이콘 칸, 이름, 칩, 점선) + 흐린 아래 줄
+            var tipRect = tipFrame.rectTransform;
+            tipStrip = Box(tipRect, "GradeStrip", Vector2.zero, new Vector2(TipWidth - 6, 2), Color.white);
+            tipSlot = kit.Slot(tipRect, "IconSlot", Vector2.zero, new Vector2(36, 36), MenuKit.SlotState.Normal);
+            tipIcon = Box(tipSlot.rectTransform, "Icon", new Vector2(2, 2), new Vector2(32, 32), Color.white);
+            tipIcon.preserveAspect = true;
+            tipName = kit.Label(tipRect, "Name", Vector2.zero, new Vector2(TipWidth - TipPad * 2 - 40, 12), "", TextAnchor.MiddleLeft, MenuKit.FontSize, MenuKit.Gold, true);
+            tipChips = kit.Rect(tipRect, "Chips", Vector2.zero, new Vector2(TipWidth - TipPad * 2 - 40, 11));
+            tipLine = kit.DotLine(tipRect, "Line", Vector2.zero, TipWidth - TipPad * 2);
+            tipFoot = Label(tipRect, "Foot", Vector2.zero, new Vector2(TipWidth - TipPad * 2, 12), TextAnchor.UpperLeft);
+            tipFoot.horizontalOverflow = HorizontalWrapMode.Wrap;
+            tipFoot.color = MenuKit.DimText;
             tipFrame.gameObject.SetActive(false);
         }
 
