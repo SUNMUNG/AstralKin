@@ -24,6 +24,9 @@ namespace AstralKin.Meta
         static readonly Color Ambient = new Color(0.46f, 0.50f, 0.74f, 1f); // 밤 남색 바탕 (던전 1맵은 0.57/0.60/0.72)
         const float Cap = 1.45f;      // 빛이 겹친 곳의 밝기 한계 (던전 1.28)
         const float AddGlow = 0.075f; // 빛 둘레에 등불 색을 더하는 양 (던전 0)
+        /// 플레이어 둘레 빛 배수 (던전 1). 마을 바탕(0.46)에 던전 세기(+0.25) 그대로면 내 둘레 반지름 4.7칸이 1.5배 밝아져서,
+        /// 걸을 때마다 가까운 집·나무가 밝아졌다 어두워져 '구조물이 바뀌는' 것처럼 보였다 (12/9 빌드). 마을은 등불이 길을 밝히니 약하게만.
+        const float PlayerLight = 0.3f;
         static readonly Vector2 Emissive = new Vector2(0.78f, 0.95f); // 이 밝기 위 픽셀(창문 불빛, 분수, 포털)은 어두워지지 않는다
         const float EmissiveSaturation = 0.40f;
 
@@ -327,6 +330,7 @@ namespace AstralKin.Meta
             bool inHub = cam != null && village != null && village.Bounds.Contains((Vector2)cam.transform.position);
             MoodLighting.Cap = inHub ? Cap : MoodLighting.DefaultCap;
             MoodLighting.AddGlow = inHub ? AddGlow : 0f;
+            MoodLighting.PlayerLightScale = inHub ? PlayerLight : 1f;
         }
 
         void Update()
@@ -342,6 +346,7 @@ namespace AstralKin.Meta
             if (instance == this) instance = null;
             MoodLighting.Cap = MoodLighting.DefaultCap;
             MoodLighting.AddGlow = 0f;
+            MoodLighting.PlayerLightScale = 1f;
             if (theme != null) Destroy(theme);
         }
     }

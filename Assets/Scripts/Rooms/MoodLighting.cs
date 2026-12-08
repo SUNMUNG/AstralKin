@@ -30,6 +30,8 @@ namespace AstralKin.Rooms
         /// <summary>플레이어 둘레를 고르게 밝히는 약한 빛: 어두운 구석에서도 내 주변은 읽히게.</summary>
         static readonly Vector3 PlayerLight = new Vector3(0.25f, 0.25f, 0.28f);
         const float PlayerLightRadius = 4.7f;
+        /// <summary>플레이어 둘레 빛의 배수. 던전 1, 마을(HubMoodLighting)은 바탕이 어두워서 이 빛이 '따라다니는 손전등'처럼 건물을 밝혔다 끄므로 줄인다 (12/9 SH "움직이면 구조물이 계속 바뀐다").</summary>
+        public static float PlayerLightScale = 1f;
         /// <summary>빛이 아주 천천히 숨쉬는 폭 (±5%).</summary>
         const float Breath = 0.05f;
 
@@ -68,6 +70,7 @@ namespace AstralKin.Rooms
             runner = null;
             Cap = DefaultCap;
             AddGlow = 0f;
+            PlayerLightScale = 1f;
             MoodLight.Active.Clear();
             Shader.SetGlobalFloat(StrengthId, 0f);
             Shader.SetGlobalFloat(CountId, 0f);
@@ -159,14 +162,15 @@ namespace AstralKin.Rooms
 
                 // 플레이어 둘레 빛이 먼저 (항상 들어간다)
                 var players = PlayerNetwork.All;
-                for (int i = 0; i < players.Count && count < MaxLights; i++)
+                float pl = Mathf.Max(0f, PlayerLightScale);
+                for (int i = 0; i < players.Count && count < MaxLights && pl > 0f; i++)
                 {
                     var p = players[i];
                     if (p == null || !p.isActiveAndEnabled) continue;
                     Vector2 at = (Vector2)p.transform.position + new Vector2(0f, 0.4f);
                     if (Mathf.Abs(at.x - c.x) > halfW + PlayerLightRadius || Mathf.Abs(at.y - c.y) > halfH + PlayerLightRadius) continue;
                     pos[count] = new Vector4(at.x, at.y, 1f, 1f / PlayerLightRadius);
-                    col[count] = new Vector4(PlayerLight.x, PlayerLight.y, PlayerLight.z, 0f);
+                    col[count] = new Vector4(PlayerLight.x * pl, PlayerLight.y * pl, PlayerLight.z * pl, 0f);
                     score[count] = float.NegativeInfinity;
                     count++;
                 }

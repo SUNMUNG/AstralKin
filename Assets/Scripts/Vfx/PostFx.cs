@@ -71,7 +71,9 @@ namespace AstralKin.Vfx
             bloom = profile.Add<Bloom>(true);
             vignette = profile.Add<Vignette>(true);
             color = profile.Add<ColorAdjustments>(true);
-            bloom.highQualityFiltering.Override(false);
+            // 고품질 필터 켬 (12/9): 끄면 반 해상도로 줄일 때 2×2 묶음이 카메라가 한 도트 움직일 때마다 바뀌어서
+            // 창문·등불 같은 밝은 픽셀의 번짐이 걸을 때 깜빡였다. GPU 비용은 조금 늘지만 작은 픽셀 화면이라 괜찮다.
+            bloom.highQualityFiltering.Override(true);
             vignette.smoothness.Override(0.45f);
             vignette.color.Override(new Color(0.01f, 0.01f, 0.06f));
             volume = gameObject.AddComponent<Volume>();
