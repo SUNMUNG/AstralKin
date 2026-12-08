@@ -56,7 +56,7 @@ namespace AstralKin.GameUI
             public RectTransform Root;
             public Image Plate, Icon;
             public Text Text;
-            public NodeType Type = (NodeType)(-1);
+            public NodeType? Type; // 아직 아무 방 종류도 안 그렸으면 null
         }
         RectTransform root, doorLabels, miniPanel, miniContent, bigPanel, bigContent;
         GameObject miniFrame;
