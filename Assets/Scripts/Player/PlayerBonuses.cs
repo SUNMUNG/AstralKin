@@ -57,6 +57,21 @@ namespace AstralKin.Player
         public float SkillCooldownReductionPercent;
         /// <summary>강공격 범위 +%</summary>
         public float HeavyRangePercent;
+        // ---- 12/8 강공격 강화 아이템 (인벤토리가 넣는다) ----
+        /// <summary>강공격 피해 +%</summary>
+        public float HeavyDamagePercent;
+        /// <summary>강공격 모으는 시간 -% (최대 70)</summary>
+        public float HeavyChargeSpeedPercent;
+        /// <summary>가득 모은 강공격은 반드시 치명타인지, 그때 치명타 피해 +%</summary>
+        public bool HeavyFullCrit;
+        public float HeavyFullCritDamagePercent;
+        /// <summary>가득 모은 강공격의 충격파: 물리공격력 %, 반지름(유닛)</summary>
+        public float HeavyShockwavePercent;
+        public float HeavyShockwaveRadius;
+        /// <summary>강공격을 모으는 동안 받는 피해 -%</summary>
+        public float HeavyChargeGuardPercent;
+        /// <summary>강공격이 반대쪽도 한 번 더 벨 때의 피해 %</summary>
+        public float HeavyMirrorPercent;
         /// <summary>맞은 뒤 무적 시간 + (초)</summary>
         public float ExtraHurtInvulnerable;
         /// <summary>대시 횟수 +</summary>
@@ -125,6 +140,8 @@ namespace AstralKin.Player
             HeavyIceShardCount = 0;
             SkillCooldownReductionPercent = HeavyRangePercent = ExtraHurtInvulnerable = DashPiercePercent = 0f;
             ExtraDashCharges = 0;
+            HeavyDamagePercent = HeavyChargeSpeedPercent = HeavyFullCritDamagePercent = HeavyShockwavePercent = HeavyShockwaveRadius = HeavyChargeGuardPercent = HeavyMirrorPercent = 0f;
+            HeavyFullCrit = false;
         }
     }
 }

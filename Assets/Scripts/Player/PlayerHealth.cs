@@ -19,6 +19,7 @@ namespace AstralKin.Player
         [SerializeField] float hurtHitStop = 0.06f;
 
         PlayerNetwork net;
+        PlayerCombat combat;
         float hurtInvulnerableUntil;
 
         public float Health { get; private set; }
@@ -59,6 +60,7 @@ namespace AstralKin.Player
             if (motor == null) motor = GetComponent<PlayerMotor>();
             if (hitFlash == null) hitFlash = GetComponentInChildren<HitFlash>();
             net = GetComponent<PlayerNetwork>();
+            combat = GetComponent<PlayerCombat>();
             Health = MaxHealth;
         }
 
@@ -89,7 +91,9 @@ namespace AstralKin.Player
                 return;
             }
             // 방어 보너스(아이템)만큼 받는 피해가 줄어든다. TEMP: 합쳐서 최대 80%까지 (미정이라 임시값)
-            float reduction = Mathf.Clamp(bonus.DamageReductionPercent + bonus.TempDamageTakenReductionPercent + bonus.SynergyDamageTakenReductionPercent, 0f, MaxTotalReduction);
+            // 12/8 아이템(달 거북 등딱지): 강공격을 모으는 동안 받는 피해 -%
+            float charging = combat != null && combat.IsCharging ? bonus.HeavyChargeGuardPercent : 0f;
+            float reduction = Mathf.Clamp(bonus.DamageReductionPercent + bonus.TempDamageTakenReductionPercent + bonus.SynergyDamageTakenReductionPercent + charging, 0f, MaxTotalReduction);
             // 테스트 기획 16-3: 맵이 오를수록 적의 피해가 는다 (RunScaling.EnemyDamage, RunDirector가 정한다)
             float scaled = info.SourceTeam == Team.Enemy ? info.Amount * RunScaling.EnemyDamage : info.Amount;
             float dmg = scaled * (1f - reduction / 100f);
