@@ -950,13 +950,13 @@ namespace AstralKin.Inventory
             }
         }
 
-        /// <summary>시너지 설명: 지금 단계와 다음 단계 효과. 가장 많이 모인 줄기 하나로 센다.</summary>
+        /// <summary>시너지 설명: 지금 단계와 다음 단계 효과. 가장 많이 모인 지름 줄 하나로 센다.</summary>
         static string SynergyText(OrbitInventory orbit, int synergy)
         {
             int tier = orbit.SynergyTier(synergy);
-            int count = orbit.SynergyItemCount(synergy, out int spoke);
-            var lines = SynergyEffects.Descriptions[synergy];
-            string where = spoke >= 0 ? $"{AxisNames[spoke]} 줄기에 {count}개" : "아직 없음";
+            int count = orbit.SynergyItemCount(synergy, out int line);
+            // 12/8 NK: 지름 한 줄 (line번 줄기 + 맞은편 줄기 + 핵 = 9칸)로 센다
+            string where = line >= 0 ? $"{AxisNames[line]}-{AxisNames[line + OrbitInventory.SynergyLines]} 줄에 {count}/{OrbitInventory.MaxSynergyTier}개" : "아직 없음";
             bool synergyLocked = orbit.IsSynergyLocked(synergy);
             string state = tier > 0 ? tier + "단" : synergyLocked ? "잠김" : "꺼짐";
             string text = $"{SynergyNames[synergy]}  [{state} · {where}]";
@@ -967,9 +967,10 @@ namespace AstralKin.Inventory
                 text += $"\n시너지는 하나만 켜진다. 지금 {SynergyEffects.Names[active]} 시너지가 켜져 있어서 잠겼다" + (raw > 0 ? $" (모인 개수로는 {raw}단)" : "") + ".";
                 text += $"\n{SynergyEffects.Names[active]} 시너지가 2단 아래로 내려가면 풀린다.";
             }
-            if (tier > 0) text += $"\n지금 {tier}단: {lines[tier - OrbitInventory.MinSynergyTier]}";
+            if (tier > 0) text += $"\n지금 {tier}단: {SynergyEffects.Describe(synergy, tier)}";
             int next = tier > 0 ? tier + 1 : OrbitInventory.MinSynergyTier;
-            if (next <= OrbitInventory.MaxSynergyTier) text += $"\n{next}단 (한 줄기에 {next}개): {lines[next - OrbitInventory.MinSynergyTier]}";
+            if (next <= OrbitInventory.MaxSynergyTier) text += $"\n{next}단 (한 줄에 {next}개): {SynergyEffects.Describe(synergy, next)}";
+            else text += "\n한 줄 9칸을 모두 채운 최고 단계다";
             return text;
         }
 
@@ -980,9 +981,9 @@ namespace AstralKin.Inventory
             float mul = orbit.SpokeMultiplier(spoke);
             int count = orbit.SpokeItemCount(spoke);
             int tier = orbit.SpokeSynergyTier(spoke);
-            string text = $"{SpokeSynergies.Names[spoke]} 줄기 시너지  [{(tier > 0 ? tier + "단" : "꺼짐")} · {count}/{OrbitInventory.Rings}칸]";
+            string text = $"{SpokeSynergies.Names[spoke]} 줄기 시너지  [{(tier > 0 ? tier + "단" : "꺼짐")} · 핵 포함 {count}/{SpokeSynergies.MaxTier}칸]";
             text += tier > 0 ? $"\n지금 {tier}단: {SpokeSynergies.EffectText(spoke, tier)}"
-                : "\n아이템 종류 상관없이 이 줄기에 2개 이상이면 켜진다";
+                : "\n아이템 종류 상관없이 이 줄기(핵 포함)에 2개 이상이면 켜진다";
             int next = tier > 0 ? tier + 1 : SpokeSynergies.MinTier;
             if (next <= SpokeSynergies.MaxTier) text += $"\n{next}개: {SpokeSynergies.EffectText(spoke, next)}";
             text += $"\n줄기 스탯: {AxisLongNames[spoke]} +{inventory.AxisPercent((OrbitAxis)spoke):0.#}%" + (mul > 1f ? $" (빙고 ×{mul:0.##})" : "");
@@ -1198,7 +1199,7 @@ namespace AstralKin.Inventory
                 lockButtons[s] = Button(parent, "LockButton" + s, lockPos, new Vector2(30, 11), "잠금", () => ClickLock(spoke), true);
             }
             // 특수 시너지 단계 목록 (궤도 오른쪽 아래, 누르면 단계별 효과 설명)
-            Label(parent, "SynergyTitle", new Vector2(232, 64), new Vector2(116, 10), TextAnchor.MiddleLeft).text = "특수 시너지 (한 줄기 2~5개)";
+            Label(parent, "SynergyTitle", new Vector2(232, 64), new Vector2(116, 10), TextAnchor.MiddleLeft).text = "특수 시너지 (한 줄 9칸)";
             for (int i = 0; i < OrbitInventory.SynergyCount; i++)
             {
                 int synergy = i;
