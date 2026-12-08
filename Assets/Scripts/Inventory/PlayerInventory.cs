@@ -412,7 +412,7 @@ namespace AstralKin.Inventory
             Changed?.Invoke();
         }
 
-        /// <summary>특수 시너지의 지금 단계 (0 = 없음, 2~5). synergy는 시너지 번호 (0 별 … 5 공허).</summary>
+        /// <summary>특수 시너지의 지금 단계 (0 = 없음, 2~9). synergy는 시너지 번호 (0 별 … 5 공허).</summary>
         public int SynergyTier(int synergy) => Orbit.SynergyTier(synergy);
 
         void Recalculate()
