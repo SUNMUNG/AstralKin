@@ -26,6 +26,7 @@ namespace AstralKin.GameUI
         CanvasScaler scaler;
         RectTransform root;
         RectTransform panel;
+        RectTransform confirm;
         OptionsView options;
         PlayerMotor lockedMotor;
         bool frozeTime;
@@ -62,6 +63,7 @@ namespace AstralKin.GameUI
             if (kb != null && kb.escapeKey.wasPressedThisFrame)
             {
                 if (options != null && options.IsOpen) options.Close();
+                else if (confirm != null) CloseConfirm();
                 else if (panel != null) Close();
                 else if (CanOpen()) Open();
             }
@@ -119,13 +121,40 @@ namespace AstralKin.GameUI
                 kit.Button(window, text, new Vector2(20, y), new Vector2(WinW - 40, 21), text, onClick);
                 y -= step;
             }
+            // 12/8 SH: 판이 날아가는 세 버튼은 한 번 더 묻는다 (확인 창). TEMP: 확인 창 문구는 기획서에 없어서 임시로 썼다.
+            string runEnds = inHub ? "" : "지금 판을 끝내고 ";
             Add("계속하기", Close);
             Add("옵션", OpenOptions);
-            if (hubButton) Add("마을로 돌아가기", () => SessionLaunch.LeaveTo(SessionLaunch.HubScene));
-            Add("타이틀로", () => SessionLaunch.LeaveTo(SessionLaunch.TitleScene));
-            Add("게임 종료", Quit);
+            if (hubButton) Add("마을로 돌아가기", () => Confirm("마을로 돌아가기", "지금 판을 끝내고 마을로 돌아갈까요?", "돌아가기",
+                () => SessionLaunch.LeaveTo(SessionLaunch.HubScene)));
+            Add("타이틀로", () => Confirm("타이틀로", runEnds + "타이틀로 나갈까요?", "나가기", () => SessionLaunch.LeaveTo(SessionLaunch.TitleScene)));
+            Add("게임 종료", () => Confirm("게임 종료", runEnds + "게임을 끝낼까요?", "끝내기", Quit));
             if (!frozeTime)
                 kit.Label(window, "Note", new Vector2(0, 14), new Vector2(WinW, 12), "같이 하는 중이라 게임은 계속 흐른다", TextAnchor.MiddleCenter, MenuKit.SmallSize, MenuKit.DimText);
+        }
+
+        /// <summary>확인 창: 위에 한 겹 더 어둡게 + 작은 금빛 창. 기본으로 '취소'가 골라져 있다 (Esc = 닫기).</summary>
+        void Confirm(string title, string message, string okText, System.Action ok)
+        {
+            if (confirm != null) return;
+            confirm = kit.Stretch(panel, "Confirm");
+            var shade = kit.Box(confirm, "Shade", Vector2.zero, Vector2.zero, new Color(MenuKit.Shade.r, MenuKit.Shade.g, MenuKit.Shade.b, 0.55f), true);
+            shade.rectTransform.anchorMin = Vector2.zero;
+            shade.rectTransform.anchorMax = Vector2.one;
+            const float w = 260, h = 96;
+            var win = kit.Window(confirm, "Window", Vector2.zero, new Vector2(w, h), title);
+            MenuKit.Center(win, -10);
+            kit.Label(win, "Message", new Vector2(0, h - 42), new Vector2(w, 12), message, TextAnchor.MiddleCenter, MenuKit.FontSize, MenuKit.TextColor);
+            kit.Button(win, "Ok", new Vector2(24, 14), new Vector2(100, 21), okText, () => { CloseConfirm(); ok?.Invoke(); });
+            var cancel = kit.Button(win, "Cancel", new Vector2(w - 124, 14), new Vector2(100, 21), "취소", CloseConfirm);
+            var fx = cancel.GetComponent<MenuButtonFx>();
+            if (fx != null) fx.Highlighted = true;
+        }
+
+        void CloseConfirm()
+        {
+            if (confirm != null) Destroy(confirm.gameObject);
+            confirm = null;
         }
 
         void OpenOptions()
@@ -138,6 +167,7 @@ namespace AstralKin.GameUI
         {
             if (options != null && options.IsOpen) options.Close();
             options = null;
+            confirm = null;
             if (panel != null) Destroy(panel.gameObject);
             panel = null;
             if (frozeTime) Time.timeScale = 1f;

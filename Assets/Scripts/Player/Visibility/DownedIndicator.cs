@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using AstralKin.GameUI;
 using UnityEngine;
 
 namespace AstralKin.Player
@@ -6,9 +7,10 @@ namespace AstralKin.Player
     /// <summary>
     /// 쓰러진 플레이어 위에 부활 게이지와 플레이어 색 표시를 띄운다 (플레이어가 잘 보이게 하는 방법 7번).
     /// - 발밑: 플레이어 색 고리가 천천히 깜빡인다.
-    /// - 머리 위: "P2" 같은 자리 이름(플레이어 색), 그 아래 부활 게이지 (테두리는 플레이어 색, 채움은 일으키는 진행도).
-    /// - 내가 일으킬 수 있는 거리 안에 있으면 게이지 옆에 F 키 표시가 깜빡이고, 일으키는 동안에는 켜진 채로 있다.
-    /// 모든 PC에서 보인다 (쓰러짐과 진행도는 PlayerNetwork가 이미 맞춰 준다). 그림은 코드로 그린 임시 도트다 (최종 UI 그림은 SH 담당).
+    /// - 머리 위: 금테 작은 판(메뉴·HUD와 같은 판 그림) 안에 "P2" 같은 자리 이름(플레이어 색)과 부활 게이지(노란 채움 = 일으키는 진행도).
+    /// - 내가 일으킬 수 있는 거리 안에 있으면 판 오른쪽에 금빛 F 키가 깜빡이고, 일으키는 동안에는 켜진 채로 있다.
+    /// 모든 PC에서 보인다 (쓰러짐과 진행도는 PlayerNetwork가 이미 맞춰 준다).
+    /// 12/8 SH: 판·키는 금빛 장식 UI 그림(MenuArt)을 9-slice로 쓴다. 글자·고리는 코드로 그린 임시 도트다.
     /// </summary>
     [DefaultExecutionOrder(10001)]
     public class DownedIndicator : MonoBehaviour
@@ -17,13 +19,16 @@ namespace AstralKin.Player
         const int GaugeInner = 22; // TEMP: 게이지 안쪽 길이 (px)
         const int GaugeHeight = 3;
 
-        static readonly Color GaugeBack = new Color(0.04f, 0.04f, 0.16f, 0.9f);
-        static readonly Color GaugeFill = new Color(0.95f, 1f, 0.95f, 1f);
+        const int PlateWidth = GaugeInner + 8, PlateHeight = 19; // 판 바깥 크기 (px)
+        const int KeySize = 12;
+
+        static readonly Color GaugeBack = new Color32(0x06, 0x07, 0x2C, 255);
+        static readonly Color GaugeFill = new Color32(0xF2, 0xD7, 0x68, 255);
 
         PlayerNetwork net;
         PlayerVisibility visibility;
         Transform top;
-        SpriteRenderer ring, frame, back, fill, label, key;
+        SpriteRenderer ring, plate, back, fill, label, key, keyGlyph;
         int labelSlot = -1;
 
         void Start()
@@ -34,18 +39,47 @@ namespace AstralKin.Player
             ring = Make("_쓰러짐 고리", transform, Sprites.Ring);
             top = new GameObject("_쓰러짐 표시").transform;
             top.SetParent(transform, false);
+            var art = MenuArt.Load();
+            // 금테 판 (기준점 = 판 아래 가운데)
+            plate = Make("이름판", top, art != null ? art.platePlain : null);
+            if (plate.sprite != null)
+            {
+                plate.drawMode = SpriteDrawMode.Sliced;
+                plate.size = new Vector2(PlateWidth, PlateHeight) * Px;
+            }
+            else
+            {
+                plate.sprite = Sprites.Pixel;
+                plate.transform.localScale = new Vector3(PlateWidth, PlateHeight, 1f);
+                plate.color = GaugeBack;
+            }
+            plate.transform.localPosition = plate.sprite == Sprites.Pixel
+                ? new Vector3(-PlateWidth * 0.5f * Px, PlateHeight * 0.5f * Px, 0f)
+                : new Vector3(0f, PlateHeight * 0.5f * Px, 0f);
             back = Make("게이지 바탕", top, Sprites.Pixel);
-            back.transform.localPosition = new Vector3(-GaugeInner * 0.5f * Px, 2.5f * Px, 0f);
+            back.transform.localPosition = new Vector3(-GaugeInner * 0.5f * Px, 5.5f * Px, 0f);
             back.transform.localScale = new Vector3(GaugeInner, GaugeHeight, 1f);
             back.color = GaugeBack;
             fill = Make("게이지 채움", top, Sprites.Pixel);
             fill.transform.localPosition = back.transform.localPosition;
             fill.color = GaugeFill;
-            frame = Make("게이지 테두리", top, Sprites.GaugeFrame);
             label = Make("자리 이름", top, null);
-            label.transform.localPosition = new Vector3(0f, 6f * Px, 0f);
-            key = Make("F 키", top, Sprites.KeyF);
-            key.transform.localPosition = new Vector3((GaugeInner * 0.5f + 3f) * Px, 0f, 0f);
+            label.transform.localPosition = new Vector3(0.5f * Px, 8f * Px, 0f); // 9px 폭 글자를 픽셀 격자에 맞춘다
+            // 금빛 F 키 (판 오른쪽)
+            key = Make("F 키", top, art != null ? art.key : null);
+            if (key.sprite != null)
+            {
+                key.drawMode = SpriteDrawMode.Sliced;
+                key.size = new Vector2(KeySize + 1, KeySize) * Px;
+                key.transform.localPosition = new Vector3((PlateWidth * 0.5f + 2f + (KeySize + 1) * 0.5f) * Px, (Mathf.Floor((PlateHeight - KeySize) / 2f) + KeySize * 0.5f) * Px, 0f);
+                keyGlyph = Make("F 글자", key.transform, Sprites.GlyphFInk);
+                keyGlyph.transform.localPosition = new Vector3(0f, 0.5f * Px, 0f);
+            }
+            else
+            {
+                key.sprite = Sprites.KeyF;
+                key.transform.localPosition = new Vector3((PlateWidth * 0.5f + 2f) * Px, 4f * Px, 0f);
+            }
             SetVisible(false);
         }
 
@@ -97,12 +131,12 @@ namespace AstralKin.Player
             // 머리 위 표시: 픽셀 격자에 맞춰 둔다
             top.position = Snap(head + Vector3.up * (3f * Px));
             int order = PlayerVisibility.TopSortingOrder - 1;
+            plate.sortingOrder = order - 3;
             back.sortingOrder = order - 2;
             fill.sortingOrder = order - 1;
-            frame.sortingOrder = order;
             label.sortingOrder = order;
             key.sortingOrder = order;
-            frame.color = color;
+            if (keyGlyph != null) keyGlyph.sortingOrder = order + 1;
 
             float p = Mathf.Clamp01(net.ReviveProgress01);
             fill.enabled = p > 0f;
@@ -114,6 +148,7 @@ namespace AstralKin.Player
                 && Vector2.Distance(me.transform.position, transform.position) <= me.Motor.Config.reviveRange;
             bool reviving = me != null && me.ReviveTarget == net;
             key.enabled = reviving || (canRevive && Mathf.FloorToInt(Time.time * 3f) % 2 == 0);
+            if (keyGlyph != null) keyGlyph.enabled = key.enabled;
         }
 
         static readonly Dictionary<Sprite, Rect> opaqueCache = new Dictionary<Sprite, Rect>();
@@ -188,7 +223,7 @@ namespace AstralKin.Player
         /// <summary>표시에 쓰는 임시 도트 (코드로 그린다).</summary>
         static class Sprites
         {
-            static Sprite pixel, ring, gaugeFrame, keyF;
+            static Sprite pixel, ring, keyF, glyphFInk;
             static readonly Sprite[] labels = new Sprite[PlayerColors.MaxPlayers];
 
             static readonly Color32 Outline = new Color32(1, 4, 33, 255); // 기준 외곽선 색 #010421
@@ -217,12 +252,11 @@ namespace AstralKin.Player
                 return outer && !inner ? Color.white : Color.clear;
             }, new Vector2(0.5f, 0.5f), "pv_downed_ring");
 
-            /// <summary>게이지 테두리 (안쪽 22×3, 바깥 24×5).</summary>
-            public static Sprite GaugeFrame => gaugeFrame != null ? gaugeFrame : gaugeFrame = Create(GaugeInner + 2, GaugeHeight + 2, (x, y) =>
-                x == 0 || y == 0 || x == GaugeInner + 1 || y == GaugeHeight + 1 ? Color.white : Color.clear,
-                new Vector2(0.5f, 0f), "pv_gauge_frame");
+            /// <summary>금빛 키 위에 얹는 "F" 글자 3×5 (남색-검정). 기준점 가운데.</summary>
+            public static Sprite GlyphFInk => glyphFInk != null ? glyphFInk : glyphFInk = Create(3, 5, (x, y) =>
+                Glyph(GlyphF, x, y) ? (Color)Outline : Color.clear, new Vector2(0.5f, 0.5f), "pv_glyph_f_ink");
 
-            /// <summary>F 키 표시 9×9.</summary>
+            /// <summary>F 키 표시 9×9 (금빛 키 그림이 없을 때만 쓴다).</summary>
             public static Sprite KeyF => keyF != null ? keyF : keyF = Create(9, 9, (x, y) =>
             {
                 if (x == 0 || y == 0 || x == 8 || y == 8) return Color.white;
