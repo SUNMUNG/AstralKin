@@ -596,7 +596,7 @@ namespace AstralKin.Player
             var b = motor.Bonuses;
             float r = Mathf.Max(0.5f, b.HeavyShockwaveRadius) * GiantArea;
             CombatQuery.FindTargets(Body, r, aim, 360f, Team.Player, shockTargets);
-            RingBurstVfx.Spawn(Body, r * 2f, FxColorOf(FxColor.Sun), 0.3f);
+            RingBurstVfx.SpawnItem(Body, r * 2f, FxColorOf(FxColor.Sun), 0.3f);
             Broadcast(CastKind.ItemRing, Body, aim, r * 2f, (int)FxColor.Sun);
             if (shockTargets.Count > 0)
                 DealToTargets(shockTargets, PlayerBonuses.BaseAttack * b.HeavyShockwavePercent / 100f, DamageKind.Physical, 0.8f, aim, 0f, false);
@@ -833,7 +833,7 @@ namespace AstralKin.Player
             Vector2 at = Body;
             float burstRadius = Cfg.eBurstRadius * power.RangeMul;
             float size = burstRadius * 2f;
-            RingBurstVfx.Spawn(at, size, Cfg.skillColor, 0.25f);
+            ItemFxArt.PlayBurst(at, size, Cfg.skillColor, 0.25f);
             CastStarted?.Invoke(CastKind.Burst, at, motor.Aim, size, 0);
             CombatQuery.FindTargets(at, burstRadius, motor.Aim, 360f, Team.Player, targets);
             float dealt = 0f;
@@ -865,7 +865,7 @@ namespace AstralKin.Player
             if (health != null && health.IsDown) yield break;
             if (!fixedPoint) at = Body;
             float size = radius * 2f;
-            RingBurstVfx.Spawn(at, size, Cfg.skillColor, 0.2f);
+            ItemFxArt.PlayBurst(at, size, Cfg.skillColor, 0.2f);
             CastStarted?.Invoke(CastKind.Burst, at, motor.Aim, size, 0);
             CombatQuery.FindTargets(at, radius, motor.Aim, 360f, Team.Player, targets);
             DealToTargets(targets, damage, DamageKind.Magic, knockback, motor.Aim, Cfg.attackHitStop, false);
@@ -1089,7 +1089,7 @@ namespace AstralKin.Player
                     SpawnMeteors(position, seed, true);
                     break;
                 case CastKind.Burst:
-                    RingBurstVfx.Spawn(position, scale, F(Cfg.skillColor), 0.25f);
+                    ItemFxArt.PlayBurst(position, scale, F(Cfg.skillColor), 0.25f);
                     break;
                 case CastKind.SpinSlash:
                     RingBurstVfx.Spawn(position, scale, F(Cfg.slashColor), 0.18f);
@@ -1121,7 +1121,7 @@ namespace AstralKin.Player
                     AreaVfx.Spawn(position, scale, F(FxColorOf((FxColor)(seed / 100000))), (seed % 100000) / 1000f);
                     break;
                 case CastKind.ItemRing:
-                    RingBurstVfx.Spawn(position, scale, F(FxColorOf((FxColor)seed)), 0.25f);
+                    RingBurstVfx.SpawnItem(position, scale, F(FxColorOf((FxColor)seed)), 0.25f);
                     break;
                 case CastKind.Heal:
                     if (!HideLocalHealVfx) RingBurstVfx.Spawn(position, scale, F(HealColor), HealRingLife);
@@ -1143,13 +1143,17 @@ namespace AstralKin.Player
         public void SpawnStarBurst(Vector2 from, int count, float amount, System.Action<IDamageable, float> onTarget)
         {
             bool cosmetic = amount <= 0f;
+            // 12/8 그림: 시작 섬광 + 혜성 별 (ItemFxArt, 별 폭발 C). 그림이 없으면 예전 코드 별.
+            var comet = ItemFxArt.Comet;
+            ItemFxArt.PlayStarFlash(from);
             for (int i = 0; i < count; i++)
             {
                 float a = 90f + 360f * i / count;
                 Vector2 dir = new Vector2(Mathf.Cos(a * Mathf.Deg2Rad), Mathf.Sin(a * Mathf.Deg2Rad));
                 var star = IceShard.Spawn(from, dir, StarSpeed, StarRange, IceRadius,
                     new DamageInfo { Amount = amount, SourceTeam = Team.Player, Source = gameObject }, 0.3f, null, cosmetic);
-                star.SetLook(ProceduralSprites.Star(11), FxColorOf(FxColor.Star));
+                if (comet != null) star.SetLook(comet, Color.white);
+                else star.SetLook(ProceduralSprites.Star(11), FxColorOf(FxColor.Star));
                 if (!cosmetic)
                 {
                     star.TargetHit = onTarget;
