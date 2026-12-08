@@ -549,6 +549,7 @@ namespace AstralKin.Player
                     new DamageInfo { Amount = itemWave, SourceTeam = Team.Player, Source = gameObject },
                     0.2f, hits => Lifesteal(itemWave * hits), false, Cfg.slashColor, ItemWaveScale);
                 Attach(wave, false);
+                ItemFxArt.DressItemWave(wave, ItemWaveScale, false);
                 CastStarted?.Invoke(CastKind.ItemWave, center, aim, ItemWaveScale, 0);
             }
 
@@ -1099,8 +1100,9 @@ namespace AstralKin.Player
                         new DamageInfo { SourceTeam = Team.Player }, 0f, null, true, F(Cfg.slashColor), scale);
                     break;
                 case CastKind.ItemWave:
-                    CrescentWave.Spawn(position, aim, Cfg.qSpeed, ItemWaveRange, ItemWaveRadius,
+                    var iWave = CrescentWave.Spawn(position, aim, Cfg.qSpeed, ItemWaveRange, ItemWaveRadius,
                         new DamageInfo { SourceTeam = Team.Player }, 0f, null, true, F(Cfg.slashColor), scale);
+                    ItemFxArt.DressItemWave(iWave, ItemWaveScale, true);
                     break;
                 case CastKind.IceShards:
                     int shards = Mathf.Max(1, Mathf.RoundToInt(scale));
