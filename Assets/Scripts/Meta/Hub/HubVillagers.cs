@@ -30,6 +30,7 @@ namespace AstralKin.Meta
         const float Speed = 1.0f;       // TEMP: 걷는 속도 (유닛/초). 플레이어보다 한참 느리게
         const float RestChance = 0.12f;  // TEMP: 한 칸 걸을 때마다 쉴 확률
         const float LookRange = 3f;      // 내 캐릭터 쪽을 보는 거리
+        const float BodyScale = 0.75f;   // 플레이어 프리팹 Visual과 같은 배율 (80px 칸 ×0.75). 같은 키 54px가 같은 크기로 보이게
 
         class Walker
         {
@@ -154,6 +155,7 @@ namespace AstralKin.Meta
             go.transform.position = ground.GetCellCenterWorld(cell);
             var bodyGo = new GameObject("Body");
             bodyGo.transform.SetParent(go.transform, false);
+            bodyGo.transform.localScale = new Vector3(BodyScale, BodyScale, 1f);
             var sr = bodyGo.AddComponent<SpriteRenderer>();
             var rng = new System.Random(seed);
             var w = new Walker
@@ -198,7 +200,7 @@ namespace AstralKin.Meta
                 w.body.sprite = w.dirs[w.dir];
                 // 걷기 그림이 없어서 걸음마다 1px 통통 (한 칸에 두 번)
                 bool up = moving && Mathf.FloorToInt(w.walked * 4f) % 2 == 1;
-                w.body.transform.localPosition = new Vector3(0f, up ? 1f / Ppu : 0f, 0f);
+                w.body.transform.localPosition = new Vector3(0f, up ? BodyScale / Ppu : 0f, 0f);
                 w.body.sortingOrder = Mathf.RoundToInt(-w.root.position.y * Ppu);
             }
         }
@@ -209,7 +211,7 @@ namespace AstralKin.Meta
             Vector3Int straight = w.cell - w.last;
             foreach (var d in Steps)
             {
-                if (CanStep(w.cell, d)) options.Add(w.cell + d);
+                if (CanStep(w.cell, d) && !Taken(w, w.cell + d)) options.Add(w.cell + d);
             }
             if (options.Count == 0) return;
             Vector3Int next;
@@ -224,6 +226,18 @@ namespace AstralKin.Meta
             w.last = w.cell;
             w.cell = next;
             w.goal = ground.GetCellCenterWorld(next);
+        }
+
+        /// <summary>다른 주민이 서 있거나, 가려는 칸이거나, 아직 떠나는 중인 칸이면 고르지 않는다 (주민끼리 포개지지 않게).</summary>
+        bool Taken(Walker self, Vector3Int c)
+        {
+            foreach (var o in walkers)
+            {
+                if (o == self) continue;
+                if (o.cell == c) return true;
+                if (o.last == c && (o.root.position - o.goal).sqrMagnitude > 0.0004f) return true;
+            }
+            return false;
         }
 
         /// <summary>방향 벡터를 그림 칸 번호로 (0 정면 → 반시계로 오른쪽 앞, 오른쪽, … 왼쪽 앞).</summary>
