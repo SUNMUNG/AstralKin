@@ -57,6 +57,7 @@ namespace AstralKin.Meta
         {
             Instance = this;
             BuildUi();
+            gameObject.AddComponent<HubVillagers>(); // 길을 걷는 마을 주민 (꾸밈)
         }
 
         void OnEnable()
