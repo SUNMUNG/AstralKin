@@ -34,6 +34,16 @@ namespace AstralKin.GameUI
         [Tooltip("켜고 끄기 (켜짐)")] public Sprite checkOn;
         [Tooltip("글 입력 칸 (9-slice)")] public Sprite field;
 
+        [Header("게임 안 화면 (12/8 금빛 장식 2차)")]
+        [Tooltip("아이템 칸 보통 (9-slice, 주황 테)")] public Sprite slot;
+        [Tooltip("아이템 칸 고름 (금테 + 보라)")] public Sprite slotOn;
+        [Tooltip("빈 칸 (어두운 테)")] public Sprite slotEmpty;
+        [Tooltip("궤도 입구 칸 (금테 + 노란 점선)")] public Sprite slotGate;
+        [Tooltip("HUD·작은 판 (9-slice, 보석 점 모서리)")] public Sprite plate;
+        [Tooltip("작은 판, 보석 없음 (이름판·게이지)")] public Sprite platePlain;
+        [Tooltip("알림판·툴팁·문 표시 (깎은 모서리, 9-slice)")] public Sprite toast;
+        [Tooltip("키 모양 (F, 1~4, Q·E·R 글자는 코드가 쓴다)")] public Sprite key;
+
         [Header("작은 장식 (흰색, 코드에서 색을 입힌다)")]
         [Tooltip("별 반짝이 7×7")] public Sprite spark;
         [Tooltip("별 반짝이 3×3")] public Sprite sparkSmall;

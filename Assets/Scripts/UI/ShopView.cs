@@ -17,14 +17,16 @@ namespace AstralKin.GameUI
     /// 슬롯머신(테스트 기획 Q24의 뽑기): 재화를 내면 칸 3개가 돌다가 나온 등급에서 멈추고 그 등급의 아이템을 받는다. TEMP 연출.
     /// 규칙과 값은 ShopStation·ShopConfig에 있고, 이 화면은 보여 주고 누르기만 한다. 열려 있는 동안은 움직이지 않는다.
     /// HUD와 같은 방식: 코드로 uGUI를 만들고 640×360 기준 픽셀로 놓는다.
-    /// TEMP: 모양·색·글꼴은 UI 그림이 나오기 전까지 쓰는 임시 모양.
+    /// 12/8 SH: 메뉴와 같은 '금빛 장식' 창·탭·버튼·칸으로 바꿨다 (MenuKit). 사기 = 카드 4장, 빼기·팔기 = 한 줄에 아이템 하나.
     /// </summary>
     public class ShopView : MonoBehaviour
     {
         const int RefWidth = 640;
         const int RefHeight = 360;
-        const int PanelX = 70, PanelY = 36, PanelW = 500, PanelH = 288;
-        const int RowsPerColumn = 10;
+        const int PanelX = 60, PanelY = 18, PanelW = 520, PanelH = 316;
+        /// <summary>빼기·팔기 탭에서 한 쪽에 보이는 줄 수.</summary>
+        const int RowsPerPage = 5;
+        const int RowStep = 36;
 
         enum Tab { Buy, Remove, Sell }
 
@@ -34,34 +36,21 @@ namespace AstralKin.GameUI
         public static System.Func<ShopStation, PlayerInventory, bool> AutoBotOverride;
 
         [SerializeField] PixelPerfectCamera pixelCamera;
-        [SerializeField] int fontSize = 8;
 
-        static readonly string[] GradeNames = { "일반", "희귀", "전설", "신화" };
-        static readonly int[] GradeColors = { 0xC0C1DB, 0x6FA0E3, 0xF0BE55, 0xC683ED };
+        static readonly string[] GradeNames = MenuKit.GradeNames;
         static readonly string[] RingNames = { "바깥", "둘째", "셋째", "안쪽", "핵" };
-        static readonly Color Dim = new Color(0.004f, 0.016f, 0.03f, 0.72f);
-        static readonly Color PanelColor = ChoiceView.Hex(0x151342);
-        static readonly Color CardColor = ChoiceView.Hex(0x2A2760);
-        static readonly Color FrameColor = ChoiceView.Hex(0x010407);
-        static readonly Color ButtonColor = ChoiceView.Hex(0x484A80);
-        static readonly Color ButtonOff = ChoiceView.Hex(0x3A3971);
-        static readonly Color TabOn = ChoiceView.Hex(0x7073C7);
-        static readonly Color TitleColor = ChoiceView.Hex(0xF6FDFD);
-        static readonly Color TextColor = ChoiceView.Hex(0xC0C1DB);
-        static readonly Color GoldColor = ChoiceView.Hex(0xF0BE55);
-        static readonly Color WarnColor = ChoiceView.Hex(0xE07E6C);
+        static readonly string[] AxisNames = { "공속", "물리 공격력", "마법 공격력", "방어력", "치명타 확률", "행운" };
 
         const int CanvasOrder = 140;
 
         CanvasScaler scaler;
         Canvas canvas;
         RectTransform canvasRect;
-        Font font;
-        Sprite white;
+        MenuKit kit;
         GameObject root;
         RectTransform content;
-        Text headerText, messageText;
-        readonly Image[] tabImages = new Image[3];
+        Text currencyText, messageText;
+        readonly Button[] tabButtons = new Button[3];
 
         ShopStation station;
         PlayerInventory inventory;
@@ -73,15 +62,16 @@ namespace AstralKin.GameUI
         float openedAt;
         bool autoDone;
 
-        // ---- 슬롯머신 (뽑기 결과를 보여 주는 칸 3개. TEMP 모양) ----
-        const int ReelW = 26;
-        const int SlotW = 2 + 3 * (ReelW + 2);
+        // ---- 슬롯머신 (뽑기 결과를 보여 주는 칸 3개. TEMP 연출) ----
+        const int ReelW = 30;
+        const int SlotW = 3 * ReelW + 2 * 2;
         /// <summary>TEMP: 누른 뒤 각 칸이 멈추는 시각 (초). 기획에 값 없음.</summary>
         static readonly float[] ReelStopDelay = { 0.45f, 0.7f, 0.95f };
         /// <summary>TEMP: 도는 칸의 등급이 1초에 바뀌는 횟수.</summary>
         const float ReelFlipsPerSecond = 16f;
         RectTransform slotRoot;
         readonly Image[] reelFills = new Image[3];
+        readonly Image[] reelFrames = new Image[3];
         readonly Text[] reelTexts = new Text[3];
         readonly float[] reelStopAt = new float[3];
         /// <summary>마지막으로 나온 아이템 (이미 받았다). 칸이 다 멈추면 이 아이템의 등급이 보인다.</summary>
@@ -92,9 +82,7 @@ namespace AstralKin.GameUI
 
         void Awake()
         {
-            font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            white = Sprite.Create(Texture2D.whiteTexture, new Rect(0, 0, 4, 4), new Vector2(0.5f, 0.5f), 4);
-            white.name = "ShopWhite";
+            kit = new MenuKit();
             Build();
             root.SetActive(false);
         }
@@ -285,9 +273,10 @@ namespace AstralKin.GameUI
             {
                 bool rolling = slotSpinning && Time.unscaledTime < reelStopAt[i];
                 int g = rolling ? (Mathf.FloorToInt(Time.unscaledTime * ReelFlipsPerSecond) + i) % 4 : result;
-                reelFills[i].color = g < 0 ? CardColor : ChoiceView.Hex(GradeColors[g]);
-                reelTexts[i].color = g < 0 ? TextColor : FrameColor;
+                reelFills[i].color = g < 0 ? MenuKit.Navy : MenuKit.GradeColors[g];
+                reelTexts[i].color = g < 0 ? MenuKit.DimText : MenuKit.Ink;
                 reelTexts[i].text = g < 0 ? "?" : GradeNames[g];
+                kit.SetSlot(reelFrames[i], rolling ? MenuKit.SlotState.On : MenuKit.SlotState.Normal);
             }
         }
 
@@ -341,11 +330,11 @@ namespace AstralKin.GameUI
             if (station == null) return;
             inventory = PlayerInventory.Local;
             for (int i = content.childCount - 1; i >= 0; i--) Destroy(content.GetChild(i).gameObject);
-            headerText.text = $"상점      재화 {RunCurrency.Amount}";
+            currencyText.text = $"재화 {RunCurrency.Amount:#,0}";
             if (slotRoot != null) slotRoot.gameObject.SetActive(tab == Tab.Buy);
-            for (int i = 0; i < 3; i++) tabImages[i].color = (int)tab == i ? TabOn : ButtonOff;
+            for (int i = 0; i < 3; i++) kit.SetTab(tabButtons[i], (int)tab == i);
             messageText.text = message;
-            messageText.color = messageWarn ? WarnColor : GoldColor;
+            messageText.color = messageWarn ? MenuKit.Warn : MenuKit.Yellow;
             switch (tab)
             {
                 case Tab.Buy: DrawBuy(); break;
@@ -357,51 +346,54 @@ namespace AstralKin.GameUI
         void DrawBuy()
         {
             var cfg = station.Config;
-            const int cw = 112, ch = 136, gap = 10;
+            const int cw = 114, ch = 170, gap = 8;
             int n = Mathf.Max(1, station.Stock.Count);
             int x0 = (PanelW - (n * cw + (n - 1) * gap)) / 2;
             for (int i = 0; i < station.Stock.Count; i++)
             {
                 var it = station.Stock[i];
-                var pos = new Vector2(x0 + i * (cw + gap), 92);
+                var pos = new Vector2(x0 + i * (cw + gap), 84);
+                var card = kit.Window(content, "Card" + i, pos, new Vector2(cw, ch), null);
                 if (it == null)
                 {
-                    Box(content, "Sold", pos, new Vector2(cw, ch), CardColor);
-                    Label(content, "SoldText", pos + new Vector2(0, ch / 2 - 6), new Vector2(cw, 12), TextAnchor.MiddleCenter, TextColor).text = "팔림";
+                    kit.Label(card, "Sold", new Vector2(0, ch / 2 - 6), new Vector2(cw, 12), "팔림", TextAnchor.MiddleCenter, MenuKit.FontSize, MenuKit.DimText);
                     continue;
                 }
-                var color = ChoiceView.Hex(GradeColors[Mathf.Clamp((int)it.grade, 0, 3)]);
                 int price = cfg.PriceOf(it);
                 int captured = i;
-                Box(content, "Frame", pos - Vector2.one * 2, new Vector2(cw + 4, ch + 4), color);
-                var card = Button(content, "Card" + i, pos, new Vector2(cw, ch), CardColor, "", () => TryBuy(captured));
-                var icon = Box(card, "Icon", new Vector2((cw - 32) / 2, ch - 40), new Vector2(32, 32), it.icon != null ? Color.white : color);
-                if (it.icon != null) { icon.sprite = it.icon; icon.preserveAspect = true; }
-                // 12/8 NK: 등급 옆에 시너지를 같이 보여 준다 (예: "희귀 · 달 시너지")
+                kit.Box(card, "GradeLine", new Vector2(8, ch - 6), new Vector2(cw - 16, 2), MenuKit.GradeColor(it));
+                kit.GradeChip(card, new Vector2(10, ch - 22), it);
+                // 12/8 NK: 등급 옆에 시너지를 같이 보여 준다 (예: "달 시너지"). 카드가 좁아서 시너지 이름만 오른쪽에 쓴다.
                 string synergy = it.SynergyLabel;
-                Label(card, "Grade", new Vector2(0, ch - 52), new Vector2(cw, 10), TextAnchor.MiddleCenter, color).text =
-                    GradeNames[Mathf.Clamp((int)it.grade, 0, 3)] + (string.IsNullOrEmpty(synergy) ? "" : " · " + synergy);
-                Label(card, "Name", new Vector2(2, ch - 66), new Vector2(cw - 4, 12), TextAnchor.MiddleCenter, TitleColor).text = it.displayName;
-                var desc = Label(card, "Desc", new Vector2(6, 26), new Vector2(cw - 12, ch - 96), TextAnchor.UpperLeft, TextColor);
-                desc.horizontalOverflow = HorizontalWrapMode.Wrap;
-                desc.text = it.SummaryText; // 12/8 NK: 소모품도 효과로 적는다 (예전에는 "수치 30"만 보였다)
-                Label(card, "Price", new Vector2(0, 6), new Vector2(cw, 12), TextAnchor.MiddleCenter, price <= RunCurrency.Amount ? GoldColor : WarnColor).text = $"[{i + 1}] {price}";
+                if (!string.IsNullOrEmpty(synergy))
+                    kit.Label(card, "Synergy", new Vector2(10, ch - 22), new Vector2(cw - 20, 11), synergy.Replace(" 시너지", ""), TextAnchor.MiddleRight, MenuKit.SmallSize, MenuKit.TagColor(it));
+                var slot = kit.Slot(card, "IconSlot", new Vector2((cw - 36) / 2, ch - 64), new Vector2(36, 36), MenuKit.SlotState.Normal);
+                kit.SlotIcon(slot, it.icon, 32);
+                kit.Label(card, "Name", new Vector2(4, ch - 82), new Vector2(cw - 8, 12), it.displayName, TextAnchor.MiddleCenter, MenuKit.SmallSize, MenuKit.TextColor);
+                kit.DotLine(card, "Line", new Vector2(10, ch - 87), cw - 20);
+                // 12/8 NK: 소모품도 효과로 적는다 (예전에는 "수치 30"만 보였다)
+                kit.Para(card, "Desc", new Vector2(9, 32), new Vector2(cw - 18, ch - 122), it.SummaryText, MenuKit.SmallSize, MenuKit.LabelText);
+                var buy = kit.Button(card, "Buy", new Vector2(8, 8), new Vector2(cw - 16, 20), $"[{i + 1}] {price}", () => TryBuy(captured));
+                if (price > RunCurrency.Amount) buy.GetComponentInChildren<Text>().color = MenuKit.Warn;
             }
-            const int bw = 150, bgap = 8;
-            int bx = (PanelW - (bw * 3 + bgap * 2)) / 2;
-            Button(content, "Reroll", new Vector2(bx, 52), new Vector2(bw, 18), ButtonColor, $"리롤 ({station.RerollCost})", TryReroll);
-            Button(content, "Gacha", new Vector2(bx + bw + bgap, 52), new Vector2(bw, 18), station.GachaCost <= RunCurrency.Amount && !slotSpinning ? ButtonColor : ButtonOff,
-                $"슬롯머신 ({station.GachaCost})", TryGacha);
+            kit.DotLine(content, "Line", new Vector2(20, 72), PanelW - 40);
+            const int bgap = 8;
+            int bw = (PanelW - 40 - bgap * 2) / 3;
             int healLeft = cfg.healLimit - station.HealsUsed;
-            Button(content, "Heal", new Vector2(bx + (bw + bgap) * 2, 52), new Vector2(bw, 18), station.CanHeal ? ButtonColor : ButtonOff,
+            var reroll = kit.Button(content, "Reroll", new Vector2(20, 45), new Vector2(bw, 21), $"리롤 ({station.RerollCost})", TryReroll);
+            var gacha = kit.Button(content, "Gacha", new Vector2(20 + bw + bgap, 45), new Vector2(bw, 21), $"슬롯머신 ({station.GachaCost})", TryGacha);
+            var heal = kit.Button(content, "Heal", new Vector2(20 + (bw + bgap) * 2, 45), new Vector2(bw, 21),
                 $"회복 {Mathf.RoundToInt(cfg.healFraction * 100)}% ({cfg.healPrice})  남은 {healLeft}", TryHeal);
+            gacha.interactable = !slotSpinning;
+            heal.interactable = station.CanHeal;
         }
 
         void DrawRemove()
         {
             var cfg = station.Config;
-            Label(content, "Info", new Vector2(12, 228), new Vector2(PanelW - 24, 12), TextAnchor.MiddleLeft, TextColor).text =
-                $"궤도에 박힌 아이템을 빼서 보관함으로 옮겨요. 값 {cfg.removePrice}, 이 상점에서 남은 횟수 {cfg.removeLimit - station.RemovesUsed}";
+            kit.Label(content, "Info", new Vector2(20, PanelH - 72), new Vector2(PanelW - 40, 12),
+                $"궤도에 박힌 아이템을 빼서 보관함으로 옮겨요. 값 {cfg.removePrice}, 이 상점에서 남은 횟수 {cfg.removeLimit - station.RemovesUsed}",
+                TextAnchor.MiddleLeft, MenuKit.SmallSize, MenuKit.DimText);
             var rows = new List<(OrbitRing ring, int spoke, ItemData item)>();
             if (inventory != null)
             {
@@ -417,57 +409,85 @@ namespace AstralKin.GameUI
             }
             if (rows.Count == 0)
             {
-                Label(content, "Empty", new Vector2(0, 140), new Vector2(PanelW, 12), TextAnchor.MiddleCenter, TextColor).text = "궤도에 아이템이 없어요";
+                kit.Label(content, "Empty", new Vector2(0, 160), new Vector2(PanelW, 12), "궤도에 아이템이 없어요", TextAnchor.MiddleCenter, MenuKit.FontSize, MenuKit.DimText);
                 return;
             }
-            for (int i = 0; i < rows.Count && i < RowsPerColumn * 2; i++)
+            int pages = (rows.Count + RowsPerPage - 1) / RowsPerPage;
+            page = Mathf.Clamp(page, 0, pages - 1);
+            for (int k = 0; k < RowsPerPage; k++)
             {
+                int i = page * RowsPerPage + k;
+                if (i >= rows.Count) break;
                 var (ring, spoke, it) = rows[i];
-                var pos = RowPos(i);
-                string where = ring == OrbitRing.Core ? "핵" : $"{RingNames[(int)ring]} {spoke + 1}";
-                var color = ChoiceView.Hex(GradeColors[Mathf.Clamp((int)it.grade, 0, 3)]);
-                Label(content, "Row" + i, pos, new Vector2(150, 14), TextAnchor.MiddleLeft, color).text = $"{where}: {it.displayName}";
-                Button(content, "Remove" + i, pos + new Vector2(160, 0), new Vector2(60, 14), station.CanRemove ? ButtonColor : ButtonOff, "빼기", () => TryRemove(ring, spoke));
+                string where = ring == OrbitRing.Core ? "핵" : $"{RingNames[(int)ring]} 고리 · {AxisNames[Mathf.Clamp(spoke, 0, AxisNames.Length - 1)]} 줄기";
+                var btn = ItemRow(k, it, where, "빼기 " + cfg.removePrice, () => TryRemove(ring, spoke));
+                btn.interactable = station.CanRemove;
             }
+            Pager(pages);
         }
 
         void DrawSell()
         {
-            Label(content, "Info", new Vector2(12, 228), new Vector2(PanelW - 24, 12), TextAnchor.MiddleLeft, TextColor).text =
-                "보관함 아이템을 팔아요 (분해보다 조금 더 받아요). 궤도 아이템은 '빼기'로 먼저 빼세요.";
+            kit.Label(content, "Info", new Vector2(20, PanelH - 72), new Vector2(PanelW - 40, 12),
+                "보관함 아이템을 팔아요 (분해보다 조금 더 받아요). 궤도 아이템은 '빼기'로 먼저 빼세요.", TextAnchor.MiddleLeft, MenuKit.SmallSize, MenuKit.DimText);
             var stash = inventory != null ? inventory.Stash : null;
             int count = stash != null ? stash.Count : 0;
             if (count == 0)
             {
-                Label(content, "Empty", new Vector2(0, 140), new Vector2(PanelW, 12), TextAnchor.MiddleCenter, TextColor).text = "보관함이 비어 있어요";
+                kit.Label(content, "Empty", new Vector2(0, 160), new Vector2(PanelW, 12), "보관함이 비어 있어요", TextAnchor.MiddleCenter, MenuKit.FontSize, MenuKit.DimText);
                 return;
             }
-            int perPage = RowsPerColumn * 2;
-            int pages = (count + perPage - 1) / perPage;
+            int pages = (count + RowsPerPage - 1) / RowsPerPage;
             page = Mathf.Clamp(page, 0, pages - 1);
-            for (int k = 0; k < perPage; k++)
+            for (int k = 0; k < RowsPerPage; k++)
             {
-                int i = page * perPage + k;
+                int i = page * RowsPerPage + k;
                 if (i >= count) break;
-                var it = stash[i];
-                var pos = RowPos(k);
-                var color = ChoiceView.Hex(GradeColors[Mathf.Clamp((int)it.grade, 0, 3)]);
-                Label(content, "Row" + k, pos, new Vector2(150, 14), TextAnchor.MiddleLeft, color).text = it.displayName;
                 int captured = i;
-                Button(content, "Sell" + k, pos + new Vector2(160, 0), new Vector2(60, 14), ButtonColor, $"팔기 {station.SellPrice(it)}", () => TrySell(captured));
+                ItemRow(k, stash[i], null, $"팔기 {station.SellPrice(stash[i])}", () => TrySell(captured));
             }
-            if (pages > 1)
-            {
-                Button(content, "Prev", new Vector2(PanelW / 2 - 70, 30), new Vector2(40, 14), ButtonColor, "<", () => { page--; dirty = true; });
-                Label(content, "Page", new Vector2(PanelW / 2 - 25, 30), new Vector2(50, 14), TextAnchor.MiddleCenter, TextColor).text = $"{page + 1}/{pages}";
-                Button(content, "Next", new Vector2(PanelW / 2 + 30, 30), new Vector2(40, 14), ButtonColor, ">", () => { page++; dirty = true; });
-            }
+            Pager(pages);
         }
 
-        static Vector2 RowPos(int i)
+        /// <summary>빼기·팔기 한 줄: 칸(아이콘) + 이름 + 등급·시너지 + (어디) + 오른쪽 버튼. 마우스를 올리면 보라 띠.</summary>
+        Button ItemRow(int k, ItemData it, string where, string buttonText, Action onClick)
         {
-            int col = i / RowsPerColumn, row = i % RowsPerColumn;
-            return new Vector2(16 + col * 240, 208 - row * 17);
+            float top = PanelH - 78 - k * RowStep;
+            var row = kit.Rect(content, "Row" + k, new Vector2(16, top - 34), new Vector2(PanelW - 32, 34));
+            var band = kit.Band(row, "Hover", Vector2.zero, new Vector2(PanelW - 32, 34));
+            band.gameObject.SetActive(false);
+            kit.Box(row, "Hit", Vector2.zero, new Vector2(PanelW - 32, 34), Color.clear, true);
+            // 들어오고 나가는 것은 줄 전체(자식인 버튼 포함) 기준이라 버튼 위로 가도 띠가 남는다
+            var trigger = row.gameObject.AddComponent<EventTrigger>();
+            AddTrigger(trigger, EventTriggerType.PointerEnter, () => band.gameObject.SetActive(true));
+            AddTrigger(trigger, EventTriggerType.PointerExit, () => band.gameObject.SetActive(false));
+            var slot = kit.Slot(row, "Slot", new Vector2(6, 3), new Vector2(28, 28), MenuKit.SlotState.Normal);
+            kit.SlotIcon(slot, it.icon, 24, it);
+            kit.Label(row, "Name", new Vector2(44, 18), new Vector2(200, 12), it.displayName, TextAnchor.MiddleLeft, MenuKit.FontSize, MenuKit.TextColor);
+            float gw = kit.GradeChip(row, new Vector2(44, 4), it);
+            string synergy = it.SynergyLabel;
+            if (!string.IsNullOrEmpty(synergy))
+                kit.Label(row, "Synergy", new Vector2(50 + gw, 4), new Vector2(160, 11), synergy, TextAnchor.MiddleLeft, MenuKit.SmallSize, MenuKit.TagColor(it));
+            if (!string.IsNullOrEmpty(where))
+                kit.Label(row, "Where", new Vector2(200, 11), new Vector2(PanelW - 32 - 200 - 112, 12), where, TextAnchor.MiddleRight, MenuKit.SmallSize, MenuKit.DimText);
+            var b = kit.Button(row, "Act", new Vector2(PanelW - 32 - 104, 7), new Vector2(96, 20), buttonText, onClick);
+            if (k < RowsPerPage - 1) kit.Tiled(row, "Div", new Vector2(6, -2), new Vector2(PanelW - 44, 1), kit.Art.dotLine, new Color(0.35f, 0.35f, 0.6f, 1f));
+            return b;
+        }
+
+        static void AddTrigger(EventTrigger trigger, EventTriggerType type, Action action)
+        {
+            var entry = new EventTrigger.Entry { eventID = type };
+            entry.callback.AddListener(_ => action());
+            trigger.triggers.Add(entry);
+        }
+
+        void Pager(int pages)
+        {
+            if (pages <= 1) return;
+            kit.Arrow(content, "Prev", new Vector2(PanelW - 92, 28), false, () => { page--; dirty = true; });
+            kit.Label(content, "Page", new Vector2(PanelW - 76, 28), new Vector2(40, 15), $"{page + 1} / {pages}", TextAnchor.MiddleCenter, MenuKit.SmallSize, MenuKit.LabelText);
+            kit.Arrow(content, "Next", new Vector2(PanelW - 36, 28), true, () => { page++; dirty = true; });
         }
 
         // ---- 만들기 ----
@@ -485,97 +505,37 @@ namespace AstralKin.GameUI
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ConstantPixelSize;
             go.AddComponent<GraphicRaycaster>();
 
-            var rootRect = NewRect("Root", go.transform);
+            var rootRect = kit.Rect(go.transform, "Root", Vector2.zero, new Vector2(RefWidth, RefHeight));
             rootRect.anchorMin = rootRect.anchorMax = new Vector2(0.5f, 0.5f);
-            rootRect.sizeDelta = new Vector2(RefWidth, RefHeight);
+            rootRect.pivot = new Vector2(0.5f, 0.5f);
+            rootRect.anchoredPosition = Vector2.zero;
             root = rootRect.gameObject;
 
-            Box(rootRect, "Dim", new Vector2(-RefWidth, -RefHeight), new Vector2(RefWidth * 3, RefHeight * 3), Dim).raycastTarget = true;
-            Box(rootRect, "Outline", new Vector2(PanelX - 1, PanelY - 1), new Vector2(PanelW + 2, PanelH + 2), FrameColor);
-            var panel = Box(rootRect, "Panel", new Vector2(PanelX, PanelY), new Vector2(PanelW, PanelH), PanelColor).rectTransform;
+            kit.Dim(rootRect);
+            var panel = kit.Window(rootRect, "Panel", new Vector2(PanelX, PanelY), new Vector2(PanelW, PanelH), "상점");
 
-            headerText = Label(panel, "Header", new Vector2(12, PanelH - 20), new Vector2(300, 14), TextAnchor.MiddleLeft, TitleColor);
-            headerText.fontSize = fontSize + 2;
-            Button(panel, "Close", new Vector2(PanelW - 80, PanelH - 22), new Vector2(70, 16), ButtonColor, "닫기 [Esc]", Close);
+            currencyText = kit.Label(panel, "Currency", new Vector2(PanelW - 220, PanelH - 48), new Vector2(200, 14), "", TextAnchor.MiddleRight, MenuKit.FontSize, MenuKit.Gold, true);
             string[] names = { "사기", "빼기", "팔기" };
+            const int tabW = 77;
             for (int i = 0; i < 3; i++)
             {
                 var t = (Tab)i;
-                var b = Button(panel, "Tab" + i, new Vector2(12 + i * 64, PanelH - 44), new Vector2(60, 16), ButtonOff, names[i], () => SetTab(t));
-                tabImages[i] = b.GetComponent<Image>();
+                tabButtons[i] = kit.Tab(panel, "Tab" + i, new Vector2(20 + i * (tabW + 4), PanelH - 48), new Vector2(tabW, 18), names[i], () => SetTab(t));
             }
-            content = NewRect("Content", panel);
-            content.anchorMin = content.anchorMax = Vector2.zero;
-            content.pivot = Vector2.zero;
-            content.sizeDelta = new Vector2(PanelW, PanelH);
-            messageText = Label(panel, "Message", new Vector2(12, 8), new Vector2(PanelW - 24, 12), TextAnchor.MiddleCenter, GoldColor);
+            kit.DotLine(panel, "TabLine", new Vector2(20, PanelH - 53), tabW * 3 + 8);
+            content = kit.Rect(panel, "Content", Vector2.zero, new Vector2(PanelW, PanelH));
+            messageText = kit.Label(panel, "Message", new Vector2(20, 30), new Vector2(PanelW - 140, 12), "", TextAnchor.MiddleLeft, MenuKit.SmallSize, MenuKit.Yellow);
+            kit.Button(panel, "Close", new Vector2(PanelW / 2 - 50, 8), new Vector2(100, 20), "닫기 [Esc]", Close);
 
-            // 슬롯머신 칸 3개: 슬롯머신 버튼 아래. 사기 탭에서만 보인다 (Redraw에서 켜고 끈다)
-            slotRoot = NewRect("SlotMachine", panel);
-            slotRoot.anchorMin = slotRoot.anchorMax = Vector2.zero;
-            slotRoot.pivot = Vector2.zero;
-            slotRoot.anchoredPosition = new Vector2((PanelW - SlotW) / 2, 24);
-            slotRoot.sizeDelta = new Vector2(SlotW, 24);
-            Box(slotRoot, "Back", Vector2.zero, new Vector2(SlotW, 24), FrameColor);
+            // 슬롯머신 칸 3개: 닫기 버튼 오른쪽. 사기 탭에서만 보인다 (Redraw에서 켜고 끈다)
+            slotRoot = kit.Rect(panel, "SlotMachine", new Vector2(PanelW - 20 - SlotW, 7), new Vector2(SlotW, 22));
             for (int i = 0; i < 3; i++)
             {
-                reelFills[i] = Box(slotRoot, "Reel" + i, new Vector2(2 + i * (ReelW + 2), 2), new Vector2(ReelW, 20), CardColor);
-                reelTexts[i] = Label(reelFills[i].rectTransform, "Text", Vector2.zero, new Vector2(ReelW, 20), TextAnchor.MiddleCenter, TextColor);
+                reelFrames[i] = kit.Slot(slotRoot, "Reel" + i, new Vector2(i * (ReelW + 2), 0), new Vector2(ReelW, 22), MenuKit.SlotState.Normal);
+                reelFills[i] = kit.Box(reelFrames[i].transform, "Fill", new Vector2(3, 3), new Vector2(ReelW - 6, 16), MenuKit.Navy);
+                reelTexts[i] = kit.Label(reelFills[i].transform, "Text", Vector2.zero, new Vector2(ReelW - 6, 16), "?", TextAnchor.MiddleCenter, MenuKit.SmallSize, MenuKit.DimText);
+                Destroy(reelTexts[i].GetComponent<Shadow>());
             }
-        }
-
-        RectTransform NewRect(string name, Transform parent)
-        {
-            var go = new GameObject(name, typeof(RectTransform));
-            go.transform.SetParent(parent, false);
-            return (RectTransform)go.transform;
-        }
-
-        Image Box(RectTransform parent, string name, Vector2 pos, Vector2 size, Color color)
-        {
-            var rt = NewRect(name, parent);
-            rt.anchorMin = rt.anchorMax = Vector2.zero;
-            rt.pivot = Vector2.zero;
-            rt.anchoredPosition = pos;
-            rt.sizeDelta = size;
-            var img = rt.gameObject.AddComponent<Image>();
-            img.sprite = white;
-            img.color = color;
-            img.raycastTarget = false;
-            return img;
-        }
-
-        RectTransform Button(RectTransform parent, string name, Vector2 pos, Vector2 size, Color color, string text, UnityEngine.Events.UnityAction onClick)
-        {
-            var img = Box(parent, name, pos, size, color);
-            img.raycastTarget = true;
-            var b = img.gameObject.AddComponent<Button>();
-            b.targetGraphic = img;
-            b.onClick.AddListener(onClick);
-            if (!string.IsNullOrEmpty(text))
-                Label(img.rectTransform, "Text", Vector2.zero, size, TextAnchor.MiddleCenter, TitleColor).text = text;
-            return img.rectTransform;
-        }
-
-        Text Label(RectTransform parent, string name, Vector2 pos, Vector2 size, TextAnchor anchor, Color color)
-        {
-            var rt = NewRect(name, parent);
-            rt.anchorMin = rt.anchorMax = Vector2.zero;
-            rt.pivot = Vector2.zero;
-            rt.anchoredPosition = pos;
-            rt.sizeDelta = size;
-            var t = rt.gameObject.AddComponent<Text>();
-            t.font = font;
-            t.fontSize = fontSize;
-            t.color = color;
-            t.alignment = anchor;
-            t.horizontalOverflow = HorizontalWrapMode.Overflow;
-            t.verticalOverflow = VerticalWrapMode.Overflow;
-            t.raycastTarget = false;
-            var shadow = rt.gameObject.AddComponent<Shadow>();
-            shadow.effectColor = FrameColor;
-            shadow.effectDistance = new Vector2(1, -1);
-            return t;
         }
 
         static void EnsureEventSystem()
