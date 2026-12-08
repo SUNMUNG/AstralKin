@@ -211,7 +211,7 @@ namespace AstralKin.Meta
             Vector3Int straight = w.cell - w.last;
             foreach (var d in Steps)
             {
-                if (CanStep(w.cell, d) && !Taken(w, w.cell + d)) options.Add(w.cell + d);
+                if (CanStep(w.cell, d) && !Taken(w, w.cell + d) && !Crossing(w, d)) options.Add(w.cell + d);
             }
             if (options.Count == 0) return;
             Vector3Int next;
@@ -236,6 +236,20 @@ namespace AstralKin.Meta
                 if (o == self) continue;
                 if (o.cell == c) return true;
                 if (o.last == c && (o.root.position - o.goal).sqrMagnitude > 0.0004f) return true;
+            }
+            return false;
+        }
+
+        /// <summary>대각선으로 가는데 다른 주민이 반대 대각선으로 지나는 중이면 (가운데서 만나므로) 고르지 않는다.</summary>
+        bool Crossing(Walker self, Vector3Int d)
+        {
+            if (d.x == 0 || d.y == 0) return false;
+            var a = self.cell + new Vector3Int(d.x, 0, 0);
+            var b = self.cell + new Vector3Int(0, d.y, 0);
+            foreach (var o in walkers)
+            {
+                if (o == self || (o.root.position - o.goal).sqrMagnitude <= 0.0004f) continue;
+                if ((o.last == a && o.cell == b) || (o.last == b && o.cell == a)) return true;
             }
             return false;
         }
