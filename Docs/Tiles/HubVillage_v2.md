@@ -43,9 +43,12 @@
 - 배치(건물 자리·크기)는 기획서에 없어서 임시로 정했다. 구역: 가운데 분수 광장, 동쪽 포털 광장, 북쪽 관측소(해금), 북동 시장 거리(상점), 서쪽·남서 주거, 남쪽 정원.
 - 집들은 들어갈 수 없는 장식이다. 걷는 주민(HubVillagers)은 돌길과 광장 칸을 걷는다.
 
-## 우주 배경 그림 (12/9 추가)
+## 12/9: 떠 있는 섬 → 외계 숲 속 빈터
 
-- 섬 바깥 우주를 단색 대신 그림으로 채운다: `Assets/Art/Tiles/Hub/Hub_Backdrop.png` (256×144, PixelLab create_image_pro_flash, 공용 팔레트 41색 중 32색 이하, 별의아이 기준 그림을 스타일로).
-- 후보 A 성운 은하수 / B 먼 고리 행성 / C 떠 있는 작은 섬들 (`/mnt/project-files/hub-redraw/backdrop/`). 기본으로 C를 넣었다. 다른 후보로 바꿀 때는 PNG만 같은 이름으로 덮어쓰면 된다 (씬은 GUID로 잡고 있어 다시 구울 필요 없음). A·B는 바닥과 밝기가 비슷해서(평균 밝기 0.14·0.17, 흙 0.20) 넣을 때 30%쯤 어둡게 한다.
-- 씬에서는 픽셀 3배(768×432)로 깔고 `HubBackdrop`이 카메라를 따라가며 땅보다 6%만큼 흘러가게 한다 (시차, TEMP). 52×32 마을 범위 안에서 카메라가 끝까지 가도 그림 가장자리가 보이지 않는 크기다.
-- 섬 타일 `Hub_Island.png`의 우주 부분은 `Docs/Tiles/tools/hub_void_key.py`로 투명하게 만들었다. 온통 우주인 칸은 빌더가 땅 타일을 두지 않는다 (막는 타일은 그대로).
+사용자가 "떠 있는 우주섬 컨셉이 아니었으면" 해서 섬 가장자리·절벽 타일과 우주 배경 그림을 뺐다. 컨셉 후보 A 바위 분지 / B 거대 외계 숲 / C 담장 + 들판 (`/mnt/project-files/hub-redraw/ground-concepts/`) 중 추천 B를 먼저 넣었다.
+
+- 숲 타일 `Hub_Forest.png`: create_topdown_tileset pro 32px low top-down, 전환 1.0, id `eea68e87`. lower = 흙(섬 세트의 흙 base `7869f77f`를 사슬로 그대로), upper = 외계 숲 지붕, transition = 숲 앞면(나무 밑동). 스타일 그림 = 후보 B의 아래쪽 숲 가장자리 조각.
+- 레이아웃 글자는 그대로다. '.'이 이제 우주가 아니라 숲이다. 숲 바로 아래 땅 꼭짓점은 나무 밑동(transition)이 되고, 숲이나 밑동이 걸친 칸은 막힌 칸이다.
+- 색: `hub_forest_tone.py`(흙은 hub_earthmap.json으로 다른 장과 같은 색, 숲은 어둡게) → `hub_quant.py`로 숲·돌길·광장·이끼 네 장을 48색 하나로. 네 장 모두 check_art tile 통과 (밝기 0.15~0.22).
+- 미리보기: `hub_preview.py`(숲 버전).
+- 타일 배치 정보 `Hub_Forest_Meta.json`은 예전 섬 세트 메타(같은 pro 25칸 배열)를 이름만 바꿔 쓴다.

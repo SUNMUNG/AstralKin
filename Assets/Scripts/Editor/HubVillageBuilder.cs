@@ -15,11 +15,12 @@ namespace AstralKin.EditorTools
 {
     /// <summary>
     /// 거점 마을 씬(Assets/Scenes/Hub.unity)을 만드는 에디터 도구.
-    /// - 땅: Art/Tiles/Hub/Hub_Layout.txt (한 글자 = 타일 꼭짓점 하나, '.' 우주, 'g' 흙바닥, 'p' 사암 돌길, 'q' 별돌 광장, 'm' 이끼 잔디)를 읽어
-    ///   픽셀랩 Wang 타일셋 네 장(섬 가장자리·절벽 / 돌길 / 광장 / 이끼)으로 칠한다. 우주와 절벽 칸은 막힌 칸이 된다.
+    /// - 땅: Art/Tiles/Hub/Hub_Layout.txt (한 글자 = 타일 꼭짓점 하나, '.' 외계 숲, 'g' 흙바닥, 'p' 사암 돌길, 'q' 별돌 광장, 'm' 이끼 잔디)를 읽어
+    ///   픽셀랩 Wang 타일셋 네 장(숲 가장자리·나무 밑동 / 돌길 / 광장 / 이끼)으로 칠한다. 숲과 숲 앞면(나무 밑동) 칸은 막힌 칸이 된다.
     ///   흙·광장·돌길·이끼의 속 칸은 반복 무늬가 덜 보이게 칸마다 정해진 규칙으로 좌우를 뒤집는다.
     /// - 소품: 아래 Props 표대로 놓고 발밑에 충돌 상자를 붙인다. 땅 장식(D)은 충돌 없이 캐릭터 아래에 깐다.
     /// 12/8 (SH): 마을 그림을 별의아이 64px 스타일로 다시 그렸다 (Docs/Tiles/HubVillage_v2.md). 배치도 52×32칸으로 넓혔다.
+    /// 12/9 (SH): 떠 있는 우주섬 대신 외계 숲 속 빈터 마을로 바꿨다. 섬·절벽 타일과 우주 배경 그림은 뺐다.
     /// 메뉴 AstralKin > 마을(거점)에서 "땅 다시 칠하기"(배치 글만 고쳤을 때)나 "씬 새로 만들기"를 누른다.
     /// TEMP (NK 12/2): 배치·크기는 기획서에 없어서 임시로 정했다. 거점은 SH 담당이라 SH가 고쳐 쓰면 된다.
     /// </summary>
@@ -49,8 +50,6 @@ namespace AstralKin.EditorTools
         }
 
         const int DecalOrder = -31990; // 바닥(-32000) 바로 위, 캐릭터·소품 아래
-        const int BackdropOrder = -32500; // 우주 배경: 바닥(-32000)보다 뒤
-        const float BackdropScale = 3f; // 256×144 그림을 픽셀 3배(768×432)로: 화면 640×360 + 시차 여유
 
         static Prop P(string file, float x, float y, float cw = 0, float ch = 0, float scale = 1f, bool flip = false) =>
             new Prop { file = file, x = x, y = y, collider = new Vector2(cw, ch), scale = scale, flip = flip };
@@ -178,7 +177,7 @@ namespace AstralKin.EditorTools
             var gr = ground.gameObject.AddComponent<TilemapRenderer>();
             gr.sortingOrder = -32000;
             ground.color = Color.white; // 바닥 그림 자체를 맵별 색 표(Docs/ArtStyle README 4-3)로 어둡게 칠했다
-            var blocking = new GameObject("Blocking (우주·절벽)").AddComponent<Tilemap>();
+            var blocking = new GameObject("Blocking (숲)").AddComponent<Tilemap>();
             blocking.transform.SetParent(grid.transform, false);
             var body = blocking.gameObject.AddComponent<Rigidbody2D>();
             body.bodyType = RigidbodyType2D.Static;
@@ -187,7 +186,6 @@ namespace AstralKin.EditorTools
             blocking.gameObject.AddComponent<CompositeCollider2D>();
 
             Paint(ground, blocking);
-            AddBackdrop();
 
             var village = new GameObject("HubVillage");
             var spawnParent = new GameObject("Spawns").transform;
@@ -221,7 +219,7 @@ namespace AstralKin.EditorTools
         public static void RepaintGround()
         {
             var ground = GameObject.Find("Grid/Ground")?.GetComponent<Tilemap>();
-            var blocking = GameObject.Find("Grid/Blocking (우주·절벽)")?.GetComponent<Tilemap>();
+            var blocking = GameObject.Find("Grid/Blocking (숲)")?.GetComponent<Tilemap>();
             if (ground == null || blocking == null)
             {
                 Debug.LogWarning("[HubVillageBuilder] Hub 씬을 열고 눌러야 한다.");
@@ -260,7 +258,7 @@ namespace AstralKin.EditorTools
 
         static void Paint(Tilemap ground, Tilemap blocking)
         {
-            var island = LoadSet("Hub_Island");
+            var forest = LoadSet("Hub_Forest");
             var path = LoadSet("Hub_Path");
             var plaza = LoadSet("Hub_Plaza");
             var moss = LoadSet("Hub_Moss");
@@ -273,32 +271,32 @@ namespace AstralKin.EditorTools
                 if (row < 0 || row >= layout.Length || x < 0 || x >= layout[row].Length) return '.';
                 return layout[row][x];
             }
-            char Isl(int x, int y)
+            // 숲 세트: upper = 외계 숲('.'), 숲 바로 아래 땅 꼭짓점 = 숲 앞면(나무 밑동, transition), 나머지 땅 = lower
+            char For(int x, int y)
             {
-                if (Terrain(x, y) != '.') return 'u';
-                return Terrain(x, y + 1) != '.' ? 't' : 'l';
+                if (Terrain(x, y) == '.') return 'u';
+                return Terrain(x, y + 1) == '.' ? 't' : 'l';
             }
 
             ground.ClearAllTiles();
             blocking.ClearAllTiles();
-            TileBase grass = island.Find(t => t.corners == "uuuu")?.tile;
+            TileBase grass = forest.Find(t => t.corners == "llll")?.tile;
             var ctx = new char[16];
             for (int j = 0; j < MapH; j++)
             for (int i = 0; i < MapW; i++)
             {
-                string c = new string(new[] { Isl(i, j + 1), Isl(i + 1, j + 1), Isl(i, j), Isl(i + 1, j) });
+                string c = new string(new[] { For(i, j + 1), For(i + 1, j + 1), For(i, j), For(i + 1, j) });
                 var cell = new Vector3Int(i + Origin.x, j + Origin.y, 0);
                 TileBase tile;
                 bool flip = false;
-                if (c != "uuuu")
+                if (c != "llll")
                 {
+                    // 숲이나 숲 앞면이 걸친 칸: 숲 타일 + 못 지나가는 칸
                     for (int r = 0; r < 4; r++)
                     for (int k = 0; k < 4; k++)
-                        ctx[r * 4 + k] = Isl(i - 1 + k, j + 2 - r);
-                    tile = Choose(island, c, ctx).tile;
+                        ctx[r * 4 + k] = For(i - 1 + k, j + 2 - r);
+                    tile = Choose(forest, c, ctx).tile;
                     blocking.SetTile(cell, block);
-                    // 온통 우주인 칸은 땅 그림을 두지 않는다 (뒤의 우주 배경 그림이 보이게)
-                    if (c == "llll") continue;
                 }
                 else
                 {
@@ -486,38 +484,6 @@ namespace AstralKin.EditorTools
                     spot.Setup(p.spot.Value, p.title, p.message, p.spotRadius);
                 }
             }
-        }
-
-        /// <summary>
-        /// 섬 바깥 우주 배경 그림 (Art/Tiles/Hub/Hub_Backdrop.png). 픽셀 3배로 키워 화면(640×360)보다 조금 크게 깔고,
-        /// HubBackdrop이 카메라를 따라가며 시차를 준다. 그림이 없으면 카메라 바탕색(남색)만 보인다.
-        /// </summary>
-        static void AddBackdrop()
-        {
-            string path = TileDir + "Hub_Backdrop.png";
-            if (!File.Exists(path)) return;
-            var imp = (TextureImporter)AssetImporter.GetAtPath(path);
-            imp.textureType = TextureImporterType.Sprite;
-            imp.spriteImportMode = SpriteImportMode.Single;
-            imp.spritePixelsPerUnit = T;
-            imp.filterMode = FilterMode.Point;
-            imp.textureCompression = TextureImporterCompression.Uncompressed;
-            imp.mipmapEnabled = false;
-            imp.wrapMode = TextureWrapMode.Clamp;
-            var st = new TextureImporterSettings();
-            imp.ReadTextureSettings(st);
-            st.spriteMeshType = SpriteMeshType.FullRect;
-            st.spriteAlignment = (int)SpriteAlignment.Center;
-            imp.SetTextureSettings(st);
-            imp.SaveAndReimport();
-
-            var go = new GameObject("Backdrop (우주 배경)");
-            go.transform.position = new Vector3(Origin.x + MapW / 2f, Origin.y + MapH / 2f, 0f);
-            go.transform.localScale = new Vector3(BackdropScale, BackdropScale, 1f);
-            var sr = go.AddComponent<SpriteRenderer>();
-            sr.sprite = AssetDatabase.LoadAssetAtPath<Sprite>(path);
-            sr.sortingOrder = BackdropOrder;
-            go.AddComponent<HubBackdrop>();
         }
 
         /// <summary>소품 그림: Single, 발밑(보이는 픽셀의 맨 아래) 가운데를 기준점으로.</summary>

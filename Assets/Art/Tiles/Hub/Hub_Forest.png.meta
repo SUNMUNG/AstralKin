@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: 88448a995f8b4710a458f57dbb136486
+guid: 21a7ac8fbf824adb92d203e7fc4be81c
 TextureImporter:
   internalIDToNameTable: []
   externalObjects: {}
@@ -43,9 +43,9 @@ TextureImporter:
   nPOTScale: 0
   lightmap: 0
   compressionQuality: 50
-  spriteMode: 1
+  spriteMode: 2
   spriteExtrude: 1
-  spriteMeshType: 0
+  spriteMeshType: 1
   alignment: 0
   spritePivot: {x: 0.5, y: 0.5}
   spritePixelsToUnits: 32
@@ -102,7 +102,7 @@ TextureImporter:
     customData: 
     physicsShape: []
     bones: []
-    spriteID: 5e97eb03825dee720800000000000000
+    spriteID: 40b2c7dc2c7e23a4e80cecd7606b559a
     internalID: 0
     vertices: []
     indices: 

@@ -2,7 +2,7 @@
 import sys
 from PIL import Image
 d=sys.argv[1]; n=int(sys.argv[2]) if len(sys.argv)>2 else 48
-names=['Hub_Island','Hub_Path','Hub_Plaza','Hub_Moss']
+names=['Hub_Forest','Hub_Path','Hub_Plaza','Hub_Moss']
 ims=[Image.open(f'{d}/{x}.png').convert('RGBA') for x in names]
 W=sum(i.width for i in ims); H=max(i.height for i in ims)
 big=Image.new('RGB',(W,H)); x=0
