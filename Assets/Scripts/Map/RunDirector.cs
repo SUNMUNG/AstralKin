@@ -56,6 +56,8 @@ namespace AstralKin.Map
         [SerializeField] float fightStartDelay = 0.8f;
         [Tooltip("맵의 첫 방(시작 방)에서 싸움을 시작할 때까지 (초). 첫 방도 전투 방이라, 맵에 들어오자마자 싸우지 않게 조금 더 둔다. TEMP: 기획서에 없음.")]
         [SerializeField] float startRoomFightDelay = 2f;
+        [Tooltip("누가 고르기 카드(시작 아이템·진화·보상)를 보고 있으면 새 싸움 시작을 미루는 최대 시간 (초). 이 시간이 지나면 고르는 중이어도 시작한다. TEMP: 기획서에 없음.")]
+        [SerializeField] float maxChoiceHold = 60f;
         [Tooltip("히든 맵으로 가는 금 간 벽이 부서지는 타격 수 (모두의 타격을 합쳐 센다). TEMP: 기획서에 없음.")]
         [SerializeField] int hiddenWallHits = 5;
         [Tooltip("시작 방(칸 0,0)이 놓이는 자리")]
@@ -130,6 +132,18 @@ namespace AstralKin.Map
         readonly HashSet<ulong> settling = new HashSet<ulong>();
         /// <summary>방장: 곧 싸움을 시작할 방 번호와 그 시각 (들어온 사람이 그때도 안에 있어야 시작한다).</summary>
         readonly Dictionary<int, float> pendingFights = new Dictionary<int, float>();
+
+        // ---- 고르는 동안 싸움 미루기 (12/8 SH: "던전 들어가자마자 시작 아이템 고르는데 그사이 몬스터가 나와서 고를 수가 없다") ----
+
+        /// <summary>
+        /// 이 PC에서 고르기 카드가 곧 뜰 예정인지 (판을 시작할 때 시작 아이템 카드가 뜨기 전까지). MetaHooks가 켜고 끈다.
+        /// 카드가 떠 있는 동안은 ChoiceView.IsOpen이 같은 일을 한다.
+        /// </summary>
+        public static bool LocalPickPending;
+        /// <summary>방장: 지금 고르기 카드를 보고 있는 사람 (클라이언트 번호).</summary>
+        readonly HashSet<ulong> choosingClients = new HashSet<ulong>();
+        bool reportedChoosing;
+        float choiceHoldSince = -1f;
         /// <summary>방장: 싸우는 중인데 안에 아무도 없는 방 번호와 비기 시작한 시각.</summary>
         readonly Dictionary<int, float> emptySince = new Dictionary<int, float>();
         /// <summary>방마다 마지막으로 누가 들어올 때 지난 문 (따라가기로 옮겨 놓을 자리).</summary>
@@ -640,6 +654,7 @@ namespace AstralKin.Map
         {
             if (!IsSpawned) return;
             LocalTrack();
+            LocalReportChoosing();
             UpdatePortalVisual();
             UpdateHiddenWall();
             if (!IsServer || netPhase.Value == Phase.Idle || layout == null) return;
@@ -718,10 +733,17 @@ namespace AstralKin.Map
         /// </summary>
         void ServerCheckFights()
         {
+            bool hold = ServerChoiceHold();
             scratchRooms.Clear();
             foreach (var kv in pendingFights) if (Time.time >= kv.Value) scratchRooms.Add(kv.Key);
             foreach (int index in scratchRooms)
             {
+                // 누가 고르기 카드를 보고 있으면 아직 시작하지 않는다. 다 고르면 조금(fightStartDelay) 있다가 시작한다.
+                if (hold)
+                {
+                    pendingFights[index] = Time.time + fightStartDelay;
+                    continue;
+                }
                 pendingFights.Remove(index);
                 var room = index < rooms.Count ? rooms[index] : null;
                 if (room == null || room.CurrentState != Room.State.Idle) continue;
@@ -750,6 +772,50 @@ namespace AstralKin.Map
                     room.ResetRoom();
                 }
             }
+        }
+
+        /// <summary>
+        /// 모든 PC: 내가 고르기 카드를 보고 있는지(또는 곧 볼지) 바뀌면 방장에게 알린다.
+        /// 판이 진행 중일 때만 센다 (판이 끝나면 '안 고름'으로 알린다).
+        /// </summary>
+        void LocalReportChoosing()
+        {
+            var view = AstralKin.GameUI.ChoiceView.Instance;
+            bool now = netPhase.Value != Phase.Idle && (LocalPickPending || (view != null && view.IsOpen));
+            if (now == reportedChoosing) return;
+            reportedChoosing = now;
+            ReportChoosingRpc(now);
+        }
+
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+        void ReportChoosingRpc(bool choosing, RpcParams rpcParams = default)
+        {
+            ulong id = rpcParams.Receive.SenderClientId;
+            if (choosing) choosingClients.Add(id);
+            else choosingClients.Remove(id);
+        }
+
+        /// <summary>
+        /// 방장: 새 싸움 시작을 미룰지. 접속해 있는 누군가가 고르기 카드를 보고 있으면 미룬다.
+        /// 한 번 미루기 시작해서 maxChoiceHold초가 지나면(자리를 비운 사람 등) 더 미루지 않는다.
+        /// </summary>
+        bool ServerChoiceHold()
+        {
+            bool anyone = false;
+            if (choosingClients.Count > 0)
+                foreach (var p in PlayerNetwork.All)
+                    if (p != null && choosingClients.Contains(p.OwnerClientId)) { anyone = true; break; }
+            if (!anyone)
+            {
+                choiceHoldSince = -1f;
+                return false;
+            }
+            if (choiceHoldSince < 0f)
+            {
+                choiceHoldSince = Time.time;
+                Debug.Log("[RunDirector] 고르기 카드를 보는 사람이 있어서 새 싸움 시작을 미룸");
+            }
+            return Time.time - choiceHoldSince < maxChoiceHold;
         }
 
         /// <summary>previous 방에서 roomIndex 방으로 들어올 때 지나는 문 (roomIndex 방의 문 번호, 모르면 0).</summary>

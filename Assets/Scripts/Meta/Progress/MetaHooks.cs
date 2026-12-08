@@ -463,6 +463,8 @@ namespace AstralKin.Meta
             comboTarget = null;
             echoUntil = -100f;
             runStarting = true;
+            // 시작 아이템 카드가 뜰 때까지(0.6초 뒤) 첫 방 싸움이 시작되지 않게 미리 알린다 (12/8 SH). 카드가 뜨면 ChoiceView가 이어받는다.
+            RunDirector.LocalPickPending = MetaTree.Has(TreeEffect.StartItem);
             Apply();
             StartCoroutine(AfterRunStart(run));
         }
@@ -472,7 +474,11 @@ namespace AstralKin.Meta
             // 체력과 인벤토리가 처음 상태로 돌아간 뒤에 한다
             yield return new WaitForSeconds(0.6f);
             runStarting = false;
-            if (run == null || run.CurrentPhase == RunDirector.Phase.Idle) yield break;
+            if (run == null || run.CurrentPhase == RunDirector.Phase.Idle)
+            {
+                RunDirector.LocalPickPending = false;
+                yield break;
+            }
 
             int startCurrency = Mathf.RoundToInt(MetaTree.Value(TreeEffect.StartCurrency));
             if (startCurrency > 0) RunCurrency.Add(startCurrency);
@@ -489,6 +495,7 @@ namespace AstralKin.Meta
             OnMapStarted(run.Floor);
             if (MetaTree.Has(TreeEffect.StarWish)) GrantStarWish();
             if (MetaTree.Has(TreeEffect.StartItem)) OfferStartItem();
+            RunDirector.LocalPickPending = false; // 카드가 떴으면 이제 ChoiceView.IsOpen이 싸움을 미룬다
         }
 
         /// <summary>별빛 나무 "비상 물약"·"진화의 씨앗": 판을 시작할 때 정해진 아이템을 count개 받는다.</summary>
