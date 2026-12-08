@@ -109,12 +109,10 @@ namespace AstralKin.GameUI
         {
             Instance = this;
             EvolutionChoiceUI.View = this;
-            AstralKin.Player.EvolutionRoom.Evolved += OnEvolved;
         }
 
         void OnDisable()
         {
-            AstralKin.Player.EvolutionRoom.Evolved -= OnEvolved;
             if (Instance == this) Instance = null;
             if (ReferenceEquals(EvolutionChoiceUI.View, this)) EvolutionChoiceUI.View = null;
         }
@@ -143,80 +141,7 @@ namespace AstralKin.GameUI
             ShowCards(header == "Hidden Evolution" ? "히든 진화" : header == "Evolution" ? "진화" : header, list, chosen);
         }
 
-        // ---- 진화의 축 강화 (테스트 기획 Q12) ----
-
-        // 12/8 NK: 줄기는 일반 시너지 이름(혜성·초신성…)으로 부른다 (스탯 이름은 화면에서 뺐다)
-        static readonly string[] AxisNames = AstralKin.Inventory.SpokeSynergies.Names;
-        /// <summary>16-3: 고른 바퀴살의 축 효과 +25%, 히든 진화는 +50%.</summary>
-        const float AxisBoostPercent = 25f, HiddenAxisBoostPercent = 50f;
-
-        /// <summary>
-        /// 줄기 강화 카드 설명 (12/8 NK): 그 줄기 일반 시너지의 지금 단계 효과와 다음 단계 효과, 그리고 강화량. 카드 설명 칸이 좁아서 두 단계만 보인다.
-        /// </summary>
-        static string SpokeCardText(AstralKin.Inventory.PlayerInventory inventory, int spoke, float boost, float now)
-        {
-            // 카드 글자 칸이 좁아서 짧은 글로 세 줄만 쓴다 (12/8 NK PC 확인: 긴 글은 테두리·바닥 장식에 닿았다)
-            var orbit = inventory.Orbit;
-            int tier = orbit.SpokeSynergyTier(spoke);
-            string text = tier > 0
-                ? $"지금 {tier}단: {AstralKin.Inventory.SpokeSynergies.ShortEffectText(spoke, tier)}"
-                : $"꺼짐 ({orbit.SpokeItemCount(spoke)}/{AstralKin.Inventory.SpokeSynergies.MinTier}개)";
-            int next = tier > 0 ? tier + 1 : AstralKin.Inventory.SpokeSynergies.MinTier;
-            if (next <= AstralKin.Inventory.SpokeSynergies.MaxTier)
-                text += $"\n{next}단: {AstralKin.Inventory.SpokeSynergies.ShortEffectText(spoke, next)}";
-            text += $"\n기본 효과 +{boost:0}% (지금 {now:0}%)";
-            return text;
-        }
-
-        void OnEvolved(AstralKin.Player.EvolutionRoom room, AstralKin.Player.PlayerForm who, AstralKin.Player.CharacterForm form)
-        {
-            var me = AstralKin.Player.PlayerMotor.Local;
-            if (me == null || who == null || who.gameObject != me.gameObject || form == null) return;
-            StartCoroutine(AxisChoiceAfter(who, form));
-        }
-
-        /// <summary>
-        /// 진화 연출이 끝나면 바퀴살 하나를 골라 그 축 효과를 키운다.
-        /// TEMP: 카드가 3장까지라 여섯 축 중 무작위 3개를 보여 준다. 궤도 화면에서 바퀴살을 직접 고르는 방식은 UI를 만들 때 바꾼다.
-        /// </summary>
-        System.Collections.IEnumerator AxisChoiceAfter(AstralKin.Player.PlayerForm who, AstralKin.Player.CharacterForm form)
-        {
-            yield return new WaitForSeconds(who.EvolveEffectTime + 0.15f);
-            while (IsOpen) yield return null;
-            var inventory = who != null ? who.GetComponent<AstralKin.Inventory.PlayerInventory>() : null;
-            var motor = who != null ? who.GetComponent<AstralKin.Player.PlayerMotor>() : null;
-            if (inventory == null || motor == null) yield break;
-
-            float boost = form.isHidden ? HiddenAxisBoostPercent : AxisBoostPercent;
-            var axes = new List<int> { 0, 1, 2, 3, 4, 5 };
-            for (int i = axes.Count - 1; i > 0; i--)
-            {
-                int j = UnityEngine.Random.Range(0, i + 1);
-                (axes[i], axes[j]) = (axes[j], axes[i]);
-            }
-            axes.RemoveRange(MaxCards, axes.Count - MaxCards);
-            var list = new List<Card>();
-            foreach (int a in axes)
-            {
-                float now = inventory.AxisBoost((AstralKin.Inventory.OrbitAxis)a);
-                list.Add(new Card
-                {
-                    Title = $"{AxisNames[a]} 줄기",
-                    Description = SpokeCardText(inventory, a, boost, now),
-                    Tint = Hex(0xF0BE55),
-                    Frame = DefaultFrame,
-                    Badge = "줄기 강화"
-                });
-            }
-            motor.InputEnabled = false;
-            ShowCards($"{form.displayName}: 키울 줄기를 고르세요", list, index =>
-            {
-                if (motor != null && !motor.IsDowned) motor.InputEnabled = true;
-                if (index < 0 || index >= axes.Count || inventory == null) return;
-                inventory.AddAxisBoost((AstralKin.Inventory.OrbitAxis)axes[index], boost);
-                Notice.Show($"{AxisNames[axes[index]]} 줄기 +{boost:0}%");
-            });
-        }
+        // 진화 뒤 줄기 강화 고르기 (테스트 기획 Q12)는 12/8 NK 결정으로 없앴다. 진화가 끝나면 바로 게임으로 돌아간다.
 
         // ---- 공통 ----
 
