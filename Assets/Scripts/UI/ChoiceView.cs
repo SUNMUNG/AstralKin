@@ -150,6 +150,24 @@ namespace AstralKin.GameUI
         /// <summary>16-3: 고른 바퀴살의 축 효과 +25%, 히든 진화는 +50%.</summary>
         const float AxisBoostPercent = 25f, HiddenAxisBoostPercent = 50f;
 
+        /// <summary>
+        /// 줄기 강화 카드 설명 (12/8 NK): 그 줄기 일반 시너지의 지금 단계 효과와 다음 단계 효과, 그리고 강화량. 카드 설명 칸이 좁아서 두 단계만 보인다.
+        /// </summary>
+        static string SpokeCardText(AstralKin.Inventory.PlayerInventory inventory, int spoke, float boost, float now)
+        {
+            var orbit = inventory.Orbit;
+            int tier = orbit.SpokeSynergyTier(spoke);
+            int count = orbit.SpokeItemCount(spoke);
+            string text = tier > 0
+                ? $"지금 {tier}단: {AstralKin.Inventory.SpokeSynergies.EffectText(spoke, tier)}"
+                : $"꺼짐 ({count}/{AstralKin.Inventory.SpokeSynergies.MinTier}개)";
+            int next = tier > 0 ? tier + 1 : AstralKin.Inventory.SpokeSynergies.MinTier;
+            if (next <= AstralKin.Inventory.SpokeSynergies.MaxTier)
+                text += $"\n{next}단: {AstralKin.Inventory.SpokeSynergies.EffectText(spoke, next)}";
+            text += $"\n고르면 줄기 기본 효과 +{boost:0}% (지금 +{now:0}%)";
+            return text;
+        }
+
         void OnEvolved(AstralKin.Player.EvolutionRoom room, AstralKin.Player.PlayerForm who, AstralKin.Player.CharacterForm form)
         {
             var me = AstralKin.Player.PlayerMotor.Local;
@@ -184,7 +202,7 @@ namespace AstralKin.GameUI
                 list.Add(new Card
                 {
                     Title = $"{AxisNames[a]} 줄기",
-                    Description = $"이 줄기의 기본 효과 +{boost:0}%\n지금 +{now:0}%",
+                    Description = SpokeCardText(inventory, a, boost, now),
                     Tint = Hex(0xF0BE55),
                     Frame = DefaultFrame,
                     Badge = "줄기 강화"
