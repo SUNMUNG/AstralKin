@@ -105,6 +105,9 @@ namespace AstralKin.Rooms
             map.color = theme.groundTint;
             var renderer = tmGo.AddComponent<TilemapRenderer>();
             renderer.sortingOrder = -32000;
+            // 분위기 조명: 바닥·벽 타일은 조명 재질로 그린다 (조명을 안 쓰는 테마면 null이라 기본 재질 그대로)
+            var moodTiles = MoodLighting.MaterialFor(theme, true);
+            if (moodTiles != null) renderer.sharedMaterial = moodTiles;
 
             // 층 배치 방은 이웃 방과 붙어 있어서, 벽 두께의 절반(반 칸)까지만 넘치게 칠한다 (이웃의 바닥을 덮지 않게).
             // 방 높이 360픽셀은 11.25칸이라 위쪽은 8픽셀만 넘친다.
@@ -225,6 +228,8 @@ namespace AstralKin.Rooms
             map.color = theme.groundTint;
             var renderer = go.AddComponent<TilemapRenderer>();
             renderer.sortingOrder = -31999;
+            var moodTiles = MoodLighting.MaterialFor(theme, true);
+            if (moodTiles != null) renderer.sharedMaterial = moodTiles;
             var key = new char[4];
             for (int j = 0; j < ny; j++)
             for (int i = 0; i < nx; i++)
@@ -362,6 +367,7 @@ namespace AstralKin.Rooms
             var parent = new GameObject("Decor").transform;
             parent.SetParent(layer.transform, false);
             var doorSpots = DoorSpotsPx(w, h);
+            var moodProps = MoodLighting.MaterialFor(theme, false);
 
             for (int n = 0, tries = 0; n < count && tries < count * 20; tries++)
             {
@@ -381,6 +387,7 @@ namespace AstralKin.Rooms
                 sr.sprite = sprite;
                 sr.flipX = rng.Next(2) == 0;
                 sr.sortingOrder = Mathf.RoundToInt(-go.transform.position.y * T);
+                if (moodProps != null) sr.sharedMaterial = moodProps;
                 n++;
             }
         }
