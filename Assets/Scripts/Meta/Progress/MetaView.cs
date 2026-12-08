@@ -143,6 +143,7 @@ namespace AstralKin.Meta
                 else MetaTreeView.Open();
             }
             // 결과 화면: 자동 시험(봇)이면 4초 뒤, 아니면 30초 뒤 스스로 닫힌다
+            if (resultView != null && resultView.ShowingEnding && !ChoiceView.AutoPick) resultShownAt = Time.unscaledTime; // 엔딩 보는 동안은 세지 않는다
             if (result != null && Time.unscaledTime - resultShownAt > (ChoiceView.AutoPick ? 4f : 30f)) result = null;
             if (resultView != null) resultView.Sync(result);
         }

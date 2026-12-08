@@ -398,6 +398,22 @@ namespace AstralKin.GameUI
                 }
                 Box(content, $"Room{r.Index}", Round(pos), size, c);
             }
+            HereIcon(content, run, center, cell, focus, icons);
+        }
+
+        /// <summary>지금 있는 방 가운데(큰 지도는 왼쪽 위 모서리)에 '지금 있는 곳' 아이콘 (12/8 SH, TEMP 그림).</summary>
+        void HereIcon(RectTransform content, RunDirector run, Vector2 center, Vector2 cell, Vector2 focus, bool big)
+        {
+            var sprite = kit.Art != null ? kit.Art.hereIcon : null;
+            var layout = run.Layout;
+            int here = run.LocalRoomIndex;
+            if (sprite == null || here < 0 || here >= layout.Rooms.Count) return;
+            var r = layout.Rooms[here];
+            Vector2 pos = center + new Vector2((r.X - focus.x) * cell.x, (r.Y - focus.y) * cell.y) - cell / 2f;
+            var size = new Vector2(r.W * cell.x - 1, r.H * cell.y - 1);
+            Vector2 at = big ? pos + new Vector2(-4, size.y - 8) : pos + size / 2f - new Vector2(6, 6);
+            var img = Box(content, "HereIcon", Round(at), new Vector2(12, 12), Color.white);
+            img.sprite = sprite;
         }
 
         void DrawRoomIcon(RectTransform content, RouteMapArt art, NodeType type, Vector2 pos, Vector2 size)

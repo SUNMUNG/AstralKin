@@ -22,6 +22,9 @@ namespace AstralKin.Meta
         RectTransform root;
         GameObject holder;
         RunResult shown;
+
+        /// <summary>엔딩 한 장을 보여 주는 중인지 (그동안은 결과 창 자동 닫기 시간을 세지 않는다).</summary>
+        public bool ShowingEnding => holder != null && holder.name == "Ending";
         Action onClose;
 
         public static RunResultView Create(Transform parent, Action onClose)
@@ -48,7 +51,50 @@ namespace AstralKin.Meta
             shown = r;
             if (holder != null) Destroy(holder);
             holder = null;
-            if (r != null) Build(r);
+            if (r == null) return;
+            // 엔딩이 있으면 엔딩 한 장을 먼저 보여 주고, '계속'을 누르면 결과 창 (12/8 SH ⑫)
+            if (r.FirstEnding || r.TrueEnding) BuildEnding(r);
+            else Build(r);
+        }
+
+        /// <summary>
+        /// 엔딩 한 장: 타이틀 배경 + 어둡게 + 리본(엔딩 / 진짜 엔딩) + 문구 + 계속 버튼.
+        /// 문구는 예전 결과 창에 있던 글 그대로다. TEMP: 엔딩 그림·연출은 미정.
+        /// </summary>
+        void BuildEnding(RunResult r)
+        {
+            MenuKit.EnsureEventSystem();
+            holder = kit.Rect(root, "Ending", Vector2.zero, new Vector2(MenuKit.RefWidth, MenuKit.RefHeight)).gameObject;
+            var page = (RectTransform)holder.transform;
+            var back = kit.Box(page, "Background", Vector2.zero, new Vector2(MenuKit.RefWidth, MenuKit.RefHeight), Color.black, true);
+            if (kit.Art.titleBackground != null)
+            {
+                back.sprite = kit.Art.titleBackground;
+                back.color = Color.white;
+            }
+            kit.Box(page, "Shade", Vector2.zero, new Vector2(MenuKit.RefWidth, MenuKit.RefHeight), new Color(0.004f, 0.016f, 0.13f, r.TrueEnding ? 0.35f : 0.6f));
+
+            var lines = new List<string>();
+            if (r.TrueEnding) lines.Add("마을 하늘에 별이 모두 돌아왔다.");
+            else
+            {
+                lines.Add("블랙홀이 걷히고 마을 하늘이 조금 밝아졌다.");
+                lines.Add("승천이 열렸다.");
+            }
+            kit.Ribbon(page, "Ribbon", MenuKit.RefWidth / 2f, 242, r.TrueEnding ? "진짜 엔딩" : "엔딩");
+            float y = 206;
+            foreach (var line in lines)
+            {
+                kit.OutlinedLabel(page, "Line", new Vector2(0, y), new Vector2(MenuKit.RefWidth, 14), line, TextAnchor.MiddleCenter, MenuKit.FontSize, MenuKit.LabelText);
+                y -= 18;
+            }
+            kit.DotLine(page, "Line", new Vector2(200, y - 2), 240);
+            kit.Button(page, "Continue", new Vector2((MenuKit.RefWidth - 96) / 2, 40), new Vector2(96, 21), "계속", () =>
+            {
+                Destroy(holder);
+                holder = null;
+                Build(r);
+            });
         }
 
         void Build(RunResult r)
@@ -69,8 +115,7 @@ namespace AstralKin.Meta
             if (r.BonusStarlight > 0) rows.Add(("별빛 획득 강화", r.BonusStarlight));
 
             var notes = new List<(string text, Color color)>();
-            if (r.FirstEnding) notes.Add(("엔딩: 블랙홀이 걷히고 마을 하늘이 조금 밝아졌다. 승천이 열렸다.", MenuKit.LabelText));
-            if (r.TrueEnding) notes.Add(("진짜 엔딩: 마을 하늘에 별이 모두 돌아왔다.", MenuKit.LabelText));
+            // 엔딩 문구는 결과 창 앞의 엔딩 한 장(BuildEnding)에서 보여 준다
             if (r.AscensionOpened > 0) notes.Add(($"승천 {r.AscensionOpened}단계가 열렸다: {MetaRules.AscensionRules[r.AscensionOpened - 1]}", MenuKit.Yellow));
             if (r.Reason == RunResult.End.Cleared && !r.BlackHole && r.LastMap < MetaRules.LastMap)
                 notes.Add(($"다음 맵({MetaRules.MapName(r.LastMap + 1)})은 별빛 제단의 '맵과 승천'에서 연다.", MenuKit.LabelText));
@@ -118,7 +163,12 @@ namespace AstralKin.Meta
 
             y -= 20;
             kit.Label(win, "Total", new Vector2(Pad, y), new Vector2(inner, 14), $"받은 {MetaRules.Currency}", TextAnchor.MiddleLeft, MenuKit.FontSize, MenuKit.Gold, true);
-            kit.Label(win, "TotalAmount", new Vector2(Pad, y), new Vector2(inner, 14), $"+{r.TotalStarlight}", TextAnchor.MiddleRight, MenuKit.FontSize, MenuKit.Cyan, true);
+            var totalText = kit.Label(win, "TotalAmount", new Vector2(Pad, y), new Vector2(inner, 14), $"+{r.TotalStarlight}", TextAnchor.MiddleRight, MenuKit.FontSize, MenuKit.Cyan, true);
+            if (kit.Art.starlightIcon != null)
+            {
+                var icon = kit.Box(win, "StarlightIcon", new Vector2(WinW - Pad - MenuKit.TextWidth(totalText) - 15, y + 1), new Vector2(12, 12), Color.white);
+                icon.sprite = kit.Art.starlightIcon;
+            }
             y -= 14;
             kit.Label(win, "Owned", new Vector2(Pad, y), new Vector2(inner, 12), $"보유 {MetaSave.Starlight}", TextAnchor.MiddleRight, MenuKit.SmallSize, MenuKit.DimText);
 

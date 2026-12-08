@@ -31,6 +31,19 @@ namespace AstralKin.GameUI
         public static float MusicVolume { get; private set; } = DefaultMusic;
         public static float SfxVolume { get; private set; } = DefaultSfx;
 
+        /// <summary>화면 글 언어 (12/8 SH ⑪). 처음 실행할 때 타이틀에서 고른다.</summary>
+        public enum GameLanguage { Korean, English }
+        public static GameLanguage Language { get; private set; } = GameLanguage.Korean;
+        /// <summary>언어를 한 번이라도 골랐는지 (안 골랐으면 타이틀이 고르기 창을 띄운다).</summary>
+        public static bool HasChosenLanguage => PlayerPrefs.HasKey(Prefix + "Language");
+
+        public static void SetLanguage(GameLanguage language)
+        {
+            Language = language;
+            PlayerPrefs.SetInt(Prefix + "Language", (int)language);
+            Apply(false);
+        }
+
         /// <summary>값이 바뀌면 부른다 (소리 담당 코드가 듣고 크기를 맞추면 된다).</summary>
         public static event Action Changed;
 
@@ -50,6 +63,7 @@ namespace AstralKin.GameUI
             MasterVolume = PlayerPrefs.GetFloat(Prefix + "Master", DefaultMaster);
             MusicVolume = PlayerPrefs.GetFloat(Prefix + "Music", DefaultMusic);
             SfxVolume = PlayerPrefs.GetFloat(Prefix + "Sfx", DefaultSfx);
+            Language = (GameLanguage)Mathf.Clamp(PlayerPrefs.GetInt(Prefix + "Language", 0), 0, 1);
             HitFlash.Enabled = GetBool("HitFlash", true);
             HitStop.Enabled = GetBool("HitStop", true);
             PlayerVisibility.RimLightOption = GetBool("RimLight", PlayerVisibility.RimLightOption);
