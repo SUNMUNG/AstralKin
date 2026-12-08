@@ -154,9 +154,14 @@ namespace AstralKin.Meta
             if (run != null && run.CurrentPhase != RunDirector.Phase.Idle) run.EndRun();
         }
 
-        /// <summary>판이 끝나면 (모든 PC) 내 캐릭터를 마을 시작 자리로 옮긴다. 방장은 모두의 체력을 채운다.</summary>
+        /// <summary>
+        /// 판이 끝나면 (모든 PC) 내 캐릭터를 마을 시작 자리로 옮긴다. 방장은 모두를 처음 상태로 되돌린다.
+        /// 12/8 NK: "클리어하고 나오면 인벤토리 아이템·아이템 효과·진화 단계가 그대로 남아 있다 → 마을에 오면 기본 상태로 초기화".
+        /// 예전에는 체력만 채웠다. 이제 1단 형태, 인벤토리(궤도·보관함·소모품·진화로 키운 축), 아이템·시너지 효과, 판 재화까지 비운다.
+        /// </summary>
         void OnRunEnded(RunDirector run)
         {
+            AstralKin.Shop.RunCurrency.ResetRun();
             var me = PlayerNetwork.LocalPlayer;
             if (me != null)
             {
@@ -168,7 +173,7 @@ namespace AstralKin.Meta
             if (!IsServer) return;
             var session = NetSession.Instance;
             if (session != null) session.SpawnPoint = SpawnPoint;
-            foreach (var p in PlayerNetwork.All) p.ServerResetFull();
+            foreach (var p in PlayerNetwork.All) p.ServerResetFull(true);
             Say("마을로 돌아왔다.");
         }
 

@@ -52,6 +52,7 @@ namespace AstralKin.Meta
         float comboAt = -100f;
         int comboStacks;
         float echoUntil = -100f;
+        float novaReadyAt;
         readonly List<IDamageable> novaTargets = new List<IDamageable>();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -233,8 +234,8 @@ namespace AstralKin.Meta
         void OnFightStarted(Room room)
         {
             fightStartedAt = Time.time;
-            shieldReady = MetaTree.Has(TreeEffect.StarShield); // 별빛 방패: 싸움마다 첫 피해 한 번
-            unyieldingUsed = false;                             // 불굴: 방마다 한 번
+            shieldReady = MetaTree.Has(TreeEffect.StarShield); // 별빛 방패: 싸움마다 첫 피해 한 번 (12/8: 막기 → 절반)
+            // 불굴은 12/8 NK 너프로 "방마다" → "맵마다" 한 번 (OnMapStarted에서 되돌린다)
         }
 
         /// <summary>별빛 나무 "쉼표": 싸움이 있는 방을 깨면 최대 체력의 일부를 회복한다.</summary>
@@ -262,8 +263,12 @@ namespace AstralKin.Meta
         }
 
         /// <summary>TEMP: 별빛 이자 한 번 최대치, 초신성 반지름, 연타 유지 시간·최대 겹침, 맞붙기·저격 거리, 별의 메아리 시간, 황금 별비 재화, 위기 감각 기준 체력.</summary>
-        const int InterestCap = 10;
-        const float NovaRadius = 1.8f;
+        const int InterestCap = 6;           // 12/8 너프: 10 → 6
+        const float NovaRadius = 1.5f;       // 12/8 너프: 1.8 → 1.5
+        const float NovaCooldown = 0.5f;     // 12/8 너프: 연쇄 대신 0.5초에 한 번
+        const float FullSkyStart = 50f;      // 12/8 너프: 맵 시작 R 게이지 100% → 50%
+        const float StarShieldCut = 0.5f;    // 12/8 너프: 별빛 방패가 첫 피해를 막기 → 절반
+        const float SoloReviveRatio = 0.3f;  // 12/8 너프: 혼자일 때 부활 50% → 30%
         const float ComboSeconds = 1.5f;
         const int ComboMaxStacks = 5;
         const float CloseRange = 2f, FarRange = 4f;
@@ -278,14 +283,15 @@ namespace AstralKin.Meta
         {
             if (floor == mapStartedFloor) return;
             mapStartedFloor = floor;
+            unyieldingUsed = false; // 불굴: 맵마다 한 번
             int funds = Mathf.RoundToInt(MetaTree.Value(TreeEffect.MapFunds));
             if (funds > 0)
             {
                 RunCurrency.Add(funds);
                 Notice.Show($"여행 자금: 재화 +{funds}", 3f);
             }
-            if (MetaTree.Has(TreeEffect.FullSky) && hookedCombat != null && hookedCombat.AddUltGaugePercent(100f))
-                Notice.Show("가득 찬 하늘: R 게이지가 가득 찼다", 3f);
+            if (MetaTree.Has(TreeEffect.FullSky) && hookedCombat != null && hookedCombat.AddUltGaugePercent(FullSkyStart))
+                Notice.Show("가득 찬 하늘: R 게이지가 절반 찼다", 3f);
         }
 
         /// <summary>맵의 보스(또는 블랙홀)를 깼을 때 (모든 PC가 각자): 승리의 숨, 보스 전리품, 별빛 수확.</summary>
@@ -316,7 +322,11 @@ namespace AstralKin.Meta
             float gold = MetaTree.Value(TreeEffect.GoldenRain);
             if (gold > 0f && Random.value * 100f < gold) RunCurrency.Add(GoldenRainCoins);
             float nova = MetaTree.Value(TreeEffect.Supernova);
-            if (nova > 0f) Supernova(where, nova);
+            if (nova > 0f && Time.time >= novaReadyAt)
+            {
+                novaReadyAt = Time.time + NovaCooldown;
+                Supernova(where, nova);
+            }
         }
 
         /// <summary>초신성: 쓰러진 자리가 터진다. 이 폭발로 쓰러진 적도 다시 터진다 (처치 확인이 다음 프레임에 와서 한 번에 다 돌지 않는다).</summary>
@@ -362,7 +372,7 @@ namespace AstralKin.Meta
                 Vector2 c = (Vector2)health.transform.position + Vector2.up * 0.6f;
                 RingBurstVfx.Spawn(c, 1.6f, PlayerCombat.FxColorOf(PlayerCombat.FxColor.Star), 0.25f);
                 if (hookedCombat != null) hookedCombat.Broadcast(PlayerCombat.CastKind.ItemRing, c, Vector2.up, 1.6f, (int)PlayerCombat.FxColor.Star);
-                return 0f;
+                amount *= StarShieldCut;
             }
             float stand = MetaTree.Value(TreeEffect.LastStand);
             if (stand > 0f && health.Health <= health.MaxHealth * LastStandBelow) amount *= 1f - Mathf.Clamp(stand, 0f, 90f) / 100f;
@@ -449,6 +459,7 @@ namespace AstralKin.Meta
             previewFloor = -1;
             mapStartedFloor = -1;
             shieldReady = unyieldingUsed = false;
+            novaReadyAt = 0f;
             comboTarget = null;
             echoUntil = -100f;
             runStarting = true;
@@ -569,9 +580,9 @@ namespace AstralKin.Meta
             if (!soloReviveUsed && MetaTree.Has(TreeEffect.SoloRevive) && PlayerNetwork.All.Count == 1)
             {
                 soloReviveUsed = true;
-                health.Revive(0.5f);
+                health.Revive(SoloReviveRatio);
                 if (motor != null) motor.AddInvulnerable(2f);
-                Notice.Show("혼자일 때 부활: 체력 50%로 일어났다", 4f);
+                Notice.Show($"혼자일 때 부활: 체력 {SoloReviveRatio * 100f:0}%로 일어났다", 4f);
                 Debug.Log("[Meta] 혼자일 때 부활을 씀");
                 return;
             }
