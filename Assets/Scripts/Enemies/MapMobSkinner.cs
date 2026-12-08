@@ -13,6 +13,7 @@ namespace AstralKin.Enemies
         readonly HashSet<Enemy> seen = new HashSet<Enemy>();
         readonly List<Enemy> scratch = new List<Enemy>();
         readonly List<Sprite> picks = new List<Sprite>();
+        ulong offlineCounter;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
@@ -48,8 +49,9 @@ namespace AstralKin.Enemies
             if (skins == null) return;
             skins.Find(floor, MapMobSkins.RoleOf(enemy), picks);
             if (picks.Count == 0) return;
-            // 블랙홀: 몹마다 다른 맵의 삼켜진 그림. 네트워크 번호로 골라 모든 PC에서 같다 (네트워크 없이 혼자면 인스턴스 번호).
-            ulong id = enemy.IsSpawned ? enemy.NetworkObjectId : (ulong)Mathf.Abs(enemy.GetInstanceID());
+            // 블랙홀: 몹마다 다른 맵의 삼켜진 그림. 네트워크 번호로 골라 모든 PC에서 같다 (네트워크 없이 혼자면 나온 순서 번호).
+            // (GetInstanceID는 Unity 6.6에서 막혀 컴파일 오류가 나서 쓰지 않는다)
+            ulong id = enemy.IsSpawned ? enemy.NetworkObjectId : offlineCounter++;
             var sprite = picks[(int)(id % (ulong)picks.Count)];
 
             // 몸 그림: 자식 그림 가운데 가장 큰 것 (앞쪽 표시 같은 작은 그림이 아니라 몸을 고르려고)

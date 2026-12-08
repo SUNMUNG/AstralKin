@@ -31,7 +31,9 @@ namespace AstralKin.Enemies
             lastPos = pos;
             if (!enemy.IsDead)
             {
-                float x = Mathf.Abs(delta.x) > 0.0005f ? delta.x : enemy.DirectionToNearestPlayer().x;
+                // 한 프레임 이동량이 아니라 초당 속도로 본다 (한 프레임에 0.02~0.05칸이라 아래 0.05 기준을 못 넘어 이동 중에 안 뒤집히던 문제)
+                float vx = delta.x / Mathf.Max(0.0001f, Time.deltaTime);
+                float x = Mathf.Abs(vx) > 0.3f ? vx : enemy.DirectionToNearestPlayer().x;
                 if (x < -0.05f) flip = true;
                 else if (x > 0.05f) flip = false;
             }
