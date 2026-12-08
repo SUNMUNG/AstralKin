@@ -59,6 +59,22 @@ namespace AstralKin.Inventory
             }
         }
 
+        /// <summary>그 단계의 짧은 효과 글 (좁은 카드용, 예: "공속+3% 이속+2%").</summary>
+        public static string ShortEffectText(int synergy, int tier)
+        {
+            if (tier < MinTier || tier > MaxTier) return "";
+            switch (synergy)
+            {
+                case 0: return $"공속+{CometAttackSpeed[tier]:0.#}% 이속+{CometMoveSpeed[tier]:0.#}%";
+                case 1: return $"피해+{NovaDamageAmp[tier]:0.#}%";
+                case 2: return $"스킬대기-{ConstellationCooldown[tier]:0.#}% 별가루+{ConstellationStardust[tier]:0.#}%";
+                case 3: return $"체력+{GravityHealth[tier]:0.#}% 재생+{GravityRegen[tier]:0.#}";
+                case 4: return $"치명피해+{BinaryCritDamage[tier]:0.#}%";
+                case 5: return $"행운+{PolarisLuck[tier]:0.#} 흡혈+{PolarisLifesteal[tier]:0.#}%";
+                default: return "";
+            }
+        }
+
         /// <summary>
         /// 켜진 일반 시너지의 효과를 능력치에 더한다. PlayerInventory.Recalculate가 아이템 능력치를 다 넣은 뒤에 부른다.
         /// baseMaxHealth는 캐릭터 기본 최대 체력 (중력의 % 계산에 쓴다).

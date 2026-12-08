@@ -155,16 +155,16 @@ namespace AstralKin.GameUI
         /// </summary>
         static string SpokeCardText(AstralKin.Inventory.PlayerInventory inventory, int spoke, float boost, float now)
         {
+            // 카드 글자 칸이 좁아서 짧은 글로 세 줄만 쓴다 (12/8 NK PC 확인: 긴 글은 테두리·바닥 장식에 닿았다)
             var orbit = inventory.Orbit;
             int tier = orbit.SpokeSynergyTier(spoke);
-            int count = orbit.SpokeItemCount(spoke);
             string text = tier > 0
-                ? $"지금 {tier}단: {AstralKin.Inventory.SpokeSynergies.EffectText(spoke, tier)}"
-                : $"꺼짐 ({count}/{AstralKin.Inventory.SpokeSynergies.MinTier}개)";
+                ? $"지금 {tier}단: {AstralKin.Inventory.SpokeSynergies.ShortEffectText(spoke, tier)}"
+                : $"꺼짐 ({orbit.SpokeItemCount(spoke)}/{AstralKin.Inventory.SpokeSynergies.MinTier}개)";
             int next = tier > 0 ? tier + 1 : AstralKin.Inventory.SpokeSynergies.MinTier;
             if (next <= AstralKin.Inventory.SpokeSynergies.MaxTier)
-                text += $"\n{next}단: {AstralKin.Inventory.SpokeSynergies.EffectText(spoke, next)}";
-            text += $"\n고르면 줄기 기본 효과 +{boost:0}% (지금 +{now:0}%)";
+                text += $"\n{next}단: {AstralKin.Inventory.SpokeSynergies.ShortEffectText(spoke, next)}";
+            text += $"\n기본 효과 +{boost:0}% (지금 {now:0}%)";
             return text;
         }
 
