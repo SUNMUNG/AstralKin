@@ -56,3 +56,10 @@
 - 소품: 새로 12종 (2층 집 House4, 빨랫줄, 모닥불, 다리, 노점 2, 배, 우편함, 꽃상자, 둥근 나무, 갈대, 수레). `hub_props_post.py`로 정리, check_art prop 통과. 집 13채를 길 따라 문이 길 쪽을 보게 세웠다. 배치는 `hub_props_place.py` → `hub_props.json` → `hub_props_cs.py`.
 - 다리 PNG는 개울이 남북으로 건너가게 90도 돌려 저장했다.
 - 미리보기: `hub_preview.py`.
+
+## 12/9: 밤 조명, 동선, 풀밭 덧칠
+
+- 밤 조명: `Assets/Scripts/Meta/Hub/HubMoodLighting.cs` (HubVillage.Awake에서 붙는다). 던전 MoodLit 재질을 바닥·소품·풀밭 덧칠에 입히고, 등불·창문·모닥불 등에 빛을 단다. 미리보기 `Docs/Tiles/tools/hub_light_mock.py <repo> <out>`.
+- 그림자: 빛이 위쪽 앞에서 오므로 물건 뒤(화면 위쪽)로 눕힌다 + 발밑 얇은 접지 타원. 가는 소품(가로등, 깃발, 우편함, 표지판, 묘목, 줄등, 빨랫줄)과 사람은 발밑 타원만.
+- 물 막기: 물가 칸은 물인 쪽 절반만 막는다(BoxCollider2D, Blocking과 합침). 다리(k) 옆 칸은 물이 하나라도 있으면 막는다.
+- 풀밭 덧칠: 풀 타일이 거의 한 색이라 `Hub_GroundPaint.png`(마을 전체 한 장, 풀 타일 색만 사용)를 바닥 바로 위(-31998)에 깐다. 배치를 바꾸면 `python Docs/Tiles/tools/hub_ground_paint.py <repo>`를 다시 돌린다.

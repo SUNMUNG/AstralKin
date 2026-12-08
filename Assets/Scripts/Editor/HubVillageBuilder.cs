@@ -68,19 +68,19 @@ namespace AstralKin.EditorTools
             P("Hub_NPC_Merchant", 31.8f, 18f, 18, 8, 0.75f, false),
             P("Hub_StallFruit", 21f, 11.4f, 64, 22),
             P("Hub_StallCloth", 30.2f, 11.4f, 60, 22),
-            P("Hub_Cart", 23f, 10.2f, 46, 16),
+            P("Hub_Cart", 23.4f, 9.9f, 46, 16),
             P("Hub_Crates", 32.2f, 12.4f, 40, 16),
             P("Hub_Crates", 19.4f, 16.8f, 40, 16),
             P("Hub_LanternString", 23f, 19f, 0, 0),
             P("Hub_LanternString", 27.8f, 13f, 0, 0),
-            P("Hub_Banner", 20f, 13f, 6, 4),
+            P("Hub_Banner", 19.4f, 13.3f, 6, 4),
             P("Hub_Banner", 31f, 16f, 6, 4),
             P("Hub_Planter", 27.8f, 9.8f, 52, 14),
             P("Hub_Bench", 22.6f, 17f, 38, 10),
             S("Hub_Observatory", 25.6f, 28.6f, 92, 36, HubSpot.Kind.Unlock, "별 관측소 (해금)", "히든 진화 해금은 아직 준비 중이다.", new Vector2(0.2f, -0.8f), 1.7f),
             P("Hub_NPC_Sage", 28.6f, 27.4f, 18, 8, 0.75f, false),
             P("Hub_Crystals", 22.6f, 29.4f, 26, 10),
-            P("Hub_Crystals", 29.4f, 29.8f, 26, 10),
+            P("Hub_Crystals", 29f, 29.4f, 26, 10),
             P("Hub_Lamp", 24f, 23.6f, 6, 4),
             P("Hub_Lamp", 27.2f, 23.6f, 6, 4),
             D("Hub_Flowers", 23f, 25.6f),
@@ -92,16 +92,16 @@ namespace AstralKin.EditorTools
             P("Hub_Crystals", 48.6f, 11.8f, 26, 10),
             P("Hub_Signpost", 42.4f, 15.9f, 8, 6),
             P("Hub_House2", 15.6f, 17f, 66, 34),
-            P("Hub_Mailbox", 17.8f, 16.4f, 10, 6),
+            P("Hub_Mailbox", 17.3f, 16.4f, 10, 6),
             P("Hub_Planter", 13.4f, 16.6f, 52, 14),
             P("Hub_House4", 35.6f, 17f, 96, 40),
             P("Hub_Mailbox", 33.4f, 16.4f, 10, 6),
             P("Hub_Cottage", 38.6f, 17.4f, 78, 38, 1f, true),
             P("Hub_House3", 16.2f, 11f, 62, 30),
-            P("Hub_Planter", 18.4f, 11.4f, 52, 14),
+            P("Hub_Planter", 17.8f, 11.4f, 52, 14),
             P("Hub_Laundry", 13.8f, 10f, 0, 0),
             P("Hub_House2", 35.4f, 10.8f, 66, 34, 1f, true),
-            P("Hub_Mailbox", 33.4f, 11.6f, 10, 6),
+            P("Hub_Mailbox", 33f, 11f, 10, 6),
             P("Hub_Cottage", 39.4f, 11f, 78, 38),
             P("Hub_Laundry", 42f, 8.6f, 0, 0),
             P("Hub_GardenBed", 37.2f, 8f, 42, 18),
@@ -117,7 +117,7 @@ namespace AstralKin.EditorTools
             P("Hub_GardenBed", 33.8f, 27f, 42, 18),
             P("Hub_GardenBed", 37.6f, 27f, 42, 18),
             P("Hub_Laundry", 40.6f, 25.2f, 0, 0),
-            P("Hub_Planter", 45.6f, 21.6f, 52, 14),
+            P("Hub_Planter", 46.4f, 21.6f, 52, 14),
             P("Hub_Lamp", 22.4f, 21.8f, 6, 4),
             P("Hub_Lamp", 29f, 21.8f, 6, 4),
             P("Hub_Lamp", 10.2f, 21.6f, 6, 4),
@@ -222,6 +222,7 @@ namespace AstralKin.EditorTools
             blocking.gameObject.AddComponent<CompositeCollider2D>();
 
             Paint(ground, blocking);
+            PlaceGroundPaint(grid.transform);
 
             var village = new GameObject("HubVillage");
             var spawnParent = new GameObject("Spawns").transform;
@@ -310,6 +311,7 @@ namespace AstralKin.EditorTools
 
             ground.ClearAllTiles();
             blocking.ClearAllTiles();
+            foreach (var old in blocking.GetComponents<BoxCollider2D>()) UnityEngine.Object.DestroyImmediate(old); // 물가 절반 막기 (다시 칠할 때)
             // 풀밭 = 돌길 세트의 upper 속 칸 (네 세트 모두 같은 풀 base를 사슬로 써서 이음매가 없다)
             TileBase grass = path.Find(t => t.corners == "uuuu")?.tile;
             for (int j = 0; j < MapH; j++)
@@ -327,8 +329,7 @@ namespace AstralKin.EditorTools
                     // 물: lower = 물(w, 다리 밑 k), upper = 풀. 꼭짓점 둘 이상이 물(w)이면 못 지나간다 (다리 밑 k는 지나간다)
                     string wc = new string(new[] { Wt(nw), Wt(ne), Wt(sw), Wt(se) });
                     tile = water.Find(t => t.corners == wc)?.tile ?? grass;
-                    int wet = (nw == 'w' ? 1 : 0) + (ne == 'w' ? 1 : 0) + (sw == 'w' ? 1 : 0) + (se == 'w' ? 1 : 0);
-                    if (wet >= 2) blocking.SetTile(cell, block);
+                    BlockWater(blocking, cell, nw, ne, sw, se, block);
                 }
                 else if (anyQ)
                 {
@@ -357,6 +358,37 @@ namespace AstralKin.EditorTools
             }
             ground.CompressBounds();
             blocking.CompressBounds();
+        }
+
+        /// <summary>
+        /// 물 칸 막기 (12/9 동선 다듬기). 물가 칸 그림은 칸 가운데 줄에서 물과 풀이 나뉘므로:
+        /// - 한쪽 변의 두 꼭짓점만 물이면 그 절반만 막는다 (예전엔 칸 전체를 막아서 물가 길의 위쪽 반을 못 걸었다).
+        /// - 꼭짓점 셋 이상, 또는 대각선 둘이 물이면 칸 전체를 막는다.
+        /// - 다리(k) 옆 칸은 물(w)이 하나라도 있으면 막는다 (다리 그림보다 넓게 물 위를 걸을 수 있었다).
+        /// 절반 막기는 Blocking 오브젝트에 BoxCollider2D를 붙여 타일 충돌과 합친다 (CompositeCollider2D).
+        /// </summary>
+        static void BlockWater(Tilemap blocking, Vector3Int cell, char nw, char ne, char sw, char se, TileBase block)
+        {
+            bool a = nw == 'w', b = ne == 'w', c = sw == 'w', d = se == 'w';
+            int wet = (a ? 1 : 0) + (b ? 1 : 0) + (c ? 1 : 0) + (d ? 1 : 0);
+            bool bridge = nw == 'k' || ne == 'k' || sw == 'k' || se == 'k';
+            if (wet == 0) return;
+            if (bridge || wet >= 3 || (wet == 2 && ((a && d) || (b && c))))
+            {
+                blocking.SetTile(cell, block);
+                return;
+            }
+            if (wet < 2) return;
+            Vector2 center = blocking.GetCellCenterLocal(cell);
+            Vector2 size, offset;
+            if (a && b) { size = new Vector2(1f, 0.5f); offset = new Vector2(0f, 0.25f); }       // 위쪽 반이 물
+            else if (c && d) { size = new Vector2(1f, 0.5f); offset = new Vector2(0f, -0.25f); } // 아래쪽 반
+            else if (a && c) { size = new Vector2(0.5f, 1f); offset = new Vector2(-0.25f, 0f); } // 왼쪽 반
+            else { size = new Vector2(0.5f, 1f); offset = new Vector2(0.25f, 0f); }              // 오른쪽 반
+            var box = blocking.gameObject.AddComponent<BoxCollider2D>();
+            box.size = size;
+            box.offset = center + offset;
+            box.compositeOperation = Collider2D.CompositeOperation.Merge;
         }
 
         static bool IsWater(char terrain) => terrain == 'w' || terrain == 'k';
@@ -479,6 +511,44 @@ namespace AstralKin.EditorTools
             tile.colliderType = Tile.ColliderType.Grid;
             AssetDatabase.CreateAsset(tile, p);
             return tile;
+        }
+
+        // ---- 풀밭 덧칠 ----
+
+        const int GroundPaintOrder = -31998; // 바닥(-32000) 위, 그림자(-31995)·바닥 장식(-31990) 아래
+
+        /// <summary>
+        /// 풀밭 덧칠 (12/9 SH "타일과 건물 퀄리티가 안 맞아 떠 보인다"): 풀밭 타일이 거의 한 색이라 그림이 밋밋해서,
+        /// 풀 타일 자기 색으로 밝고 어두운 얼룩·풀포기·작은 꽃을 마을 전체 한 장(Hub_GroundPaint.png)으로 그려 바닥 바로 위에 깐다.
+        /// 그림은 Docs/Tiles/tools/hub_ground_paint.py가 배치 글과 타일로 만든다 (배치를 바꾸면 다시 돌린다).
+        /// </summary>
+        static void PlaceGroundPaint(Transform parent)
+        {
+            string path = TileDir + "Hub_GroundPaint.png";
+            if (!File.Exists(path)) { Debug.LogWarning("[HubVillageBuilder] 풀밭 덧칠 그림이 없다: " + path); return; }
+            var imp = (TextureImporter)AssetImporter.GetAtPath(path);
+            imp.textureType = TextureImporterType.Sprite;
+            imp.spriteImportMode = SpriteImportMode.Single;
+            imp.spritePixelsPerUnit = T;
+            imp.filterMode = FilterMode.Point;
+            imp.textureCompression = TextureImporterCompression.Uncompressed;
+            imp.mipmapEnabled = false;
+            imp.alphaIsTransparency = true;
+            imp.maxTextureSize = 2048;
+            var st = new TextureImporterSettings();
+            imp.ReadTextureSettings(st);
+            st.spriteMode = (int)SpriteImportMode.Single;
+            st.spriteMeshType = SpriteMeshType.FullRect;
+            st.spriteAlignment = (int)SpriteAlignment.BottomLeft;
+            st.spritePivot = Vector2.zero;
+            imp.SetTextureSettings(st);
+            imp.SaveAndReimport();
+            var go = new GameObject("GroundPaint");
+            go.transform.SetParent(parent, false);
+            go.transform.position = World(Vector2.zero); // 그림 왼쪽 아래 = 마을 왼쪽 아래 칸 모서리
+            var sr = go.AddComponent<SpriteRenderer>();
+            sr.sprite = AssetDatabase.LoadAssetAtPath<Sprite>(path);
+            sr.sortingOrder = GroundPaintOrder;
         }
 
         // ---- 소품 ----

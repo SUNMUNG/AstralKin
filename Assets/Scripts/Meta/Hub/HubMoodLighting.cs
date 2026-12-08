@@ -11,7 +11,8 @@ namespace AstralKin.Meta
     /// - 바닥 타일과 소품에만 MoodLit 재질을 입힌다. 플레이어, 마을 주민, 현자·상인 NPC는 원래 밝기 그대로다.
     /// - 등불·모닥불·분수·포털·창문 자리에 빛(MoodLight)을 붙인다. 자리는 그림의 빛나는 픽셀 가운데를 미리 재 둔 값이다
     ///   (Docs/Tiles/tools/hub_light_mock.py로 같은 계산을 해서 미리보기를 만든다).
-    /// - 소품 발밑에 던전과 같은 붙는 그림자를 깐다.
+    /// - 소품 그림자는 뒤(화면 위쪽)로 눕히고, 발밑에 얇은 접지 타원을 깐다. 가는 소품과 사람은 발밑 타원만.
+    /// - 풀밭 덧칠(Grid/GroundPaint)에도 같은 조명 재질을 입힌다.
     /// - 던전은 같은 Hub 씬 안 다른 자리에 만들어진다. 그래서 카메라가 마을 땅(HubVillage.Bounds) 안에 있을 때만 마을 값(밝기 한계, 더하는 빛)을 쓰고,
     ///   밖(던전)에서는 던전 기본값으로 돌린다. 씬이 바뀌어도 기본값으로 되돌린다.
     /// 수치는 모두 TEMP (미리보기로 고른 값, 플레이로 다듬는다).
@@ -27,8 +28,15 @@ namespace AstralKin.Meta
         const float EmissiveSaturation = 0.40f;
 
         const int OrderShadow = -31995; // 바닥(-32000) 위, 바닥 장식(-31990)·소품 아래
-        const float ContactSquash = 0.28f;
-        static readonly Color ContactColor = new Color(1f / 255f, 4f / 255f, 33f / 255f, 0.55f);
+        /// 그림자 (12/9 다시): 빛이 위쪽 앞에서 오므로(아트 가이드) 그림자는 물건 '뒤'(화면 위쪽)로 눕는다.
+        /// 예전처럼 앞(아래)으로 깔면 건물이 어두운 받침 위에 떠 보였다. 뒤로 누운 그림자는 대부분 물건에 가리고
+        /// 지붕·나뭇잎처럼 옆으로 나온 부분만 옆에 보인다. 발밑에는 넓고 얇은 접지 타원을 깐다.
+        const float CastSquash = 0.38f;
+        const float CastOffsetPx = 3f;
+        static readonly Color CastColor = new Color(1f / 255f, 4f / 255f, 33f / 255f, 0.34f);
+        const float BaseWidth = 0.84f;  // 접지 타원 폭 = 그림 폭 × 이것
+        const float BaseHeightPx = 6f;
+        const float BaseAlpha = 0.28f;
 
         struct LightSpec
         {
@@ -117,6 +125,8 @@ namespace AstralKin.Meta
             if (grid != null)
                 foreach (var tr in grid.GetComponentsInChildren<TilemapRenderer>())
                     tr.sharedMaterial = tilesMat;
+            var paint = grid != null ? grid.transform.Find("GroundPaint") : null; // 풀밭 덧칠 (한 장 그림)
+            if (paint != null && paint.TryGetComponent<SpriteRenderer>(out var paintSr)) paintSr.sharedMaterial = propsMat;
 
             var props = GameObject.Find("Props");
             if (props == null) return;
@@ -164,31 +174,33 @@ namespace AstralKin.Meta
             if (file == "Hub_Campfire") flicker.Add((l, spec.color));
         }
 
-        /// <summary>던전(RoomDressing)과 같은 붙는 그림자: 그림을 납작하게 눌러 남색으로 깔고, 안쪽에 옅은 타원을 하나 더.</summary>
+        /// <summary>뒤로 눕는 그림자 + 발밑 접지 타원.</summary>
         void Shadow(Transform prop, SpriteRenderer sr)
         {
             var sprite = sr.sprite;
             float ppu = sprite.pixelsPerUnit;
-            float w = sprite.rect.width, h = sprite.rect.height;
+            float w = sprite.rect.width;
             float scale = prop.lossyScale.y;
             Vector3 foot = prop.position;
 
+            // 그림 모양을 납작하게 눌러 발밑에서 위(뒤)로 깐다. 기준점이 발밑이라 y 배율만 줄이면 발밑에 붙는다.
             var s = new GameObject("Shadow").AddComponent<SpriteRenderer>();
             s.transform.SetParent(transform, false);
             s.sprite = sprite;
             s.flipX = sr.flipX;
-            s.color = ContactColor;
+            s.color = CastColor;
             s.sortingOrder = OrderShadow;
-            s.transform.position = foot + new Vector3(0f, -h * ContactSquash * 0.25f / ppu * scale, 0f);
-            s.transform.localScale = new Vector3((w + 4f) / w * scale, ContactSquash * scale, 1f);
+            s.transform.position = foot + new Vector3(CastOffsetPx / ppu * scale, 0f, 0f);
+            s.transform.localScale = new Vector3(scale, CastSquash * scale, 1f);
 
             var ao = new GameObject("Ao").AddComponent<SpriteRenderer>();
             ao.transform.SetParent(transform, false);
             ao.sprite = AoSprite();
-            ao.color = new Color(1f, 1f, 1f, 60f / 255f); // 던전과 같은 아주 옅은 바닥 어둠
+            ao.color = new Color(1f, 1f, 1f, BaseAlpha);
             ao.sortingOrder = OrderShadow;
-            ao.transform.position = foot + new Vector3(0f, -1f / ppu, 0f);
-            ao.transform.localScale = new Vector3(w * 0.5f * scale / 32f, 0.6f, 1f);
+            // 타원 아래 끝이 발밑보다 2px 아래 (앞으로 살짝만 보이게)
+            ao.transform.position = foot + new Vector3(0f, -2f / ppu, 0f);
+            ao.transform.localScale = new Vector3(w * BaseWidth * scale / 32f, BaseHeightPx / 12f, 1f);
         }
 
         /// <summary>발밑 타원 하나. parent를 따라 움직인다 (걷는 주민에게도 쓴다). xPx = 발밑에서 옆으로 (px).</summary>

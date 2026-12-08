@@ -3,6 +3,8 @@
 import sys, json, numpy as np
 from PIL import Image
 repo,outd=sys.argv[1:3]; preset=sys.argv[3] if len(sys.argv)>3 else 'mood'
+import os
+GP=os.environ.get('GP', repo+'/Assets/Art/Tiles/Hub/Hub_GroundPaint.png'); SH=os.environ.get('SH','north'); OL=os.environ.get('OL')=='1'; TAG=os.environ.get('TAG','')
 T=32; tiledir=repo+'/Assets/Art/Tiles/Hub'; propdir=repo+'/Assets/Art/Props/Hub'
 P={'mood':dict(amb=(.46,.50,.74),cap=1.45,emLo=.78,emHi=.95,emS=.40,sh=.42,add=.075),
    'deep':dict(amb=(.36,.40,.64),cap=1.55,emLo=.78,emHi=.95,emS=.40,sh=.45,add=.09)}[preset]
@@ -19,6 +21,15 @@ UNLIT=('Hub_NPC_',)
 NOSHADOW={'Hub_Flowers','Hub_Bridge','Hub_Reeds','Hub_Boat'}
 THIN={'Hub_Lamp':([-1],16),'Hub_Banner':([-1],12),'Hub_Mailbox':([-4],14),'Hub_Signpost':([0],14),'Hub_Sapling':([0],12),'Hub_LanternString':([-30,30],10),'Hub_Laundry':([-37,37],10),'Hub_NPC_Merchant':([0],20),'Hub_NPC_Sage':([0],20)}
 FLAT={'Hub_Campfire','Hub_Fountain','Hub_Portal','Hub_Crystals'}
+def base_outline(im):
+    a=np.array(im).astype(int); h,w=a.shape[:2]; op=a[...,3]>0
+    rows=np.nonzero(op.any(1))[0]; b=rows[-1]
+    for x in range(w):
+        for y in range(b,max(b-8,0),-1):
+            if op[y,x] and (y+1>=h or not op[y+1,x]):
+                c=a[y,x,:3]; 
+                if c.sum()<150: a[y,x,:3]=(14,36,52)
+    return Image.fromarray(a.astype(np.uint8))
 def loadset(name):
     m=json.load(open(tiledir+'/'+name+'_Meta.json')); im=Image.open(tiledir+'/'+name+'.png').convert('RGBA')
     C=lambda s:'u' if s=='upper' else ('t' if s=='transition' else 'l'); L={}
@@ -41,6 +52,7 @@ for j in range(H):
         else: img=grass
         if all(c==cs[0] for c in cs) and ((i*73856093)^(j*19349663))%2==1: img=img.transpose(Image.FLIP_LEFT_RIGHT)
         canvas.alpha_composite(img,(i*T,(H-1-j)*T))
+if GP and os.path.exists(GP): canvas.alpha_composite(Image.open(GP).convert('RGBA'))
 ground=np.array(canvas).astype(np.float32)[...,:3]/255
 Hh,Ww=ground.shape[:2]
 props=json.load(open(repo+'/Docs/Tiles/tools/hub_props.json'))
@@ -57,6 +69,7 @@ for p in props:
     s=p.get('scale',1.0)
     if s!=1.0: im=im.resize((round(im.width*s),round(im.height*s)),Image.NEAREST)
     if p.get('flip'): im=im.transpose(Image.FLIP_LEFT_RIGHT)
+    if OL and not p['file'].startswith('Hub_NPC'): im=base_outline(im)
     bb=im.getbbox(); px=int(p['x']*T-im.width/2); py=int((H-p['y'])*T-bb[3])
     a=np.array(im).astype(np.float32)/255
     if p['file'] in THIN:
@@ -69,13 +82,16 @@ for p in props:
         h_,w_=a.shape[:2]; foot=py+bb[3]
         sq=np.array(Image.fromarray((a[...,3]*255).astype(np.uint8)).resize((w_+4,max(1,round(h_*.28))),Image.NEAREST)).astype(np.float32)/255
         if p.get('flip'): pass
-        sy=round(foot + h_*.07 - bb[3]*.28); sx=px-2
+        if SH=='north':
+            sq=np.array(Image.fromarray((a[...,3]*255).astype(np.uint8)).resize((w_,max(1,round(h_*.38))),Image.NEAREST)).astype(np.float32)/255
+            sy=round(foot - bb[3]*.38); sx=px+3
+        else: sy=round(foot + h_*.07 - bb[3]*.28); sx=px-2
         rr=paste(alb,sq[...,None],None,sx,sy)
         if rr is not None:
             ds_,ss_=rr; shade[ds_]*=1-.55*sq[ss_]*.62
-        ew=w_*.25; eh=3.6; cx=px+w_/2; cy=foot+1-eh
+        ew=w_*(.42 if SH=='north' else .25); eh=(3.0 if SH=='north' else 3.6); cx=px+w_/2; cy=foot+(2 if SH=='north' else 1)-eh
         d=((xx+.5-cx)/ew)**2+((yy+.5-cy)/eh)**2
-        shade*=np.where(d<=1,1-60/255*.62,1)
+        shade*=np.where(d<=1,1-(.45 if SH=='north' else 60/255)*.62,1)
     r=paste(alb,a,None,px,py)
     if r is None: continue
     (ds,ss)=r; al=a[ss][...,3:4]
@@ -120,6 +136,6 @@ out=alb_shaded*L2+ADD*(1-e[...,None])
 out=out*(1-unlit[...,None])+alb*unlit[...,None]
 out=np.clip(out,0,1)
 sv=lambda a,n: Image.fromarray((a*255+.5).astype(np.uint8)).save(outd+'/'+n)
-sv(out,f'hub_lit_{preset}.png'); sv(alb,'hub_unlit.png')
-half=Image.open(outd+f'/hub_lit_{preset}.png').resize((Ww//2,Hh//2),Image.BOX); half.save(outd+f'/hub_lit_{preset}_half.png')
+sv(out,f'hub_lit_{preset}{TAG}.png'); sv(alb,'hub_unlit.png')
+half=Image.open(outd+f'/hub_lit_{preset}{TAG}.png').resize((Ww//2,Hh//2),Image.BOX); half.save(outd+f'/hub_lit_{preset}{TAG}_half.png')
 print(preset,'lights',len(lights),'mean before %.3f after %.3f'%(alb.mean(),out.mean()))
