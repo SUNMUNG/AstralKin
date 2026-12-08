@@ -6,7 +6,9 @@ COL={ # collider w,h in px at the foot (0 = none)
  'Hub_Cottage':(78,38),'Hub_House2':(66,34),'Hub_House3':(62,30),'Hub_MushroomHouse':(70,34),'Hub_StarTree':(16,8),
  'Hub_Sapling':(8,6),'Hub_Lamp':(6,4),'Hub_Bush':(30,10),'Hub_Crystals':(26,10),'Hub_GardenBed':(42,18),'Hub_Bench':(38,10),
  'Hub_Crates':(40,16),'Hub_Banner':(6,4),'Hub_Fence':(68,6),'Hub_Well':(42,22),'Hub_Signpost':(8,6),'Hub_Rocks':(32,12),
- 'Hub_LanternString':(0,0),'Hub_Flowers':(0,0),'Hub_NPC_Sage':(18,8),'Hub_NPC_Merchant':(18,8)}
+ 'Hub_LanternString':(0,0),'Hub_Flowers':(0,0),'Hub_NPC_Sage':(18,8),'Hub_NPC_Merchant':(18,8),
+ 'Hub_House4':(96,40),'Hub_Laundry':(0,0),'Hub_Campfire':(56,18),'Hub_Bridge':(0,0),'Hub_StallFruit':(64,22),'Hub_StallCloth':(60,22),
+ 'Hub_Boat':(0,0),'Hub_Mailbox':(10,6),'Hub_Planter':(52,14),'Hub_RoundTree':(22,10),'Hub_Reeds':(0,0),'Hub_Cart':(46,16)}
 SPOT={
  'Hub_Portal':'HubSpot.Kind.Portal, "출발 포털 (던전 지도)", "", new Vector2(0, -0.9f), 1.6f',
  'Hub_Observatory':'HubSpot.Kind.Unlock, "별 관측소 (해금)", "히든 진화 해금은 아직 준비 중이다.", new Vector2(0.2f, -0.8f), 1.7f',

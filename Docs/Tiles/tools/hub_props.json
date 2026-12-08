@@ -1,79 +1,578 @@
 [
- {"file":"Hub_Fountain","x":25.5,"y":14.4},
- {"file":"Hub_NoticeBoard","x":21.4,"y":18.4},
- {"file":"Hub_Banner","x":29.8,"y":18.6},
- {"file":"Hub_Banner","x":21.2,"y":11.6},
- {"file":"Hub_Banner","x":29.8,"y":11.6},
- {"file":"Hub_Portal","x":44.2,"y":16.8},
- {"file":"Hub_Lamp","x":41.0,"y":18.2},
- {"file":"Hub_Lamp","x":41.0,"y":12.4},
- {"file":"Hub_Crystals","x":47.8,"y":17.6},
- {"file":"Hub_Crystals","x":47.6,"y":13.2},
- {"file":"Hub_Rocks","x":46.6,"y":19.6},
- {"file":"Hub_Observatory","x":25.6,"y":25.4},
- {"file":"Hub_NPC_Sage","x":28.6,"y":23.8,"scale":0.75},
- {"file":"Hub_Lamp","x":23.6,"y":22.4},
- {"file":"Hub_Lamp","x":28.2,"y":20.6},
- {"file":"Hub_Sapling","x":21.6,"y":26.2},
- {"file":"Hub_Sapling","x":30.0,"y":26.6},
- {"file":"Hub_Rocks","x":31.8,"y":28.0},
- {"file":"Hub_Flowers","x":22.6,"y":24.2,"decal":true},
- {"file":"Hub_Flowers","x":29.6,"y":25.0,"decal":true},
- {"file":"Hub_Crates","x":34.4,"y":23.6},
- {"file":"Hub_ShopStall","x":37.8,"y":23.4},
- {"file":"Hub_NPC_Merchant","x":40.6,"y":23.0,"scale":0.75},
- {"file":"Hub_LanternString","x":43.0,"y":23.5},
- {"file":"Hub_Banner","x":45.4,"y":23.0},
- {"file":"Hub_Bench","x":37.4,"y":19.4},
- {"file":"Hub_Well","x":35.6,"y":18.0},
- {"file":"Hub_Lamp","x":46.8,"y":21.0},
- {"file":"Hub_StarTree","x":32.6,"y":27.2},
- {"file":"Hub_StarTree","x":45.6,"y":26.2},
- {"file":"Hub_Sapling","x":42.4,"y":27.0},
- {"file":"Hub_Bush","x":40.0,"y":25.6},
- {"file":"Hub_Cottage","x":6.8,"y":20.4},
- {"file":"Hub_House2","x":14.4,"y":20.8},
- {"file":"Hub_House3","x":6.6,"y":25.8,"flip":true},
- {"file":"Hub_Fence","x":4.6,"y":18.0},
- {"file":"Hub_Fence","x":17.2,"y":18.1},
- {"file":"Hub_Lamp","x":9.0,"y":17.6},
- {"file":"Hub_Lamp","x":13.0,"y":17.6},
- {"file":"Hub_Signpost","x":19.4,"y":17.7},
- {"file":"Hub_Bush","x":12.2,"y":24.6},
- {"file":"Hub_Flowers","x":15.6,"y":24.4,"decal":true},
- {"file":"Hub_StarTree","x":17.8,"y":27.4},
- {"file":"Hub_StarTree","x":4.8,"y":22.6},
- {"file":"Hub_Sapling","x":12.8,"y":28.2},
- {"file":"Hub_Crates","x":17.0,"y":21.6},
- {"file":"Hub_MushroomHouse","x":19.0,"y":10.0},
- {"file":"Hub_Cottage","x":8.0,"y":10.0,"flip":true},
- {"file":"Hub_House3","x":12.0,"y":5.4},
- {"file":"Hub_Well","x":11.8,"y":10.8},
- {"file":"Hub_Lamp","x":13.2,"y":12.4},
- {"file":"Hub_Lamp","x":16.6,"y":7.0},
- {"file":"Hub_Fence","x":20.8,"y":7.4},
- {"file":"Hub_Bush","x":5.0,"y":13.2},
- {"file":"Hub_Flowers","x":5.6,"y":7.4,"decal":true},
- {"file":"Hub_StarTree","x":6.6,"y":10.6},
- {"file":"Hub_Sapling","x":15.2,"y":4.4},
- {"file":"Hub_GardenBed","x":27.6,"y":3.8},
- {"file":"Hub_GardenBed","x":31.2,"y":3.8},
- {"file":"Hub_Fence","x":34.6,"y":4.2},
- {"file":"Hub_House2","x":35.8,"y":8.8,"flip":true},
- {"file":"Hub_House3","x":30.0,"y":9.4},
- {"file":"Hub_Lamp","x":24.0,"y":9.4},
- {"file":"Hub_Lamp","x":28.0,"y":5.4},
- {"file":"Hub_Bench","x":22.4,"y":9.2},
- {"file":"Hub_Flowers","x":33.0,"y":11.2,"decal":true},
- {"file":"Hub_StarTree","x":22.8,"y":4.6},
- {"file":"Hub_StarTree","x":39.8,"y":5.6},
- {"file":"Hub_StarTree","x":41.8,"y":10.4},
- {"file":"Hub_Sapling","x":44.4,"y":8.0},
- {"file":"Hub_Bush","x":38.4,"y":11.8},
- {"file":"Hub_Rocks","x":46.2,"y":10.8},
- {"file":"Hub_Crystals","x":24.6,"y":2.4},
- {"file":"Hub_Crystals","x":8.2,"y":5.8},
- {"file":"Hub_Crystals","x":40.2,"y":28.8},
- {"file":"Hub_Flowers","x":43.0,"y":9.8,"decal":true},
- {"file":"Hub_Flowers","x":8.6,"y":28.0,"decal":true}
+{
+"file": "Hub_Fountain",
+"x": 25.5,
+"y": 14.6
+},
+{
+"file": "Hub_NoticeBoard",
+"x": 21.2,
+"y": 18.4
+},
+{
+"file": "Hub_ShopStall",
+"x": 29.8,
+"y": 18.6
+},
+{
+"file": "Hub_NPC_Merchant",
+"x": 31.8,
+"y": 18.0,
+"scale": 0.75
+},
+{
+"file": "Hub_StallFruit",
+"x": 21.0,
+"y": 11.4
+},
+{
+"file": "Hub_StallCloth",
+"x": 30.2,
+"y": 11.4
+},
+{
+"file": "Hub_Cart",
+"x": 23.0,
+"y": 10.2
+},
+{
+"file": "Hub_Crates",
+"x": 32.2,
+"y": 12.4
+},
+{
+"file": "Hub_Crates",
+"x": 19.4,
+"y": 16.8
+},
+{
+"file": "Hub_LanternString",
+"x": 23.0,
+"y": 19.0
+},
+{
+"file": "Hub_LanternString",
+"x": 27.8,
+"y": 13.0
+},
+{
+"file": "Hub_Banner",
+"x": 20.0,
+"y": 13.0
+},
+{
+"file": "Hub_Banner",
+"x": 31.0,
+"y": 16.0
+},
+{
+"file": "Hub_Planter",
+"x": 27.8,
+"y": 9.8
+},
+{
+"file": "Hub_Bench",
+"x": 22.6,
+"y": 17.0
+},
+{
+"file": "Hub_Observatory",
+"x": 25.6,
+"y": 28.6
+},
+{
+"file": "Hub_NPC_Sage",
+"x": 28.6,
+"y": 27.4,
+"scale": 0.75
+},
+{
+"file": "Hub_Crystals",
+"x": 22.6,
+"y": 29.4
+},
+{
+"file": "Hub_Crystals",
+"x": 29.4,
+"y": 29.8
+},
+{
+"file": "Hub_Lamp",
+"x": 24.0,
+"y": 23.6
+},
+{
+"file": "Hub_Lamp",
+"x": 27.2,
+"y": 23.6
+},
+{
+"file": "Hub_Flowers",
+"x": 23.0,
+"y": 25.6,
+"decal": true
+},
+{
+"file": "Hub_Flowers",
+"x": 28.8,
+"y": 25.0,
+"decal": true
+},
+{
+"file": "Hub_Portal",
+"x": 45.6,
+"y": 15.4
+},
+{
+"file": "Hub_Lamp",
+"x": 43.0,
+"y": 17.6
+},
+{
+"file": "Hub_Lamp",
+"x": 43.0,
+"y": 11.8
+},
+{
+"file": "Hub_Crystals",
+"x": 48.8,
+"y": 17.6
+},
+{
+"file": "Hub_Crystals",
+"x": 48.6,
+"y": 11.8
+},
+{
+"file": "Hub_Signpost",
+"x": 42.4,
+"y": 15.9
+},
+{
+"file": "Hub_House2",
+"x": 15.6,
+"y": 17.0
+},
+{
+"file": "Hub_Mailbox",
+"x": 17.8,
+"y": 16.4
+},
+{
+"file": "Hub_Planter",
+"x": 13.4,
+"y": 16.6
+},
+{
+"file": "Hub_House4",
+"x": 35.6,
+"y": 17.0
+},
+{
+"file": "Hub_Mailbox",
+"x": 33.4,
+"y": 16.4
+},
+{
+"file": "Hub_Cottage",
+"x": 38.6,
+"y": 17.4,
+"flip": true
+},
+{
+"file": "Hub_House3",
+"x": 16.2,
+"y": 11.0
+},
+{
+"file": "Hub_Planter",
+"x": 18.4,
+"y": 11.4
+},
+{
+"file": "Hub_Laundry",
+"x": 13.8,
+"y": 10.0
+},
+{
+"file": "Hub_House2",
+"x": 35.4,
+"y": 10.8,
+"flip": true
+},
+{
+"file": "Hub_Mailbox",
+"x": 33.4,
+"y": 11.6
+},
+{
+"file": "Hub_Cottage",
+"x": 39.4,
+"y": 11.0
+},
+{
+"file": "Hub_Laundry",
+"x": 42.0,
+"y": 8.6
+},
+{
+"file": "Hub_GardenBed",
+"x": 37.2,
+"y": 8.0
+},
+{
+"file": "Hub_Cottage",
+"x": 12.6,
+"y": 22.6
+},
+{
+"file": "Hub_House4",
+"x": 17.6,
+"y": 22.4,
+"flip": true
+},
+{
+"file": "Hub_GardenBed",
+"x": 15.4,
+"y": 27.0
+},
+{
+"file": "Hub_GardenBed",
+"x": 19.6,
+"y": 27.0
+},
+{
+"file": "Hub_Laundry",
+"x": 20.8,
+"y": 24.6
+},
+{
+"file": "Hub_Mailbox",
+"x": 14.6,
+"y": 21.9
+},
+{
+"file": "Hub_House3",
+"x": 33.4,
+"y": 22.6
+},
+{
+"file": "Hub_MushroomHouse",
+"x": 37.4,
+"y": 22.4
+},
+{
+"file": "Hub_House2",
+"x": 43.4,
+"y": 22.6,
+"flip": true
+},
+{
+"file": "Hub_GardenBed",
+"x": 33.8,
+"y": 27.0
+},
+{
+"file": "Hub_GardenBed",
+"x": 37.6,
+"y": 27.0
+},
+{
+"file": "Hub_Laundry",
+"x": 40.6,
+"y": 25.2
+},
+{
+"file": "Hub_Planter",
+"x": 45.6,
+"y": 21.6
+},
+{
+"file": "Hub_Lamp",
+"x": 22.4,
+"y": 21.8
+},
+{
+"file": "Hub_Lamp",
+"x": 29.0,
+"y": 21.8
+},
+{
+"file": "Hub_Lamp",
+"x": 10.2,
+"y": 21.6
+},
+{
+"file": "Hub_Lamp",
+"x": 41.6,
+"y": 21.6
+},
+{
+"file": "Hub_Fence",
+"x": 13.6,
+"y": 25.6
+},
+{
+"file": "Hub_Fence",
+"x": 36.8,
+"y": 25.6
+},
+{
+"file": "Hub_Campfire",
+"x": 15.4,
+"y": 7.6
+},
+{
+"file": "Hub_Bench",
+"x": 13.6,
+"y": 13.0
+},
+{
+"file": "Hub_Lamp",
+"x": 13.2,
+"y": 16.2
+},
+{
+"file": "Hub_Lamp",
+"x": 13.0,
+"y": 11.8
+},
+{
+"file": "Hub_Boat",
+"x": 6.6,
+"y": 9.4
+},
+{
+"file": "Hub_Boat",
+"x": 9.4,
+"y": 16.2,
+"flip": true
+},
+{
+"file": "Hub_Reeds",
+"x": 12.4,
+"y": 18.0
+},
+{
+"file": "Hub_Reeds",
+"x": 12.8,
+"y": 8.6
+},
+{
+"file": "Hub_Reeds",
+"x": 2.6,
+"y": 19.4
+},
+{
+"file": "Hub_Reeds",
+"x": 1.4,
+"y": 6.4
+},
+{
+"file": "Hub_Reeds",
+"x": 10.8,
+"y": 5.4
+},
+{
+"file": "Hub_Rocks",
+"x": 8.6,
+"y": 20.4
+},
+{
+"file": "Hub_Bridge",
+"x": 25.5,
+"y": 4.0,
+"decal": true
+},
+{
+"file": "Hub_GardenBed",
+"x": 16.2,
+"y": 2.2
+},
+{
+"file": "Hub_GardenBed",
+"x": 19.4,
+"y": 2.2
+},
+{
+"file": "Hub_GardenBed",
+"x": 22.4,
+"y": 1.6
+},
+{
+"file": "Hub_GardenBed",
+"x": 29.6,
+"y": 1.6
+},
+{
+"file": "Hub_GardenBed",
+"x": 32.8,
+"y": 2.2
+},
+{
+"file": "Hub_GardenBed",
+"x": 36.0,
+"y": 2.2
+},
+{
+"file": "Hub_Cart",
+"x": 27.8,
+"y": 3.0,
+"flip": true
+},
+{
+"file": "Hub_Lamp",
+"x": 24.2,
+"y": 7.6
+},
+{
+"file": "Hub_Lamp",
+"x": 27.0,
+"y": 7.6
+},
+{
+"file": "Hub_Fence",
+"x": 14.6,
+"y": 0.6
+},
+{
+"file": "Hub_Fence",
+"x": 37.6,
+"y": 0.6
+},
+{
+"file": "Hub_RoundTree",
+"x": 2.6,
+"y": 30.4
+},
+{
+"file": "Hub_RoundTree",
+"x": 8.2,
+"y": 30.4
+},
+{
+"file": "Hub_RoundTree",
+"x": 13.0,
+"y": 30.4
+},
+{
+"file": "Hub_RoundTree",
+"x": 31.0,
+"y": 30.4
+},
+{
+"file": "Hub_RoundTree",
+"x": 40.2,
+"y": 30.4
+},
+{
+"file": "Hub_RoundTree",
+"x": 45.0,
+"y": 30.4
+},
+{
+"file": "Hub_RoundTree",
+"x": 49.0,
+"y": 30.4
+},
+{
+"file": "Hub_StarTree",
+"x": 5.4,
+"y": 31.2
+},
+{
+"file": "Hub_StarTree",
+"x": 17.0,
+"y": 31.2
+},
+{
+"file": "Hub_StarTree",
+"x": 35.6,
+"y": 31.2
+},
+{
+"file": "Hub_RoundTree",
+"x": 50.6,
+"y": 28.0
+},
+{
+"file": "Hub_RoundTree",
+"x": 50.6,
+"y": 24.6
+},
+{
+"file": "Hub_RoundTree",
+"x": 50.6,
+"y": 8.6
+},
+{
+"file": "Hub_RoundTree",
+"x": 50.6,
+"y": 4.4
+},
+{
+"file": "Hub_StarTree",
+"x": 51.0,
+"y": 20.2
+},
+{
+"file": "Hub_RoundTree",
+"x": 3.0,
+"y": 0.4
+},
+{
+"file": "Hub_RoundTree",
+"x": 8.6,
+"y": 0.4
+},
+{
+"file": "Hub_RoundTree",
+"x": 42.6,
+"y": 0.4
+},
+{
+"file": "Hub_RoundTree",
+"x": 47.8,
+"y": 0.4
+},
+{
+"file": "Hub_RoundTree",
+"x": 1.6,
+"y": 25.6
+},
+{
+"file": "Hub_StarTree",
+"x": 1.2,
+"y": 28.8
+},
+{
+"file": "Hub_Bush",
+"x": 4.4,
+"y": 1.6
+},
+{
+"file": "Hub_Bush",
+"x": 44.6,
+"y": 1.8
+},
+{
+"file": "Hub_RoundTree",
+"x": 6.4,
+"y": 23.4
+},
+{
+"file": "Hub_Bush",
+"x": 46.8,
+"y": 26.6
+},
+{
+"file": "Hub_Sapling",
+"x": 47.6,
+"y": 8.8
+},
+{
+"file": "Hub_RoundTree",
+"x": 44.6,
+"y": 6.0
+}
 ]

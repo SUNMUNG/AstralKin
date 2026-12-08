@@ -1,46 +1,28 @@
-# Exact per-colour tone remap for hub tiles. The shared earth colours (taken from the island sheet's all-ground tile)
-# get one transform in every sheet so seams stay invisible; path cobbles stay a bit brighter; plaza purple is desaturated.
-# usage: tone_tiles.py rawdir outdir
-import sys, colorsys, json
+# v4 hub tiles: per-colour tone so shared terrains stay identical across sheets.
+# old look kept for sandstone/earth/plaza via pixelwise maps (old raw sheet -> current final sheet); grass & water toned to night.
+import sys,colorsys,os
 from PIL import Image
-raw,out=sys.argv[1],sys.argv[2]
-meta=json.load(open(out+'/Hub_Island_Meta.json'))
-isl=Image.open(raw+'/island.png').convert('RGBA')
-earth=set()
-for t in meta['tileset_data']['tiles']:
-    c=t['corners']
-    if all(c[k]=='upper' for k in ('NW','NE','SW','SE')):
-        b=t['bounding_box']
-        for p in isl.crop((b['x'],b['y'],b['x']+b['width'],b['y']+b['height'])).getdata(): earth.add(p[:3])
-def hsv(r,g,b):
-    h,s,v=colorsys.rgb_to_hsv(r/255,g/255,b/255); return h*360,s,v
-def rgb(h,s,v):
-    r,g,b=colorsys.hsv_to_rgb(h/360,s,v); return round(r*255),round(g*255),round(b*255)
-def f(c, sheet):
-    h,s,v=hsv(*c)
-    warm=(h<=60 or h>=330) and s>0.12
-    if c in earth:
-        if warm and v>0.15: return rgb(h,s*0.9,v*0.56)
-        return c
-    if sheet=='path' and warm and v>0.15:
-        return rgb(h,s*0.85,v*0.70)           # cobbles: lighter than earth, darker than characters
-    if sheet=='plaza':
-        if 225<=h<=290 and s>0.2: return rgb(h,s*0.7,v*0.95)
-        if warm and s>=0.6: return c            # gold inlay keeps its glow
-        if warm and v>0.15: return rgb(h,s*0.9,v*0.56)
-    if sheet=='moss':
-        if warm and v>0.15: return rgb(h,s*0.9,v*0.56)
-        if 60<h<200: return rgb(h,s,v*0.9)
-    if sheet=='island' and warm and v>0.15: return rgb(h,s*0.9,v*0.56)
-    return c
-for sheet,name in (('island','Hub_Island'),('path','Hub_Path'),('plaza','Hub_Plaza'),('moss','Hub_Moss')):
-    im=Image.open(f'{raw}/{sheet}.png').convert('RGBA'); px=im.load(); cache={}
+R='/mnt/project-files/hub-redraw/tiles/raw/'; F=sys.argv[1]  # dir with current final Hub_Path.png, Hub_Plaza.png
+out=sys.argv[2]; os.makedirs(out,exist_ok=True)
+mp={}
+for raw,fin in (('path.png','Hub_Path.png'),('plaza.png','Hub_Plaza.png'),('moss.png','Hub_Moss.png')):
+    a=Image.open(R+raw).convert('RGB'); b=Image.open(F+'/'+fin).convert('RGB')
+    for p,q in zip(a.getdata(),b.getdata()): mp.setdefault(p,q)
+def tone(c):
+    if c in mp: return mp[c]
+    h,s,v=colorsys.rgb_to_hsv(*(x/255 for x in c)); hd=h*360
+    if 150<=hd<=200: s2,v2=s*0.85,v*0.62      # grass teal
+    elif 200<hd<=250: s2,v2=s*0.9,v*0.85      # water navy
+    elif (hd<=60 or hd>=330): s2,v2=s*0.9,v*0.6  # stray warm (bank earth, reeds)
+    else: s2,v2=s,v*0.8
+    r,g,b=colorsys.hsv_to_rgb(h,s2,v2); return (round(r*255),round(g*255),round(b*255))
+names={'gpath':'Hub_Path','gwater':'Hub_Water','gplaza':'Hub_Plaza','gdirt':'Hub_Dirt'}
+hit=0;tot=0
+for k,n in names.items():
+    im=Image.open(f'/tmp/v4/raw/{k}.png').convert('RGBA'); px=im.load()
     for y in range(im.height):
         for x in range(im.width):
-            r,g,b,a=px[x,y]
-            if a==0: continue
-            k=(r,g,b)
-            if k not in cache: cache[k]=f(k,sheet)
-            px[x,y]=cache[k]+(a,)
-    im.save(f'{out}/{name}.png')
-print('earth colours',len(earth))
+            r,g,b,a=px[x,y]; tot+=1; hit+=(r,g,b) in mp
+            px[x,y]=tone((r,g,b))+(255,)
+    im.save(f'{out}/{n}.png')
+print('mapped by old look',round(hit/tot,2))

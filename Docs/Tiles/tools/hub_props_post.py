@@ -4,7 +4,7 @@ import sys, os, glob, colorsys
 from PIL import Image
 raw,out=sys.argv[1],sys.argv[2]; os.makedirs(out,exist_ok=True)
 NAVY=(6,6,29)
-DARKEN={'Hub_Flowers':0.62,'Hub_Crystals':0.78,'Hub_Fountain':0.9,'Hub_MushroomHouse':0.9}
+DARKEN={'Hub_Flowers':0.62,'Hub_Crystals':0.78,'Hub_Fountain':0.9,'Hub_MushroomHouse':0.9,'Hub_Laundry':0.76,'Hub_Planter':0.9,'Hub_RoundTree':0.68,'Hub_StallCloth':0.9,'Hub_StallFruit':0.78}
 def lum(c): return (0.2126*c[0]+0.7152*c[1]+0.0722*c[2])/255
 for f in sorted(glob.glob(raw+'/Hub_*.png')):
     name=os.path.basename(f)[:-4]
