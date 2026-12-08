@@ -90,7 +90,7 @@ namespace AstralKin.GameUI
         void ToggleRow(Transform page, int row, string text, bool value, Action<bool> set)
         {
             RowLabel(page, row, text);
-            kit.Toggle(page, "Toggle" + row, new Vector2(ValueRight - 14, RowY(row) + 3), value, set);
+            kit.Toggle(page, "Toggle" + row, new Vector2(ValueRight - 16, RowY(row) + 1), value, set);
         }
 
         void SliderRow(Transform page, int row, string text, float value, Action<float> set)
@@ -225,15 +225,14 @@ namespace AstralKin.GameUI
 
         void BuildKeys(Transform p)
         {
-            // 두 칸으로 나눠 6줄씩 (갈무리 12px라 한 칸에 12줄이 안 들어간다)
+            // 한 칸에 12줄 (작은 글꼴 10px, 줄 간격 14). 긴 설명이 옆 칸과 겹치지 않게 한 칸으로 둔다.
             const float top = WinH - 80;
-            int half = (Keys.Length + 1) / 2;
+            const float step = 14;
             for (int i = 0; i < Keys.Length; i++)
             {
-                float x = i < half ? RowX : WinW / 2 + 6;
-                float y = top - (i % half) * RowStep;
-                kit.Label(p, "Action" + i, new Vector2(x, y), new Vector2(76, 16), Keys[i].action, TextAnchor.MiddleLeft, MenuKit.SmallSize, MenuKit.DimText);
-                kit.Label(p, "Key" + i, new Vector2(x + 74, y), new Vector2(110, 16), Keys[i].key, TextAnchor.MiddleLeft, MenuKit.SmallSize, MenuKit.TextColor);
+                float y = top - i * step;
+                kit.Label(p, "Action" + i, new Vector2(RowX + 10, y), new Vector2(100, 14), Keys[i].action, TextAnchor.MiddleLeft, MenuKit.SmallSize, MenuKit.DimText);
+                kit.Label(p, "Key" + i, new Vector2(RowX + 120, y), new Vector2(WinW - RowX * 2 - 130, 14), Keys[i].key, TextAnchor.MiddleLeft, MenuKit.SmallSize, MenuKit.TextColor);
             }
         }
     }

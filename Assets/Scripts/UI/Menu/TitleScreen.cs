@@ -76,7 +76,7 @@ namespace AstralKin.GameUI
             kit.OutlinedLabel(root, "Hint", new Vector2(MenuKit.RefWidth - 218, 10), new Vector2(208, 12),
                 "[Enter] 고르기   [Esc] 뒤로", TextAnchor.MiddleRight, MenuKit.SmallSize, MenuKit.Gold);
 
-            message = kit.OutlinedLabel(root, "Message", new Vector2(MenuX, 30), new Vector2(400, 12), "", TextAnchor.MiddleLeft, MenuKit.SmallSize, MenuKit.Gold);
+            message = kit.OutlinedLabel(root, "Message", new Vector2(MenuX, 24), new Vector2(400, 12), "", TextAnchor.MiddleLeft, MenuKit.SmallSize, MenuKit.Gold);
             // 참가 거절·끊김으로 돌아왔으면 이유를 보여 준다.
             if (!string.IsNullOrEmpty(SessionLaunch.TitleMessage))
             {
@@ -123,7 +123,7 @@ namespace AstralKin.GameUI
                 items[i] = b.GetComponent<MenuButtonFx>();
             }
 
-            desc = kit.OutlinedLabel(mainMenu, "Desc", new Vector2(MenuX + 4, MenuTop - MenuStep * (Items.Length - 1) - 32), new Vector2(300, 26), "",
+            desc = kit.OutlinedLabel(mainMenu, "Desc", new Vector2(MenuX + 4, MenuTop - MenuStep * (Items.Length - 1) - 38), new Vector2(300, 26), "",
                 TextAnchor.UpperLeft, MenuKit.SmallSize, MenuKit.LabelText);
             desc.lineSpacing = 1.15f;
             Select(0);
