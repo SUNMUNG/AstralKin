@@ -293,7 +293,8 @@ namespace AstralKin.Meta
             if (theme == null || string.IsNullOrEmpty(theme.displayName)) return "";
             string n = theme.displayName;
             int dot = n.IndexOf('·');
-            return dot > 0 ? n.Substring(0, dot).Trim() : n; // "블랙홀 · 사건의 지평선" → "블랙홀"
+            n = dot > 0 ? n.Substring(0, dot).Trim() : n; // "블랙홀 · 사건의 지평선" → "블랙홀"
+            return n == MetaRules.MapName(map) ? "" : n;   // 맵 이름과 같으면 두 번 쓰지 않는다
         }
 
         /// <summary>위아래로 굴리는 목록. 줄은 VerticalLayout으로 쌓고 글이 길면 줄을 바꾼다.</summary>
@@ -389,12 +390,14 @@ namespace AstralKin.Meta
             for (int m = 1; m <= MetaRules.LastMap; m++)
             {
                 int i = m - 1;
-                var p = new Vector2(16 + (i % 3) * 70, 120 - (i / 3) * 44);
+                float cx = 40 + (i % 3) * 76; // 칸 가운데
+                var p = new Vector2(cx - 12, 124 - (i / 3) * 35);
                 var b = new BossWidget { Map = m };
                 b.Icon = Icon(right, "Boss" + m, p, MapArt(m), MenuKit.Back);
-                var skull = Icon(b.Icon.transform, "Skull", new Vector2(18, 18), Art("Boss"), Warn);
-                skull.rectTransform.sizeDelta = new Vector2(16, 16);
-                b.Name = Label(right, "BossName" + m, p + new Vector2(32, 10), new Vector2(40, 12), MetaRules.MapName(m), TextAnchor.MiddleLeft, Small, MenuKit.DimText);
+                b.Icon.rectTransform.sizeDelta = new Vector2(24, 24); // TEMP: 작게 (그림 32px)
+                var skull = Icon(b.Icon.transform, "Skull", new Vector2(13, 13), Art("Boss"), Warn);
+                skull.rectTransform.sizeDelta = new Vector2(12, 12);
+                b.Name = Label(right, "BossName" + m, new Vector2(cx - 36, p.y - 11), new Vector2(72, 11), MetaRules.MapName(m), TextAnchor.MiddleCenter, Small, MenuKit.DimText);
                 bossCells.Add(b);
             }
             Label(right, "HiddenHead", new Vector2(14, 58), new Vector2(180, 14), "히든 진화", TextAnchor.MiddleLeft, Body, MenuKit.Gold, true);
@@ -409,6 +412,7 @@ namespace AstralKin.Meta
             detailName = Label(detail, "Name", new Vector2(50, 29), new Vector2(544, 14), "", TextAnchor.MiddleLeft, Body, MenuKit.Gold, true);
             detailText = Label(detail, "Text", new Vector2(50, 9), new Vector2(544, 20), "", TextAnchor.MiddleLeft, Small);
             detailText.horizontalOverflow = HorizontalWrapMode.Wrap;
+            detailText.verticalOverflow = VerticalWrapMode.Truncate; // 넘치면 이름 줄을 덮지 않고 자른다
             detailNote = detailText; // 설명 한 줄짜리 칸이라 안내도 같은 줄에 쓴다
         }
 
@@ -472,7 +476,8 @@ namespace AstralKin.Meta
             {
                 int next = openMaps + 1;
                 bool can = MetaSave.CanOpenNextMap(out string reason);
-                nextMapLabel.text = $"{MetaRules.MapName(next)} 열기: {MetaRules.MapName(next - 1)} 보스를 한 번 잡고 {MetaRules.Currency} {MetaRules.MapCost(next)}" +
+                // 값은 버튼에 쓰여 있으니 여기서는 조건만 짧게 쓴다
+                nextMapLabel.text = $"{MetaRules.MapName(next)} 열기: {MetaRules.MapName(next - 1)} 보스 한 번 잡기" +
                                     (can ? "" : $"\n({reason})");
                 nextMapLabel.color = can ? MenuKit.TextColor : MenuKit.DimText;
                 nextMapButton.gameObject.SetActive(true);
@@ -607,7 +612,8 @@ namespace AstralKin.Meta
             {
                 detailName.text = $"{it.displayName}   [{GradeNames[g]}]";
                 detailName.color = MenuKit.Hex(GradeColors[g]);
-                detailText.text = it.SummaryText;
+                // 설명 칸이 두 줄뿐이라 여러 줄 요약을 한 줄로 잇는다
+                detailText.text = (it.SummaryText ?? "").Trim().Replace("\r", "").Replace("\n", " · ");
                 detailText.color = MenuKit.TextColor;
             }
             else
