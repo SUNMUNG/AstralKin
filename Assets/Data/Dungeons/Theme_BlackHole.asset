@@ -253,7 +253,7 @@ MonoBehaviour:
   decals: []
   decalsPerScreen: 0
   moodLighting: 1
-  moodAmbient: {r: 0.58, g: 0.57, b: 0.74, a: 1}
+  moodAmbient: {r: 0.63, g: 0.62, b: 0.8, a: 1}
   moodLightTint: {r: 1, g: 1, b: 1, a: 1}
   moodEmissive: {x: 0.62, y: 0.85}
   moodEmissiveSaturation: 0.3
