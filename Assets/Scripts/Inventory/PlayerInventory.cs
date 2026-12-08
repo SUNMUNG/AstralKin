@@ -497,6 +497,8 @@ namespace AstralKin.Inventory
             b.HeavyIceShardPercent = 0f;
             b.SkillCooldownReductionPercent = b.HeavyRangePercent = b.ExtraHurtInvulnerable = b.DashPiercePercent = 0f;
             b.ExtraDashCharges = 0;
+            b.HeavyDamagePercent = b.HeavyChargeSpeedPercent = b.HeavyFullCritDamagePercent = b.HeavyShockwavePercent = b.HeavyShockwaveRadius = b.HeavyChargeGuardPercent = b.HeavyMirrorPercent = 0f;
+            b.HeavyFullCrit = false;
             foreach (var item in Orbit.ActiveItems())
             {
                 switch (item.special)
@@ -521,6 +523,19 @@ namespace AstralKin.Inventory
                         b.HeavyIceShardCount = Mathf.Max(b.HeavyIceShardCount, Mathf.Max(1, item.specialCount));
                         b.HeavyIceShardPercent += item.specialValue;
                         break;
+                    // 12/8 강공격 강화 아이템
+                    case ItemSpecial.HeavyDamage: b.HeavyDamagePercent += item.specialValue; break;
+                    case ItemSpecial.HeavyChargeSpeed: b.HeavyChargeSpeedPercent += item.specialValue; break;
+                    case ItemSpecial.HeavyFullCrit:
+                        b.HeavyFullCrit = true;
+                        b.HeavyFullCritDamagePercent += item.specialValue;
+                        break;
+                    case ItemSpecial.HeavyShockwave:
+                        b.HeavyShockwavePercent += item.specialValue;
+                        b.HeavyShockwaveRadius = Mathf.Max(b.HeavyShockwaveRadius, item.specialValue2);
+                        break;
+                    case ItemSpecial.HeavyChargeGuard: b.HeavyChargeGuardPercent += item.specialValue; break;
+                    case ItemSpecial.HeavyMirror: b.HeavyMirrorPercent += item.specialValue; break;
                 }
             }
             if (meta)

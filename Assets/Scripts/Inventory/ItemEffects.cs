@@ -312,6 +312,10 @@ namespace AstralKin.Inventory
         public void OnHeavyHit(IReadOnlyList<IDamageable> hit, Vector2 from)
         {
             Syn?.OnHeavyHit();
+            // 12/8 강공격 강화: 맞힌 적 기절, 맞힌 적 하나당 별가루
+            if (Has(ItemSpecial.HeavyStun))
+                foreach (var t in hit) EnemyStatus.Apply(t, EnemyStatus.Kind.Stun, V(ItemSpecial.HeavyStun), 0f, Vector2.zero);
+            if (Has(ItemSpecial.HeavyStardust)) combat.AddStardust(V(ItemSpecial.HeavyStardust) * hit.Count);
             if (!Has(ItemSpecial.HeavyPull)) return;
             foreach (var t in hit) EnemyStatus.Apply(t, EnemyStatus.Kind.Pull, 0.3f, V(ItemSpecial.HeavyPull), from);
         }
