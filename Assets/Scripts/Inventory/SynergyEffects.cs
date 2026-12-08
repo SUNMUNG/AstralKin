@@ -793,7 +793,7 @@ namespace AstralKin.Inventory
 
         void Ring(Vector2 at, float diameter, PlayerCombat.FxColor color)
         {
-            RingBurstVfx.Spawn(at, diameter, PlayerCombat.FxColorOf(color), 0.3f);
+            RingBurstVfx.SpawnItem(at, diameter, PlayerCombat.FxColorOf(color), 0.3f);
             if (combat != null) combat.Broadcast(PlayerCombat.CastKind.ItemRing, at, Vector2.up, diameter, (int)color);
         }
 
