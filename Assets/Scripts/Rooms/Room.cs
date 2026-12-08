@@ -977,6 +977,30 @@ namespace AstralKin.Rooms
                 AddWall(wallsRoot, new Vector2(o.x + o.width / 2f, o.y + o.height / 2f) / PixelsPerUnit, new Vector2(o.width, o.height) / PixelsPerUnit);
         }
 
+        /// <summary>
+        /// 큰 장식물 그림으로 그린 장애물의 충돌을 그림 모양에 맞춘다 (SH 12/8): 네모(장애물 칸) 대신, 그림 너비보다 조금 좁고
+        /// 모서리가 둥근 캡슐로 바꾼다. 줄인 장식물 그림이 64px 네모보다 좁고 아래가 둥글어서 그림 옆에 안 보이는 벽이 있었다.
+        /// 장애물 칸보다 넓어지지는 않는다 (길이 막히지 않게). 모든 PC에서 같은 값으로 부른다 (DungeonSkin). 벽을 다시 만들면 원래 네모로 돌아간다.
+        /// </summary>
+        public void FitObstacleCollider(ObstaclePx o, float artWidthPx)
+        {
+            if (wallsRoot == null) return;
+            Vector2 center = new Vector2(o.x + o.width / 2f, o.y + o.height / 2f) / PixelsPerUnit;
+            Vector2 size = new Vector2(o.width, o.height) / PixelsPerUnit;
+            foreach (var box in wallsRoot.GetComponents<BoxCollider2D>())
+            {
+                if (!box.enabled || (box.offset - center).sqrMagnitude > 0.0001f || (box.size - size).sqrMagnitude > 0.0001f) continue;
+                box.enabled = false;
+                float wPx = Mathf.Clamp(artWidthPx - 8f, o.width * 0.6f, o.width);
+                float hPx = o.height - 4f;
+                var cap = wallsRoot.AddComponent<CapsuleCollider2D>();
+                cap.direction = wPx >= hPx ? CapsuleDirection2D.Horizontal : CapsuleDirection2D.Vertical;
+                cap.offset = center + new Vector2(0f, 2f / PixelsPerUnit);
+                cap.size = new Vector2(wPx, hPx) / PixelsPerUnit;
+                return;
+            }
+        }
+
         /// <summary>벽 한 면. 층 배치의 문 자리는 비워 둔다 (문이 닫히면 문이 막는다).</summary>
         void AddWallSide(GameObject go, Side side)
         {

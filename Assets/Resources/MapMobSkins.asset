@@ -1,0 +1,142 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 16e30131327e45fdb5f7dc1022f8a74b, type: 3}
+  m_Name: MapMobSkins
+  m_EditorClassIdentifier: Assembly-CSharp::AstralKin.Enemies.MapMobSkins
+  maps:
+  - label: 2맵 달의 뒷면
+    floor: 2
+    entries:
+    - role: Melee
+      sprite: {fileID: 21300000, guid: 27f6483536374bac8ef05cf24ee21933, type: 3}
+    - role: Ranged
+      sprite: {fileID: 21300000, guid: b3b563441fb44248b0c93c68cd068d94, type: 3}
+    - role: MossTurtle
+      sprite: {fileID: 21300000, guid: 78bfe6d4825a448cab3631926122c104, type: 3}
+    - role: SporeShroom
+      sprite: {fileID: 21300000, guid: 2c5f6ded3f08406489ff8078ae7e5d39, type: 3}
+    - role: StarDeer
+      sprite: {fileID: 21300000, guid: 5170db8657934a51a45edb57f9074a67, type: 3}
+    - role: ShadowMoth
+      sprite: {fileID: 21300000, guid: 5ef98fb092ee423497d18925dce2c604, type: 3}
+    - role: Elite
+      sprite: {fileID: 21300000, guid: 5ac4ff5c08244861974ec455c89ad33e, type: 3}
+  - label: 3맵 성운 바다
+    floor: 3
+    entries:
+    - role: Melee
+      sprite: {fileID: 21300000, guid: 8d84ec0c45f74d74af75318e87f5c418, type: 3}
+    - role: Ranged
+      sprite: {fileID: 21300000, guid: 6f19c9e3e86d45b7947649c0b93ed7ae, type: 3}
+    - role: MossTurtle
+      sprite: {fileID: 21300000, guid: a6c6d753379e49a08fdfd7e01a89705c, type: 3}
+    - role: SporeShroom
+      sprite: {fileID: 21300000, guid: 6a1008f16507494cb4316803b3f074e5, type: 3}
+    - role: StarDeer
+      sprite: {fileID: 21300000, guid: 62bb5ba221c44474864f2d0e222595e7, type: 3}
+    - role: ShadowMoth
+      sprite: {fileID: 21300000, guid: ea1d2acde4f6475894979661d8ac4bb3, type: 3}
+    - role: Elite
+      sprite: {fileID: 21300000, guid: c4a8ceafc7214e60adc69d4465d16f13, type: 3}
+  - label: 4맵 고리 잔해 지대
+    floor: 4
+    entries:
+    - role: Melee
+      sprite: {fileID: 21300000, guid: a16987894b034bc79a992bb7d1ba4e28, type: 3}
+    - role: Ranged
+      sprite: {fileID: 21300000, guid: 0f509f224d654aa38708969f00750dfd, type: 3}
+    - role: MossTurtle
+      sprite: {fileID: 21300000, guid: 94defa22baa54a58abdb500901952482, type: 3}
+    - role: SporeShroom
+      sprite: {fileID: 21300000, guid: 080f8746ccf047f88c9d84e75294e6f7, type: 3}
+    - role: StarDeer
+      sprite: {fileID: 21300000, guid: cb2508d2792b42f186ac77af332a99ee, type: 3}
+    - role: ShadowMoth
+      sprite: {fileID: 21300000, guid: 3ca9a13369db47dfa3143f65d8592c43, type: 3}
+    - role: Elite
+      sprite: {fileID: 21300000, guid: f05403169d6f4a6aa5ef9c177c587638, type: 3}
+  - label: 5맵 스러지는 별
+    floor: 5
+    entries:
+    - role: Melee
+      sprite: {fileID: 21300000, guid: 85f2350036864b54b7469275079b9564, type: 3}
+    - role: Ranged
+      sprite: {fileID: 21300000, guid: c8512ce88ea6476d8088719f48f8ad7c, type: 3}
+    - role: MossTurtle
+      sprite: {fileID: 21300000, guid: 469c144dc7d449918596f488a35372b6, type: 3}
+    - role: SporeShroom
+      sprite: {fileID: 21300000, guid: a8378d0852ba410cacacbcf57df344a3, type: 3}
+    - role: StarDeer
+      sprite: {fileID: 21300000, guid: 33f27853604e421b81baa797b5d5bb9a, type: 3}
+    - role: ShadowMoth
+      sprite: {fileID: 21300000, guid: f5f8513fc46c4f4186f7bb860b2c1de5, type: 3}
+    - role: Elite
+      sprite: {fileID: 21300000, guid: 831d283ae2d24df2899108c721d2e0c0, type: 3}
+  - label: 블랙홀 (2~5맵 몹을 삼켜진 색으로)
+    floor: 6
+    entries:
+    - role: Melee
+      sprite: {fileID: 21300000, guid: 6de741345ea0497cadf3a33986daf91c, type: 3}
+    - role: Melee
+      sprite: {fileID: 21300000, guid: ccd6120fcfde4f8ca6365cfe294f4d24, type: 3}
+    - role: Melee
+      sprite: {fileID: 21300000, guid: ea20ca0ec5de4171a6c93aa416cd21c5, type: 3}
+    - role: Melee
+      sprite: {fileID: 21300000, guid: fee351fcd4594dbfbddf5ea3b7c17cef, type: 3}
+    - role: Ranged
+      sprite: {fileID: 21300000, guid: 36c6ad8c836c4f51ab5cb2233a1db98b, type: 3}
+    - role: Ranged
+      sprite: {fileID: 21300000, guid: a01cd0cc4d904f96acdf8d237313fcbc, type: 3}
+    - role: Ranged
+      sprite: {fileID: 21300000, guid: ba699dcf66a84612aac0f8ab03d6676c, type: 3}
+    - role: Ranged
+      sprite: {fileID: 21300000, guid: 7b24a036c73a42658263558bc8627b37, type: 3}
+    - role: MossTurtle
+      sprite: {fileID: 21300000, guid: 4f38f9f0d2b847dd969aca19ed11cc6f, type: 3}
+    - role: MossTurtle
+      sprite: {fileID: 21300000, guid: 48a4975031f848e9bd51271fac19f5da, type: 3}
+    - role: MossTurtle
+      sprite: {fileID: 21300000, guid: 01bfcd3ed8bd472f989b481a1700e22e, type: 3}
+    - role: MossTurtle
+      sprite: {fileID: 21300000, guid: 0d1c42d63790477b97f44287d81725df, type: 3}
+    - role: SporeShroom
+      sprite: {fileID: 21300000, guid: 636483ef4f204e55aa6fc703a0bef75b, type: 3}
+    - role: SporeShroom
+      sprite: {fileID: 21300000, guid: 884f444a70664ff4b2a650a3a1b5ad40, type: 3}
+    - role: SporeShroom
+      sprite: {fileID: 21300000, guid: 354b5f0d603e42ea803dfa013c6102c7, type: 3}
+    - role: SporeShroom
+      sprite: {fileID: 21300000, guid: 3437bc79d4f14acdb3b9d7318136f4e9, type: 3}
+    - role: StarDeer
+      sprite: {fileID: 21300000, guid: 55066b0f496941fdac2226343379e3f1, type: 3}
+    - role: StarDeer
+      sprite: {fileID: 21300000, guid: fbf2082823a542d4ad5d1f4d11253db0, type: 3}
+    - role: StarDeer
+      sprite: {fileID: 21300000, guid: 4f59c2631ebf416996ea12ff66bdaf4f, type: 3}
+    - role: StarDeer
+      sprite: {fileID: 21300000, guid: 78d1aa5add4345dfa3da5dc1d3081999, type: 3}
+    - role: ShadowMoth
+      sprite: {fileID: 21300000, guid: 1325bb2fdda248d2a0e97ef0d7f089bb, type: 3}
+    - role: ShadowMoth
+      sprite: {fileID: 21300000, guid: a26d0ed11a9a44ee80fcaef61940c535, type: 3}
+    - role: ShadowMoth
+      sprite: {fileID: 21300000, guid: d698ec44821a4d71852f81cefbc24499, type: 3}
+    - role: ShadowMoth
+      sprite: {fileID: 21300000, guid: c183be7923594a1ba6a07c58fd789f7e, type: 3}
+    - role: Elite
+      sprite: {fileID: 21300000, guid: f302414a766d4259a4f26519d7b2c70a, type: 3}
+    - role: Elite
+      sprite: {fileID: 21300000, guid: c50b6849e8a04e5490ff715ade290cc9, type: 3}
+    - role: Elite
+      sprite: {fileID: 21300000, guid: a3115be692c4458b84504e20e9f6a60a, type: 3}
+    - role: Elite
+      sprite: {fileID: 21300000, guid: dbcb891fc86a420085d6140ddd5eff8f, type: 3}

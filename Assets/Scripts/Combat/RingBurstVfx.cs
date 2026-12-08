@@ -29,6 +29,18 @@ namespace AstralKin.Combat
             return v;
         }
 
+        /// <summary>
+        /// 아이템 효과의 퍼지는 고리 (12/8 그림: ItemFxArt 고리 A '이중 고리', 색은 아이템 색에 가장 가까운 벌).
+        /// 그림이 없으면 예전 임시 고리. life는 임시 고리일 때만 쓴다 (그림은 0.375초).
+        /// </summary>
+        public static void SpawnItem(Vector2 position, float diameter, Color color, float life)
+        {
+            var sheet = ItemFxArt.Ring(color);
+            float a = color.a > 0f ? Mathf.Min(1f, color.a / 0.85f) : 0f;
+            if (ItemFxArt.Play(sheet, position, sheet.ScaleFor(diameter), new Color(1f, 1f, 1f, a), 5000) == null)
+                Spawn(position, diameter, color, life);
+        }
+
         void Update()
         {
             time += Time.deltaTime;

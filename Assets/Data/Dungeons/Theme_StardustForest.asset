@@ -144,68 +144,115 @@ MonoBehaviour:
     glow: {r: 1, g: 0.85, b: 0.5, a: 0.084}
     glowRadius: 0.7
     glowOffset: {x: 0, y: 0.6}
+    light: {r: 1, g: 0.9, b: 0.9, a: 0.63}
+    lightRadius: 3
+    lightOffset: {x: -0.03, y: 1.04}
   - sprite: {fileID: 21300000, guid: 343c5f9c35d1bf4b204bbf246fa1a19c, type: 3}
     glow: {r: 0, g: 0, b: 0, a: 0}
     glowRadius: 1.0
     glowOffset: {x: 0, y: 0.3}
+    light: {r: 0, g: 0, b: 0, a: 0}
+    lightRadius: 4
+    lightOffset: {x: 0, y: 0.8}
   - sprite: {fileID: 21300000, guid: 9815a65add4674b96088819c3d10c058, type: 3}
     glow: {r: 1, g: 0.78, b: 0.43, a: 0.156}
     glowRadius: 0.9
     glowOffset: {x: 0.15, y: 1.1}
+    light: {r: 1, g: 0.89, b: 0.72, a: 0.7}
+    lightRadius: 3.1
+    lightOffset: {x: 0.23, y: 1.02}
   - sprite: {fileID: 21300000, guid: 43f6bc7b7cd0064cfbad5b25a5e89027, type: 3}
     glow: {r: 0, g: 0, b: 0, a: 0}
     glowRadius: 1.0
     glowOffset: {x: 0, y: 0.3}
+    light: {r: 0, g: 0, b: 0, a: 0}
+    lightRadius: 4
+    lightOffset: {x: 0, y: 0.8}
   - sprite: {fileID: 21300000, guid: f9b2f089b8f8d5e1cc2bb516a34e49c0, type: 3}
     glow: {r: 1, g: 0.95, b: 0.8, a: 0.084}
     glowRadius: 0.8
     glowOffset: {x: 0, y: 0.4}
+    light: {r: 1, g: 0.89, b: 0.72, a: 0.7}
+    lightRadius: 3.1
+    lightOffset: {x: -0.01, y: 0.77}
   midPropsPerScreen: 4
   landmarks:
   - sprite: {fileID: 21300000, guid: 24919a8d2502f9cab37bc348ee6e708c, type: 3}
     glow: {r: 0.47, g: 0.82, b: 1, a: 0.132}
     glowRadius: 1.6
     glowOffset: {x: 0, y: 1.0}
+    light: {r: 0.62, g: 0.89, b: 1, a: 1}
+    lightRadius: 5.3
+    lightOffset: {x: -0.05, y: 1.61}
   - sprite: {fileID: 21300000, guid: 4ca564d74f811c2c54296609a57d26a5, type: 3}
     glow: {r: 0.47, g: 0.82, b: 1, a: 0.072}
     glowRadius: 1.2
     glowOffset: {x: 0, y: 1.2}
+    light: {r: 0.77, g: 0.89, b: 1, a: 0.81}
+    lightRadius: 5.1
+    lightOffset: {x: -0.1, y: 1.93}
   - sprite: {fileID: 21300000, guid: 9b73968414d2647f065e28e21576139a, type: 3}
     glow: {r: 0, g: 0, b: 0, a: 0}
     glowRadius: 1.0
     glowOffset: {x: 0, y: 0.3}
+    light: {r: 0.73, g: 0.66, b: 1, a: 0.61}
+    lightRadius: 4.8
+    lightOffset: {x: -0.08, y: 1.55}
   - sprite: {fileID: 21300000, guid: f9b424d451a160e0ceb11b9097af9811, type: 3}
     glow: {r: 0.47, g: 0.82, b: 1, a: 0.132}
     glowRadius: 1.8
     glowOffset: {x: 0, y: 0.8}
+    light: {r: 0.66, g: 0.91, b: 1, a: 1}
+    lightRadius: 5.3
+    lightOffset: {x: -0, y: 1.2}
   landmarkObstacleChance: 0.5
   wallHangings:
   - sprite: {fileID: 21300000, guid: a60e07d44a8199f29f2e3ed4478ef375, type: 3}
     glow: {r: 0.47, g: 0.82, b: 1, a: 0.084}
     glowRadius: 0.6
     glowOffset: {x: 0, y: 0.6}
+    light: {r: 0.94, g: 1, b: 0.9, a: 0.56}
+    lightRadius: 3.9
+    lightOffset: {x: 0.08, y: 1.55}
   - sprite: {fileID: 21300000, guid: a83ac7780ddc7528a7840a6540732ecf, type: 3}
     glow: {r: 0, g: 0, b: 0, a: 0}
     glowRadius: 1.0
     glowOffset: {x: 0, y: 0.3}
+    light: {r: 0, g: 0, b: 0, a: 0}
+    lightRadius: 4
+    lightOffset: {x: 0, y: 0.8}
   - sprite: {fileID: 21300000, guid: ee4121541818e847a252ff80d5c9a593, type: 3}
     glow: {r: 1, g: 0.78, b: 0.43, a: 0.156}
     glowRadius: 0.9
     glowOffset: {x: 0, y: 0.4}
+    light: {r: 1, g: 0.83, b: 0.57, a: 1}
+    lightRadius: 4.4
+    lightOffset: {x: -0.01, y: 0.82}
   - sprite: {fileID: 21300000, guid: 1b8bf967f3aaa15c9e9178d2cb6bb088, type: 3}
     glow: {r: 0.4, g: 0.9, b: 0.85, a: 0.06}
     glowRadius: 0.7
     glowOffset: {x: 0, y: 0.6}
+    light: {r: 0, g: 0, b: 0, a: 0}
+    lightRadius: 4
+    lightOffset: {x: 0, y: 0.8}
   - sprite: {fileID: 21300000, guid: 07467bcc19d9d27f2b4d6d7e92ec259c, type: 3}
     glow: {r: 0.6, g: 0.55, b: 1, a: 0.072}
     glowRadius: 0.6
     glowOffset: {x: 0, y: 0.8}
+    light: {r: 0.58, g: 0.86, b: 1, a: 1}
+    lightRadius: 4.4
+    lightOffset: {x: 0.02, y: 1.36}
   wallHangingsPerScreen: 4
   decals:
   - {fileID: 21300000, guid: aa30b1df1f481b3e5c8de2b43848e7e8, type: 3}
   - {fileID: 21300000, guid: ddb06ce10300eb40b496033983d02e42, type: 3}
   - {fileID: 21300000, guid: 64654f40a353d1c1f16eae78d06d540d, type: 3}
   decalsPerScreen: 2
+  moodLighting: 1
+  moodAmbient: {r: 0.57, g: 0.6, b: 0.72, a: 1}
+  moodLightTint: {r: 1, g: 1, b: 1, a: 1}
+  moodEmissive: {x: 0.62, y: 0.85}
+  moodEmissiveSaturation: 0.2
   motesPerScreen: 8
   moteColor: {r: 0.85, g: 1, b: 0.6, a: 0.9}
   moteDrift: 0.25
