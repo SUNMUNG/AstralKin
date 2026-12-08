@@ -118,8 +118,8 @@ namespace AstralKin.Player
         [Header("스타더스트 (Q·E가 쓰는 자원, NK 12/1)")]
         [Tooltip("TEMP: 스타더스트 최대치 (미정이라 임시값)")]
         public float stardustMax = 100f;
-        [Tooltip("TEMP: 초당 차는 양 (미정이라 임시값)")]
-        public float stardustRegen = 5f;
+        [Tooltip("TEMP: 초당 차는 양 (미정이라 임시값). 12/8 NK 요청으로 5 → 1로 크게 낮췄다 (Q는 약 20초, E는 약 25초에 한 번)")]
+        public float stardustRegen = 1f;
         [Tooltip("TEMP: Q 한 번에 드는 양 (미정이라 임시값). 모자라면 Q가 나가지 않는다")]
         public float qStardustCost = 20f;
         [Tooltip("TEMP: E 한 번에 드는 양 (미정이라 임시값). 모자라면 E가 나가지 않는다")]
