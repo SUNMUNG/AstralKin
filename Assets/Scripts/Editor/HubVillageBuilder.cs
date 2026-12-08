@@ -136,8 +136,8 @@ namespace AstralKin.EditorTools
             P("Hub_Bush", 38.4f, 11.8f, 30, 10),
             P("Hub_Rocks", 46.2f, 10.8f, 32, 12),
             P("Hub_Crystals", 24.6f, 2.4f, 26, 10),
-            P("Hub_Crystals", 9.4f, 3.2f, 26, 10),
-            P("Hub_Crystals", 36.6f, 29.2f, 26, 10),
+            P("Hub_Crystals", 11.6f, 4.8f, 26, 10),
+            P("Hub_Crystals", 40.2f, 28.8f, 26, 10),
             D("Hub_Flowers", 43f, 9.8f),
             D("Hub_Flowers", 8.6f, 28f),
         };
