@@ -51,6 +51,8 @@ namespace AstralKin.Rooms
             return false;
         }
 
+        readonly Material moodProps; // 분위기 조명 재질 (조명을 안 쓰는 테마면 null)
+
         static Sprite glowSprite, shadowSprite;
 
         public RoomDressing(DungeonSkin skin, DungeonTheme theme, Transform layer, int w, int h, int seed, Func<int, int, bool> blocked)
@@ -62,6 +64,7 @@ namespace AstralKin.Rooms
             rng = new System.Random(seed ^ 0x6d2f);
             doorSpots = skin.DoorSpotsPx(w, h);
             room = skin.Room;
+            moodProps = MoodLighting.MaterialFor(theme, false);
             parent = new GameObject("Dressing").transform;
             parent.SetParent(layer, false);
         }
@@ -98,7 +101,23 @@ namespace AstralKin.Rooms
             return sr;
         }
 
+        /// <summary>방 꾸미기 그림 하나 (장식물, 벽 장식, 바닥 무늬, 소품). 분위기 조명을 받는다. 빛·그림자 그림은 Put을 바로 쓴다.</summary>
+        SpriteRenderer PutArt(Sprite sprite, float x, float y, int order, bool flip)
+        {
+            var sr = Put(sprite.name, sprite, x, y, order, flip);
+            if (moodProps != null) sr.sharedMaterial = moodProps;
+            return sr;
+        }
+
         static int OrderAt(Transform t) => Mathf.RoundToInt(-t.position.y * T);
+
+        /// <summary>분위기 조명: 빛나는 소품 자리에 빛을 붙인다 (그림의 빛나는 부분 한가운데). x, y는 그림 발밑.</summary>
+        void MoodLightAt(DungeonTheme.DressingItem item, float x, float y, bool flip)
+        {
+            if (item.light.a <= 0f || item.lightRadius <= 0f) return;
+            float ox = item.lightOffset.x * T * (flip ? -1 : 1), oy = item.lightOffset.y * T;
+            MoodLighting.AddLight(parent, Local(x + ox, y + oy), theme, item.light, item.lightRadius);
+        }
 
         void Glow(DungeonTheme.DressingItem item, float x, float y, bool flip)
         {
@@ -202,11 +221,12 @@ namespace AstralKin.Rooms
                 if (item.sprite == null) continue;
                 float x = w / 2f + o.x + o.width / 2f, y = h / 2f + o.y;
                 bool flip = rng.Next(2) == 0;
-                var sr = Put(item.sprite.name, item.sprite, x, y - 2, 0, flip);
+                var sr = PutArt(item.sprite, x, y - 2, 0, flip);
                 sr.sortingOrder = OrderAt(sr.transform);
                 Shadow(item.sprite, x, y - 2, flip);
                 if (room != null) room.FitObstacleCollider(o, item.sprite.rect.width); // 그림 옆 안 보이는 벽 없애기
                 Glow(item, x, y, flip);
+                MoodLightAt(item, x, y - 2, flip);
                 taken.Add(new Vector3(x, y + o.height / 2f, Mathf.Max(o.width, o.height) * 0.6f));
             }
         }
@@ -242,9 +262,10 @@ namespace AstralKin.Rooms
                 // 층 배치 방은 위로 반 칸만 칠하니, 그림 머리가 그 위로 나가지 않게
                 if (y + item.sprite.rect.height > -T / 2 + T * ny) continue;
                 bool flip = rng.Next(2) == 0;
-                var sr = Put(item.sprite.name, item.sprite, x, y, 0, flip);
+                var sr = PutArt(item.sprite, x, y, 0, flip);
                 sr.sortingOrder = OrderAt(sr.transform);
                 Glow(item, x, y, flip);
+                MoodLightAt(item, x, y, flip);
                 used.Add(s);
             }
         }
@@ -263,7 +284,7 @@ namespace AstralKin.Rooms
                 int hw = sw / 2 - 4, hh = sh / 2 - 4;
                 if (blocked(x - hw, y - hh) || blocked(x + hw, y - hh) || blocked(x - hw, y + hh) || blocked(x + hw, y + hh) || blocked(x, y)) continue;
                 if (NearDoor(x, y) || Overlaps(x, y, sw * 0.5f)) continue;
-                Put(sp.name, sp, x, y, OrderDecal, rng.Next(2) == 0);
+                PutArt(sp, x, y, OrderDecal, rng.Next(2) == 0);
                 taken.Add(new Vector3(x, y, sw * 0.4f));
                 n++;
             }
@@ -286,10 +307,11 @@ namespace AstralKin.Rooms
                 bool anchored = NearBlocked(blocked, x, y, T * 3 / 2) || NearAnchor(x, y, sw * 0.9f);
                 if (!anchored && rng.NextDouble() < 0.9) continue;
                 bool flip = rng.Next(2) == 0;
-                var sr = Put(item.sprite.name, item.sprite, x, y, 0, flip);
+                var sr = PutArt(item.sprite, x, y, 0, flip);
                 sr.sortingOrder = OrderAt(sr.transform);
                 Shadow(item.sprite, x, y, flip);
                 Glow(item, x, y, flip);
+                MoodLightAt(item, x, y, flip);
                 taken.Add(new Vector3(x, y, sw * 0.6f));
                 n++;
             }
