@@ -56,3 +56,4 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 273450b8a6f63684580766b8edc2c3a2, type: 3}
   - {fileID: 21300000, guid: 577700410b7b9bc49bca9a91e59bf81c, type: 3}
   - {fileID: 21300000, guid: 0d6e3f5b29341ae4996e927592eecb0f, type: 3}
+  gateLockSprite: {fileID: 21300000, guid: 2d9e32678c96489e9126eab54d0e9c16, type: 3}
