@@ -12,7 +12,7 @@ namespace AstralKin.GameUI
     /// 위치는 모두 부모의 왼쪽 아래 기준이다.
     /// 12/8: 'C 금빛 장식' 스타일. 글꼴은 HUD와 같은 갈무리(UiFont), 그림은 늘리지 않고 9-slice로 픽셀 그대로 그린다.
     /// </summary>
-    public class MenuKit
+    public partial class MenuKit
     {
         public const int RefWidth = 640;
         public const int RefHeight = 360;
@@ -189,7 +189,7 @@ namespace AstralKin.GameUI
             t.horizontalOverflow = HorizontalWrapMode.Overflow;
             t.verticalOverflow = VerticalWrapMode.Overflow;
             t.raycastTarget = false;
-            t.text = text;
+            t.text = Loc.T(text); // 12/8: 영어를 골랐으면 표에 있는 글은 영어로
             var shadow = t.gameObject.AddComponent<Shadow>();
             shadow.effectColor = Frame;
             shadow.effectDistance = new Vector2(0, -1);

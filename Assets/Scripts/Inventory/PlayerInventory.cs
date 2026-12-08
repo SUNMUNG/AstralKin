@@ -402,7 +402,7 @@ namespace AstralKin.Inventory
             return i >= 0 && i < axisBoost.Length ? axisBoost[i] : 0f;
         }
 
-        /// <summary>진화할 때 고른 바퀴살의 축 효과를 키운다 (Q12: +25%, 히든 진화는 +50%).</summary>
+        /// <summary>그 바퀴살의 축 효과를 키운다. 12/8 NK: 진화 뒤 줄기 강화 고르기를 없애서 지금은 부르는 곳이 없다 (나중에 쓸 수 있게 남겨 둔다).</summary>
         public void AddAxisBoost(OrbitAxis axis, float percent)
         {
             int i = (int)axis;
@@ -412,7 +412,7 @@ namespace AstralKin.Inventory
             Changed?.Invoke();
         }
 
-        /// <summary>특수 시너지의 지금 단계 (0 = 없음, 2~5). synergy는 시너지 번호 (0 별 … 5 공허).</summary>
+        /// <summary>특수 시너지의 지금 단계 (0 = 없음, 2~9). synergy는 시너지 번호 (0 별 … 5 공허).</summary>
         public int SynergyTier(int synergy) => Orbit.SynergyTier(synergy);
 
         void Recalculate()

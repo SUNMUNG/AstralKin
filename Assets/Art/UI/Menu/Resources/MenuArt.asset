@@ -29,6 +29,31 @@ MonoBehaviour:
   checkOff: {fileID: 21300000, guid: 4a1f6937250b4c7f80e51efd592c9a30, type: 3}
   checkOn: {fileID: 21300000, guid: 1d709077a74a4b20a958f9ca97bd7efd, type: 3}
   field: {fileID: 21300000, guid: 7051abf2163344d3b7602f736db4d8bf, type: 3}
+  slot: {fileID: 21300000, guid: bb92c5c04510479a992ae484003bd9fa, type: 3}
+  slotOn: {fileID: 21300000, guid: 35b37151947b4b63a988f059d5815f42, type: 3}
+  slotEmpty: {fileID: 21300000, guid: e5aed2367c864840a1ef528a832ad726, type: 3}
+  slotGate: {fileID: 21300000, guid: e7344c3da6654f83a7261b1466f819f7, type: 3}
+  plate: {fileID: 21300000, guid: 391909be0ec04898b47e8efefbc733cb, type: 3}
+  platePlain: {fileID: 21300000, guid: d0391ce32ba044288d8e8c6ed11644e3, type: 3}
+  toast: {fileID: 21300000, guid: 43f328bb03424c14b2055198462d0fa1, type: 3}
+  key: {fileID: 21300000, guid: f6ada8f667894be890aa8ba86e55c5d7, type: 3}
+  synergyIcons:
+  - {fileID: 21300000, guid: 8c7b5e4ae06d46efaf2580c041eae053, type: 3}
+  - {fileID: 21300000, guid: b979d6c00e2041acb39c4dc991c8a241, type: 3}
+  - {fileID: 21300000, guid: e37444c8f9494cb3b60cfd0524eb521a, type: 3}
+  - {fileID: 21300000, guid: 54aadf97d8204ee8a07e90fb43cbb31f, type: 3}
+  - {fileID: 21300000, guid: b36be7be5c5c4ee3976cc44d1a4f80d4, type: 3}
+  - {fileID: 21300000, guid: 47fc217104fc4d08a41735919b4c7081, type: 3}
+  spokeIcons:
+  - {fileID: 21300000, guid: eaca8dfcb21f49b7942da0a1e60a7722, type: 3}
+  - {fileID: 21300000, guid: f317e9449ad54016a95f52005a87ecd4, type: 3}
+  - {fileID: 21300000, guid: 981df29d193c4f90baac63ef38aeee72, type: 3}
+  - {fileID: 21300000, guid: 40e72991c26a42d68ef6b88308e49ccd, type: 3}
+  - {fileID: 21300000, guid: 0a390213c7304797b26e4b484dda2cb8, type: 3}
+  - {fileID: 21300000, guid: 1017e016faa4445aafec7af281afd060, type: 3}
+  coinIcon: {fileID: 21300000, guid: 519ace4c6dfd437d9cab84d52d92698a, type: 3}
+  starlightIcon: {fileID: 21300000, guid: c3c04cc539b148b49a8a5450a684abeb, type: 3}
+  hereIcon: {fileID: 21300000, guid: 60d7d4ffac2248448e625e5be5e4c779, type: 3}
   spark: {fileID: 21300000, guid: afbe6f1a9b8a4f498f90e76a544b0984, type: 3}
   sparkSmall: {fileID: 21300000, guid: e6d29464c7ef46609c162f78166fc664, type: 3}
   gem: {fileID: 21300000, guid: 3a68fdbcb93f4a62aa8ed39785405f6a, type: 3}

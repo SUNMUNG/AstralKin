@@ -387,7 +387,7 @@ namespace AstralKin.TestSH
                 if (item == null || !item.IsOrbitItem) continue;
                 if (item.CanAwaken && inv.PlaceFromStash(i, OrbitRing.Core, 0)) continue;
                 for (int tries = 0; tries < 40; tries++)
-                    if (inv.PlaceFromStash(i, (OrbitRing)Random.Range(0, OrbitInventory.Rings), Random.Range(0, OrbitInventory.Spokes))) break;
+                    if (PlaceThroughGate_TEMP(inv, i, (OrbitRing)Random.Range(0, OrbitInventory.Rings), Random.Range(0, OrbitInventory.Spokes))) break;
             }
 
             int count = 0;
@@ -400,6 +400,41 @@ namespace AstralKin.TestSH
             if (line == lastOrbitLine) return;
             lastOrbitLine = line;
             Debug.Log("[RunTest] 궤도: " + line);
+        }
+
+        /// <summary>
+        /// TEMP 시험 도구용: 입구 칸 규칙(#86, OrbitConfig.useEntryGate)이 켜져 있어도 이 칸에 넣을 수 있는지.
+        /// 고리를 돌려 이 칸을 입구로 가져올 수 있으면 된다 (빈 칸, 잠기지 않은 줄기, 입구가 있음). 핵과 규칙을 끈 경우는 CanPlace 그대로.
+        /// </summary>
+        public static bool CanPlaceThroughGate_TEMP(OrbitInventory orbit, ItemData item, OrbitRing ring, int spoke)
+        {
+            if (orbit == null) return false;
+            if (ring == OrbitRing.Core || !orbit.UsesEntryGate) return orbit.CanPlace(item, ring, spoke);
+            if (item == null || !item.IsOrbitItem || !orbit.IsUnlocked(ring)) return false;
+            if (spoke < 0 || spoke >= OrbitInventory.Spokes || orbit.IsSpokeLocked(spoke)) return false;
+            return orbit.Get(ring, spoke) == null && orbit.GateSpoke >= 0;
+        }
+
+        /// <summary>
+        /// TEMP 시험 도구용 (-shorbit, BalanceProbe_TEMP): 보관함 아이템을 고른 칸에 넣는다. 입구 칸 규칙이 켜져 있으면
+        /// 고리를 돌려 그 빈 칸을 입구로 가져와 넣고, 같은 만큼 되돌려서 아이템이 고른 줄기에 오게 한다 (다른 아이템도 제자리로 돌아온다).
+        /// 도는 사이에 빙고로 줄기가 잠기면 되돌리지 않는다.
+        /// </summary>
+        public static bool PlaceThroughGate_TEMP(PlayerInventory inv, int stashIndex, OrbitRing ring, int spoke)
+        {
+            if (inv == null || stashIndex < 0 || stashIndex >= inv.Stash.Count) return false;
+            var orbit = inv.Orbit;
+            if (ring == OrbitRing.Core || !orbit.UsesEntryGate) return inv.PlaceFromStash(stashIndex, ring, spoke);
+            if (!CanPlaceThroughGate_TEMP(orbit, inv.Stash[stashIndex], ring, spoke)) return false;
+            var free = orbit.FreeSpokes();
+            int n = free.Count, t = free.IndexOf(spoke), g = free.IndexOf(orbit.GateSpoke);
+            if (t < 0 || g < 0) return false;
+            int steps = ((g - t) % n + n) % n;
+            for (int k = 0; k < steps; k++) orbit.Rotate(ring, +1);
+            bool placed = inv.PlaceFromStash(stashIndex, ring, orbit.GateSpoke);
+            if (orbit.FreeSpokes().Count == n)
+                for (int k = 0; k < steps; k++) orbit.Rotate(ring, -1);
+            return placed;
         }
 
         /// <summary>내가 있는 방이 바뀌면 한 줄 남긴다.</summary>

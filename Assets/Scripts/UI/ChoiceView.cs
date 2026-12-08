@@ -16,15 +16,15 @@ namespace AstralKin.GameUI
     /// - 아이템 보상: RewardChest가 ShowCards로 띄운다.
     /// 카드를 누르거나 숫자 키 1·2·3으로 고른다. 화면은 이 PC에만 뜬다 (각자 고른다).
     /// HUD와 같은 방식: 그림 파일 없이 코드로 uGUI를 만들고, 640×360 기준 픽셀로 놓고 Pixel Perfect Camera와 같은 정수 배율로 키운다.
-    /// TEMP: 모양·색·글꼴은 UI 그림이 나오기 전까지 쓰는 임시 모양.
-    /// TEMP (NK 12/2): 카드·제목 띠는 픽셀랩 그림(Art/UI/Choice)을 쓴다. 그림 칸이 비어 있으면 예전 코드 도형으로 그린다.
+    /// 12/8 SH: 메뉴와 같은 '금빛 장식'으로 바꿨다 (MenuKit). 카드 = 금테 창, 위에 등급 띠·등급/시너지 칩(아이템) 또는 진화 표(진화),
+    /// 가운데 그림 칸, 이름, 점선, 설명, 아래 '고르기' 버튼. 제목은 리본. 예전 픽셀랩 카드 그림(Art/UI/Choice)은 더 쓰지 않는다.
     /// </summary>
     public class ChoiceView : MonoBehaviour, IEvolutionChoiceView
     {
         const int RefWidth = 640;
         const int RefHeight = 360;
         const int CardWidth = 150;
-        const int CardHeight = 176;
+        const int CardHeight = 206;
         const int CardGap = 14;
         const int MaxCards = 3;
 
@@ -42,6 +42,10 @@ namespace AstralKin.GameUI
             public string Badge;
             /// <summary>히든 카드 그림을 쓸지 (히든 진화).</summary>
             public bool Hidden;
+            /// <summary>아이템 카드면 그 아이템 (등급·시너지 칩과 설명을 여기서 읽는다). 진화·줄기 카드는 null.</summary>
+            public AstralKin.Inventory.ItemData Item;
+            /// <summary>줄기 강화 카드면 1~6 (그 바퀴살을 금색으로 그린다). 0 = 아님.</summary>
+            public int Spoke;
         }
 
         /// <summary>자동 시험용: 켜면 화면이 뜨고 0.6초 뒤 무작위 카드를 고른다 (테스트 봇).</summary>
@@ -51,33 +55,18 @@ namespace AstralKin.GameUI
         public static ChoiceView Instance { get; private set; }
 
         [SerializeField] PixelPerfectCamera pixelCamera;
-        [SerializeField] int fontSize = 8;
-
-        [Header("TEMP: 픽셀랩 카드 그림 (Art/UI/Choice, NK 12/2). 비어 있으면 예전처럼 코드 도형으로 그린다")]
-        [Tooltip("보통 카드 (9-slice)")]
-        [SerializeField] Sprite cardSprite;
-        [Tooltip("히든 진화 카드 (9-slice). 비어 있으면 보통 카드 그림을 쓴다")]
-        [SerializeField] Sprite hiddenCardSprite;
-        [Tooltip("제목 띠 (9-slice, 가로만)")]
-        [SerializeField] Sprite bannerSprite;
-
-        static readonly Color Dim = new Color(0.004f, 0.016f, 0.03f, 0.72f);
-        static readonly Color PanelColor = Hex(0x151342);
-        static readonly Color FrameColor = Hex(0x010407);
-        static readonly Color DefaultFrame = Hex(0x7073C7);
-        static readonly Color TitleColor = Hex(0xF6FDFD);
-        static readonly Color TextColor = Hex(0xC0C1DB);
-        static readonly Color BadgeColor = Hex(0xF0BE55);
 
         const int CanvasOrder = 150;
 
         CanvasScaler scaler;
         Canvas canvas;
         RectTransform canvasRect;
-        Font font;
-        Sprite white;
+        MenuKit kit;
         GameObject root;
-        Text headerText;
+        RectTransform rootRect;
+        Image ribbon;
+        Text subText;
+        string headerLabel = "";
         readonly CardWidget[] cards = new CardWidget[MaxCards];
 
         Action<int> onChosen;
@@ -89,18 +78,17 @@ namespace AstralKin.GameUI
         class CardWidget
         {
             public RectTransform Rect;
-            public Image Frame;
-            public Image Preview;
-            public Text Badge, Title, Description, Key;
+            /// <summary>카드마다 내용이 달라서(칩 너비, 그림 크기) 보여 줄 때마다 안을 다시 만든다.</summary>
+            public RectTransform Content;
+            public GameObject Glow;
+            public Button PickButton;
         }
 
         public bool IsOpen => root != null && root.activeSelf;
 
         void Awake()
         {
-            font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            white = Sprite.Create(Texture2D.whiteTexture, new Rect(0, 0, 4, 4), new Vector2(0.5f, 0.5f), 4);
-            white.name = "ChoiceWhite";
+            kit = new MenuKit();
             Build();
             root.SetActive(false);
         }
@@ -109,12 +97,10 @@ namespace AstralKin.GameUI
         {
             Instance = this;
             EvolutionChoiceUI.View = this;
-            AstralKin.Player.EvolutionRoom.Evolved += OnEvolved;
         }
 
         void OnDisable()
         {
-            AstralKin.Player.EvolutionRoom.Evolved -= OnEvolved;
             if (Instance == this) Instance = null;
             if (ReferenceEquals(EvolutionChoiceUI.View, this)) EvolutionChoiceUI.View = null;
         }
@@ -134,7 +120,7 @@ namespace AstralKin.GameUI
                         Description = o.Description,
                         Preview = o.Preview,
                         Tint = o.Tint.a > 0f ? o.Tint : Color.white,
-                        Frame = o.IsHidden ? Hex(0xC683ED) : DefaultFrame,
+                        Frame = o.IsHidden ? Hex(0xC683ED) : Color.clear,
                         Badge = o.IsHidden ? "히든 진화" : "",
                         Hidden = o.IsHidden
                     });
@@ -143,61 +129,7 @@ namespace AstralKin.GameUI
             ShowCards(header == "Hidden Evolution" ? "히든 진화" : header == "Evolution" ? "진화" : header, list, chosen);
         }
 
-        // ---- 진화의 축 강화 (테스트 기획 Q12) ----
-
-        static readonly string[] AxisNames = { "공격 속도", "물리 공격력", "마법 공격력", "방어력", "치명타 확률", "행운" };
-        /// <summary>16-3: 고른 바퀴살의 축 효과 +25%, 히든 진화는 +50%.</summary>
-        const float AxisBoostPercent = 25f, HiddenAxisBoostPercent = 50f;
-
-        void OnEvolved(AstralKin.Player.EvolutionRoom room, AstralKin.Player.PlayerForm who, AstralKin.Player.CharacterForm form)
-        {
-            var me = AstralKin.Player.PlayerMotor.Local;
-            if (me == null || who == null || who.gameObject != me.gameObject || form == null) return;
-            StartCoroutine(AxisChoiceAfter(who, form));
-        }
-
-        /// <summary>
-        /// 진화 연출이 끝나면 바퀴살 하나를 골라 그 축 효과를 키운다.
-        /// TEMP: 카드가 3장까지라 여섯 축 중 무작위 3개를 보여 준다. 궤도 화면에서 바퀴살을 직접 고르는 방식은 UI를 만들 때 바꾼다.
-        /// </summary>
-        System.Collections.IEnumerator AxisChoiceAfter(AstralKin.Player.PlayerForm who, AstralKin.Player.CharacterForm form)
-        {
-            yield return new WaitForSeconds(who.EvolveEffectTime + 0.15f);
-            while (IsOpen) yield return null;
-            var inventory = who != null ? who.GetComponent<AstralKin.Inventory.PlayerInventory>() : null;
-            var motor = who != null ? who.GetComponent<AstralKin.Player.PlayerMotor>() : null;
-            if (inventory == null || motor == null) yield break;
-
-            float boost = form.isHidden ? HiddenAxisBoostPercent : AxisBoostPercent;
-            var axes = new List<int> { 0, 1, 2, 3, 4, 5 };
-            for (int i = axes.Count - 1; i > 0; i--)
-            {
-                int j = UnityEngine.Random.Range(0, i + 1);
-                (axes[i], axes[j]) = (axes[j], axes[i]);
-            }
-            axes.RemoveRange(MaxCards, axes.Count - MaxCards);
-            var list = new List<Card>();
-            foreach (int a in axes)
-            {
-                float now = inventory.AxisBoost((AstralKin.Inventory.OrbitAxis)a);
-                list.Add(new Card
-                {
-                    Title = $"{AxisNames[a]} 줄기",
-                    Description = $"이 바퀴살의 축 효과 +{boost:0}%\n지금 +{now:0}%",
-                    Tint = Hex(0xF0BE55),
-                    Frame = DefaultFrame,
-                    Badge = "줄기 강화"
-                });
-            }
-            motor.InputEnabled = false;
-            ShowCards($"{form.displayName}: 키울 줄기를 고르세요", list, index =>
-            {
-                if (motor != null && !motor.IsDowned) motor.InputEnabled = true;
-                if (index < 0 || index >= axes.Count || inventory == null) return;
-                inventory.AddAxisBoost((AstralKin.Inventory.OrbitAxis)axes[index], boost);
-                Notice.Show($"{AxisNames[axes[index]]} 줄기 +{boost:0}%");
-            });
-        }
+        // 진화 뒤 줄기 강화 고르기 (테스트 기획 Q12)는 12/8 NK 결정으로 없앴다. 진화가 끝나면 바로 게임으로 돌아간다.
 
         // ---- 공통 ----
 
@@ -207,7 +139,15 @@ namespace AstralKin.GameUI
             count = Mathf.Min(MaxCards, list != null ? list.Count : 0);
             if (count == 0) { chosen?.Invoke(-1); return; }
             onChosen = chosen;
-            headerText.text = header;
+            headerLabel = header ?? "";
+            // "보물 상자: 아이템 하나를 고르세요" → 리본 "보물 상자", 그 아래 작은 글 "아이템 하나를 고르세요"
+            int colon = headerLabel.IndexOf(": ", StringComparison.Ordinal);
+            string title = colon > 0 ? headerLabel.Substring(0, colon) : headerLabel;
+            string sub = colon > 0 ? headerLabel.Substring(colon + 2) : "";
+            if (ribbon != null) Destroy(ribbon.gameObject);
+            ribbon = kit.Ribbon(rootRect, "HeaderRibbon", RefWidth / 2f, CardY + CardHeight + 22, title);
+            subText.text = sub;
+
             float total = count * CardWidth + (count - 1) * CardGap;
             float x0 = Mathf.Round((RefWidth - total) / 2f);
             for (int i = 0; i < MaxCards; i++)
@@ -217,29 +157,105 @@ namespace AstralKin.GameUI
                 w.Rect.gameObject.SetActive(on);
                 if (!on) continue;
                 var c = list[i];
-                w.Rect.anchoredPosition = new Vector2(x0 + i * (CardWidth + CardGap), RefHeight / 2 - CardHeight / 2 - 8);
-                var frame = c.Frame.a > 0f ? c.Frame : DefaultFrame;
-                if (cardSprite != null)
-                {
-                    // 그림 카드: 히든이면 히든 그림, 아이템 카드는 등급색을 살짝 곱한다 (진화 카드는 그림 그대로)
-                    w.Frame.sprite = c.Hidden && hiddenCardSprite != null ? hiddenCardSprite : cardSprite;
-                    w.Frame.color = c.Hidden || frame == DefaultFrame ? Color.white : Color.Lerp(Color.white, frame, CardTintAmount);
-                }
-                else w.Frame.color = frame;
-                w.Preview.sprite = c.Preview != null ? c.Preview : white;
-                w.Preview.color = c.Preview != null ? (c.Tint.a > 0f ? c.Tint : Color.white) : (c.Tint.a > 0f ? c.Tint : frame);
-                w.Preview.preserveAspect = true;
-                w.Badge.text = c.Badge ?? "";
-                w.Title.text = c.Title ?? "";
                 titles[i] = c.Title ?? "";
-                w.Description.text = c.Description ?? "";
-                w.Key.text = cardSprite != null ? $"{i + 1}" : $"[{i + 1}]";
+                w.Rect.anchoredPosition = new Vector2(x0 + i * (CardWidth + CardGap), CardY);
+                w.Glow.SetActive(false);
+                FillCard(w, c, i);
             }
             EnsureEventSystem();
             FitToParentCanvas();
             root.SetActive(true);
             shownAt = Time.unscaledTime;
             autoPickAt = shownAt + 0.6f;
+        }
+
+        /// <summary>카드 한 장의 안을 그린다 (위에서부터: 등급 띠, 칩, 그림 칸, 이름, 점선, 설명, 고르기 버튼).</summary>
+        void FillCard(CardWidget w, Card c, int index)
+        {
+            for (int k = w.Content.childCount - 1; k >= 0; k--) Destroy(w.Content.GetChild(k).gameObject);
+            var parent = w.Content;
+            const int W = CardWidth, H = CardHeight;
+            var item = c.Item;
+            float top = H - 10;
+
+            if (c.Hidden)
+            {
+                // 히든 진화: 금테 안쪽에 보라 테를 한 겹 더
+                var hidden = MenuKit.Hex(0x9787C0);
+                kit.Box(parent, "HiddenT", new Vector2(4, H - 5), new Vector2(W - 8, 1), hidden);
+                kit.Box(parent, "HiddenB", new Vector2(4, 4), new Vector2(W - 8, 1), hidden);
+                kit.Box(parent, "HiddenL", new Vector2(4, 4), new Vector2(1, H - 8), hidden);
+                kit.Box(parent, "HiddenR", new Vector2(W - 5, 4), new Vector2(1, H - 8), hidden);
+            }
+
+            if (item != null)
+            {
+                kit.Box(parent, "GradeLine", new Vector2(14, H - 9), new Vector2(W - 28, 2), MenuKit.GradeColor(item));
+                top = H - 26;
+                kit.GradeChip(parent, new Vector2(12, top), item);
+                string synergy = item.SynergyLabel;
+                if (!string.IsNullOrEmpty(synergy))
+                {
+                    var probe = kit.Label(parent, "Probe", Vector2.zero, Vector2.zero, synergy, TextAnchor.MiddleLeft, MenuKit.SmallSize);
+                    float tw = MenuKit.TextWidth(probe) + 6;
+                    Destroy(probe.gameObject);
+                    kit.TagChip(parent, new Vector2(W - 12 - tw, top), synergy, MenuKit.TagColor(item));
+                }
+            }
+            else if (!string.IsNullOrEmpty(c.Badge))
+            {
+                top = H - 26;
+                var badge = kit.Label(parent, "BadgeText", new Vector2(0, top), new Vector2(W, 11), c.Badge, TextAnchor.MiddleCenter, MenuKit.SmallSize, MenuKit.Ink);
+                Destroy(badge.GetComponent<Shadow>());
+                float bw = MenuKit.TextWidth(badge) + 8;
+                var bg = kit.Box(parent, "Badge", new Vector2(Mathf.Round((W - bw) / 2f), top), new Vector2(bw, 11), c.Hidden ? MenuKit.Hex(0x9787C0) : MenuKit.Gold);
+                bg.transform.SetSiblingIndex(badge.transform.GetSiblingIndex());
+            }
+
+            // 그림 칸: 아이템 아이콘(32px)은 44칸, 진화 그림은 원래 크기 + 6 (최대 92칸). 그림은 늘리거나 줄이지 않는다 (픽셀 그대로).
+            float box;
+            if (c.Spoke > 0) box = 60;
+            else if (c.Preview != null) box = Mathf.Clamp(Mathf.Max(c.Preview.rect.width, c.Preview.rect.height) + (c.Item != null ? 12 : 6), 44, 92);
+            else box = 44;
+            float boxY = top - 6 - box;
+            var slot = kit.Slot(parent, "PreviewSlot", new Vector2(Mathf.Round((W - box) / 2f), boxY), new Vector2(box, box), MenuKit.SlotState.Normal);
+            if (c.Spoke > 0) DrawSpokes(slot.rectTransform, box, c.Spoke - 1);
+            else if (c.Preview != null)
+            {
+                var pic = kit.Picture(slot.transform, "Preview", Vector2.zero, c.Preview);
+                var size = c.Preview.rect.size;
+                if (size.x > box - 4 || size.y > box - 4) { float k = (box - 4) / Mathf.Max(size.x, size.y); size *= k; }
+                pic.rectTransform.sizeDelta = size;
+                pic.rectTransform.anchoredPosition = new Vector2(Mathf.Floor((box - size.x) / 2f), Mathf.Floor((box - size.y) / 2f));
+                pic.color = c.Tint.a > 0f ? c.Tint : Color.white;
+                pic.preserveAspect = true;
+            }
+            else if (c.Tint.a > 0f) kit.Box(slot.transform, "Tint", new Vector2(8, 8), new Vector2(box - 16, box - 16), c.Tint);
+
+            float nameY = boxY - 18;
+            var name = kit.Label(parent, "Title", new Vector2(6, nameY), new Vector2(W - 12, 14), c.Title ?? "", TextAnchor.MiddleCenter, MenuKit.FontSize, MenuKit.TextColor, true);
+            FitInWidth(name);
+            kit.DotLine(parent, "Line", new Vector2(14, nameY - 5), W - 28);
+            string desc = item != null ? item.SummaryText : (c.Description ?? "");
+            kit.Para(parent, "Description", new Vector2(14, 36), new Vector2(W - 28, Mathf.Max(12, nameY - 5 - 4 - 36)), desc, MenuKit.SmallSize, MenuKit.LabelText);
+
+            int captured = index;
+            w.PickButton = kit.Button(parent, "Pick", new Vector2(22, 10), new Vector2(W - 44, 20), $"{index + 1}  고르기", () => Choose(captured));
+        }
+
+        /// <summary>줄기 강화 카드: 바퀴살 여섯 개를 점선으로, 고를 줄기만 금색으로.</summary>
+        void DrawSpokes(RectTransform slot, float box, int spoke)
+        {
+            float cx = Mathf.Floor(box / 2f), cy = Mathf.Floor(box / 2f);
+            for (int a = 0; a < 6; a++)
+            {
+                // 궤도 화면과 같은 순서: 0 = 위, 시계 방향으로 60도씩
+                float t = (90f - 60f * a) * Mathf.Deg2Rad;
+                var color = a == spoke ? MenuKit.Gold : MenuKit.LineMid;
+                for (int k = 6; k < box / 2f - 4; k += 2)
+                    kit.Box(slot, "Dot", new Vector2(Mathf.Round(cx + Mathf.Cos(t) * k), Mathf.Round(cy + Mathf.Sin(t) * k)), Vector2.one, color);
+            }
+            kit.Box(slot, "Center", new Vector2(cx - 2, cy - 2), new Vector2(5, 5), MenuKit.Yellow);
         }
 
         public void Hide()
@@ -255,7 +271,7 @@ namespace AstralKin.GameUI
             // 화면이 뜬 바로 그 순간의 클릭(공격 등)으로 골라지지 않게 잠깐 막는다.
             if (Time.unscaledTime - shownAt < 0.2f) return;
             var callback = onChosen;
-            Debug.Log($"[ChoiceView] {headerText.text}: {index + 1}번 고름 ({titles[index]})");
+            Debug.Log($"[ChoiceView] {headerLabel}: {index + 1}번 고름 ({titles[index]})");
             Hide();
             callback?.Invoke(index);
         }
@@ -307,6 +323,9 @@ namespace AstralKin.GameUI
 
         // ---- 만들기 ----
 
+        /// <summary>카드 아래 끝 높이 (게임 픽셀).</summary>
+        const int CardY = (RefHeight - CardHeight) / 2 - 8;
+
         void Build()
         {
             var go = new GameObject("ChoiceCanvas", typeof(RectTransform));
@@ -320,23 +339,15 @@ namespace AstralKin.GameUI
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ConstantPixelSize;
             go.AddComponent<GraphicRaycaster>();
 
-            var rootRect = NewRect("Root", go.transform);
+            rootRect = kit.Rect(go.transform, "Root", Vector2.zero, new Vector2(RefWidth, RefHeight));
             rootRect.anchorMin = rootRect.anchorMax = new Vector2(0.5f, 0.5f);
-            rootRect.sizeDelta = new Vector2(RefWidth, RefHeight);
+            rootRect.pivot = new Vector2(0.5f, 0.5f);
+            rootRect.anchoredPosition = Vector2.zero;
             root = rootRect.gameObject;
 
-            var dim = Box(rootRect, "Dim", new Vector2(-RefWidth, -RefHeight), new Vector2(RefWidth * 3, RefHeight * 3), Dim);
-            dim.raycastTarget = true; // 뒤의 화면이 눌리지 않게
-
-            if (bannerSprite != null)
-            {
-                // 제목 뒤의 띠 (글자보다 먼저 만들어서 뒤에 그린다)
-                var banner = Box(rootRect, "HeaderBanner", new Vector2((RefWidth - BannerWidth) / 2, RefHeight / 2 + CardHeight / 2 - 2), new Vector2(BannerWidth, bannerSprite.rect.height), Color.white);
-                Skin(banner, bannerSprite);
-            }
-            headerText = Label(rootRect, "Header", new Vector2(0, RefHeight / 2 + CardHeight / 2 + 2), new Vector2(RefWidth, 16), TextAnchor.MiddleCenter, fontSize + 4, TitleColor);
-            var hint = Label(rootRect, "Hint", new Vector2(0, RefHeight / 2 - CardHeight / 2 - 30), new Vector2(RefWidth, 12), TextAnchor.MiddleCenter, fontSize, TextColor);
-            hint.text = "카드를 누르거나 숫자 키로 고르세요";
+            kit.Dim(rootRect); // 뒤의 화면이 눌리지 않게
+            subText = kit.Label(rootRect, "Sub", new Vector2(0, CardY + CardHeight + 6), new Vector2(RefWidth, 12), "", TextAnchor.MiddleCenter, MenuKit.SmallSize, MenuKit.LabelText);
+            kit.OutlinedLabel(rootRect, "Hint", new Vector2(0, CardY - 22), new Vector2(RefWidth, 12), "카드를 누르거나 숫자 키로 고르세요", TextAnchor.MiddleCenter, MenuKit.SmallSize, MenuKit.Gold);
 
             for (int i = 0; i < MaxCards; i++) cards[i] = BuildCard(rootRect, i);
         }
@@ -344,119 +355,46 @@ namespace AstralKin.GameUI
         CardWidget BuildCard(RectTransform parent, int index)
         {
             var w = new CardWidget();
-            w.Rect = NewRect("Card" + index, parent);
-            w.Rect.anchorMin = w.Rect.anchorMax = Vector2.zero;
-            w.Rect.pivot = Vector2.zero;
-            w.Rect.sizeDelta = new Vector2(CardWidth, CardHeight);
-
-            bool art = cardSprite != null;
-            w.Frame = Box(w.Rect, "Frame", new Vector2(-2, -2), new Vector2(CardWidth + 4, CardHeight + 4), DefaultFrame);
-            Image back;
-            if (art)
-            {
-                // 픽셀랩 카드: 테두리와 바탕이 한 그림이다
-                Skin(w.Frame, cardSprite);
-                w.Frame.color = Color.white;
-                back = w.Frame;
-            }
-            else
-            {
-                Box(w.Rect, "Outline", new Vector2(-1, -1), new Vector2(CardWidth + 2, CardHeight + 2), FrameColor);
-                back = Box(w.Rect, "Back", Vector2.zero, new Vector2(CardWidth, CardHeight), PanelColor);
-            }
-            back.raycastTarget = true;
-            var button = w.Rect.gameObject.AddComponent<Button>();
-            button.targetGraphic = back;
-            var colors = button.colors;
-            colors.highlightedColor = new Color(1.25f, 1.25f, 1.4f, 1f);
-            colors.pressedColor = new Color(0.8f, 0.8f, 0.9f, 1f);
-            button.colors = colors;
+            w.Rect = kit.Rect(parent, "Card" + index, Vector2.zero, new Vector2(CardWidth, CardHeight));
+            // 마우스를 올린 카드: 바깥 노란 테
+            var glow = kit.Rect(w.Rect, "Glow", new Vector2(-2, -2), new Vector2(CardWidth + 4, CardHeight + 4));
+            kit.Box(glow, "T", new Vector2(0, CardHeight + 3), new Vector2(CardWidth + 4, 1), MenuKit.Yellow);
+            kit.Box(glow, "B", Vector2.zero, new Vector2(CardWidth + 4, 1), MenuKit.Yellow);
+            kit.Box(glow, "L", Vector2.zero, new Vector2(1, CardHeight + 4), MenuKit.Yellow);
+            kit.Box(glow, "R", new Vector2(CardWidth + 3, 0), new Vector2(1, CardHeight + 4), MenuKit.Yellow);
+            w.Glow = glow.gameObject;
+            var win = kit.Window(w.Rect, "Window", Vector2.zero, new Vector2(CardWidth, CardHeight), null);
+            // 카드 어디를 눌러도 고른다
+            var frame = win.GetComponentInChildren<Image>();
+            var button = frame.gameObject.AddComponent<Button>();
+            button.transition = Selectable.Transition.None;
+            button.navigation = new Navigation { mode = Navigation.Mode.None };
             int captured = index;
             button.onClick.AddListener(() => Choose(captured));
-
-            // 그림 카드는 위쪽 장식과 가장자리 테두리를 피해 내용을 조금 안쪽으로 넣는다
-            int top = art ? 6 : 0;      // 위에서 내리는 양
-            int side = art ? 18 : 8;    // 설명 글자 좌우 여백
-            int bottom = art ? 3 : 4;   // 키 번호 높이 (그림 카드는 아래 보석 안에 숫자만 넣는다)
-            w.Preview = Box(w.Rect, "Preview", new Vector2((CardWidth - 64) / 2, CardHeight - 74 - top), new Vector2(64, 64), Color.white);
-            w.Badge = Label(w.Rect, "Badge", new Vector2(0, CardHeight - 88 - top), new Vector2(CardWidth, 12), TextAnchor.MiddleCenter, fontSize, BadgeColor);
-            w.Title = Label(w.Rect, "Title", new Vector2(4, CardHeight - 104 - top), new Vector2(CardWidth - 8, 14), TextAnchor.MiddleCenter, fontSize + 2, TitleColor);
-            int descY = art ? 22 : 20;
-            w.Description = Label(w.Rect, "Description", new Vector2(side, descY), new Vector2(CardWidth - side * 2, CardHeight - 108 - top - descY), TextAnchor.UpperLeft, fontSize, TextColor);
-            w.Description.horizontalOverflow = HorizontalWrapMode.Wrap;
-            // 등급·시너지 줄과 이름이 길면 카드 밖으로 넘쳐 잘렸다 (예: "…· 오로라"). 카드 폭 안에서 글자를 조금 줄여 맞춘다.
-            FitInWidth(w.Badge);
-            FitInWidth(w.Title);
-            w.Key = Label(w.Rect, "Key", new Vector2(0, bottom), new Vector2(CardWidth, 12), TextAnchor.MiddleCenter, fontSize, BadgeColor);
+            w.Content = kit.Rect(w.Rect, "Content", Vector2.zero, new Vector2(CardWidth, CardHeight));
+            var trigger = w.Rect.gameObject.AddComponent<EventTrigger>();
+            AddTrigger(trigger, EventTriggerType.PointerEnter, () => w.Glow.SetActive(true));
+            AddTrigger(trigger, EventTriggerType.PointerExit, () => w.Glow.SetActive(false));
+            w.Glow.SetActive(false);
             return w;
         }
 
-        // ---- 픽셀랩 그림 (NK 12/2) ----
-
-        /// <summary>TEMP: 제목 띠 폭 (게임 픽셀).</summary>
-        const int BannerWidth = 200;
-        /// <summary>TEMP: 아이템 카드에 등급색을 얼마나 곱할지 (0이면 그림 그대로).</summary>
-        const float CardTintAmount = 0.35f;
-
-        /// <summary>9-slice 그림을 입힌다. 그림 1픽셀이 게임 1픽셀이 되게 맞춘다 (캔버스 1유닛 = 게임 1픽셀).</summary>
-        void Skin(Image img, Sprite sprite)
+        static void AddTrigger(EventTrigger trigger, EventTriggerType type, Action action)
         {
-            img.sprite = sprite;
-            img.type = Image.Type.Sliced;
-            float reference = scaler != null ? scaler.referencePixelsPerUnit : 100f;
-            img.pixelsPerUnitMultiplier = reference / Mathf.Max(1f, sprite.pixelsPerUnit);
-        }
-
-        RectTransform NewRect(string name, Transform parent)
-        {
-            var go = new GameObject(name, typeof(RectTransform));
-            go.transform.SetParent(parent, false);
-            return (RectTransform)go.transform;
-        }
-
-        Image Box(RectTransform parent, string name, Vector2 pos, Vector2 size, Color color)
-        {
-            var rt = NewRect(name, parent);
-            rt.anchorMin = rt.anchorMax = Vector2.zero;
-            rt.pivot = Vector2.zero;
-            rt.anchoredPosition = pos;
-            rt.sizeDelta = size;
-            var img = rt.gameObject.AddComponent<Image>();
-            img.sprite = white;
-            img.color = color;
-            img.raycastTarget = false;
-            return img;
+            var entry = new EventTrigger.Entry { eventID = type };
+            entry.callback.AddListener(_ => action());
+            trigger.triggers.Add(entry);
         }
 
         static void FitInWidth(Text t)
         {
             if (t == null) return;
-            t.horizontalOverflow = HorizontalWrapMode.Wrap;
-            t.verticalOverflow = VerticalWrapMode.Truncate;
-            t.resizeTextForBestFit = true;
-            t.resizeTextMaxSize = t.fontSize;
-            t.resizeTextMinSize = Mathf.Max(6, t.fontSize - 3);
-        }
-
-        Text Label(RectTransform parent, string name, Vector2 pos, Vector2 size, TextAnchor anchor, int size_, Color color)
-        {
-            var rt = NewRect(name, parent);
-            rt.anchorMin = rt.anchorMax = Vector2.zero;
-            rt.pivot = Vector2.zero;
-            rt.anchoredPosition = pos;
-            rt.sizeDelta = size;
-            var t = rt.gameObject.AddComponent<Text>();
-            t.font = font;
-            t.fontSize = size_;
-            t.color = color;
-            t.alignment = anchor;
-            t.horizontalOverflow = HorizontalWrapMode.Overflow;
-            t.verticalOverflow = VerticalWrapMode.Overflow;
-            t.raycastTarget = false;
-            var shadow = rt.gameObject.AddComponent<Shadow>();
-            shadow.effectColor = FrameColor;
-            shadow.effectDistance = new Vector2(1, -1);
-            return t;
+            // 이름이 카드보다 길면 12px → 10px로 (그보다 작게는 줄이지 않는다)
+            if (t.preferredWidth > t.rectTransform.sizeDelta.x)
+            {
+                t.font = UiFont.For(UiFont.Small);
+                t.fontSize = UiFont.Small;
+            }
         }
 
         static void EnsureEventSystem()

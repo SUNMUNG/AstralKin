@@ -10,6 +10,9 @@ namespace AstralKin.Inventory
     /// - 패시브 아이템(직업 전용 포함)은 등급과 상관없이 네 고리의 빈 칸 어디에나 넣을 수 있고, 네 고리는 처음(1단)부터 모두 쓸 수 있다.
     /// - 가운데 핵 1칸: 처음부터 열려 있고 등급과 상관없이 패시브 아이템을 넣을 수 있다 (12/2 NK. 예전: 신화 전용, 히든 4단에 열림).
     /// - 넣은 아이템은 뺄 수 없고(상점에서만), 위치는 고리를 돌려서만 바꾼다. 고리는 하나씩 따로 돈다.
+    /// - 입구 칸 (12/8 NK A안): 새 아이템은 각 고리의 입구 칸(기본 맨 위 줄기)으로만 넣는다. 핵은 바로 넣는다.
+    ///   원하는 줄기에 놓으려면 넣기 전후로 고리를 돌린다. 입구 줄기가 잠기면 시계 방향 다음 잠기지 않은 줄기가 입구다.
+    ///   OrbitConfig.useEntryGate를 끄면 예전처럼 아무 빈 칸에나 넣는다.
     ///
     /// 줄기 끝 기본 스탯 (12/2 NK 두 번째 결정, 예전 6축 방식을 되살렸다):
     /// - 바퀴살 번호(0~5)가 곧 축이다: 0 공격 속도, 1 물리 공격력, 2 마법 공격력, 3 방어력, 4 치명타 확률, 5 행운.
@@ -18,13 +21,14 @@ namespace AstralKin.Inventory
     /// - 바퀴살 빙고: 네 고리 칸이 같은 태그면 ×1.2, 핵 칸 태그까지 같으면 ×1.44. 궤도 빙고(한 고리 6칸)는 그 고리 수치 ×1.5.
     ///
     /// 특수 시너지 (별·달·오로라·성운·태양·공허):
-    /// - 줄기 위치와 상관없다. 어느 한 줄기(네 고리 칸 + 핵)에 같은 시너지 아이템이 몇 개 모였는지로 단계가 정해진다.
-    ///   2개 2단, 3개 3단, 4개 4단(= 줄기 빙고), 5개 5단(빙고 + 핵). 1개 이하는 없음.
-    /// - 여러 줄기에 나뉘어 있으면 가장 많이 모인 줄기 하나로 센다 (줄기끼리 더하지 않는다).
+    /// - 12/8 NK: 궤도를 지름 한 줄(마주 보는 두 줄기 4칸 + 4칸 + 핵 = 9칸)로 센다. 한 줄에 같은 시너지 아이템이 몇 개 모였는지가 단계다.
+    ///   2개 2단 … 9개 9단 (한 줄 9칸을 빙고처럼 다 채우면 9단). 1개 이하는 없음. 줄은 셋 (0-3, 1-4, 2-5 줄기).
+    /// - 여러 줄에 나뉘어 있으면 가장 많이 모인 줄 하나로 센다 (줄끼리 더하지 않는다).
+    /// - 효과는 9단이 예전 5단 정도가 되게 너프했다 (SynergyEffects.StageOf).
     /// - 인장(그 캐릭터에게 효과가 있는 직업 전용 아이템)은 어느 시너지로도 센다 (와일드).
     /// - 시너지는 한 번에 하나만 켜진다 (12/4 NK): 처음 2단이 된 시너지가 켜지고, 그 시너지가 꺼질 때까지 나머지는 잠긴다 (ActiveSynergy).
     ///
-    /// 줄기 일반 시너지 (12/8 NK, SpokeSynergies): 줄기마다 하나씩 정해져 있고, 그 줄기 네 고리 칸에 아이템이 2개 이상이면 켜진다.
+    /// 줄기 일반 시너지 (12/8 NK, SpokeSynergies): 줄기마다 하나씩 정해져 있고, 그 줄기 네 고리 칸 + 핵에 아이템이 2개 이상이면 켜진다 (2~5단).
     /// 특수 시너지와 따로 센다 (여섯 줄기 모두 동시에 켜질 수 있다).
     ///
     /// 줄기 잠금 (돌리기 잠금):
@@ -89,21 +93,69 @@ namespace AstralKin.Inventory
         /// <summary>이 줄기가 잠겨 있는지.</summary>
         public bool IsSpokeLocked(int spoke) => spoke >= 0 && spoke < Spokes && locked[spoke];
 
+        // ---- 입구 칸 (12/8 NK A안) ----
+
+        /// <summary>입구 칸 규칙을 쓰는지 (설정이 없으면 켠다).</summary>
+        public bool UsesEntryGate => Config == null || Config.useEntryGate;
+
+        /// <summary>
+        /// 지금 입구가 있는 바퀴살 번호. 설정한 줄기(기본 0, 맨 위)가 잠겨 있으면 시계 방향 다음 잠기지 않은 줄기다.
+        /// 모든 줄기가 잠겨 있으면 -1 (고리 칸에는 넣을 수 없다). 입구 규칙을 끄면 -1.
+        /// </summary>
+        public int GateSpoke
+        {
+            get
+            {
+                if (!UsesEntryGate) return -1;
+                int start = Config != null ? Config.entryGateSpoke : 0;
+                start = ((start % Spokes) + Spokes) % Spokes;
+                for (int k = 0; k < Spokes; k++)
+                {
+                    int s = (start + k) % Spokes;
+                    if (!locked[s]) return s;
+                }
+                return -1;
+            }
+        }
+
+        /// <summary>이 칸이 새 아이템을 넣을 수 있는 입구인지. 입구 규칙을 끄면 모든 칸, 핵은 언제나 입구다.</summary>
+        public bool IsGate(OrbitRing ring, int spoke)
+        {
+            if (ring == OrbitRing.Core || !UsesEntryGate) return true;
+            return spoke == GateSpoke;
+        }
+
         /// <summary>이 아이템을 이 칸에 넣을 수 있는지.</summary>
         public bool CanPlace(ItemData item, OrbitRing ring, int spoke)
         {
             if (item == null || !item.IsOrbitItem || !IsUnlocked(ring)) return false;
             if (spoke < 0 || spoke >= SlotCount(ring)) return false;
             if (slots[(int)ring][spoke] != null) return false;
+            if (!IsGate(ring, spoke)) return false; // 새 아이템은 입구 칸으로만 (12/8 NK A안)
             return true; // 네 고리와 핵 모두 등급과 상관없이 빈 칸이면 된다 (12/2 NK: 핵 신화 전용을 없앴다)
         }
 
-        /// <summary>이 아이템을 넣을 수 있는 칸이 하나라도 있는지.</summary>
+        /// <summary>이 아이템을 지금 바로 넣을 수 있는 칸(입구)이 하나라도 있는지.</summary>
         public bool HasRoomFor(ItemData item)
         {
             for (int r = 0; r < slots.Length; r++)
                 for (int s = 0; s < slots[r].Length; s++)
                     if (CanPlace(item, (OrbitRing)r, s)) return true;
+            return false;
+        }
+
+        /// <summary>
+        /// 고리를 돌리면 이 아이템을 넣을 수 있는지 (입구 칸이 차 있어도 그 고리에 잠기지 않은 빈 칸이 있으면 된다).
+        /// 안내 글에 쓴다.
+        /// </summary>
+        public bool HasRoomAfterRotate(ItemData item)
+        {
+            if (item == null || !item.IsOrbitItem) return false;
+            if (HasRoomFor(item)) return true;
+            if (GateSpoke < 0 || FreeSpokes().Count < 2) return false;
+            for (int r = 0; r < Rings; r++)
+                for (int s = 0; s < Spokes; s++)
+                    if (!locked[s] && slots[r][s] == null) return true;
             return false;
         }
 
@@ -417,8 +469,10 @@ namespace AstralKin.Inventory
         public const int SynergyCount = 6;
         /// <summary>시너지가 몇 개부터 생기는지 (2개 = 2단).</summary>
         public const int MinSynergyTier = 2;
-        /// <summary>가장 높은 단계 (한 줄기 네 고리 + 핵).</summary>
-        public const int MaxSynergyTier = Rings + 1;
+        /// <summary>가장 높은 단계 (지름 한 줄 9칸 = 두 줄기 네 고리씩 + 핵, 12/8 NK).</summary>
+        public const int MaxSynergyTier = Rings * 2 + 1;
+        /// <summary>특수 시너지를 세는 지름 줄 수 (줄 i = i번 줄기와 맞은편 i+3번 줄기).</summary>
+        public const int SynergyLines = Spokes / 2;
 
         /// <summary>시너지 번호(0 별, 1 달, 2 오로라, 3 성운, 4 태양, 5 공허)의 태그.</summary>
         public static ItemTag SynergyOf(int synergy) => (ItemTag)(synergy + 1);
@@ -426,12 +480,17 @@ namespace AstralKin.Inventory
         /// <summary>태그의 시너지 번호 (태그가 없으면 -1).</summary>
         public static int SynergyIndex(ItemTag tag) => tag == ItemTag.None ? -1 : (int)tag - 1;
 
-        /// <summary>한 줄기(네 고리 칸 + 열려 있으면 핵)에 그 시너지로 세는 아이템 수. 효과가 없는 전용 아이템은 세지 않는다.</summary>
-        public int SynergyCountInSpoke(int spoke, ItemTag tag)
+        /// <summary>
+        /// 지름 한 줄(line번 줄기 네 칸 + 맞은편 줄기 네 칸 + 핵 = 9칸)에 그 시너지로 세는 아이템 수. 효과가 없는 전용 아이템은 세지 않는다.
+        /// line은 0~2 (그 이상이면 맞은편 줄기와 같은 줄로 본다).
+        /// </summary>
+        public int SynergyCountInLine(int line, ItemTag tag)
         {
-            if (spoke < 0 || spoke >= Spokes || tag == ItemTag.None) return 0;
+            if (line < 0 || tag == ItemTag.None) return 0;
+            line %= SynergyLines;
+            int opposite = line + SynergyLines;
             int n = 0;
-            for (int r = 0; r < Rings; r++) n += CountsAs(slots[r][spoke], tag);
+            for (int r = 0; r < Rings; r++) n += CountsAs(slots[r][line], tag) + CountsAs(slots[r][opposite], tag);
             if (IsUnlocked(OrbitRing.Core)) n += CountsAs(slots[Rings][0], tag);
             return n;
         }
@@ -442,26 +501,29 @@ namespace AstralKin.Inventory
             return item.IsWildFor(Character) || item.tag == tag ? 1 : 0;
         }
 
-        /// <summary>그 시너지 아이템이 가장 많이 모인 줄기의 개수 (줄기끼리 더하지 않는다).</summary>
+        /// <summary>그 줄기가 들어 있는 지름 줄에서 그 시너지로 세는 아이템 수 (예전 이름, SH 밸런스 봇이 쓴다).</summary>
+        public int SynergyCountInSpoke(int spoke, ItemTag tag) => spoke < 0 || spoke >= Spokes ? 0 : SynergyCountInLine(spoke % SynergyLines, tag);
+
+        /// <summary>그 시너지 아이템이 가장 많이 모인 지름 줄의 개수 (줄끼리 더하지 않는다).</summary>
         public int SynergyItemCount(int synergy) => SynergyItemCount(synergy, out _);
 
-        /// <summary>그 시너지 아이템이 가장 많이 모인 줄기의 개수와 그 줄기 번호 (없으면 -1).</summary>
-        public int SynergyItemCount(int synergy, out int bestSpoke)
+        /// <summary>그 시너지 아이템이 가장 많이 모인 지름 줄의 개수와 그 줄 번호 (0~2, 없으면 -1). 줄 i = i번 줄기와 i+3번 줄기.</summary>
+        public int SynergyItemCount(int synergy, out int bestLine)
         {
             var tag = SynergyOf(synergy);
             int best = 0;
-            bestSpoke = -1;
+            bestLine = -1;
             if (synergy < 0 || synergy >= SynergyCount) return 0;
-            for (int s = 0; s < Spokes; s++)
+            for (int l = 0; l < SynergyLines; l++)
             {
-                int n = SynergyCountInSpoke(s, tag);
-                if (n > best) { best = n; bestSpoke = s; }
+                int n = SynergyCountInLine(l, tag);
+                if (n > best) { best = n; bestLine = l; }
             }
             return best;
         }
 
         /// <summary>
-        /// 그 시너지의 실제 단계 (0 = 없음, 2~5). 켜져 있는 시너지만 효과가 나므로, 효과에는 SynergyTier를 쓴다.
+        /// 그 시너지의 실제 단계 (0 = 없음, 2~9). 켜져 있는 시너지만 효과가 나므로, 효과에는 SynergyTier를 쓴다.
         /// 아이템 수만 보고 잠금은 보지 않는다.
         /// </summary>
         public int RawSynergyTier(int synergy)
@@ -471,7 +533,7 @@ namespace AstralKin.Inventory
         }
 
         /// <summary>
-        /// 그 시너지의 단계 (0 = 없음 또는 잠김, 2~5). synergy는 시너지 번호 (0 별 … 5 공허).
+        /// 그 시너지의 단계 (0 = 없음 또는 잠김, 2~9). synergy는 시너지 번호 (0 별 … 5 공허).
         /// 시너지는 한 번에 하나만 켜진다 (ActiveSynergy). 나머지는 단계가 차 있어도 0이다.
         /// </summary>
         public int SynergyTier(int synergy)
@@ -510,21 +572,26 @@ namespace AstralKin.Inventory
             return active >= 0 && synergy != active;
         }
 
-        /// <summary>그 태그 시너지의 단계 (0 = 없음, 2~5).</summary>
+        /// <summary>그 태그 시너지의 단계 (0 = 없음, 2~9).</summary>
         public int SynergyTier(ItemTag tag) => SynergyTier(SynergyIndex(tag));
 
         // ---- 줄기 일반 시너지 (12/8 NK, SpokeSynergies) ----
 
-        /// <summary>그 줄기 네 고리 칸에 들어 있고 지금 캐릭터에게 효과가 있는 아이템 수 (핵은 세지 않는다).</summary>
+        /// <summary>
+        /// 그 줄기 네 고리 칸 + 핵에 들어 있고 지금 캐릭터에게 효과가 있는 아이템 수 (0~5).
+        /// 12/8 NK "일반 시너지 5단": 핵은 모든 줄기의 다섯째 칸으로 센다.
+        /// </summary>
         public int SpokeItemCount(int spoke)
         {
             if (spoke < 0 || spoke >= Spokes) return 0;
             int n = 0;
             for (int r = 0; r < Rings; r++) if (ActiveAt(r, spoke) != null) n++;
+            var core = slots[Rings][0];
+            if (IsUnlocked(OrbitRing.Core) && core != null && core.WorksFor(Character)) n++;
             return n;
         }
 
-        /// <summary>그 줄기 일반 시너지의 단계 (0 = 꺼짐, 2~4 = 아이템 수). 특수 시너지의 "하나만" 규칙과 상관없다.</summary>
+        /// <summary>그 줄기 일반 시너지의 단계 (0 = 꺼짐, 2~5 = 아이템 수). 특수 시너지의 "하나만" 규칙과 상관없다.</summary>
         public int SpokeSynergyTier(int spoke)
         {
             int n = SpokeItemCount(spoke);

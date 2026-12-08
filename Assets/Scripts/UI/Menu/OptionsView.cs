@@ -11,7 +11,7 @@ namespace AstralKin.GameUI
     /// </summary>
     public class OptionsView
     {
-        const float WinW = 380, WinH = 272; // 갈무리 12px 글자가 들어가게 넓혔다 (12/8). 게임 페이지 7줄(0~6) + 닫기 버튼
+        const float WinW = 380, WinH = 292; // 갈무리 12px 글자가 들어가게 넓혔다 (12/8). 게임 페이지 8줄(0~7, 7 = 언어) + 닫기 버튼
         const float RowStep = 22;
 
         readonly MenuKit kit;
@@ -137,7 +137,7 @@ namespace AstralKin.GameUI
         void FlipMode(Text label)
         {
             GameSettings.SetFullScreen(!GameSettings.FullScreen);
-            label.text = ModeName();
+            label.text = Loc.T(ModeName());
             RefreshWindowSize();
         }
 
@@ -182,7 +182,22 @@ namespace AstralKin.GameUI
             Note(p, 5, "같이 하는 사람의 공격·스킬 이펙트만 옅게 하거나 끈다.");
             Text dmgText = null;
             dmgText = ChoiceRow(p, 6, "피해 숫자", DamageNumbersName(), () => StepDamageNumbers(dmgText, -1), () => StepDamageNumbers(dmgText, 1), out _, out _);
+            // 12/8 SH ⑪: 언어. 바꾸면 다음에 여는 화면부터 바뀐다 (타이틀은 바로 다시 그린다)
+            Text langText = null;
+            langText = ChoiceRow(p, 7, "언어", LanguageName(), () => FlipLanguage(langText), () => FlipLanguage(langText), out _, out _);
         }
+
+        static string LanguageName() => GameSettings.Language == GameSettings.GameLanguage.English ? "English" : "한국어";
+
+        static void FlipLanguage(Text label)
+        {
+            GameSettings.SetLanguage(GameSettings.Language == GameSettings.GameLanguage.English ? GameSettings.GameLanguage.Korean : GameSettings.GameLanguage.English);
+            label.text = LanguageName();
+            LanguageChanged?.Invoke();
+        }
+
+        /// <summary>옵션에서 언어를 바꿨을 때 (타이틀이 듣고 화면을 다시 그린다).</summary>
+        public static event Action LanguageChanged;
 
         static readonly string[] OtherFxNames = { "전부", "줄임", "끔" };
 
@@ -192,7 +207,7 @@ namespace AstralKin.GameUI
         {
             int i = ((int)Combat.OtherPlayerFx.Current + step + OtherFxNames.Length) % OtherFxNames.Length;
             GameSettings.SetOtherPlayerFx((Combat.OtherPlayerFx.Level)i);
-            label.text = OtherFxName();
+            label.text = Loc.T(OtherFxName());
         }
 
         // '내 것만' = 내가 때린 숫자와 내가 맞은 숫자만. 동료 숫자는 '전부'일 때 옅게 보인다.
@@ -204,7 +219,7 @@ namespace AstralKin.GameUI
         {
             int i = ((int)Combat.DamageNumbers.Current + step + DamageNumbersNames.Length) % DamageNumbersNames.Length;
             GameSettings.SetDamageNumbers((Combat.DamageNumbers.Mode)i);
-            label.text = DamageNumbersName();
+            label.text = Loc.T(DamageNumbersName());
         }
 
         static readonly (string action, string key)[] Keys =

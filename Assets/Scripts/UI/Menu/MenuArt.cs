@@ -34,6 +34,26 @@ namespace AstralKin.GameUI
         [Tooltip("켜고 끄기 (켜짐)")] public Sprite checkOn;
         [Tooltip("글 입력 칸 (9-slice)")] public Sprite field;
 
+        [Header("게임 안 화면 (12/8 금빛 장식 2차)")]
+        [Tooltip("아이템 칸 보통 (9-slice, 주황 테)")] public Sprite slot;
+        [Tooltip("아이템 칸 고름 (금테 + 보라)")] public Sprite slotOn;
+        [Tooltip("빈 칸 (어두운 테)")] public Sprite slotEmpty;
+        [Tooltip("궤도 입구 칸 (금테 + 노란 점선)")] public Sprite slotGate;
+        [Tooltip("HUD·작은 판 (9-slice, 보석 점 모서리)")] public Sprite plate;
+        [Tooltip("작은 판, 보석 없음 (이름판·게이지)")] public Sprite platePlain;
+        [Tooltip("알림판·툴팁·문 표시 (깎은 모서리, 9-slice)")] public Sprite toast;
+        [Tooltip("키 모양 (F, 1~4, Q·E·R 글자는 코드가 쓴다)")] public Sprite key;
+
+        [Header("아이콘 12×12 (12/8 SH, 코드로 그린 TEMP. 최종 그림이 나오면 바꿔 끼운다)")]
+        [Tooltip("특수 시너지 순서: 별, 달, 오로라, 성운, 태양, 공허")] public Sprite[] synergyIcons = new Sprite[6];
+        [Tooltip("일반 시너지(줄기) 순서: 혜성, 초신성, 별자리, 중력, 쌍성, 북극성 (줄기 0~5)")] public Sprite[] spokeIcons = new Sprite[6];
+        [Tooltip("판 재화 16×16 (12/8 PixelLab)")] public Sprite coinIcon;
+        [Tooltip("별빛 (영구 화폐) 16×16 (12/8 PixelLab)")] public Sprite starlightIcon;
+        [Tooltip("지도에서 지금 있는 곳")] public Sprite hereIcon;
+
+        public Sprite SynergyIcon(int i) => synergyIcons != null && i >= 0 && i < synergyIcons.Length ? synergyIcons[i] : null;
+        public Sprite SpokeIcon(int i) => spokeIcons != null && i >= 0 && i < spokeIcons.Length ? spokeIcons[i] : null;
+
         [Header("작은 장식 (흰색, 코드에서 색을 입힌다)")]
         [Tooltip("별 반짝이 7×7")] public Sprite spark;
         [Tooltip("별 반짝이 3×3")] public Sprite sparkSmall;

@@ -290,6 +290,9 @@ MonoBehaviour:
   hitFlash: {fileID: 5237362309755937113}
   sprite: {fileID: 7327369168615551387}
   evolveEffectTime: 0.8
+  evolveBackSheet: {fileID: 2800000, guid: 07455b5c4141480db57d503191100874, type: 3}
+  evolveFrontSheet: {fileID: 2800000, guid: a70c1c84e41b4273ad368aa7d03902f5, type: 3}
+  evolveFillShader: {fileID: 4800000, guid: 96116aa8207699c4c90da24fad8fea8b, type: 3}
 --- !u!114 &2816087812128981849
 MonoBehaviour:
   m_ObjectHideFlags: 0
