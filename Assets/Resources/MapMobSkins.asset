@@ -13,6 +13,21 @@ MonoBehaviour:
   m_Name: MapMobSkins
   m_EditorClassIdentifier: Assembly-CSharp::AstralKin.Enemies.MapMobSkins
   maps:
+  - label: 1맵 별가루 숲 (근접 별꽃 꼬마는 원래 모션 그림 그대로)
+    floor: 1
+    entries:
+    - role: Ranged
+      sprite: {fileID: 21300000, guid: 892f37aafa364144a4e4d68967f1607a, type: 3}
+    - role: MossTurtle
+      sprite: {fileID: 21300000, guid: 72ebb0279fe84bd384d560b434f1a620, type: 3}
+    - role: SporeShroom
+      sprite: {fileID: 21300000, guid: f4dfc0fb412a4fe1a3d0cfab5d356fd7, type: 3}
+    - role: StarDeer
+      sprite: {fileID: 21300000, guid: fdc93c25662846f0867a3c8c0f8bd88e, type: 3}
+    - role: ShadowMoth
+      sprite: {fileID: 21300000, guid: 7f8b4983e00e43cabbbc35368e76bdf4, type: 3}
+    - role: Elite
+      sprite: {fileID: 21300000, guid: 3d4888700f1a44a5b8d6627b0c0a6df2, type: 3}
   - label: 2맵 달의 뒷면
     floor: 2
     entries:
@@ -81,7 +96,7 @@ MonoBehaviour:
       sprite: {fileID: 21300000, guid: f5f8513fc46c4f4186f7bb860b2c1de5, type: 3}
     - role: Elite
       sprite: {fileID: 21300000, guid: 831d283ae2d24df2899108c721d2e0c0, type: 3}
-  - label: 블랙홀 (2~5맵 몹을 삼켜진 색으로)
+  - label: 블랙홀 (1~5맵 몹을 삼켜진 색으로)
     floor: 6
     entries:
     - role: Melee
@@ -140,3 +155,15 @@ MonoBehaviour:
       sprite: {fileID: 21300000, guid: a3115be692c4458b84504e20e9f6a60a, type: 3}
     - role: Elite
       sprite: {fileID: 21300000, guid: dbcb891fc86a420085d6140ddd5eff8f, type: 3}
+    - role: Ranged
+      sprite: {fileID: 21300000, guid: 656b94ab0d1c4081a02867ac6b2ac0d6, type: 3}
+    - role: MossTurtle
+      sprite: {fileID: 21300000, guid: f5d9cf9c4d724df7a91a0ae608a513eb, type: 3}
+    - role: SporeShroom
+      sprite: {fileID: 21300000, guid: 8a29db1f71d6484397577e9f3c86117f, type: 3}
+    - role: StarDeer
+      sprite: {fileID: 21300000, guid: b76930282f154bf5a12a36c86e7c8e6f, type: 3}
+    - role: ShadowMoth
+      sprite: {fileID: 21300000, guid: acc8f68ef8b3425f94172c0446dfbb8d, type: 3}
+    - role: Elite
+      sprite: {fileID: 21300000, guid: 5bad7aa01c3c4cfca71b4422d2605e9f, type: 3}
