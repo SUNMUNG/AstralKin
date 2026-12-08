@@ -49,8 +49,8 @@ namespace AstralKin.GameUI
         MenuKit kit;
         GameObject root;
         RectTransform content;
-        Text currencyText, messageText;
-        Image coinIcon;
+        Text messageText;
+        MenuKit.Chip currencyChip;
         readonly Button[] tabButtons = new Button[3];
 
         ShopStation station;
@@ -331,8 +331,7 @@ namespace AstralKin.GameUI
             if (station == null) return;
             inventory = PlayerInventory.Local;
             for (int i = content.childCount - 1; i >= 0; i--) Destroy(content.GetChild(i).gameObject);
-            currencyText.text = $"재화 {RunCurrency.Amount:#,0}";
-            if (coinIcon != null) coinIcon.rectTransform.anchoredPosition = new Vector2(PanelW - 20 - Mathf.Ceil(currencyText.preferredWidth) - 15, PanelH - 47);
+            currencyChip.Set($"{RunCurrency.Amount:#,0}");
             if (slotRoot != null) slotRoot.gameObject.SetActive(tab == Tab.Buy);
             for (int i = 0; i < 3; i++) kit.SetTab(tabButtons[i], (int)tab == i);
             messageText.text = message;
@@ -516,12 +515,8 @@ namespace AstralKin.GameUI
             kit.Dim(rootRect);
             var panel = kit.Window(rootRect, "Panel", new Vector2(PanelX, PanelY), new Vector2(PanelW, PanelH), "상점");
 
-            currencyText = kit.Label(panel, "Currency", new Vector2(PanelW - 220, PanelH - 48), new Vector2(200, 14), "", TextAnchor.MiddleRight, MenuKit.FontSize, MenuKit.Gold, true);
-            if (kit.Art.coinIcon != null)
-            {
-                coinIcon = kit.Box(panel, "CurrencyIcon", new Vector2(PanelW - 34, PanelH - 47), new Vector2(12, 12), Color.white);
-                coinIcon.sprite = kit.Art.coinIcon;
-            }
+            // 12/8 SH: HUD와 같은 재화 판 (탭 줄 오른쪽 끝)
+            currencyChip = kit.CurrencyChip(panel, "Currency", PanelW - 20, PanelH - 49, true, kit.Art.coinIcon, MenuKit.Gold);
             string[] names = { "사기", "빼기", "팔기" };
             const int tabW = 77;
             for (int i = 0; i < 3; i++)

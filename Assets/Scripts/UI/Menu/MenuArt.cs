@@ -47,8 +47,8 @@ namespace AstralKin.GameUI
         [Header("아이콘 12×12 (12/8 SH, 코드로 그린 TEMP. 최종 그림이 나오면 바꿔 끼운다)")]
         [Tooltip("특수 시너지 순서: 별, 달, 오로라, 성운, 태양, 공허")] public Sprite[] synergyIcons = new Sprite[6];
         [Tooltip("일반 시너지(줄기) 순서: 혜성, 초신성, 별자리, 중력, 쌍성, 북극성 (줄기 0~5)")] public Sprite[] spokeIcons = new Sprite[6];
-        [Tooltip("판 재화")] public Sprite coinIcon;
-        [Tooltip("별빛 (영구 화폐)")] public Sprite starlightIcon;
+        [Tooltip("판 재화 16×16 (12/8 PixelLab)")] public Sprite coinIcon;
+        [Tooltip("별빛 (영구 화폐) 16×16 (12/8 PixelLab)")] public Sprite starlightIcon;
         [Tooltip("지도에서 지금 있는 곳")] public Sprite hereIcon;
 
         public Sprite SynergyIcon(int i) => synergyIcons != null && i >= 0 && i < synergyIcons.Length ? synergyIcons[i] : null;

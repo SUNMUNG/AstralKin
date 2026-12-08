@@ -166,7 +166,7 @@ namespace AstralKin.Meta
             var totalText = kit.Label(win, "TotalAmount", new Vector2(Pad, y), new Vector2(inner, 14), $"+{r.TotalStarlight}", TextAnchor.MiddleRight, MenuKit.FontSize, MenuKit.Cyan, true);
             if (kit.Art.starlightIcon != null)
             {
-                var icon = kit.Box(win, "StarlightIcon", new Vector2(WinW - Pad - MenuKit.TextWidth(totalText) - 15, y + 1), new Vector2(12, 12), Color.white);
+                var icon = kit.Box(win, "StarlightIcon", new Vector2(WinW - Pad - MenuKit.TextWidth(totalText) - 19, y - 1), new Vector2(16, 16), Color.white);
                 icon.sprite = kit.Art.starlightIcon;
             }
             y -= 14;
