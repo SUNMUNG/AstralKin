@@ -10,6 +10,9 @@ namespace AstralKin.Inventory
     /// - 패시브 아이템(직업 전용 포함)은 등급과 상관없이 네 고리의 빈 칸 어디에나 넣을 수 있고, 네 고리는 처음(1단)부터 모두 쓸 수 있다.
     /// - 가운데 핵 1칸: 처음부터 열려 있고 등급과 상관없이 패시브 아이템을 넣을 수 있다 (12/2 NK. 예전: 신화 전용, 히든 4단에 열림).
     /// - 넣은 아이템은 뺄 수 없고(상점에서만), 위치는 고리를 돌려서만 바꾼다. 고리는 하나씩 따로 돈다.
+    /// - 입구 칸 (12/8 NK A안): 새 아이템은 각 고리의 입구 칸(기본 맨 위 줄기)으로만 넣는다. 핵은 바로 넣는다.
+    ///   원하는 줄기에 놓으려면 넣기 전후로 고리를 돌린다. 입구 줄기가 잠기면 시계 방향 다음 잠기지 않은 줄기가 입구다.
+    ///   OrbitConfig.useEntryGate를 끄면 예전처럼 아무 빈 칸에나 넣는다.
     ///
     /// 줄기 끝 기본 스탯 (12/2 NK 두 번째 결정, 예전 6축 방식을 되살렸다):
     /// - 바퀴살 번호(0~5)가 곧 축이다: 0 공격 속도, 1 물리 공격력, 2 마법 공격력, 3 방어력, 4 치명타 확률, 5 행운.
@@ -90,21 +93,69 @@ namespace AstralKin.Inventory
         /// <summary>이 줄기가 잠겨 있는지.</summary>
         public bool IsSpokeLocked(int spoke) => spoke >= 0 && spoke < Spokes && locked[spoke];
 
+        // ---- 입구 칸 (12/8 NK A안) ----
+
+        /// <summary>입구 칸 규칙을 쓰는지 (설정이 없으면 켠다).</summary>
+        public bool UsesEntryGate => Config == null || Config.useEntryGate;
+
+        /// <summary>
+        /// 지금 입구가 있는 바퀴살 번호. 설정한 줄기(기본 0, 맨 위)가 잠겨 있으면 시계 방향 다음 잠기지 않은 줄기다.
+        /// 모든 줄기가 잠겨 있으면 -1 (고리 칸에는 넣을 수 없다). 입구 규칙을 끄면 -1.
+        /// </summary>
+        public int GateSpoke
+        {
+            get
+            {
+                if (!UsesEntryGate) return -1;
+                int start = Config != null ? Config.entryGateSpoke : 0;
+                start = ((start % Spokes) + Spokes) % Spokes;
+                for (int k = 0; k < Spokes; k++)
+                {
+                    int s = (start + k) % Spokes;
+                    if (!locked[s]) return s;
+                }
+                return -1;
+            }
+        }
+
+        /// <summary>이 칸이 새 아이템을 넣을 수 있는 입구인지. 입구 규칙을 끄면 모든 칸, 핵은 언제나 입구다.</summary>
+        public bool IsGate(OrbitRing ring, int spoke)
+        {
+            if (ring == OrbitRing.Core || !UsesEntryGate) return true;
+            return spoke == GateSpoke;
+        }
+
         /// <summary>이 아이템을 이 칸에 넣을 수 있는지.</summary>
         public bool CanPlace(ItemData item, OrbitRing ring, int spoke)
         {
             if (item == null || !item.IsOrbitItem || !IsUnlocked(ring)) return false;
             if (spoke < 0 || spoke >= SlotCount(ring)) return false;
             if (slots[(int)ring][spoke] != null) return false;
+            if (!IsGate(ring, spoke)) return false; // 새 아이템은 입구 칸으로만 (12/8 NK A안)
             return true; // 네 고리와 핵 모두 등급과 상관없이 빈 칸이면 된다 (12/2 NK: 핵 신화 전용을 없앴다)
         }
 
-        /// <summary>이 아이템을 넣을 수 있는 칸이 하나라도 있는지.</summary>
+        /// <summary>이 아이템을 지금 바로 넣을 수 있는 칸(입구)이 하나라도 있는지.</summary>
         public bool HasRoomFor(ItemData item)
         {
             for (int r = 0; r < slots.Length; r++)
                 for (int s = 0; s < slots[r].Length; s++)
                     if (CanPlace(item, (OrbitRing)r, s)) return true;
+            return false;
+        }
+
+        /// <summary>
+        /// 고리를 돌리면 이 아이템을 넣을 수 있는지 (입구 칸이 차 있어도 그 고리에 잠기지 않은 빈 칸이 있으면 된다).
+        /// 안내 글에 쓴다.
+        /// </summary>
+        public bool HasRoomAfterRotate(ItemData item)
+        {
+            if (item == null || !item.IsOrbitItem) return false;
+            if (HasRoomFor(item)) return true;
+            if (GateSpoke < 0 || FreeSpokes().Count < 2) return false;
+            for (int r = 0; r < Rings; r++)
+                for (int s = 0; s < Spokes; s++)
+                    if (!locked[s] && slots[r][s] == null) return true;
             return false;
         }
 
