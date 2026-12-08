@@ -336,7 +336,7 @@ namespace AstralKin.Meta
             if (combat == null) return;
             CombatQuery.FindTargets(at, NovaRadius, Vector2.right, 360f, Team.Player, novaTargets);
             var color = PlayerCombat.FxColorOf(PlayerCombat.FxColor.Sun);
-            RingBurstVfx.Spawn(at, NovaRadius * 2f, color, 0.3f);
+            RingBurstVfx.SpawnItem(at, NovaRadius * 2f, color, 0.3f);
             combat.Broadcast(PlayerCombat.CastKind.ItemRing, at, Vector2.up, NovaRadius * 2f, (int)PlayerCombat.FxColor.Sun);
             var targets = novaTargets.ToArray();
             foreach (var t in targets)
@@ -370,7 +370,7 @@ namespace AstralKin.Meta
             {
                 shieldReady = false;
                 Vector2 c = (Vector2)health.transform.position + Vector2.up * 0.6f;
-                RingBurstVfx.Spawn(c, 1.6f, PlayerCombat.FxColorOf(PlayerCombat.FxColor.Star), 0.25f);
+                RingBurstVfx.SpawnItem(c, 1.6f, PlayerCombat.FxColorOf(PlayerCombat.FxColor.Star), 0.25f);
                 if (hookedCombat != null) hookedCombat.Broadcast(PlayerCombat.CastKind.ItemRing, c, Vector2.up, 1.6f, (int)PlayerCombat.FxColor.Star);
                 amount *= StarShieldCut;
             }
