@@ -45,10 +45,13 @@ namespace AstralKin.Meta
         MenuKit kit;
         CanvasScaler scaler;
         Text prompt;
+        RectTransform promptRoot;
+        HubSpot promptFor;
         Text message;
         Image messageBack;
         float messageUntil;
         HubSpot current;
+        CharacterSelectView characterSelect;
 
         void Awake()
         {
@@ -85,6 +88,7 @@ namespace AstralKin.Meta
 
         void OnDestroy()
         {
+            if (characterSelect != null) characterSelect.Dispose();
             if (Instance == this) Instance = null;
             var session = NetSession.Instance;
             if (session != null && session.SpawnPoint == (System.Func<int, Vector3>)SpawnPoint) session.SpawnPoint = null;
@@ -106,11 +110,24 @@ namespace AstralKin.Meta
         void OnSpotUsed(HubSpot spot)
         {
             // 테스트 기획 9장: 해금 장소는 영구 강화, 상점 장소는 선택지 해금, 게시판은 맵·승천과 도감 (임시 화면)
-            if (spot.SpotKind == HubSpot.Kind.Portal) StartDungeons();
+            // 12/8 SH ⑨: 포털은 먼저 캐릭터 선택 창을 열고, "이 캐릭터로"를 누르면 출발한다.
+            if (spot.SpotKind == HubSpot.Kind.Portal) OpenCharacterSelect();
             else if (spot.SpotKind == HubSpot.Kind.Unlock) MetaView.Open(MetaView.Tab.Upgrades);
             else if (spot.SpotKind == HubSpot.Kind.Shop) MetaView.Open(MetaView.Tab.Unlocks);
             else if (spot.SpotKind == HubSpot.Kind.Board) MetaView.Open(MetaView.Tab.Maps);
             else if (!string.IsNullOrEmpty(spot.NotReadyMessage)) Say(spot.NotReadyMessage);
+        }
+
+        void OpenCharacterSelect()
+        {
+            if (!IsServer)
+            {
+                Say("출발은 방장이 정한다.");
+                return;
+            }
+            var run = RunDirector.Instance;
+            if (run != null && run.CurrentPhase != RunDirector.Phase.Idle) return;
+            characterSelect.Open();
         }
 
         void StartDungeons()
@@ -199,17 +216,33 @@ namespace AstralKin.Meta
             var go = new GameObject("HubUI");
             go.transform.SetParent(transform, false);
             var root = MenuKit.MakeCanvas(go, 90, out scaler);
-            prompt = kit.Label(root, "Prompt", new Vector2(0, 40), new Vector2(MenuKit.RefWidth, 12), "", TextAnchor.MiddleCenter, 8, MenuKit.Gold);
-            messageBack = kit.Skin(root, "MessageBack", new Vector2((MenuKit.RefWidth - 340) / 2f, 52), new Vector2(340, 44), kit.Art.window, MenuKit.Back);
-            message = kit.Label(messageBack.transform, "Message", new Vector2(18, 0), new Vector2(304, 44), "", TextAnchor.MiddleCenter);
-            message.horizontalOverflow = HorizontalWrapMode.Wrap;
+            // 12/8 SH 금빛 장식: [F] = 금빛 키 + 테두리 글자, 알림 = 금테 알림판 (HUD 알림과 같은 판)
+            promptRoot = kit.Rect(root, "Prompt", new Vector2(0, 40), new Vector2(0, 12));
+            kit.Key(promptRoot, "Key", Vector2.zero, "F");
+            prompt = kit.OutlinedLabel(promptRoot, "Text", new Vector2(17, 0), new Vector2(0, 12), "", TextAnchor.MiddleLeft, MenuKit.FontSize, MenuKit.Yellow);
+            promptRoot.gameObject.SetActive(false);
+            messageBack = kit.Toast(root, "MessageBack", new Vector2((MenuKit.RefWidth - 200) / 2f, 56), new Vector2(200, 22));
+            message = kit.Label(messageBack.transform, "Message", new Vector2(14, 5), new Vector2(172, 12), "", TextAnchor.MiddleCenter, MenuKit.FontSize, MenuKit.Yellow);
             messageBack.gameObject.SetActive(false);
+            characterSelect = new CharacterSelectView(kit, root, StartDungeons);
         }
 
         /// <summary>화면 아래에 잠깐 글을 띄운다.</summary>
         public void Say(string text, float seconds = 3f)
         {
             message.text = text;
+            // 글 길이에 맞춰 판 크기를 정한다. 너무 길면 340px에서 줄을 바꾼다
+            const float maxInner = 312f;
+            message.horizontalOverflow = HorizontalWrapMode.Overflow;
+            float w = Mathf.Min(MenuKit.TextWidth(message), maxInner);
+            message.horizontalOverflow = HorizontalWrapMode.Wrap;
+            message.rectTransform.sizeDelta = new Vector2(w + 2, 12);
+            float h = Mathf.Max(12f, Mathf.Ceil(message.preferredHeight));
+            message.rectTransform.sizeDelta = new Vector2(w + 2, h);
+            var back = messageBack.rectTransform;
+            back.sizeDelta = new Vector2(Mathf.Round(w + 30), h + 10);
+            back.anchoredPosition = new Vector2(Mathf.Round((MenuKit.RefWidth - back.sizeDelta.x) / 2f), 56);
+            message.rectTransform.anchoredPosition = new Vector2(14, 5);
             messageBack.gameObject.SetActive(true);
             messageUntil = Time.unscaledTime + seconds;
         }
@@ -217,13 +250,25 @@ namespace AstralKin.Meta
         void Update()
         {
             MenuKit.UpdateScale(scaler);
+            characterSelect.Tick();
             if (messageBack.gameObject.activeSelf && Time.unscaledTime > messageUntil) messageBack.gameObject.SetActive(false);
 
             var motor = PlayerMotor.Local;
             current = motor != null && Rooms.Room.Current == null ? HubSpot.Nearest(motor.transform.position) : null;
             KeepFullHealthInVillage(motor);
             bool canUse = current != null && motor.InputEnabled && !PauseMenu.IsOpen;
-            prompt.text = canUse ? $"[F] {current.Title}" : "";
+            var show = canUse ? current : null;
+            if (show != promptFor)
+            {
+                promptFor = show;
+                promptRoot.gameObject.SetActive(show != null);
+                if (show != null)
+                {
+                    prompt.text = show.Title;
+                    float w = 17 + MenuKit.TextWidth(prompt);
+                    promptRoot.anchoredPosition = new Vector2(Mathf.Round((MenuKit.RefWidth - w) / 2f), 40);
+                }
+            }
 
             var kb = Keyboard.current;
             if (canUse && kb != null && kb.fKey.wasPressedThisFrame) current.Use(this);

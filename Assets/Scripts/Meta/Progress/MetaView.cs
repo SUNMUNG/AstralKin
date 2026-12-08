@@ -13,6 +13,7 @@ namespace AstralKin.Meta
     /// - F2로 별빛 나무를 열고 닫는다. 마을에서는 해금·상점(나무), 게시판(맵과 승천) 장소에서 F로도 열린다.
     /// - 사는 것은 판 밖(마을, 판 시작 전)에서만 된다. 판 중에는 보기만 한다.
     /// - 결과 화면은 판이 끝나면 모든 PC에 뜨고, 각자 받은 별빛을 보여 준다.
+    ///   12/8 SH: 결과 화면은 금빛 장식 uGUI(RunResultView)로 그린다. 맵과 승천·도감은 아직 IMGUI (NK가 바꿀 예정).
     /// </summary>
     public class MetaView : MonoBehaviour
     {
@@ -27,6 +28,7 @@ namespace AstralKin.Meta
         RunResult result;
         float resultShownAt;
         PlayerMotor lockedMotor;
+        RunResultView resultView;
         GUIStyle title, label, small, good, warn;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -36,6 +38,7 @@ namespace AstralKin.Meta
             var go = new GameObject("MetaView (F2)");
             DontDestroyOnLoad(go);
             instance = go.AddComponent<MetaView>();
+            instance.resultView = RunResultView.Create(go.transform, () => instance.result = null);
         }
 
         /// <summary>화면을 그 탭으로 연다.</summary>
@@ -140,7 +143,9 @@ namespace AstralKin.Meta
                 else MetaTreeView.Open();
             }
             // 결과 화면: 자동 시험(봇)이면 4초 뒤, 아니면 30초 뒤 스스로 닫힌다
+            if (resultView != null && resultView.ShowingEnding && !ChoiceView.AutoPick) resultShownAt = Time.unscaledTime; // 엔딩 보는 동안은 세지 않는다
             if (result != null && Time.unscaledTime - resultShownAt > (ChoiceView.AutoPick ? 4f : 30f)) result = null;
+            if (resultView != null) resultView.Sync(result);
         }
 
         // ---- 그리기 ----
@@ -157,15 +162,14 @@ namespace AstralKin.Meta
 
         void OnGUI()
         {
-            if (!open && result == null) return;
+            if (!open || result != null) return; // 결과 화면은 RunResultView가 그린다 (결과가 떠 있으면 그것만 보인다)
             EnsureStyles();
             // 720p 기준으로 그리고 화면 높이에 맞춰 키운다
             float scale = Mathf.Max(0.5f, Screen.height / 720f);
             var old = GUI.matrix;
             GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
             float w = Screen.width / scale, h = Screen.height / scale;
-            if (result != null) DrawResult(w, h);
-            else DrawMeta(w, h);
+            DrawMeta(w, h);
             GUI.matrix = old;
         }
 
@@ -274,44 +278,6 @@ namespace AstralKin.Meta
                                     (tried ? "  (해 봄)" : unlocked ? "  (열림)" : ""), unlocked ? good : small);
                 }
             }
-        }
-
-        void DrawResult(float w, float h)
-        {
-            var r = result;
-            var area = new Rect((w - 520f) / 2f, (h - 430f) / 2f, 520f, 430f);
-            Backdrop(w, h, area);
-            GUI.Box(area, "");
-            GUILayout.BeginArea(new Rect(area.x + 20f, area.y + 12f, area.width - 40f, area.height - 24f));
-            string head = r.Reason == RunResult.End.Cleared ? (r.BlackHole ? "블랙홀 클리어!" : $"{MetaRules.MapName(r.LastMap)}까지 클리어!")
-                : r.Reason == RunResult.End.Wiped ? "모두 쓰러졌다" : "판이 끝났다";
-            GUILayout.Label(head, title);
-            GUILayout.Label($"{MetaRules.MapName(r.LastMap)}  ·  {RunDirector.FormatTime(r.Seconds)}" + (r.Ascension > 0 ? $"  ·  승천 {r.Ascension}단계" : ""), small);
-            GUILayout.Space(8f);
-            Line($"깬 맵 {r.Maps}", r.Maps * MetaRules.PerMapClear);
-            Line($"잡은 보스 {r.Bosses}", r.Bosses * MetaRules.PerBossKill);
-            if (r.FirstKills > 0) Line($"보스 첫 처치 {r.FirstKills}", r.FirstKills * MetaRules.FirstBossKill);
-            if (r.BlackHole) Line("블랙홀 클리어", MetaRules.BlackHoleClear);
-            if (r.BonusStarlight > 0) Line("별빛 획득 강화", r.BonusStarlight);
-            GUILayout.Space(4f);
-            GUILayout.Label($"받은 {MetaRules.Currency} +{r.TotalStarlight}   (보유 {MetaSave.Starlight})", good);
-            GUILayout.Space(6f);
-            if (r.FirstEnding) GUILayout.Label("엔딩: 블랙홀이 걷히고 마을 하늘이 조금 밝아졌다. 승천이 열렸다.", label);
-            if (r.TrueEnding) GUILayout.Label("진짜 엔딩: 마을 하늘에 별이 모두 돌아왔다.", label);
-            if (r.AscensionOpened > 0) GUILayout.Label($"승천 {r.AscensionOpened}단계가 열렸다: {MetaRules.AscensionRules[r.AscensionOpened - 1]}", small);
-            if (r.Reason == RunResult.End.Cleared && !r.BlackHole && r.LastMap < MetaRules.LastMap)
-                GUILayout.Label($"다음 맵({MetaRules.MapName(r.LastMap + 1)})은 별빛 제단의 '맵과 승천'에서 연다.", small);
-            GUILayout.FlexibleSpace();
-            if (GUILayout.Button("확인", GUILayout.Height(34f))) result = null;
-            GUILayout.EndArea();
-        }
-
-        void Line(string what, int amount)
-        {
-            GUILayout.BeginHorizontal();
-            GUILayout.Label(what, label, GUILayout.Width(330f));
-            GUILayout.Label($"+{amount}", label);
-            GUILayout.EndHorizontal();
         }
     }
 }

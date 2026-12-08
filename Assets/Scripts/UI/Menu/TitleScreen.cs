@@ -83,6 +83,46 @@ namespace AstralKin.GameUI
                 message.text = SessionLaunch.TitleMessage;
                 SessionLaunch.TitleMessage = "";
             }
+            // 12/8 SH ⑪: 처음 실행이면 언어부터 고른다
+            if (!GameSettings.HasChosenLanguage) ShowLanguagePicker();
+        }
+
+        void OnEnable() => OptionsView.LanguageChanged += ReloadForLanguage;
+        void OnDisable() => OptionsView.LanguageChanged -= ReloadForLanguage;
+
+        /// <summary>언어가 바뀌면 타이틀을 다시 열어 글을 새로 그린다.</summary>
+        void ReloadForLanguage() => SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+
+        RectTransform languagePicker;
+
+        /// <summary>처음 실행할 때 뜨는 언어 고르기 창 (한국어 / English). 고르면 옵션에서도 바꿀 수 있다.</summary>
+        void ShowLanguagePicker()
+        {
+            languagePicker = kit.Stretch(root, "LanguagePicker");
+            var shade = kit.Box(languagePicker, "Shade", Vector2.zero, Vector2.zero, MenuKit.Shade, true);
+            shade.rectTransform.anchorMin = Vector2.zero;
+            shade.rectTransform.anchorMax = Vector2.one;
+            shade.rectTransform.sizeDelta = Vector2.zero;
+            const float w = 220, h = 146;
+            var win = kit.Window(languagePicker, "Window", Vector2.zero, new Vector2(w, h), "언어 / Language");
+            MenuKit.Center(win);
+            var ko = kit.Button(win, "Korean", new Vector2(30, h - 61), new Vector2(w - 60, 21), "한국어", () => PickLanguage(GameSettings.GameLanguage.Korean));
+            kit.Button(win, "English", new Vector2(30, h - 89), new Vector2(w - 60, 21), "English", () => PickLanguage(GameSettings.GameLanguage.English));
+            var fx = ko.GetComponent<MenuButtonFx>();
+            if (fx != null) fx.Highlighted = true;
+            kit.Label(win, "Note", new Vector2(0, 26), new Vector2(w, 12), "옵션에서 언제든 바꿀 수 있다", TextAnchor.MiddleCenter, MenuKit.SmallSize, MenuKit.DimText);
+            kit.Label(win, "NoteEn", new Vector2(0, 14), new Vector2(w, 12), "Change it any time in Options", TextAnchor.MiddleCenter, MenuKit.SmallSize, MenuKit.DimText);
+        }
+
+        void PickLanguage(GameSettings.GameLanguage language)
+        {
+            GameSettings.SetLanguage(language);
+            if (language == GameSettings.GameLanguage.English) ReloadForLanguage();
+            else
+            {
+                Destroy(languagePicker.gameObject);
+                languagePicker = null;
+            }
         }
 
         void BuildLogo()
@@ -134,7 +174,7 @@ namespace AstralKin.GameUI
             selected = Mathf.Clamp(index, 0, items.Length - 1);
             for (int i = 0; i < items.Length; i++)
                 if (items[i] != null) items[i].Highlighted = i == selected;
-            desc.text = Descs[selected];
+            desc.text = Loc.T(Descs[selected]);
         }
 
         void Activate(int index)
@@ -162,7 +202,7 @@ namespace AstralKin.GameUI
             if (friendList != null && Time.unscaledTime >= nextFriendRefresh) RefreshFriends();
 
             // 메인메뉴만 떠 있을 때 키보드로 고른다.
-            bool menuActive = startPanel == null && (options == null || !options.IsOpen);
+            bool menuActive = startPanel == null && languagePicker == null && (options == null || !options.IsOpen);
             if (!menuActive) return;
             if (kb.wKey.wasPressedThisFrame || kb.upArrowKey.wasPressedThisFrame) Select((selected + items.Length - 1) % items.Length);
             else if (kb.sKey.wasPressedThisFrame || kb.downArrowKey.wasPressedThisFrame) Select((selected + 1) % items.Length);
