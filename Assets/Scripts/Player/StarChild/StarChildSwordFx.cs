@@ -447,6 +447,7 @@ namespace AstralKin.Player.StarChild
 
         void Burst(Sprite[] frames, float fps, Vector2 at)
         {
+            EnemyHitFx.Claim(at); // 이 자리에는 몹 공통 스파크를 내지 않는다
             VfxFlipbook fb = null;
             foreach (var b in bursts) if (b != null && !b.Playing) { fb = b; break; }
             if (fb == null) { fb = VfxFlipbook.Create(null, "StarSwordFx hit"); bursts.Add(fb); }
