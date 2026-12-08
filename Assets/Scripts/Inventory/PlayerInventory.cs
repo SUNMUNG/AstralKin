@@ -544,6 +544,8 @@ namespace AstralKin.Inventory
                 b.ExtraDashCharges += AstralKin.Shared.RunModifiers.ExtraDashCharges;
                 b.ExtraHurtInvulnerable += AstralKin.Shared.RunModifiers.HurtInvulnerable;
             }
+            // 줄기 일반 시너지 (12/8 NK): 줄기에 아이템이 2개 이상이면 그 줄기 시너지가 켜진다 (특수 시너지와 따로)
+            SpokeSynergies.Apply(Orbit, b, motor.Config != null ? motor.Config.maxHealth : 100f);
             if (effects != null) effects.Rebuild(Orbit.ActiveItems());
             if (synergy != null) synergy.Rebuild(Orbit);
         }
