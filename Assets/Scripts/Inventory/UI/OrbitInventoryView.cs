@@ -92,6 +92,8 @@ namespace AstralKin.Inventory
         [SerializeField] Sprite[] ringSprites = new Sprite[4];
         [Tooltip("TEMP: 가장 바깥 고리판 (12/2 새로 생긴 고리). 비어 있으면 코드로 그린 원판을 쓴다")]
         [SerializeField] Sprite outerRingSprite;
+        [Tooltip("TEMP: 입구가 아닌 빈 궤도 칸에 띄우는 자물쇠 (픽셀랩 16px, _Test/NK/Art). 비어 있으면 표시하지 않는다")]
+        [SerializeField] Sprite gateLockSprite;
 
         static readonly Color RingLockedTint = new Color(0.35f, 0.35f, 0.45f, 1f);
         static readonly Color RingBingoTint = new Color(1f, 0.88f, 0.6f, 1f);
@@ -109,6 +111,7 @@ namespace AstralKin.Inventory
             public UI.Text Count;    // 소모품 칸: 쌓인 수
             public UI.Image Icon;    // 아이템 그림 (ItemData.icon). 없으면 글자로 대신한다
             public UI.Text Tag;      // 그림이 있을 때 패시브 태그 한 글자 (오른쪽 아래)
+            public UI.Image Lock;    // 궤도 칸: 입구가 아닌 빈 칸에 띄우는 자물쇠 (12/8 NK)
         }
 
         class ButtonWidget
@@ -967,6 +970,8 @@ namespace AstralKin.Inventory
                     bool openGate = dragging == null && item == null && ring != OrbitRing.Core && orbit.UsesEntryGate && orbit.IsGate(ring, s);
                     SetFrame(w, canPlace ? Highlight : isSelected ? Selected : reached ? ReachColor : cellLocked ? LockColor : boosted ? BoostColor : openGate ? GateColor : FrameColor);
                     if (w.Art && GoldSlots && !unlocked) w.Frame.color = RingLockedTint; // 잠긴 고리 칸은 어둡게
+                    // 입구가 아닌 빈 칸에는 자물쇠: 새 아이템을 바로 넣을 수 없고, 고리를 돌려 입구로 가져와야 한다
+                    if (w.Lock != null) w.Lock.enabled = item == null && orbit.UsesEntryGate && !orbit.IsGate(ring, s);
                     if (w.Art)
                         w.Fill.color = item != null ? FillTint(w, GradeColors[(int)item.grade], false) : unlocked || GoldSlots ? Color.clear : OrbitLockedFill;
                     else
@@ -1371,6 +1376,13 @@ namespace AstralKin.Inventory
                     target.Ring = ring;
                     target.Spoke = spoke;
                     if (r != CoreIndex) w.Frame.gameObject.AddComponent<RingDragSource>().View = this; // 칸 위에서 끌어도 고리가 돈다
+                    if (r != CoreIndex && gateLockSprite != null)
+                    {
+                        // 입구가 아닌 빈 칸 표시: 16px 그림을 칸 가운데에 원래 크기로 놓는다 (도트가 번지지 않게)
+                        w.Lock = Box(w.Frame.rectTransform, "GateLock", Vector2.one * ((SlotSize - 16f) * 0.5f), Vector2.one * 16f, Color.white);
+                        w.Lock.sprite = gateLockSprite;
+                        w.Lock.enabled = false;
+                    }
                     var tip = w.Frame.gameObject.AddComponent<HoverTip>();
                     tip.View = this; tip.Kind = 0; tip.Ring = ring; tip.Index = spoke;
                     orbitSlots[r][s] = w;
