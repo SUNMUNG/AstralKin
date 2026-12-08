@@ -49,6 +49,8 @@ namespace AstralKin.EditorTools
         }
 
         const int DecalOrder = -31990; // 바닥(-32000) 바로 위, 캐릭터·소품 아래
+        const int BackdropOrder = -32500; // 우주 배경: 바닥(-32000)보다 뒤
+        const float BackdropScale = 3f; // 256×144 그림을 픽셀 3배(768×432)로: 화면 640×360 + 시차 여유
 
         static Prop P(string file, float x, float y, float cw = 0, float ch = 0, float scale = 1f, bool flip = false) =>
             new Prop { file = file, x = x, y = y, collider = new Vector2(cw, ch), scale = scale, flip = flip };
@@ -87,8 +89,8 @@ namespace AstralKin.EditorTools
             P("Hub_LanternString", 43f, 23.5f, 0, 0),
             P("Hub_Banner", 45.4f, 23f, 6, 4),
             P("Hub_Bench", 37.4f, 19.4f, 38, 10),
-            P("Hub_Well", 33.8f, 18f, 42, 22),
-            P("Hub_Lamp", 45f, 20.6f, 6, 4),
+            P("Hub_Well", 35.6f, 18f, 42, 22),
+            P("Hub_Lamp", 46.8f, 21f, 6, 4),
             P("Hub_StarTree", 36.8f, 27.6f, 16, 8),
             P("Hub_StarTree", 46.4f, 26.2f, 16, 8),
             P("Hub_Sapling", 42.4f, 27f, 8, 6),
@@ -185,6 +187,7 @@ namespace AstralKin.EditorTools
             blocking.gameObject.AddComponent<CompositeCollider2D>();
 
             Paint(ground, blocking);
+            AddBackdrop();
 
             var village = new GameObject("HubVillage");
             var spawnParent = new GameObject("Spawns").transform;
@@ -294,6 +297,8 @@ namespace AstralKin.EditorTools
                         ctx[r * 4 + k] = Isl(i - 1 + k, j + 2 - r);
                     tile = Choose(island, c, ctx).tile;
                     blocking.SetTile(cell, block);
+                    // 온통 우주인 칸은 땅 그림을 두지 않는다 (뒤의 우주 배경 그림이 보이게)
+                    if (c == "llll") continue;
                 }
                 else
                 {
@@ -481,6 +486,38 @@ namespace AstralKin.EditorTools
                     spot.Setup(p.spot.Value, p.title, p.message, p.spotRadius);
                 }
             }
+        }
+
+        /// <summary>
+        /// 섬 바깥 우주 배경 그림 (Art/Tiles/Hub/Hub_Backdrop.png). 픽셀 3배로 키워 화면(640×360)보다 조금 크게 깔고,
+        /// HubBackdrop이 카메라를 따라가며 시차를 준다. 그림이 없으면 카메라 바탕색(남색)만 보인다.
+        /// </summary>
+        static void AddBackdrop()
+        {
+            string path = TileDir + "Hub_Backdrop.png";
+            if (!File.Exists(path)) return;
+            var imp = (TextureImporter)AssetImporter.GetAtPath(path);
+            imp.textureType = TextureImporterType.Sprite;
+            imp.spriteImportMode = SpriteImportMode.Single;
+            imp.spritePixelsPerUnit = T;
+            imp.filterMode = FilterMode.Point;
+            imp.textureCompression = TextureImporterCompression.Uncompressed;
+            imp.mipmapEnabled = false;
+            imp.wrapMode = TextureWrapMode.Clamp;
+            var st = new TextureImporterSettings();
+            imp.ReadTextureSettings(st);
+            st.spriteMeshType = SpriteMeshType.FullRect;
+            st.spriteAlignment = (int)SpriteAlignment.Center;
+            imp.SetTextureSettings(st);
+            imp.SaveAndReimport();
+
+            var go = new GameObject("Backdrop (우주 배경)");
+            go.transform.position = new Vector3(Origin.x + MapW / 2f, Origin.y + MapH / 2f, 0f);
+            go.transform.localScale = new Vector3(BackdropScale, BackdropScale, 1f);
+            var sr = go.AddComponent<SpriteRenderer>();
+            sr.sprite = AssetDatabase.LoadAssetAtPath<Sprite>(path);
+            sr.sortingOrder = BackdropOrder;
+            go.AddComponent<HubBackdrop>();
         }
 
         /// <summary>소품 그림: Single, 발밑(보이는 픽셀의 맨 아래) 가운데를 기준점으로.</summary>
