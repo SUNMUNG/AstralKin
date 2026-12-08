@@ -224,7 +224,9 @@ namespace AstralKin.Player
         public int EChargesMax => Cfg.eKind == SkillEKind.DashSlash ? Mathf.Max(1, Cfg.eCharges) : 1;
         /// <summary>지금 남은 E 횟수.</summary>
         public int EChargesLeft => Mathf.Max(0, EChargesMax - eUsed);
-        public float Charge01 => charging ? Mathf.Clamp01((Time.time - chargeStart) / Cfg.heavyChargeTime) : 0f;
+        public float Charge01 => charging ? Mathf.Clamp01((Time.time - chargeStart) / HeavyChargeTime) : 0f;
+        /// <summary>강공격을 가득 모으는 데 걸리는 시간 (아이템으로 줄어든다, 12/8. 최대 70%).</summary>
+        float HeavyChargeTime => Mathf.Max(0.05f, Cfg.heavyChargeTime * (1f - Mathf.Clamp(motor.Bonuses.HeavyChargeSpeedPercent, 0f, 70f) / 100f));
         /// <summary>강공격을 모으는 중인지 (버튼을 누르고 있는 동안).</summary>
         public bool IsCharging => charging;
         /// <summary>
@@ -457,14 +459,19 @@ namespace AstralKin.Player
                 nextAttack = Time.time + recovery;
                 Hooks?.OnAttackUsed(false);
                 Vector2 aim = motor.Aim;
-                float dmg = Mathf.Lerp(Cfg.heavyMinDamage, Cfg.heavyMaxDamage, c) * GiantDamage;
+                float dmg = Mathf.Lerp(Cfg.heavyMinDamage, Cfg.heavyMaxDamage, c) * GiantDamage * (1f + motor.Bonuses.HeavyDamagePercent / 100f); // 12/8 아이템: 강공격 피해 +%
+                bool full = c >= 0.999f; // 가득 모은 강공격 (12/8 아이템: 반드시 치명타, 충격파)
                 float range = Mathf.Lerp(Cfg.attackRange, Cfg.heavyRange, c) * (1f + motor.Bonuses.HeavyRangePercent / 100f) * GiantArea;
                 float knock = Cfg.heavyKnockback * Mathf.Lerp(0.5f, 1f, c);
                 float vfx = Mathf.Lerp(1.1f, 1.6f, c) * GiantArea;
                 motor.PlayAction(PlayerAction.Heavy, recovery, Cfg.attackMoveMultiplier);
                 moveCancelFrom = Time.time + 0.06f * GiantSlow + MoveCancelAfterHeavy_TEMP;
                 moveCancelAction = PlayerAction.Heavy;
-                StartCoroutine(HitAfter(0.06f * GiantSlow, aim, range, Cfg.heavyArc, dmg, knock, Cfg.heavyHitStop, vfx, false));
+                StartCoroutine(HitAfter(0.06f * GiantSlow, aim, range, Cfg.heavyArc, dmg, knock, Cfg.heavyHitStop, vfx, false, full: full));
+                // 12/8 아이템(쌍성 대검): 반대쪽도 한 번 더 벤다
+                float mirrorPercent = motor.Bonuses.HeavyMirrorPercent;
+                if (mirrorPercent > 0f)
+                    StartCoroutine(HitAfter(0.06f * GiantSlow + HeavyMirrorDelay, -aim, range, Cfg.heavyArc, dmg * mirrorPercent / 100f, knock * 0.7f, Cfg.heavyHitStop, vfx * 0.9f, false));
                 // 키워드(연성): 강공격이 이어진다
                 for (int k = 1; k <= Echoes; k++)
                     StartCoroutine(HitAfter(0.06f + EchoDelay * 1.2f * k, aim, range, Cfg.heavyArc, dmg * EchoDamage, knock * 0.5f, Cfg.heavyHitStop, vfx * 0.85f, false, EchoMirror));
@@ -477,7 +484,7 @@ namespace AstralKin.Player
         /// ultWaveMul이 0보다 크면 R 검기 강화 중일 때 검기가 하나 나간다 (검기 피해에 이 값을 곱한다).
         /// 기본 공격의 첫 타는 1, 키워드(연성)의 이어지는 타격은 이어지는 피해 비율이다. 아이템의 한 번 더에는 나가지 않는다.
         /// </summary>
-        IEnumerator HitAfter(float delay, Vector2 aim, float range, float arc, float damage, float knockback, float hitStop, float vfxScale, bool basic, bool mirror = false, float ultWaveMul = 0f)
+        IEnumerator HitAfter(float delay, Vector2 aim, float range, float arc, float damage, float knockback, float hitStop, float vfxScale, bool basic, bool mirror = false, float ultWaveMul = 0f, bool full = false)
         {
             if (delay > 0f) yield return new WaitForSeconds(delay);
             if (health != null && health.IsDown) yield break;
@@ -561,9 +568,38 @@ namespace AstralKin.Player
                 CastStarted?.Invoke(CastKind.IceShards, Body, aim, shards, 0);
             }
 
+            // 12/8 아이템(초승달 칼끝): 가득 모은 강공격은 반드시 치명타 (+치명타 피해)
+            bool fullCrit = !basic && full && motor.Bonuses.HeavyFullCrit;
+            if (fullCrit)
+            {
+                forceCritNow = true;
+                forceCritBonus = motor.Bonuses.HeavyFullCritDamagePercent;
+            }
             CombatQuery.FindTargets(center, range, aim, arc, Team.Player, targets);
             DealToTargets(targets, damage, DamageKind.Physical, knockback, aim, hitStop, basic);
+            forceCritNow = false;
+            forceCritBonus = 0f;
             if (!basic && targets.Count > 0) Hooks?.OnHeavyHit(targets, Body);
+            // 12/8 아이템(태양 망치): 가득 모은 강공격이 충격파를 일으킨다
+            if (!basic && full && motor.Bonuses.HeavyShockwavePercent > 0f) HeavyShockwave(aim);
+        }
+
+        /// <summary>TEMP: 쌍성 대검의 반대쪽 베기가 나가는 늦춤 (초).</summary>
+        const float HeavyMirrorDelay = 0.1f;
+        bool forceCritNow;
+        float forceCritBonus;
+        readonly List<IDamageable> shockTargets = new List<IDamageable>();
+
+        /// <summary>가득 모은 강공격의 충격파 (12/8 아이템 태양 망치): 몸 둘레의 적을 물리공격력 %로 친다.</summary>
+        void HeavyShockwave(Vector2 aim)
+        {
+            var b = motor.Bonuses;
+            float r = Mathf.Max(0.5f, b.HeavyShockwaveRadius) * GiantArea;
+            CombatQuery.FindTargets(Body, r, aim, 360f, Team.Player, shockTargets);
+            RingBurstVfx.Spawn(Body, r * 2f, FxColorOf(FxColor.Sun), 0.3f);
+            Broadcast(CastKind.ItemRing, Body, aim, r * 2f, (int)FxColor.Sun);
+            if (shockTargets.Count > 0)
+                DealToTargets(shockTargets, PlayerBonuses.BaseAttack * b.HeavyShockwavePercent / 100f, DamageKind.Physical, 0.8f, aim, 0f, false);
         }
 
         /// <summary>찾은 대상들을 한 번씩 때린다 (넉백은 몸에서 바깥쪽). R 게이지·흡혈·역경직까지.</summary>
@@ -1139,11 +1175,11 @@ namespace AstralKin.Player
             amount *= 1f + b.DamagePercent / 100f;
             amount *= 1f + (b.DamageAmpPercent + b.TempDamageAmpPercent) / 100f;
             amount *= 1f + b.SynergyDamageAmpPercent / 100f; // 시너지(공허): 주는 피해 +%
-            bool crit = Hooks != null && Hooks.ConsumeForcedCrit();
+            bool crit = forceCritNow || (Hooks != null && Hooks.ConsumeForcedCrit()); // forceCritNow: 가득 모은 강공격 (12/8 아이템)
             if (!crit && b.CritChancePercent > 0f && Random.value * 100f < b.CritChancePercent) crit = true;
             if (crit)
             {
-                amount *= b.TotalCritMultiplier;
+                amount *= b.TotalCritMultiplier * (forceCritNow ? 1f + forceCritBonus / 100f : 1f);
                 Hooks?.OnCrit();
             }
             LastOutgoingCrit = crit;

@@ -250,7 +250,25 @@ namespace AstralKin.Inventory
         /// <summary>같은 고리의 양옆 칸 아이템 능력치(stats) +specialValue%</summary>
         NeighborStats = 47,
         /// <summary>같은 줄기의 다른 아이템 능력치(stats) +specialValue%</summary>
-        SpokeStats = 48
+        SpokeStats = 48,
+
+        // ---- 12/8 NK "강공격 강화 아이템 여러 개" ----
+        /// <summary>강공격 피해 +specialValue%</summary>
+        HeavyDamage = 49,
+        /// <summary>강공격 모으는 시간 -specialValue% (합쳐서 최대 70%)</summary>
+        HeavyChargeSpeed = 50,
+        /// <summary>강공격이 맞힌 적 하나당 별가루 +specialValue</summary>
+        HeavyStardust = 51,
+        /// <summary>가득 모은 강공격은 반드시 치명타, 치명타 피해 +specialValue%</summary>
+        HeavyFullCrit = 52,
+        /// <summary>가득 모은 강공격이 충격파를 일으킨다: 반지름 specialValue2 안의 적에게 물리공격력 specialValue%</summary>
+        HeavyShockwave = 53,
+        /// <summary>강공격에 맞은 적이 specialValue초 동안 기절</summary>
+        HeavyStun = 54,
+        /// <summary>강공격을 모으는 동안 받는 피해 -specialValue%</summary>
+        HeavyChargeGuard = 55,
+        /// <summary>강공격이 반대쪽도 한 번 더 벤다 (피해 specialValue%)</summary>
+        HeavyMirror = 56
     }
 
     /// <summary>
@@ -407,6 +425,14 @@ namespace AstralKin.Inventory
                     case ItemSpecial.MirrorAxis: return $"자리 효과: 같은 고리 맞은편 칸 아이템 수치의 {specialValue:0.#}%를 이 줄기에도 더한다";
                     case ItemSpecial.NeighborStats: return $"자리 효과: 같은 고리의 양옆 칸 아이템 능력치 +{specialValue:0.#}%";
                     case ItemSpecial.SpokeStats: return $"자리 효과: 같은 줄기의 다른 아이템 능력치 +{specialValue:0.#}%";
+                    case ItemSpecial.HeavyDamage: return $"강공격 피해 +{specialValue:0.#}%";
+                    case ItemSpecial.HeavyChargeSpeed: return $"강공격을 {specialValue:0.#}% 더 빨리 모은다";
+                    case ItemSpecial.HeavyStardust: return $"강공격이 맞힌 적 하나당 별가루 +{specialValue:0.#}";
+                    case ItemSpecial.HeavyFullCrit: return $"가득 모은 강공격은 반드시 치명타, 그때 치명타 피해 +{specialValue:0.#}%";
+                    case ItemSpecial.HeavyShockwave: return $"가득 모은 강공격이 충격파를 일으킨다 (주위 {specialValue2:0.#}칸, 물리공격력 {specialValue:0.#}%)";
+                    case ItemSpecial.HeavyStun: return $"강공격에 맞은 적이 {specialValue:0.#}초 동안 기절한다";
+                    case ItemSpecial.HeavyChargeGuard: return $"강공격을 모으는 동안 받는 피해 -{specialValue:0.#}%";
+                    case ItemSpecial.HeavyMirror: return $"강공격이 반대쪽도 한 번 더 벤다 (피해 {specialValue:0.#}%)";
                     default: return "";
                 }
             }
