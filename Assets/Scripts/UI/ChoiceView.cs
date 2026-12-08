@@ -145,7 +145,8 @@ namespace AstralKin.GameUI
 
         // ---- 진화의 축 강화 (테스트 기획 Q12) ----
 
-        static readonly string[] AxisNames = { "공격 속도", "물리 공격력", "마법 공격력", "방어력", "치명타 확률", "행운" };
+        // 12/8 NK: 줄기는 일반 시너지 이름(혜성·초신성…)으로 부른다 (스탯 이름은 화면에서 뺐다)
+        static readonly string[] AxisNames = AstralKin.Inventory.SpokeSynergies.Names;
         /// <summary>16-3: 고른 바퀴살의 축 효과 +25%, 히든 진화는 +50%.</summary>
         const float AxisBoostPercent = 25f, HiddenAxisBoostPercent = 50f;
 
@@ -183,7 +184,7 @@ namespace AstralKin.GameUI
                 list.Add(new Card
                 {
                     Title = $"{AxisNames[a]} 줄기",
-                    Description = $"이 바퀴살의 축 효과 +{boost:0}%\n지금 +{now:0}%",
+                    Description = $"이 줄기의 기본 효과 +{boost:0}%\n지금 +{now:0}%",
                     Tint = Hex(0xF0BE55),
                     Frame = DefaultFrame,
                     Badge = "줄기 강화"

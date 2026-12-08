@@ -43,9 +43,8 @@ namespace AstralKin.Inventory
         static readonly string[] RingNames = { "바깥", "둘째", "셋째", "안쪽", "핵" };
         const int CoreIndex = OrbitInventory.Rings; // 핵의 고리 번호
         // 12/2 NK: 줄기 끝 기본 스탯 (예전 별·달·오로라·성운·태양·공허 시너지 이름 자리)
-        // 12/8 NK: 줄기는 일반 시너지 이름(혜성·초신성…)으로 부른다. 줄기 끝 스탯 이름(공속·물리 공격력…)은 화면에서 뺐다 (설명창에만 AxisLongNames)
+        // 12/8 NK: 줄기는 일반 시너지 이름(혜성·초신성…)으로 부른다. 줄기 스탯 이름(공속·물리 공격력…)은 화면에서 모두 뺐다
         static readonly string[] AxisNames = SpokeSynergies.Names;
-        static readonly string[] AxisLongNames = { "공격 속도", "물리 공격력", "마법 공격력", "방어력 (받는 피해 -%)", "치명타 확률", "행운" };
         static readonly string[] SynergyNames = { "별 시너지", "달 시너지", "오로라 시너지", "성운 시너지", "태양 시너지", "공허 시너지" };
         static readonly string[] GradeNames = { "일반", "희귀", "전설", "신화" };
         static readonly string[] TagNames = { "-", "별", "달", "오로라", "성운", "태양", "공허" };
@@ -1008,14 +1007,9 @@ namespace AstralKin.Inventory
                 : "\n아이템 종류 상관없이 이 줄기(핵 포함)에 2개 이상이면 켜진다";
             int next = tier > 0 ? tier + 1 : SpokeSynergies.MinTier;
             if (next <= SpokeSynergies.MaxTier) text += $"\n{next}개: {SpokeSynergies.EffectText(spoke, next)}";
-            text += $"\n줄기 스탯: {AxisLongNames[spoke]} +{inventory.AxisPercent((OrbitAxis)spoke):0.#}%" + (mul > 1f ? $" (빙고 ×{mul:0.##})" : "");
+            // 12/8 NK: 줄기 스탯 이름(공격 속도 등)은 화면에서 뺐다. 빙고 배율만 알려 준다
+            if (mul > 1f) text += $"\n줄기 빙고 ×{mul:0.##}";
             if (orbit.IsSpokeLocked(spoke)) text += "\n잠긴 줄기: 고리를 돌려도 움직이지 않는다";
-            if ((OrbitAxis)spoke == OrbitAxis.Luck)
-            {
-                // 행운의 쓰임새 (테스트 기획 Q15)
-                var fx = inventory.GetComponent<ItemEffects>();
-                if (fx != null) text += $"\n행운: 보상이 한 등급 위로 나올 확률 +{fx.LuckGradeUpPercent:0.#}% (상한 30%)";
-            }
             return text;
         }
 
