@@ -58,6 +58,7 @@ namespace AstralKin.Meta
             Instance = this;
             BuildUi();
             gameObject.AddComponent<HubVillagers>(); // 길을 걷는 마을 주민 (꾸밈)
+            gameObject.AddComponent<HubMoodLighting>(); // 밤 조명 (등불·모닥불·창문 빛, 소품 그림자)
         }
 
         void OnEnable()

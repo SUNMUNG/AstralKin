@@ -1,0 +1,178 @@
+using System.Collections.Generic;
+using AstralKin.Rooms;
+using UnityEngine;
+using UnityEngine.Tilemaps;
+
+namespace AstralKin.Meta
+{
+    /// <summary>
+    /// 마을 밤 조명 (SH 12/9: "pixelcore 노멀맵 조명을 마을에 깔아 보자, 던전이 아니니 분위기 있게").
+    /// 던전 분위기 조명(MoodLighting + MoodLit 셰이더, 그림 밝기로 요철을 재는 노멀)을 그대로 쓰되, 마을은 더 어둡고 빛 색이 더 진하다.
+    /// - 바닥 타일과 소품에만 MoodLit 재질을 입힌다. 플레이어, 마을 주민, 현자·상인 NPC는 원래 밝기 그대로다.
+    /// - 등불·모닥불·분수·포털·창문 자리에 빛(MoodLight)을 붙인다. 자리는 그림의 빛나는 픽셀 가운데를 미리 재 둔 값이다
+    ///   (Docs/Tiles/tools/hub_light_mock.py로 같은 계산을 해서 미리보기를 만든다).
+    /// - 소품 발밑에 던전과 같은 붙는 그림자를 깐다.
+    /// - 마을을 떠나면(씬이 바뀌면) 밝기 한계와 더하는 빛을 던전 값으로 되돌린다.
+    /// 수치는 모두 TEMP (미리보기로 고른 값, 플레이로 다듬는다).
+    /// </summary>
+    public class HubMoodLighting : MonoBehaviour
+    {
+        // ---- 세기 (TEMP) ----
+        static readonly Color Ambient = new Color(0.46f, 0.50f, 0.74f, 1f); // 밤 남색 바탕 (던전 1맵은 0.57/0.60/0.72)
+        const float Cap = 1.45f;      // 빛이 겹친 곳의 밝기 한계 (던전 1.28)
+        const float AddGlow = 0.075f; // 빛 둘레에 등불 색을 더하는 양 (던전 0)
+        static readonly Vector2 Emissive = new Vector2(0.78f, 0.95f); // 이 밝기 위 픽셀(창문 불빛, 분수, 포털)은 어두워지지 않는다
+        const float EmissiveSaturation = 0.40f;
+
+        const int OrderShadow = -31995; // 바닥(-32000) 위, 바닥 장식(-31990)·소품 아래
+        const float ContactSquash = 0.28f;
+        static readonly Color ContactColor = new Color(1f / 255f, 4f / 255f, 33f / 255f, 0.55f);
+
+        struct LightSpec
+        {
+            public Vector2 offset;  // 소품 발밑에서 빛까지 (유닛, 배율 1 기준)
+            public Vector3 color;   // 색 × 세기 (sRGB 배수)
+            public float radius, height;
+        }
+
+        static LightSpec L(float x, float y, float r, float g, float b, float radius, float height) =>
+            new LightSpec { offset = new Vector2(x, y), color = new Vector3(r, g, b), radius = radius, height = height };
+
+        static readonly Dictionary<string, LightSpec> Lights = new Dictionary<string, LightSpec>
+        {
+            { "Hub_Lamp", L(-0.05f, 1.34f, 1.30f, 1.01f, 0.62f, 4.4f, 1.2f) },
+            { "Hub_LanternString", L(0.05f, 0.78f, 0.95f, 0.74f, 0.46f, 3.4f, 1.0f) },
+            { "Hub_Campfire", L(0.02f, 0.77f, 2.00f, 1.10f, 0.50f, 5.6f, 0.6f) },
+            { "Hub_Fountain", L(0.00f, 1.02f, 0.40f, 0.80f, 1.00f, 4.2f, 0.8f) },
+            { "Hub_Portal", L(0.00f, 1.67f, 1.01f, 0.59f, 1.40f, 5.8f, 1.0f) },
+            { "Hub_ShopStall", L(0.07f, 2.12f, 0.85f, 0.61f, 0.36f, 3.4f, 1.0f) },
+            { "Hub_House2", L(0.22f, 1.50f, 0.85f, 0.61f, 0.36f, 2.8f, 0.8f) },
+            { "Hub_House4", L(-0.01f, 1.34f, 0.85f, 0.61f, 0.36f, 3.0f, 0.8f) },
+            { "Hub_MushroomHouse", L(0.18f, 1.57f, 0.85f, 0.61f, 0.36f, 3.0f, 0.8f) },
+            { "Hub_Cottage", L(0.02f, 1.49f, 0.60f, 0.43f, 0.25f, 2.6f, 0.8f) },
+            { "Hub_House3", L(0.02f, 1.09f, 0.60f, 0.43f, 0.25f, 2.6f, 0.8f) },
+            { "Hub_Observatory", L(0.24f, 3.22f, 0.42f, 0.52f, 0.70f, 3.6f, 1.0f) },
+            { "Hub_StallFruit", L(-0.20f, 0.85f, 0.50f, 0.36f, 0.21f, 2.4f, 0.9f) },
+            { "Hub_StallCloth", L(0.07f, 0.96f, 0.50f, 0.36f, 0.21f, 2.4f, 0.9f) },
+            { "Hub_Crystals", L(0.00f, 0.64f, 0.30f, 0.36f, 0.55f, 2.2f, 0.6f) },
+            { "Hub_Sapling", L(0.03f, 1.02f, 0.18f, 0.34f, 0.40f, 1.8f, 0.6f) },
+            { "Hub_StarTree", L(0.09f, 1.11f, 0.35f, 0.30f, 0.19f, 2.2f, 0.8f) },
+        };
+
+        /// <summary>그림자를 깔지 않는 소품 (바닥에 붙은 그림, 납작한 것).</summary>
+        static readonly HashSet<string> NoShadow = new HashSet<string> { "Hub_Flowers", "Hub_Bridge", "Hub_Reeds", "Hub_Boat" };
+
+        DungeonTheme theme;
+        Sprite aoSprite;
+        readonly List<(MoodLight light, Vector3 baseColor)> flicker = new List<(MoodLight, Vector3)>();
+
+        void Start()
+        {
+            theme = ScriptableObject.CreateInstance<DungeonTheme>();
+            theme.name = "Hub (runtime)";
+            theme.moodLighting = true;
+            theme.moodAmbient = Ambient;
+            theme.moodLightTint = Color.white;
+            theme.moodEmissive = Emissive;
+            theme.moodEmissiveSaturation = EmissiveSaturation;
+
+            var tilesMat = MoodLighting.MaterialFor(theme, true);
+            var propsMat = MoodLighting.MaterialFor(theme, false);
+            if (tilesMat == null || propsMat == null) return; // 셰이더가 없으면 조명 없이 예전 그대로
+            MoodLighting.Cap = Cap;
+            MoodLighting.AddGlow = AddGlow;
+
+            foreach (var tr in FindObjectsByType<TilemapRenderer>(FindObjectsSortMode.None))
+                tr.sharedMaterial = tilesMat;
+
+            var props = GameObject.Find("Props");
+            if (props == null) return;
+            foreach (Transform child in props.transform)
+            {
+                var sr = child.GetComponent<SpriteRenderer>();
+                if (sr == null || sr.sprite == null) continue;
+                string file = child.name;
+                if (file.StartsWith("Hub_NPC_")) continue; // 사람은 원래 밝기
+                sr.sharedMaterial = propsMat;
+                bool decal = sr.sortingOrder <= -31990;
+                if (!decal && !NoShadow.Contains(file)) Shadow(child, sr);
+                if (Lights.TryGetValue(file, out var spec)) AddLight(child, sr, file, spec);
+            }
+        }
+
+        void AddLight(Transform prop, SpriteRenderer sr, string file, LightSpec spec)
+        {
+            Vector2 off = spec.offset;
+            if (sr.flipX) off.x = -off.x;
+            float scale = prop.lossyScale.y;
+            var go = new GameObject("MoodLight");
+            go.transform.SetParent(transform, false);
+            go.transform.position = prop.position + (Vector3)(off * scale);
+            var l = go.AddComponent<MoodLight>();
+            l.color = spec.color;
+            l.radius = spec.radius;
+            l.height = spec.height;
+            if (file == "Hub_Campfire") flicker.Add((l, spec.color));
+        }
+
+        /// <summary>던전(RoomDressing)과 같은 붙는 그림자: 그림을 납작하게 눌러 남색으로 깔고, 안쪽에 옅은 타원을 하나 더.</summary>
+        void Shadow(Transform prop, SpriteRenderer sr)
+        {
+            var sprite = sr.sprite;
+            float ppu = sprite.pixelsPerUnit;
+            float w = sprite.rect.width, h = sprite.rect.height;
+            float scale = prop.lossyScale.y;
+            Vector3 foot = prop.position;
+
+            var s = new GameObject("Shadow").AddComponent<SpriteRenderer>();
+            s.transform.SetParent(transform, false);
+            s.sprite = sprite;
+            s.flipX = sr.flipX;
+            s.color = ContactColor;
+            s.sortingOrder = OrderShadow;
+            s.transform.position = foot + new Vector3(0f, -h * ContactSquash * 0.25f / ppu * scale, 0f);
+            s.transform.localScale = new Vector3((w + 4f) / w * scale, ContactSquash * scale, 1f);
+
+            var ao = new GameObject("Ao").AddComponent<SpriteRenderer>();
+            ao.transform.SetParent(transform, false);
+            ao.sprite = AoSprite();
+            ao.sortingOrder = OrderShadow;
+            ao.transform.position = foot + new Vector3(0f, -1f / ppu, 0f);
+            ao.transform.localScale = new Vector3(w * 0.5f * scale / 32f, 0.6f, 1f);
+        }
+
+        Sprite AoSprite()
+        {
+            if (aoSprite != null) return aoSprite;
+            const int W = 32, H = 12;
+            var tex = new Texture2D(W, H, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+            var px = new Color32[W * H];
+            for (int j = 0; j < H; j++)
+            for (int i = 0; i < W; i++)
+            {
+                float dx = (i + 0.5f - W / 2f) / (W / 2f), dy = (j + 0.5f - H / 2f) / (H / 2f);
+                px[j * W + i] = new Color32(6, 6, 29, (byte)(dx * dx + dy * dy <= 1f ? 60 : 0));
+            }
+            tex.SetPixels32(px);
+            tex.Apply();
+            aoSprite = Sprite.Create(tex, new Rect(0, 0, W, H), new Vector2(0.5f, 0f), 32f);
+            aoSprite.name = "HubShadow (runtime)";
+            return aoSprite;
+        }
+
+        void Update()
+        {
+            // 모닥불만 일렁인다 (두 박자를 섞어 불규칙하게, ±12%)
+            float t = Time.time;
+            foreach (var (l, c) in flicker)
+                if (l != null) l.color = c * (1f + 0.08f * Mathf.Sin(t * 9.1f) + 0.04f * Mathf.Sin(t * 23.7f + 1.3f));
+        }
+
+        void OnDestroy()
+        {
+            MoodLighting.Cap = MoodLighting.DefaultCap;
+            MoodLighting.AddGlow = 0f;
+            if (theme != null) Destroy(theme);
+        }
+    }
+}

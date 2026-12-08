@@ -5,6 +5,7 @@
 // - 요철: 노멀맵 그림 없이 그림 밝기를 높이로 보고 둘레 8픽셀로 기울기를 잰다. 빛을 향한 면이 조금 더 밝아진다.
 //   타일 시트(_Cell = 32)는 칸 밖 픽셀을 읽지 않게 칸 안으로 묶는다 (시트에서 옆 칸은 다른 타일이라서).
 // - 빛 계산은 그림 픽셀 단위로 맞춰서, 화면을 키워도 도트 한 칸 안에서 밝기가 번지지 않는다.
+// - _AKMoodAdd(마을 전용, 던전은 0): 빛 색을 조금 더해서 어두운 바닥 위에도 빛 웅덩이 색이 보이게 한다.
 // - 눈부심 막기: 밝기 합은 _AKMoodCap(1.28배)에서 자르고, 원래 밝은 픽셀(수정, 용암, 등불)은 어두워지지 않되 1.1배까지만, 어떤 픽셀도 흰색으로 날아가지 않게 한다.
 // 식과 값은 12/8에 SH가 확인한 '중간 세기' 목업과 같다. 배수는 모두 sRGB 기준 (Linear로 바꿔 곱한다).
 Shader "AstralKin/Rooms/MoodLit"
@@ -73,6 +74,7 @@ Shader "AstralKin/Rooms/MoodLit"
             float _AKMoodCount;
             float _AKMoodStrength;          // 0 끔 ~ 1 켬
             float _AKMoodCap;
+            float _AKMoodAdd;               // 빛 둘레에 색을 '더하는' 양 (0 = 곱하기만. 마을처럼 분위기 있게 깔 때만 켠다)
 
             Varyings vert(Attributes v)
             {
@@ -127,6 +129,7 @@ Shader "AstralKin/Rooms/MoodLit"
                 float2 wp = i.positionWS + (uvCenter - i.uv) * float2(kx, ky);
 
                 float3 L = _Ambient.rgb;
+                float3 A = float3(0.0, 0.0, 0.0); // 더하는 빛: 어두운 풀밭 위에서도 등불 색이 보이게
                 int count = (int)min(_AKMoodCount, (float)AK_MOOD_MAX);
                 for (int k = 0; k < count; k++)
                 {
@@ -137,6 +140,7 @@ Shader "AstralKin/Rooms/MoodLit"
                     float att = t * t * (3.0 - 2.0 * t);
                     float ndl = saturate(dot(n, normalize(float3(d, lp.z)))) * 1.35;
                     L += lc.rgb * (att * lerp(1.0, ndl, lc.a));
+                    A += lc.rgb * (att * att);
                 }
                 L = min(L, _AKMoodCap);
 
@@ -149,8 +153,16 @@ Shader "AstralKin/Rooms/MoodLit"
                 // 원래 밝은 픽셀(얼음 수정의 흰 면 등)이 빛을 받아 하얗게 날아가지 않게, 가장 밝은 채널이 0.96을 넘지 않는 만큼만 밝힌다
                 L = min(L, max(1.0, 0.96 / v));
 
-                L = lerp(float3(1.0, 1.0, 1.0), L, saturate(_AKMoodStrength));
-                c.rgb *= pow(max(L, 0.0001), 2.2); // sRGB 배수를 Linear 색에 곱하기
+                float strength = saturate(_AKMoodStrength);
+                L = lerp(float3(1.0, 1.0, 1.0), L, strength);
+                if (_AKMoodAdd > 0.0)
+                {
+                    // sRGB에서 '곱하고 더한 뒤' Linear로 되돌린다. 스스로 빛나는 픽셀에는 더하지 않는다.
+                    float3 outS = srgb * L + A * (_AKMoodAdd * strength * (1.0 - e));
+                    c.rgb = pow(min(outS, 1.0), 2.2);
+                }
+                else
+                    c.rgb *= pow(max(L, 0.0001), 2.2); // sRGB 배수를 Linear 색에 곱하기
                 return c;
             }
             ENDHLSL
