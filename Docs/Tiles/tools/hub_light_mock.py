@@ -91,7 +91,7 @@ for p in props:
             ds_,ss_=rr; shade[ds_]*=1-.55*sq[ss_]*.62
         ew=w_*(.42 if SH=='north' else .25); eh=(3.0 if SH=='north' else 3.6); cx=px+w_/2; cy=foot+(2 if SH=='north' else 1)-eh
         d=((xx+.5-cx)/ew)**2+((yy+.5-cy)/eh)**2
-        shade*=np.where(d<=1,1-(.45 if SH=='north' else 60/255)*.62,1)
+        shade*=np.where(d<=1,1-(.58 if SH=='north' else 60/255)*.62,1)
     r=paste(alb,a,None,px,py)
     if r is None: continue
     (ds,ss)=r; al=a[ss][...,3:4]

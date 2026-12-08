@@ -29,9 +29,19 @@ for j in range(H):
         if all(c==cs[0] for c in cs) and ((i*73856093)^(j*19349663))%2==1: img=img.transpose(Image.FLIP_LEFT_RIGHT)
         canvas.alpha_composite(img,(i*T,(H-1-j)*T))
 g=np.array(canvas.convert('RGB')).astype(int); H,W=g.shape[:2]
-GR=np.array([24,69,74]); mask=(np.abs(g-GR).sum(-1)==0)
-# also allow the 4 other grass shades so patches flow over tile specks
-for c in [(21,58,68),(28,81,80),(20,57,82),(17,48,63)]: mask|=(np.abs(g-np.array(c)).sum(-1)==0)
+# grass = any teal pixel (all four tile sets use slightly different grass shades at their rims, exact colour matching left
+# straight cuts at cell borders), then shrink 2px so the tiles' own shore/path rim stays untouched
+r_,g_,b_=g[...,0],g[...,1],g[...,2]
+teal=(g_>r_+18)&(b_>r_+18)&(g_+b_<260)&(b_-g_<=16)
+def box(m,r):
+    o=np.zeros_like(m,dtype=int)
+    for dy in range(-r,r+1):
+        for dx in range(-r,r+1): o+=np.roll(np.roll(m,dy,0),dx,1)
+    return o
+non=~teal
+hard=non&(box(non,1)>=6)          # real path/water/dirt areas, not the tiles' tiny flower specks
+near=box(hard,2)>0                # 2px around them
+mask=teal&~near
 rng=np.random.default_rng(7)
 def noise(scale,seed):
     r=np.random.default_rng(seed); gh,gw=H//scale+3,W//scale+3; v=r.random((gh,gw))

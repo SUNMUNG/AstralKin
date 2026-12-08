@@ -36,7 +36,7 @@ namespace AstralKin.Meta
         static readonly Color CastColor = new Color(1f / 255f, 4f / 255f, 33f / 255f, 0.34f);
         const float BaseWidth = 0.84f;  // 접지 타원 폭 = 그림 폭 × 이것
         const float BaseHeightPx = 6f;
-        const float BaseAlpha = 0.28f;
+        const float BaseAlpha = 0.36f;
 
         struct LightSpec
         {
