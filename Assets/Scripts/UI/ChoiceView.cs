@@ -395,7 +395,7 @@ namespace AstralKin.GameUI
 
             // 그림 카드는 위쪽 장식과 가장자리 테두리를 피해 내용을 조금 안쪽으로 넣는다
             int top = art ? 6 : 0;      // 위에서 내리는 양
-            int side = art ? 22 : 8;    // 설명 글자 좌우 여백 (12/8 NK: 18이면 왼쪽 글자가 카드 안쪽 테두리에 붙어서 22로 늘렸다. TEMP)
+            int side = art ? 18 : 8;    // 설명 글자 좌우 여백
             int bottom = art ? 3 : 4;   // 키 번호 높이 (그림 카드는 아래 보석 안에 숫자만 넣는다)
             w.Preview = Box(w.Rect, "Preview", new Vector2((CardWidth - 64) / 2, CardHeight - 74 - top), new Vector2(64, 64), Color.white);
             w.Badge = Label(w.Rect, "Badge", new Vector2(0, CardHeight - 88 - top), new Vector2(CardWidth, 12), TextAnchor.MiddleCenter, fontSize, BadgeColor);
