@@ -160,6 +160,47 @@ namespace AstralKin.GameUI
             }
         }
 
+        /// <summary>
+        /// 재화 판 (12/8 SH): 금테 작은 판 안에 16px 아이콘 + 숫자. HUD·상점·별빛 나무가 같은 모양을 쓴다.
+        /// Set으로 숫자를 바꾸면 글 길이에 맞춰 판 폭이 바뀐다 (오른쪽 맞춤이면 오른쪽 끝을 지킨다).
+        /// </summary>
+        public class Chip
+        {
+            public Image Back;
+            public Text Value;
+            public float AnchorX;
+            public bool RightAligned;
+            public float TextX;
+
+            public void Set(string text)
+            {
+                if (Value.text == text) return;
+                Value.text = text;
+                float w = TextX + Mathf.Ceil(Value.preferredWidth) + 7f;
+                var rt = Back.rectTransform;
+                rt.sizeDelta = new Vector2(w, ChipHeight);
+                rt.anchoredPosition = new Vector2(RightAligned ? AnchorX - w : AnchorX, rt.anchoredPosition.y);
+            }
+        }
+
+        public const float ChipHeight = 20f;
+
+        /// <summary>재화 판을 만든다. x는 오른쪽 맞춤이면 오른쪽 끝, 아니면 왼쪽 끝. y는 아래쪽.</summary>
+        public Chip CurrencyChip(Transform parent, string name, float x, float y, bool rightAligned, Sprite icon, Color color)
+        {
+            var back = Skin(parent, name, new Vector2(x, y), new Vector2(40, ChipHeight), Art.platePlain, Navy);
+            float textX = 7f;
+            if (icon != null)
+            {
+                Picture(back.transform, "Icon", new Vector2(4, 2), icon);
+                textX = 23f;
+            }
+            var value = Label(back.transform, "Value", new Vector2(textX, 4), new Vector2(0, 12), "", TextAnchor.MiddleLeft, FontSize, color, true);
+            var chip = new Chip { Back = back, Value = value, AnchorX = x, RightAligned = rightAligned, TextX = textX };
+            chip.Set("0");
+            return chip;
+        }
+
         /// <summary>장식 구분선: 주황 점선 + 양 끝 금빛 보석 (12/8 캐릭터 UI 장식). pos.y = 점선 줄.</summary>
         public Image Divider(Transform parent, string name, Vector2 pos, float width)
         {

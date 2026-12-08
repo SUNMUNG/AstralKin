@@ -56,7 +56,8 @@ namespace AstralKin.Meta
         MenuKit kit;
         CanvasScaler scaler;
         GameObject canvasGo;
-        Text starlightLabel, nameLabel, levelLabel, effectLabel, noteLabel;
+        MenuKit.Chip starlightChip;
+        Text nameLabel, levelLabel, effectLabel, noteLabel;
         Image detailIcon;
         Button actionButton;
         Text actionText;
@@ -159,7 +160,8 @@ namespace AstralKin.Meta
 
             // 머리: 제목, 별빛, 다른 화면 버튼
             kit.Label(root, "Title", new Vector2(34, 334), new Vector2(200, 14), "별빛 나무 · 영구 성장", TextAnchor.MiddleLeft, 8, MenuKit.Gold);
-            starlightLabel = kit.Label(root, "Starlight", new Vector2(170, 334), new Vector2(140, 14), "", TextAnchor.MiddleLeft, 8, MenuKit.Cyan);
+            // 12/8 SH: 별빛은 HUD 재화와 같은 판 (금테 판 + 픽셀랩 별빛 아이콘 + 숫자), 버튼 줄과 같은 높이
+            starlightChip = kit.CurrencyChip(root, "Starlight", 170, 329, false, kit.Art.starlightIcon, MenuKit.Cyan);
             kit.Button(root, "Maps", new Vector2(398, 329), new Vector2(72, 20), "맵과 승천", () => { SetOpen(false); MetaView.Open(MetaView.Tab.Maps); });
             kit.Button(root, "Codex", new Vector2(474, 329), new Vector2(64, 20), "도감", () => { SetOpen(false); MetaView.Open(MetaView.Tab.Codex); });
             kit.Button(root, "Close", new Vector2(542, 329), new Vector2(82, 20), "닫기 (F2)", () => SetOpen(false));
@@ -347,7 +349,7 @@ namespace AstralKin.Meta
         void Refresh()
         {
             if (canvasGo == null || !open) return;
-            starlightLabel.text = $"{MetaRules.Currency} {MetaSave.Starlight}";
+            starlightChip.Set($"{MetaSave.Starlight:#,0}");
 
             foreach (var w in nodes)
             {
