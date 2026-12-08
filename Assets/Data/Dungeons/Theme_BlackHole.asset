@@ -102,7 +102,7 @@ MonoBehaviour:
   - {fileID: 21300000, guid: e5993b54757616945221704174797ab7, type: 3}
   - {fileID: 21300000, guid: 57978e5eb0f0c446daeb2a7f741818d6, type: 3}
   - {fileID: 21300000, guid: 3d45483de36b90fff6156371c2b50feb, type: 3}
-  decorPerScreen: 8
+  decorPerScreen: 5
   patchTiles:
   - corners: lllu
     tile: {fileID: 11400000, guid: efafb8f712de507632bbae0abf165ea3, type: 2}
@@ -160,7 +160,7 @@ MonoBehaviour:
     glow: {r: 0, g: 0, b: 0, a: 0}
     glowRadius: 1.0
     glowOffset: {x: 0, y: 0.3}
-  midPropsPerScreen: 4
+  midPropsPerScreen: 3
   landmarks:
   - sprite: {fileID: 21300000, guid: 3503d5cf595a4868a73e67e095485530, type: 3}
     glow: {r: 1.0, g: 0.75, b: 0.35, a: 0.07}
