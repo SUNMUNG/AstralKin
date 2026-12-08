@@ -16,7 +16,7 @@ namespace AstralKin.Meta
 
         [Tooltip("배경이 마을보다 얼마나 느리게 움직이는지 (0 = 화면에 붙음, 1 = 땅과 같이 움직임). TEMP")]
         [Range(0f, 1f)]
-        [SerializeField] float parallax = 0.1f;
+        [SerializeField] float parallax = 0.06f;
 
         SpriteRenderer sr;
 
