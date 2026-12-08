@@ -39,7 +39,6 @@ namespace AstralKin.Player
 
         [Header("체력")]
         public float maxHealth = 100f;
-        public float maxShield = 30f;
         [Tooltip("맞은 뒤 무적 시간")]
         public float hurtInvulnerable = 0.5f;
 

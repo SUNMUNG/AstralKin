@@ -366,10 +366,10 @@ namespace AstralKin.Meta
             }
             float stand = MetaTree.Value(TreeEffect.LastStand);
             if (stand > 0f && health.Health <= health.MaxHealth * LastStandBelow) amount *= 1f - Mathf.Clamp(stand, 0f, 90f) / 100f;
-            if (!unyieldingUsed && MetaTree.Has(TreeEffect.Unyielding) && health.Health > 1f && amount >= health.Health + health.Shield)
+            if (!unyieldingUsed && MetaTree.Has(TreeEffect.Unyielding) && health.Health > 1f && amount >= health.Health)
             {
                 unyieldingUsed = true;
-                amount = Mathf.Max(0f, health.Health + health.Shield - 1f);
+                amount = Mathf.Max(0f, health.Health - 1f);
                 Notice.Show("불굴: 체력 1로 버텼다", 2.5f);
                 Debug.Log("[Meta] 불굴을 씀");
             }

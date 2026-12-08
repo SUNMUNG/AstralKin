@@ -78,11 +78,10 @@ namespace AstralKin.Player
             var previous = Current;
             var previousOrbit = UnlockedOrbit;
             float oldMaxHealth = health.MaxHealth;
-            float oldMaxShield = health.MaxShield;
             Current = form;
 
             if (form.config != null) motor.SetConfig(form.config);
-            if (!motor.IsRemote) health.RescaleForNewMax(oldMaxHealth, oldMaxShield);
+            if (!motor.IsRemote) health.RescaleForNewMax(oldMaxHealth);
             ApplyLook(form);
 
             if (showEffect)

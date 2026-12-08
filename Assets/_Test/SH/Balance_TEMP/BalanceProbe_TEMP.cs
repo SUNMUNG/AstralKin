@@ -233,7 +233,7 @@ namespace AstralKin.TestSH
             if (hp != (PlayerNetwork.LocalPlayer != null ? PlayerNetwork.LocalPlayer.Health : null)) return dmg;
             if (room != null) room.Taken += dmg;
             if (floor != null) floor.Taken += dmg;
-            if (Undying && dmg >= hp.Health + hp.Shield)
+            if (Undying && dmg >= hp.Health) // 12/8 NK: 기본 방어막이 없어져서 체력만 본다 (#69)
             {
                 if (room != null) room.Downs++;
                 if (floor != null) floor.Downs++;
