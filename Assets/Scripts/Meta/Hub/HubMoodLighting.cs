@@ -60,7 +60,7 @@ namespace AstralKin.Meta
             { "Hub_Campfire", L(0.02f, 0.77f, 2.00f, 1.10f, 0.50f, 5.6f, 0.6f) },
             { "Hub_Fountain", L(0.00f, 1.02f, 0.40f, 0.80f, 1.00f, 4.2f, 0.8f) },
             { "Hub_Portal", L(0.00f, 1.67f, 1.01f, 0.59f, 1.40f, 5.8f, 1.0f) },
-            { "Hub_ShopStall", L(0.07f, 2.12f, 0.85f, 0.61f, 0.36f, 3.4f, 1.0f) },
+            { "Hub_ShopStall", L(-0.08f, 1.34f, 0.85f, 0.61f, 0.36f, 3.4f, 1.0f) },
             { "Hub_House2", L(0.22f, 1.50f, 0.85f, 0.61f, 0.36f, 2.8f, 0.8f) },
             { "Hub_House4", L(-0.01f, 1.34f, 0.85f, 0.61f, 0.36f, 3.0f, 0.8f) },
             { "Hub_MushroomHouse", L(0.18f, 1.57f, 0.85f, 0.61f, 0.36f, 3.0f, 0.8f) },
