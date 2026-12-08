@@ -6,7 +6,7 @@ namespace AstralKin.Combat
     /// <summary>
     /// 아이템 효과 이펙트 그림 (12/8, PixelLab 이펙트 도구로 만든 1차 그림).
     /// 그림: Assets/Art/Effects/Items/Resources/ItemFx/ (README_TEMP.md에 출처·크기).
-    /// 장판(AreaVfx)·고리(RingBurstVfx.SpawnItem)·폭발(PlayBurst)·유성(MeteorStrike)·별 폭발(혜성 별, PlayStarFlash)이 쓴다.
+    /// 장판(AreaVfx)·고리(RingBurstVfx.SpawnItem)·폭발(PlayBurst)·유성(MeteorStrike)·별 폭발(혜성 별, PlayStarFlash)·검술교본 검기(DressItemWave)가 쓴다.
     /// 그림 파일이 없으면 null을 돌려주고, 부르는 쪽은 예전 임시 도형을 그대로 쓴다.
     /// TEMP: 크기는 그림을 게임 반지름에 맞춰 늘이고 줄인다 (정수배 아님). 크기별 그림은 나중에 다시 뽑는다.
     /// </summary>
@@ -47,10 +47,15 @@ namespace AstralKin.Combat
         public static Sheet Ring(Color c) => new Sheet("ring_A_" + ColorName(c), 112, 72, 9, 3, 24f, 56f, 38f, 107f);
         /// <summary>폭발 C '별빛 충격파' (한 번). 바닥 파동 폭 약 108px.</summary>
         public static readonly Sheet Burst = new Sheet("burst_C", 116, 66, 12, 4, 16f, 58f, 34f, 108f);
-        /// <summary>유성 B '별똥별' (한 번). 떨어지는 별 + 착지 별빛·파동. 파동 폭 약 108px.</summary>
-        public static readonly Sheet Meteor = new Sheet("meteor_B", 122, 132, 12, 4, 12f, 58f, 104f, 108f);
-        /// <summary>유성 B에서 땅에 닿는 칸 (0부터). 이 칸이 예고가 끝나는 순간에 오게 맞춘다.</summary>
-        public const int MeteorImpactFrame = 5;
+        /// <summary>
+        /// 황금 유성 (12/9, 한 번, 1.8초). 공중 시트: 떨어지는 별·섬광·불꽃 폭발·불티·돌 조각·연기 (캐릭터 위에 그린다).
+        /// 기준점 = 떨어지는 자리. 크기 기준 폭 80px (구덩이 56px와 흙먼지 124px 사이) → 반지름 1.25칸일 때 1배.
+        /// </summary>
+        public static readonly Sheet Meteor = new Sheet("fx_meteor_air", 136, 143, 36, 6, 20f, 58f, 124f, 80f);
+        /// <summary>황금 유성 바닥 시트: 데워지는 땅(예고)·구덩이·균열·그을음·흙먼지 (캐릭터 아래에 그린다). 공중 시트와 같은 칸 수·속도.</summary>
+        public static readonly Sheet MeteorGround = new Sheet("fx_meteor_ground", 128, 57, 36, 6, 20f, 68f, 27f, 80f);
+        /// <summary>황금 유성에서 땅에 닿는 칸 (0부터). 이 칸이 예고가 끝나는 순간에 오게 맞춘다.</summary>
+        public const int MeteorImpactFrame = 10;
         /// <summary>별 폭발 시작 섬광 (별 폭발 C의 앞 2칸).</summary>
         public static readonly Sheet StarFlash = new Sheet("starburst_flash", 48, 48, 2, 2, 16f, 24f, 24f, 48f);
 
@@ -129,6 +134,48 @@ namespace AstralKin.Combat
             if (fx == null) RingBurstVfx.Spawn(position, size, color, fallbackLife);
         }
 
+        // ---- 검술교본 검기 ----
+        // 별의아이 R 검기 그림(96x96, 8칸)을 보라색으로 바꾼 것. 0·22.5·45·67.5도 4장을 90도씩 돌려 16방향을 낸다.
+        static readonly string[] WaveAngles = { "a0", "a22", "a45", "a67" };
+        static Sprite[][] itemWave;
+        static bool itemWaveLoaded;
+
+        /// <summary>검술교본 검기 그림 4방향. 하나라도 없으면 null.</summary>
+        public static Sprite[][] ItemWaveFrames
+        {
+            get
+            {
+                if (itemWaveLoaded) return itemWave;
+                itemWaveLoaded = true;
+                var sets = new Sprite[4][];
+                for (int i = 0; i < 4; i++)
+                {
+                    sets[i] = Frames(new Sheet("itemwave_" + WaveAngles[i], 96, 96, 8, 3, 15f, 48f, 48f, 96f));
+                    if (sets[i] == null) return null;
+                }
+                itemWave = sets;
+                return itemWave;
+            }
+        }
+
+        /// <summary>
+        /// 검술교본 검기에 그림을 입힌다: 코드 도형은 끄고, 검기를 따라다니며 그림을 재생한다.
+        /// baseScale = 이 검기의 기본 크기 (그림은 이 크기일 때 1배). 그림이 없으면 false (도형 그대로).
+        /// </summary>
+        public static bool DressItemWave(CrescentWave wave, float baseScale, bool remote)
+        {
+            if (wave == null) return false;
+            var sheets = ItemWaveFrames;
+            if (sheets == null) return false;
+            var old = wave.GetComponent<SpriteRenderer>();
+            int layer = old != null ? old.sortingLayerID : 0;
+            if (old != null) old.enabled = false;
+            var go = new GameObject("ItemWave art");
+            float scale = wave.transform.localScale.x / Mathf.Max(0.01f, baseScale);
+            go.AddComponent<WaveArtFollower>().Init(wave, sheets, layer, scale, remote);
+            return true;
+        }
+
         /// <summary>별 폭발 시작 섬광.</summary>
         public static void PlayStarFlash(Vector2 position, float alpha = 1f)
         {
@@ -175,6 +222,45 @@ namespace AstralKin.Combat
             int i = Mathf.FloorToInt(time * fps);
             if (!loop && i >= frames.Length) { Destroy(gameObject); return; }
             sr.sprite = frames[((i % frames.Length) + frames.Length) % frames.Length];
+        }
+    }
+
+    /// <summary>날아가는 검기 하나를 따라다니며 16방향 그림을 재생한다. 검기가 사라지면 같이 사라진다.</summary>
+    public class WaveArtFollower : MonoBehaviour
+    {
+        const float PPU = 32f;
+        CrescentWave wave;
+        Sprite[][] sheets;
+        SpriteRenderer sr;
+        float born;
+        bool remote;
+
+        public void Init(CrescentWave w, Sprite[][] s, int layer, float scale, bool fromRemote)
+        {
+            wave = w; sheets = s; born = Time.time; remote = fromRemote;
+            sr = gameObject.AddComponent<SpriteRenderer>();
+            sr.sortingLayerID = layer;
+            transform.localScale = Vector3.one * Mathf.Max(0.1f, scale);
+            LateUpdate();
+        }
+
+        void LateUpdate()
+        {
+            if (wave == null) { Destroy(gameObject); return; }
+            Vector2 v = wave.Velocity;
+            Vector3 p = wave.transform.position;
+            // 16방향 중 가장 가까운 방향: 0·22.5·45·67.5도 그림을 90도씩 돌려 쓴다 (90도 회전은 픽셀이 뭉개지지 않는다).
+            int k = ((Mathf.RoundToInt(Mathf.Atan2(v.y, v.x) * Mathf.Rad2Deg / 22.5f) % 16) + 16) % 16;
+            var frames = sheets[k % 4] ?? sheets[0];
+            sr.sprite = frames[Mathf.FloorToInt((Time.time - born) * 15f) % frames.Length];
+            transform.rotation = Quaternion.Euler(0f, 0f, 90f * (k / 4));
+            transform.position = new Vector3(Mathf.Round(p.x * PPU) / PPU, Mathf.Round(p.y * PPU) / PPU, p.z);
+            // 검기는 몸 높이(발에서 0.6유닛 위)로 날아간다. 발 자리 기준으로 캐릭터·적과 앞뒤를 가린다.
+            sr.sortingOrder = Mathf.RoundToInt(-(p.y - 0.6f) * 32f) + 1;
+            // 다른 사람이 쏜 검기면 옵션 '다른 사람 이펙트'를 따른다.
+            float a = remote ? OtherPlayerFx.Alpha : 1f;
+            sr.enabled = a > 0f;
+            sr.color = new Color(1f, 1f, 1f, a);
         }
     }
 }
