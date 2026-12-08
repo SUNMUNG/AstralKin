@@ -6,7 +6,7 @@ namespace AstralKin.GameUI
     /// 메뉴 그림 묶음 (타이틀, 참가, 일시정지, 옵션 창이 같이 쓴다).
     /// 메뉴는 씬에 놓지 않고 코드로 만들어서, 그림은 Resources/MenuArt 에셋에서 읽는다.
     /// 그림이 비어 있으면 색 상자로 대신 그린다.
-    /// 12/8 SH: 창·버튼은 'C 금빛 장식', 타이틀 메인메뉴는 'A 별자리 선' 시안으로 바꿨다 (Art/UI/Menu/Gold, 코드로 찍은 그림).
+    /// 12/8 SH: 모든 창·버튼은 'C 금빛 장식' 시안, 타이틀 메인메뉴는 같은 그림에 배치만 'A'(왼쪽 목록)로 바꿨다 (Art/UI/Menu/Gold, 코드로 찍은 그림).
     /// </summary>
     [CreateAssetMenu(menuName = "AstralKin/Menu Art", fileName = "MenuArt")]
     public class MenuArt : ScriptableObject
@@ -39,13 +39,11 @@ namespace AstralKin.GameUI
         [Tooltip("별 반짝이 3×3")] public Sprite sparkSmall;
         [Tooltip("보석 마름모 5×5")] public Sprite gem;
 
-        [Header("타이틀 (A 별자리 선)")]
+        [Header("타이틀 (C 금빛 장식, A 배치)")]
         [Tooltip("타이틀 배경 (640×360)")] public Sprite titleBackground;
         [Tooltip("게임 이름 그림. 비어 있으면 글자로 쓴다. TEMP: 가제")] public Sprite titleLogo;
         [Tooltip("왼쪽 어둡게 (가로 그라데이션, 늘려 쓴다)")] public Sprite titleShadeLeft;
         [Tooltip("아래 어둡게 (세로 그라데이션, 늘려 쓴다)")] public Sprite titleShadeBottom;
-        [Tooltip("메뉴 고른 줄 빛 띠 (늘려 쓴다)")] public Sprite rowGlow;
-        [Tooltip("메뉴 고른 줄 점선 꼬리 (Tiled)")] public Sprite dotTrail;
 
         static MenuArt cached;
 

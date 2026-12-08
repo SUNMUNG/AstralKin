@@ -290,7 +290,7 @@ namespace AstralKin.GameUI
                 gemR = Deco(img.transform, "GemR", new Vector2(size.x - 8, cy), Art.gem, Orange);
             }
             var fx = img.gameObject.AddComponent<MenuButtonFx>();
-            fx.Setup(b, label, gemL, gemR);
+            fx.Setup(b, label, gemL, gemR, Art.button, Art.buttonHover);
             if (onClick != null) b.onClick.AddListener(() => onClick());
             return b;
         }

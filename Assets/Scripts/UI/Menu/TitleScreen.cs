@@ -12,8 +12,8 @@ namespace AstralKin.GameUI
     /// 시작하기 → 바로 마을(거점) 씬으로 가서 혼자 방을 연다 (동료는 나중에 들어올 수 있다).
     /// 참가하기 → 방을 연 스팀 친구를 누르거나, 방장 IP 주소를 적고 그 방의 마을로 들어간다 (SessionLaunch, SteamNet).
     /// Title 씬의 빈 오브젝트에 붙어 있고, 화면은 코드로 만든다. 그림은 MenuArt에서 읽는다.
-    /// 12/8 SH: 메인메뉴는 'A 별자리 선' (왼쪽 별자리 목록, 고른 줄에 별이 켜진다), 참가·옵션 창은 'C 금빛 장식'.
-    /// 마우스를 올리거나 W/S(↑/↓)로 고르고, Enter·Space로 누른다.
+    /// 12/8 SH: 'C 금빛 장식' 그림에 배치만 'A' 시안처럼 왼쪽 (로고 왼쪽 위, 금테 버튼 목록, 아래 설명).
+    /// 마우스를 올리거나 W/S(↑/↓)로 고르고, Enter·Space로 누른다. 고른 버튼은 보라 판 + 하늘색 보석.
     /// TEMP (NK 12/2): 게임 이름은 가제다 (로고 그림 UI_Title_Logo_TEMP, 없으면 gameTitle 글자).
     /// </summary>
     public class TitleScreen : MonoBehaviour
@@ -31,8 +31,8 @@ namespace AstralKin.GameUI
         string friendKey = "";
         const int MaxFriendRows = 4;
 
-        // ---- A 별자리 선 메인메뉴 ----
-        const float MenuX = 40, MenuTop = 162, MenuStep = 24, ItemW = 190, ItemH = 22;
+        // ---- 메인메뉴 (C 그림, A 배치) ----
+        const float MenuX = 40, MenuTop = 163, MenuStep = 25, ItemW = 150, ItemH = 21;
 
         static readonly string[] Items = { "시작하기", "참가하기", "옵션", "게임 종료" };
         static readonly string[] Descs =
@@ -43,13 +43,7 @@ namespace AstralKin.GameUI
             "게임을 끝낸다.",
         };
 
-        class Row
-        {
-            public Image glow, bar, dot, spark, core, trail;
-            public Text label;
-        }
-
-        Row[] rows;
+        MenuButtonFx[] items;
         Text desc;
         int selected;
 
@@ -80,7 +74,7 @@ namespace AstralKin.GameUI
             BuildMenu();
 
             kit.OutlinedLabel(root, "Hint", new Vector2(MenuKit.RefWidth - 218, 10), new Vector2(208, 12),
-                "Enter 고르기 · Esc 뒤로", TextAnchor.MiddleRight, MenuKit.SmallSize, MenuKit.DimText);
+                "[Enter] 고르기   [Esc] 뒤로", TextAnchor.MiddleRight, MenuKit.SmallSize, MenuKit.Gold);
 
             message = kit.OutlinedLabel(root, "Message", new Vector2(MenuX, 30), new Vector2(400, 12), "", TextAnchor.MiddleLeft, MenuKit.SmallSize, MenuKit.Gold);
             // 참가 거절·끊김으로 돌아왔으면 이유를 보여 준다.
@@ -103,77 +97,43 @@ namespace AstralKin.GameUI
             }
             else
             {
-                kit.OutlinedLabel(root, "GameTitle", new Vector2(MenuX, logoTop - 24), new Vector2(300, 24), gameTitle, TextAnchor.MiddleLeft, MenuKit.FontSize, MenuKit.TextColor, true);
+                kit.OutlinedLabel(root, "GameTitle", new Vector2(MenuX, logoTop - 24), new Vector2(300, 24), gameTitle, TextAnchor.MiddleLeft, MenuKit.FontSize, MenuKit.Gold, true);
                 logoBottom = logoTop - 24;
             }
-            // 로고 밑줄: 남색 선 위에 하늘색 앞부분 + 작은 별
-            float y = logoBottom - 7;
-            kit.Box(root, "LogoLine", new Vector2(MenuX + 4, y), new Vector2(140, 1), MenuKit.LineDim);
-            kit.Box(root, "LogoLineLit", new Vector2(MenuX + 4, y), new Vector2(40, 1), MenuKit.CyanDim);
-            kit.Deco(root, "LogoSpark", new Vector2(MenuX + 46, y), kit.Art.sparkSmall, MenuKit.Cyan);
+            // 로고 밑줄: 금색 선 + 주황 점선, 사이에 노란 별
+            float y = logoBottom - 5;
+            kit.Box(root, "LogoLine", new Vector2(MenuX + 4, y), new Vector2(60, 1), MenuKit.Gold);
+            kit.DotLine(root, "LogoDots", new Vector2(MenuX + 64, y), 90);
+            kit.Deco(root, "LogoSpark", new Vector2(MenuX + 66, y), kit.Art.spark, MenuKit.Yellow);
         }
 
         void BuildMenu()
         {
             mainMenu = kit.Stretch(root, "MainMenu");
-            // 별자리 줄기: 첫 줄 마디에서 마지막 줄 마디까지 세로선
-            float firstCy = MenuTop + ItemH / 2f;
-            kit.Box(mainMenu, "Spine", new Vector2(MenuX + 9, firstCy - MenuStep * (Items.Length - 1)), new Vector2(1, MenuStep * (Items.Length - 1)), MenuKit.LineDim);
-
-            rows = new Row[Items.Length];
+            items = new MenuButtonFx[Items.Length];
             for (int i = 0; i < Items.Length; i++)
             {
                 int index = i;
-                float y = MenuTop - MenuStep * i;
-                var hit = kit.Box(mainMenu, "Item" + i, new Vector2(MenuX, y), new Vector2(ItemW, ItemH), Color.clear, true);
-                var r = new Row();
-                var t = hit.transform;
-                if (kit.Art.rowGlow != null)
-                {
-                    r.glow = kit.Picture(t, "Glow", new Vector2(0, 2), kit.Art.rowGlow);
-                    r.glow.rectTransform.sizeDelta = new Vector2(ItemW, ItemH - 4);
-                }
-                r.bar = kit.Box(t, "Bar", new Vector2(0, 2), new Vector2(1, ItemH - 4), MenuKit.Cyan);
-                float cy = Mathf.Floor(ItemH / 2f);
-                r.dot = kit.Box(t, "Node", new Vector2(9, cy), Vector2.one, MenuKit.LineMid);
-                r.spark = kit.Deco(t, "Spark", new Vector2(9, cy), kit.Art.spark, MenuKit.Cyan);
-                r.core = kit.Box(t, "Core", new Vector2(9, cy), Vector2.one, MenuKit.TextColor);
-                r.label = kit.OutlinedLabel(t, "Text", new Vector2(18, 0), new Vector2(ItemW - 18, ItemH), Items[i], TextAnchor.MiddleLeft, MenuKit.FontSize, MenuKit.LabelText);
-                float tx = 18 + MenuKit.TextWidth(r.label) + 4;
-                r.trail = kit.Tiled(t, "Trail", new Vector2(tx, cy), new Vector2(Mathf.Max(0, ItemW - 6 - tx), 1), kit.Art.dotTrail, Color.white);
-
-                var b = hit.gameObject.AddComponent<Button>();
-                b.transition = Selectable.Transition.None;
-                b.navigation = new Navigation { mode = Navigation.Mode.None };
-                b.onClick.AddListener(() => Activate(index));
-                var trigger = hit.gameObject.AddComponent<EventTrigger>();
+                var b = kit.Button(mainMenu, "Item" + i, new Vector2(MenuX, MenuTop - MenuStep * i), new Vector2(ItemW, ItemH), Items[i], () => Activate(index));
+                // 마우스를 올리면 그 줄을 고른다 (키보드 선택과 하나로 맞춘다).
+                var trigger = b.gameObject.AddComponent<EventTrigger>();
                 var enter = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter };
                 enter.callback.AddListener(_ => Select(index));
                 trigger.triggers.Add(enter);
-                rows[i] = r;
+                items[i] = b.GetComponent<MenuButtonFx>();
             }
 
-            desc = kit.OutlinedLabel(mainMenu, "Desc", new Vector2(MenuX + 18, MenuTop - MenuStep * (Items.Length - 1) - 32), new Vector2(300, 26), "",
-                TextAnchor.UpperLeft, MenuKit.SmallSize, MenuKit.DimText);
+            desc = kit.OutlinedLabel(mainMenu, "Desc", new Vector2(MenuX + 4, MenuTop - MenuStep * (Items.Length - 1) - 32), new Vector2(300, 26), "",
+                TextAnchor.UpperLeft, MenuKit.SmallSize, MenuKit.LabelText);
             desc.lineSpacing = 1.15f;
             Select(0);
         }
 
         void Select(int index)
         {
-            selected = Mathf.Clamp(index, 0, rows.Length - 1);
-            for (int i = 0; i < rows.Length; i++)
-            {
-                var r = rows[i];
-                bool on = i == selected;
-                if (r.glow != null) r.glow.enabled = on;
-                r.bar.enabled = on;
-                r.spark.enabled = on;
-                r.core.enabled = on;
-                r.dot.enabled = !on;
-                if (r.trail != null) r.trail.enabled = on;
-                r.label.color = on ? MenuKit.TextColor : MenuKit.LabelText * new Color(0.82f, 0.82f, 0.9f, 1f);
-            }
+            selected = Mathf.Clamp(index, 0, items.Length - 1);
+            for (int i = 0; i < items.Length; i++)
+                if (items[i] != null) items[i].Highlighted = i == selected;
             desc.text = Descs[selected];
         }
 
@@ -204,8 +164,8 @@ namespace AstralKin.GameUI
             // 메인메뉴만 떠 있을 때 키보드로 고른다.
             bool menuActive = startPanel == null && (options == null || !options.IsOpen);
             if (!menuActive) return;
-            if (kb.wKey.wasPressedThisFrame || kb.upArrowKey.wasPressedThisFrame) Select((selected + rows.Length - 1) % rows.Length);
-            else if (kb.sKey.wasPressedThisFrame || kb.downArrowKey.wasPressedThisFrame) Select((selected + 1) % rows.Length);
+            if (kb.wKey.wasPressedThisFrame || kb.upArrowKey.wasPressedThisFrame) Select((selected + items.Length - 1) % items.Length);
+            else if (kb.sKey.wasPressedThisFrame || kb.downArrowKey.wasPressedThisFrame) Select((selected + 1) % items.Length);
             else if (kb.enterKey.wasPressedThisFrame || kb.numpadEnterKey.wasPressedThisFrame || kb.spaceKey.wasPressedThisFrame) Activate(selected);
         }
 
