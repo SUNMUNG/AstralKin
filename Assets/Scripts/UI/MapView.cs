@@ -16,7 +16,8 @@ namespace AstralKin.GameUI
     /// - 가 본 특수 방으로 가는 문 앞에 방 종류를 띄운다. 보스 방은 가 보지 않아도 띄운다 (4장: 보스 방만 입구에 힌트). 보스 문은 붉은 글씨.
     /// - 맵을 깨면 큰 글자로 "1맵 클리어!".
     /// HUD와 같이 640×360 기준으로 그리고 Pixel Perfect Camera 배율로 키운다.
-    /// TEMP: 글자 위치·색, 미니맵 모양은 UI 그림(별자리 선 UI, Q35)이 나오기 전까지 쓰는 임시 모양.
+    /// 12/8 SH: 메뉴와 같은 '금빛 장식'으로 바꿨다. 미니맵 = 금테 작은 판, 큰 지도 = 금테 창 + 리본(맵 이름) + 아래 범례,
+    /// 방 = 금빛 칸(지금 방 금테+보라, 가 본 방 주황 테, 모르는 방 어둡게 + ?), 문 앞 방 종류 = 알림판 + 아이콘, 맵 클리어 = 어두운 띠 + 점선 + 금빛 큰 글자.
     /// </summary>
     public class MapView : MonoBehaviour
     {
@@ -46,10 +47,20 @@ namespace AstralKin.GameUI
         CanvasScaler scaler;
         Font font;
         Sprite white;
+        MenuKit kit;
+        RectTransform bigWindow, clearBand;
+        readonly List<DoorLabel> doorPlates = new List<DoorLabel>();
+
+        class DoorLabel
+        {
+            public RectTransform Root;
+            public Image Plate, Icon;
+            public Text Text;
+            public NodeType Type = (NodeType)(-1);
+        }
         RectTransform root, doorLabels, miniPanel, miniContent, bigPanel, bigContent;
         GameObject miniFrame;
         Text titleText, hintText, bigText;
-        readonly List<Text> doorTexts = new List<Text>();
         int drawnSignature;
         bool drawnBig;
 
@@ -57,6 +68,7 @@ namespace AstralKin.GameUI
         {
             font = UiFont.For(fontSize);
             white = Sprite.Create(Texture2D.whiteTexture, new Rect(0, 0, 4, 4), new Vector2(0.5f, 0.5f), 4);
+            kit = new MenuKit();
             Build();
         }
 
@@ -79,8 +91,8 @@ namespace AstralKin.GameUI
 
             // 미니맵 (오른쪽 위, 층 이름 아래)
             // 12/7: 바탕이 옅어 숲 그림에 묻혀서, 어두운 바탕 + 바깥 남색 1px + 안쪽 보라 회색 1px 테두리를 깐다.
-            miniFrame = Box(root, "MinimapFrame", MiniPos - Vector2.one * 2, MiniSize + Vector2.one * 4, Frame).gameObject;
-            Box(miniFrame.transform, "Border", Vector2.one, MiniSize + Vector2.one * 2, MiniBorder);
+            // 12/8: 금테 작은 판 (HUD 내 카드와 같은 판)
+            miniFrame = kit.Plate(root, "MinimapFrame", MiniPos - Vector2.one * 4, MiniSize + Vector2.one * 8).gameObject;
             miniPanel = Box(root, "Minimap", MiniPos, MiniSize, MiniBack).rectTransform;
             miniPanel.gameObject.AddComponent<RectMask2D>();
             miniContent = NewRect("Content", miniPanel);
@@ -89,6 +101,7 @@ namespace AstralKin.GameUI
 
             // 큰 지도 (M을 누르고 있을 때)
             bigPanel = Box(root, "BigMap", Vector2.zero, new Vector2(RefWidth, RefHeight), PanelBack).rectTransform;
+            bigWindow = kit.Rect(bigPanel, "WindowHolder", Vector2.zero, new Vector2(RefWidth, RefHeight));
             bigContent = NewRect("Content", bigPanel);
             bigContent.anchorMin = bigContent.anchorMax = bigContent.pivot = Vector2.zero;
             bigContent.sizeDelta = new Vector2(RefWidth, RefHeight);
@@ -100,7 +113,14 @@ namespace AstralKin.GameUI
             titleText.font = UiFont.Regular;
             titleText.fontSize = UiFont.Body;
             hintText = Label(root, "Hint", new Vector2(MiniPos.x - 8 - 300, RefHeight - 32), new Vector2(300, 12), TextAnchor.MiddleRight);
+            // 맵 클리어 띠: 어두운 띠 + 위아래 주황 점선 + 양옆 반짝이 (글자가 있을 때만 켠다)
+            clearBand = kit.Rect(root, "ClearBand", new Vector2(0, RefHeight / 2 + 50), new Vector2(RefWidth, 66));
+            kit.Box(clearBand, "Back", Vector2.zero, new Vector2(RefWidth, 66), new Color(0.004f, 0.016f, 0.13f, 0.66f));
+            kit.DotLine(clearBand, "Top", new Vector2(40, 61), RefWidth - 80);
+            kit.DotLine(clearBand, "Bottom", new Vector2(40, 4), RefWidth - 80);
+            clearBand.gameObject.SetActive(false);
             bigText = Label(root, "Big", new Vector2(0, RefHeight / 2 + 70), new Vector2(RefWidth, 26), TextAnchor.MiddleCenter);
+            bigText.color = Highlight;
             bigText.font = UiFont.Bold;
             bigText.fontSize = UiFont.Body * 2; // 픽셀 글꼴은 12의 정수배일 때만 번지지 않는다
             // 무늬가 많은 바닥 위에서도 읽히게 테두리를 두른다
@@ -118,7 +138,8 @@ namespace AstralKin.GameUI
             if (run == null || run.Layout == null || run.CurrentPhase == RunDirector.Phase.Idle || room == null || !room.IsFloorRoom)
             {
                 titleText.text = hintText.text = bigText.text = "";
-                foreach (var t in doorTexts) t.text = "";
+                clearBand.gameObject.SetActive(false);
+                foreach (var d in doorPlates) d.Root.gameObject.SetActive(false);
                 miniPanel.gameObject.SetActive(false);
                 miniFrame.SetActive(false);
                 bigPanel.gameObject.SetActive(false);
@@ -138,6 +159,8 @@ namespace AstralKin.GameUI
             hintText.color = run.GatherKind == RunDirector.Gather.BossDoor ? Danger : TextColor;
             bigText.text = phase == RunDirector.Phase.RunCleared ? $"판 클리어! {RunDirector.FormatTime(run.RunElapsed)}"
                 : phase == RunDirector.Phase.FloorCleared ? $"{floorName} 클리어!" : "";
+            bool cleared = !string.IsNullOrEmpty(bigText.text);
+            if (clearBand.gameObject.activeSelf != cleared) clearBand.gameObject.SetActive(cleared);
 
             UpdateDoorLabels(room);
             UpdateMaps(run);
@@ -170,7 +193,7 @@ namespace AstralKin.GameUI
             return door < doors.Count && run.IsVisited(doors[door].Target);
         }
 
-        /// <summary>가 본 특수 방과 보스 방으로 가는 문 앞에 방 종류를 띄운다.</summary>
+        /// <summary>가 본 특수 방과 보스 방으로 가는 문 앞에 방 종류를 띄운다 (금테 알림판 + 방 아이콘 + 이름).</summary>
         void UpdateDoorLabels(Room room)
         {
             var cam = Camera.main;
@@ -182,23 +205,49 @@ namespace AstralKin.GameUI
                 if (type == NodeType.Combat || type == NodeType.Start) continue;
                 // 가 보지 않은 방의 종류는 문 앞에서도 알려 주지 않는다 (Q19, 4장). 보스 방만 예외다
                 if (type != NodeType.Boss && !DoorTargetVisited(room, i)) continue;
-                if (used >= doorTexts.Count)
-                {
-                    var made = Label(doorLabels, $"Door{used}", Vector2.zero, new Vector2(80, 12), TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f));
-                    AddOutline(made);
-                    doorTexts.Add(made);
-                }
-                var t = doorTexts[used++];
+                if (used >= doorPlates.Count) doorPlates.Add(MakeDoorLabel(used));
+                var d = doorPlates[used++];
+                d.Root.gameObject.SetActive(true);
+                if (d.Type != type) SetDoorLabel(d, type);
                 Vector2 inward = -(Vector2)Room.StepOf(spec.side);
                 bool vertical = spec.side == Room.Side.North || spec.side == Room.Side.South;
                 Vector2 world = room.FloorDoorPosition(i) + inward * (vertical ? 1.3f : 2.4f);
                 Vector2 screen = cam.WorldToScreenPoint(world);
                 RectTransformUtility.ScreenPointToLocalPointInRectangle(doorLabels, screen, null, out var local);
-                ((RectTransform)t.transform).anchoredPosition = new Vector2(Mathf.Round(local.x), Mathf.Round(local.y));
-                t.text = type == NodeType.Boss ? "보스 방" : FloorMap.NameOf(type);
-                t.color = type == NodeType.Boss ? Danger : Highlight;
+                d.Root.anchoredPosition = new Vector2(Mathf.Round(local.x), Mathf.Round(local.y));
             }
-            for (int i = used; i < doorTexts.Count; i++) doorTexts[i].text = "";
+            for (int i = used; i < doorPlates.Count; i++) doorPlates[i].Root.gameObject.SetActive(false);
+        }
+
+        DoorLabel MakeDoorLabel(int index)
+        {
+            var d = new DoorLabel();
+            d.Root = NewRect($"Door{index}", doorLabels);
+            d.Root.anchorMin = d.Root.anchorMax = new Vector2(0.5f, 0.5f);
+            d.Root.pivot = new Vector2(0.5f, 0.5f);
+            d.Root.sizeDelta = Vector2.zero;
+            d.Plate = kit.Toast(d.Root, "Plate", Vector2.zero, new Vector2(60, 18));
+            d.Icon = kit.Box(d.Plate.transform, "Icon", new Vector2(5, 3), new Vector2(12, 12), Color.white);
+            d.Icon.preserveAspect = true;
+            d.Text = kit.Label(d.Plate.transform, "Text", new Vector2(20, 3), new Vector2(60, 12), "", TextAnchor.MiddleLeft, MenuKit.SmallSize, Highlight);
+            return d;
+        }
+
+        void SetDoorLabel(DoorLabel d, NodeType type)
+        {
+            d.Type = type;
+            var art = RouteMapArt.Load();
+            var icon = art != null ? art.Icon(type) : null;
+            d.Icon.sprite = icon;
+            d.Icon.enabled = icon != null;
+            d.Text.text = type == NodeType.Boss ? "보스 방" : FloorMap.NameOf(type);
+            var color = type == NodeType.Boss ? Danger : Highlight;
+            d.Text.color = color;
+            d.Text.rectTransform.anchoredPosition = new Vector2(icon != null ? 20 : 7, 3);
+            float w = Mathf.Ceil(d.Text.preferredWidth) + (icon != null ? 27 : 14);
+            d.Plate.rectTransform.anchoredPosition = new Vector2(-Mathf.Round(w / 2f), -9);
+            d.Plate.rectTransform.sizeDelta = new Vector2(w, 18);
+            d.Plate.color = type == NodeType.Boss ? Hex(0xFFC8B8) : Color.white; // 보스 방 판은 금테가 살짝 붉다
         }
 
         // ---- 미니맵 ----
@@ -221,7 +270,9 @@ namespace AstralKin.GameUI
             {
                 layout.Bounds(out int minX, out int minY, out int maxX, out int maxY);
                 var focus = new Vector2((minX + maxX) / 2f, (minY + maxY) / 2f);
-                Draw(run, bigContent, new Vector2(RefWidth / 2f, RefHeight / 2f), BigCell, focus, true);
+                var mapSize = new Vector2((maxX - minX + 1) * BigCell.x, (maxY - minY + 1) * BigCell.y);
+                float mapBottom = BuildBigWindow(run, mapSize);
+                Draw(run, bigContent, new Vector2(RefWidth / 2f, mapBottom + mapSize.y / 2f), BigCell, focus, true);
             }
             else
             {
@@ -230,6 +281,49 @@ namespace AstralKin.GameUI
                 var focus = new Vector2(r.X + (r.W - 1) / 2f, r.Y + (r.H - 1) / 2f);
                 Draw(run, miniContent, MiniSize / 2f, MiniCell, focus, false);
             }
+        }
+
+        static readonly NodeType[] LegendTypes = { NodeType.Shop, NodeType.Treasure, NodeType.Evolution, NodeType.Elite, NodeType.Boss };
+
+        /// <summary>
+        /// 큰 지도 뒤 금테 창 (리본 = 맵 이름) + 아래 범례(방 아이콘과 이름)를 다시 만든다. 방 그림이 들어갈 칸의 아래 y를 돌려준다.
+        /// </summary>
+        float BuildBigWindow(RunDirector run, Vector2 mapSize)
+        {
+            for (int i = bigWindow.childCount - 1; i >= 0; i--) Destroy(bigWindow.GetChild(i).gameObject);
+            string floorName = run.IsBlackHole ? "블랙홀" : $"{run.Floor}맵";
+            var art = RouteMapArt.Load();
+
+            // 범례 먼저 만들어 폭을 잰다
+            var legend = kit.Rect(bigWindow, "Legend", Vector2.zero, Vector2.zero);
+            float lx = 0;
+            foreach (var type in LegendTypes)
+            {
+                var icon = art != null ? art.Icon(type) : null;
+                if (icon != null)
+                {
+                    var img = kit.Box(legend, $"{type}Icon", new Vector2(lx, 0), new Vector2(12, 12), Color.white);
+                    img.sprite = icon;
+                    img.preserveAspect = true;
+                }
+                else kit.Box(legend, $"{type}Color", new Vector2(lx + 2, 2), new Vector2(8, 8), TypeColor(type));
+                var t = kit.Label(legend, $"{type}Name", new Vector2(lx + 15, 0), new Vector2(0, 12),
+                    type == NodeType.Boss ? "보스 방" : FloorMap.NameOf(type), TextAnchor.MiddleLeft, MenuKit.SmallSize, MenuKit.DimText);
+                lx += 15 + MenuKit.TextWidth(t) + 12;
+            }
+            float legendW = Mathf.Max(0, lx - 12);
+
+            const float pad = 16, top = 22, bottom = 30;
+            var size = new Vector2(Mathf.Max(mapSize.x + pad * 2, legendW + pad * 2, 200), mapSize.y + top + bottom);
+            size = new Vector2(Mathf.Min(size.x, RefWidth - 8), Mathf.Min(size.y, RefHeight - 12));
+            size = new Vector2(Mathf.Round(size.x), Mathf.Round(size.y));
+            var pos = new Vector2(Mathf.Round((RefWidth - size.x) / 2f), Mathf.Round((RefHeight - size.y) / 2f) - 4);
+            var win = kit.Window(bigWindow, "Window", pos, size, floorName);
+            win.SetAsFirstSibling();
+            kit.DotLine(win, "LegendLine", new Vector2(10, bottom - 8), size.x - 20);
+            legend.SetParent(win, false);
+            legend.anchoredPosition = new Vector2(Mathf.Round((size.x - legendW) / 2f), 8);
+            return pos.y + bottom;
         }
 
         /// <summary>지도를 다시 그려야 하는지 알아보는 값 (가 본 방, 내 방, 방 상태가 바뀌면 달라진다).</summary>
@@ -281,6 +375,18 @@ namespace AstralKin.GameUI
                     }
                 }
 
+                if (icons)
+                {
+                    // 큰 지도: 금빛 칸 (지금 방 = 금테 보라, 가 본 방 = 주황 테, 모르는 방 = 어두운 빈 칸, 보스·싸우는 방 = 붉게)
+                    var state = r.Index == here ? MenuKit.SlotState.On : visited ? MenuKit.SlotState.Normal : MenuKit.SlotState.Empty;
+                    var slot = kit.Slot(content, $"Room{r.Index}", Round(pos), size, state);
+                    if (visited && r.Index != here && (r.Type == NodeType.Boss || (obj != null && obj.CurrentState == Room.State.Fighting)))
+                        slot.color = Hex(0xFFB8A8);
+                    if (!visited)
+                        kit.Label(slot.transform, "Unknown", Vector2.zero, size, "?", TextAnchor.MiddleCenter, MenuKit.FontSize, MenuKit.DimText);
+                    else if (r.Type != NodeType.Combat && r.Type != NodeType.Start) DrawRoomIcon(content, art, r.Type, pos, size);
+                    continue;
+                }
                 if (r.Index == here) Box(content, "Here", Round(pos) - Vector2.one, size + Vector2.one * 2f, Highlight);
                 // 가 보지 않은 옆방은 있다는 것만 보인다 (Q19, 4장): 종류를 알 수 없는 색, 큰 지도에서는 물음표
                 Color c = Unknown;
@@ -291,28 +397,26 @@ namespace AstralKin.GameUI
                     else if (obj != null && obj.CurrentState == Room.State.Cleared && (r.Type == NodeType.Combat || r.Type == NodeType.Start)) c = Hex(0xD2E0EC);
                 }
                 Box(content, $"Room{r.Index}", Round(pos), size, c);
+            }
+        }
 
-                if (icons && !visited)
-                {
-                    Label(content, "Unknown", Round(pos), size, TextAnchor.MiddleCenter).text = "?";
-                }
-                else if (icons && r.Type != NodeType.Combat && r.Type != NodeType.Start)
-                {
-                    var icon = art != null ? art.Icon(r.Type) : null;
-                    if (icon != null)
-                    {
-                        float side = Mathf.Min(18f, size.y - 2f);
-                        var img = Box(content, "Icon", Round(pos + size / 2f - Vector2.one * side / 2f), new Vector2(side, side), Color.white);
-                        img.sprite = icon;
-                        img.preserveAspect = true;
-                    }
-                    else
-                    {
-                        var label = Label(content, "Name", Round(pos), size, TextAnchor.MiddleCenter);
-                        label.text = FloorMap.NameOf(r.Type);
-                        label.color = Frame;
-                    }
-                }
+        void DrawRoomIcon(RectTransform content, RouteMapArt art, NodeType type, Vector2 pos, Vector2 size)
+        {
+            var icon = art != null ? art.Icon(type) : null;
+            if (icon != null)
+            {
+                float side = Mathf.Min(18f, size.y - 6f);
+                var img = Box(content, "Icon", Round(pos + size / 2f - Vector2.one * side / 2f), new Vector2(side, side), Color.white);
+                img.sprite = icon;
+                img.preserveAspect = true;
+            }
+            else
+            {
+                var label = Label(content, "Name", Round(pos), size, TextAnchor.MiddleCenter);
+                label.text = FloorMap.NameOf(type);
+                label.fontSize = MenuKit.SmallSize;
+                label.color = TypeColor(type);
+                AddOutline(label);
             }
         }
 
