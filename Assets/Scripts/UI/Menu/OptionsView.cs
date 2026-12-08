@@ -11,7 +11,7 @@ namespace AstralKin.GameUI
     /// </summary>
     public class OptionsView
     {
-        const float WinW = 320, WinH = 270; // 게임 페이지 7줄(0~6) + 닫기 버튼이 겹치지 않게 (248 -> 270)
+        const float WinW = 380, WinH = 272; // 갈무리 12px 글자가 들어가게 넓혔다 (12/8). 게임 페이지 7줄(0~6) + 닫기 버튼
         const float RowStep = 22;
 
         readonly MenuKit kit;
@@ -38,24 +38,24 @@ namespace AstralKin.GameUI
             shade.rectTransform.anchorMax = Vector2.one;
             shade.rectTransform.sizeDelta = Vector2.zero;
 
-            var window = kit.Rect(root, "Window", Vector2.zero, new Vector2(WinW, WinH));
-            window.anchorMin = window.anchorMax = new Vector2(0.5f, 0.5f);
-            window.pivot = new Vector2(0.5f, 0.5f);
-            kit.Skin(window, "Frame", Vector2.zero, new Vector2(WinW, WinH), kit.Art.window, MenuKit.Back, true);
-            kit.Label(window, "Title", new Vector2(0, WinH - 30), new Vector2(WinW, 16), "옵션", TextAnchor.MiddleCenter, 8, MenuKit.Gold);
+            var window = kit.Window(root, "Window", Vector2.zero, new Vector2(WinW, WinH), "옵션");
+            MenuKit.Center(window, -4);
 
+            const float tabGap = 4, tabX = 20;
+            float tabW = Mathf.Floor((WinW - tabX * 2 - tabGap * 3) / 4);
             for (int i = 0; i < 4; i++)
             {
                 int index = i;
-                tabs[i] = kit.Button(window, "Tab" + i, new Vector2(34 + i * 64, WinH - 54), new Vector2(60, 20), TabNames[i], () => ShowPage(index));
+                tabs[i] = kit.Tab(window, "Tab" + i, new Vector2(tabX + i * (tabW + tabGap), WinH - 46), new Vector2(tabW, 18), TabNames[i], () => ShowPage(index));
                 pages[i] = kit.Stretch(window, "Page" + i);
             }
+            kit.DotLine(window, "TabLine", new Vector2(tabX, WinH - 52), WinW - tabX * 2);
             BuildScreen(pages[0]);
             BuildSound(pages[1]);
             BuildGame(pages[2]);
             BuildKeys(pages[3]);
 
-            kit.Button(window, "Close", new Vector2((WinW - 72) / 2, 16), new Vector2(72, 20), "닫기", Close);
+            kit.Button(window, "Close", new Vector2((WinW - 88) / 2, 12), new Vector2(88, 20), "닫기", Close);
             ShowPage(0);
         }
 
@@ -73,30 +73,31 @@ namespace AstralKin.GameUI
             for (int i = 0; i < pages.Length; i++)
             {
                 pages[i].gameObject.SetActive(i == index);
-                // 고른 칸은 금색 글자
-                var t = tabs[i].GetComponentInChildren<Text>();
-                if (t != null) t.color = i == index ? MenuKit.Gold : MenuKit.TextColor;
+                kit.SetTab(tabs[i], i == index); // 고른 탭은 금색 판
             }
         }
 
         // ---- 줄 만들기 ----
 
-        static float RowY(int row) => WinH - 84 - row * RowStep;
+        // 줄 하나 = 높이 16. 이름은 왼쪽, 값은 오른쪽 끝에 맞춘다.
+        const float RowX = 26, ValueRight = WinW - 26;
+
+        static float RowY(int row) => WinH - 80 - row * RowStep;
 
         Text RowLabel(Transform page, int row, string text) =>
-            kit.Label(page, "Label" + row, new Vector2(28, RowY(row)), new Vector2(120, 16), text);
+            kit.Label(page, "Label" + row, new Vector2(RowX, RowY(row)), new Vector2(200, 16), text);
 
         void ToggleRow(Transform page, int row, string text, bool value, Action<bool> set)
         {
             RowLabel(page, row, text);
-            kit.Toggle(page, "Toggle" + row, new Vector2(172, RowY(row)), value, set);
+            kit.Toggle(page, "Toggle" + row, new Vector2(ValueRight - 16, RowY(row) + 1), value, set);
         }
 
         void SliderRow(Transform page, int row, string text, float value, Action<float> set)
         {
             RowLabel(page, row, text);
-            var percent = kit.Label(page, "Value" + row, new Vector2(264, RowY(row)), new Vector2(30, 16), Percent(value), TextAnchor.MiddleRight);
-            kit.Slider(page, "Slider" + row, new Vector2(150, RowY(row)), 110, value, v =>
+            var percent = kit.Label(page, "Value" + row, new Vector2(ValueRight - 40, RowY(row)), new Vector2(40, 16), Percent(value), TextAnchor.MiddleRight, MenuKit.SmallSize, MenuKit.Yellow);
+            kit.Slider(page, "Slider" + row, new Vector2(ValueRight - 176, RowY(row)), 128, value, v =>
             {
                 set(v);
                 percent.text = Percent(v);
@@ -108,14 +109,16 @@ namespace AstralKin.GameUI
         Text ChoiceRow(Transform page, int row, string text, string value, Action prev, Action next, out Button prevButton, out Button nextButton)
         {
             RowLabel(page, row, text);
-            prevButton = kit.Button(page, "Prev" + row, new Vector2(150, RowY(row) - 2), new Vector2(20, 20), "<", prev);
-            var label = kit.Label(page, "Choice" + row, new Vector2(172, RowY(row)), new Vector2(78, 16), value, TextAnchor.MiddleCenter);
-            nextButton = kit.Button(page, "Next" + row, new Vector2(252, RowY(row) - 2), new Vector2(20, 20), ">", next);
+            float left = ValueRight - 136;
+            prevButton = kit.Arrow(page, "Prev" + row, new Vector2(left, RowY(row) + 1), false, prev);
+            var label = kit.Label(page, "Choice" + row, new Vector2(left + 15, RowY(row)), new Vector2(106, 16), value, TextAnchor.MiddleCenter, MenuKit.FontSize, MenuKit.TextColor);
+            nextButton = kit.Arrow(page, "Next" + row, new Vector2(ValueRight - 15, RowY(row) + 1), true, next);
+            kit.DotLine(page, "ChoiceLine" + row, new Vector2(left + 20, RowY(row) - 1), 96);
             return label;
         }
 
         void Note(Transform page, int row, string text) =>
-            kit.Label(page, "Note" + row, new Vector2(28, RowY(row)), new Vector2(WinW - 56, 16), text, TextAnchor.MiddleLeft, 8, MenuKit.DimText);
+            kit.Label(page, "Note" + row, new Vector2(RowX, RowY(row)), new Vector2(WinW - RowX * 2, 16), text, TextAnchor.MiddleLeft, MenuKit.SmallSize, MenuKit.DimText);
 
         // ---- 칸별 내용 ----
 
@@ -153,7 +156,7 @@ namespace AstralKin.GameUI
             if (windowSizeText == null) return;
             bool windowed = !GameSettings.FullScreen;
             windowSizeText.text = windowed ? SizeName(GameSettings.WindowSize) : "-";
-            windowSizeText.color = windowed ? MenuKit.TextColor : MenuKit.DimText;
+            windowSizeText.color = windowed ? MenuKit.TextColor : MenuKit.LineMid;
             windowPrev.interactable = windowed;
             windowNext.interactable = windowed;
         }
@@ -222,13 +225,14 @@ namespace AstralKin.GameUI
 
         void BuildKeys(Transform p)
         {
-            const float top = WinH - 84;
-            const float step = 11;
+            // 한 칸에 12줄 (작은 글꼴 10px, 줄 간격 14). 긴 설명이 옆 칸과 겹치지 않게 한 칸으로 둔다.
+            const float top = WinH - 80;
+            const float step = 14;
             for (int i = 0; i < Keys.Length; i++)
             {
                 float y = top - i * step;
-                kit.Label(p, "Action" + i, new Vector2(48, y), new Vector2(90, 12), Keys[i].action, TextAnchor.MiddleLeft, 8, MenuKit.DimText);
-                kit.Label(p, "Key" + i, new Vector2(140, y), new Vector2(150, 12), Keys[i].key);
+                kit.Label(p, "Action" + i, new Vector2(RowX + 10, y), new Vector2(100, 14), Keys[i].action, TextAnchor.MiddleLeft, MenuKit.SmallSize, MenuKit.DimText);
+                kit.Label(p, "Key" + i, new Vector2(RowX + 120, y), new Vector2(WinW - RowX * 2 - 130, 14), Keys[i].key, TextAnchor.MiddleLeft, MenuKit.SmallSize, MenuKit.TextColor);
             }
         }
     }
