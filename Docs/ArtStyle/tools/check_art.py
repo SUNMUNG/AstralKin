@@ -2,7 +2,7 @@
 
 사용법:
     python Docs/ArtStyle/tools/check_art.py <종류> <PNG 파일이나 폴더> [...]
-    종류: character | mob | icon | tile | prop | ui | vfx
+    종류: character | npc | mob | icon | tile | prop | ui | vfx  (npc는 64px 한 칸씩, NPC 옷 색 팔레트까지 근처로 친다)
 
 예:
     python Docs/ArtStyle/tools/check_art.py icon Assets/Art/UI/Items
@@ -19,11 +19,13 @@ from PIL import Image
 HERE = os.path.dirname(os.path.abspath(__file__))
 PAL_FILES = [os.path.join(HERE, '..', 'starchild_64_palette.hex'),     # 기준 캐릭터 44색
              os.path.join(HERE, '..', 'astralkin_core41_palette.hex')]  # 공용 41색
+NPC_PAL = os.path.join(HERE, '..', 'npc_clothes_palette.hex')          # NPC 옷 색 6단계 (npc 종류만 더함)
 
 # 종류별 기준. 값은 2026-12-02에 사용자가 좋다고 한 에셋을 재서 정했다.
 RULES = {
     #             색 수 최대, 어두운 외곽선 최소 %, 팔레트 근처 최소 %, 평균 밝기 최대, 높이 범위(px)
     'character': dict(max_colors=72, min_dark_edge=60, min_near=85, max_lum=None, height=(50, 58)),
+    'npc':       dict(max_colors=48, min_dark_edge=60, min_near=85, max_lum=None, height=(50, 58)),
     'mob':       dict(max_colors=40, min_dark_edge=75, min_near=85, max_lum=None, height=None),
     'icon':      dict(max_colors=24, min_dark_edge=50, min_near=85, max_lum=None, height=(22, 30)),
     'tile':      dict(max_colors=48, min_dark_edge=None, min_near=None, max_lum=0.24, height=None),
@@ -35,8 +37,9 @@ NEAR = 16          # 두 팔레트(85색) 중 가장 가까운 색과의 RGB 거
 DARK_EDGE_LUM = 0.10
 
 
-def load_palette():
-    cols = [l.strip().lstrip('#') for f in PAL_FILES for l in open(f) if l.strip()]
+def load_palette(kind=None):
+    files = PAL_FILES + ([NPC_PAL] if kind == 'npc' else [])
+    cols = [l.strip().lstrip('#') for f in files for l in open(f) if l.strip()]
     return np.array([[int(c[i:i + 2], 16) for i in (0, 2, 4)] for c in cols], dtype=float)
 
 
@@ -96,7 +99,7 @@ def main():
     files = []
     for p in sys.argv[2:]:
         files += sorted(glob.glob(os.path.join(p, '**', '*.png'), recursive=True)) if os.path.isdir(p) else [p]
-    pal = load_palette()
+    pal = load_palette(kind)
     bad = 0
     try:
         sys.stdout.reconfigure(encoding='utf-8')
