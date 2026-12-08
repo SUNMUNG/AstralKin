@@ -379,7 +379,7 @@ namespace AstralKin.Inventory
                 {
                     case ItemSpecial.BasicAttackWave: return $"기본 공격 때 검기가 하나 더 나간다 (피해 {specialValue:0.#}%)";
                     case ItemSpecial.HeavyIceShards: return $"강공격 때 얼음 {Mathf.Max(1, specialCount)}개를 부채꼴로 쏜다 (개당 피해 {specialValue:0.#}%)";
-                    case ItemSpecial.AllAxes: return $"모든 줄기 스탯이 오른다 (넣은 줄기 +{value:0.#}, 나머지 줄기 +{specialValue:0.#})";
+                    case ItemSpecial.AllAxes: return $"모든 줄기 수치가 오른다 (넣은 줄기 +{value:0.#}, 나머지 줄기 +{specialValue:0.#})";
                     case ItemSpecial.KillStardust: return $"적을 처치하면 스타더스트 +{specialValue:0.#}";
                     case ItemSpecial.CritHaste: return $"치명타가 나면 {specialValue2:0.#}초 동안 이동속도 +{specialValue:0.#}%";
                     case ItemSpecial.ClearHeal: return $"방을 클리어하면 체력 {specialValue:0.#}% 회복";

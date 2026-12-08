@@ -904,7 +904,7 @@ namespace AstralKin.Inventory
                 if (shown != null)
                 {
                     extra = selectedRing == OrbitRing.Core
-                        ? "\n핵 칸 (모든 줄기의 시너지 개수에 함께 센다. 스탯 수치는 아직 정해지지 않았다)" +
+                        ? "\n핵 칸 (모든 줄기의 시너지 개수에 함께 센다. 수치는 아직 정해지지 않았다)" +
                           (orbit.CoreAwakened ? "\n핵에서 깨어나 있다" : "")
                         : $"\n{RingNames[(int)selectedRing]} 고리, {AxisNames[selectedSpoke]} 줄기 칸" +
                           (orbit.IsCellLocked(selectedRing, selectedSpoke) ? "\n잠긴 줄기라 상점에서도 뺄 수 없다" : "\n궤도에서는 상점에서만 뺄 수 있다");
@@ -921,7 +921,7 @@ namespace AstralKin.Inventory
             detailText.text = shown != null ? Describe(shown) + extra
                 : selectedSynergy >= 0 ? SynergyText(orbit, selectedSynergy)
                 : selectedAxis >= 0 ? AxisText(inventory, selectedAxis)
-                : "아이템, 줄기 스탯, 시너지 목록을 누르면 설명이 나온다";
+                : "아이템, 줄기 이름, 시너지 목록을 누르면 설명이 나온다";
             bool showIcon = shown != null && shown.icon != null;
             detailIcon.sprite = showIcon ? shown.icon : null;
             detailIcon.enabled = showIcon;
@@ -1301,7 +1301,7 @@ namespace AstralKin.Inventory
             dropButton = Button(parent, "Drop", new Vector2(x0 + 88, 72), new Vector2(172, 14), "내려놓기 (동료에게 주기)", ClickDrop, true);
 
             Label(parent, "StashHint", new Vector2(x0, 28), new Vector2(260, 38), TextAnchor.UpperLeft).text =
-                "끌어다 궤도 입구 칸(금빛)에 놓고, 고리를 돌려 옮긴다.\n아이템 수치는 넣은 줄기 끝 스탯으로 들어간다.\n마주 보는 두 줄기+핵 9칸 한 줄에 같은 시너지 2개부터 2~9단.\n잠금 버튼: 그 줄기는 고리를 돌려도 그대로 있다.";
+                "끌어다 궤도 입구 칸(금빛)에 놓고, 고리를 돌려 옮긴다.\n아이템 수치는 넣은 줄기에 더해진다.\n마주 보는 두 줄기+핵 9칸 한 줄에 같은 시너지 2개부터 2~9단.\n잠금 버튼: 그 줄기는 고리를 돌려도 그대로 있다.";
         }
 
         /// <summary>소모품 칸 하나: 칸 + 키 번호(왼쪽 위) + 쌓인 수(오른쪽 아래).</summary>
