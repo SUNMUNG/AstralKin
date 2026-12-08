@@ -12,6 +12,7 @@ PixelLab 이펙트 도구(vfx_workbench, 0젠)로 만들고 공용 팔레트(85�
 | `meteor_B.png` | 유성 (MeteorStrike, CastKind.ItemMeteor). 6번째 칸(0부터 5)이 착지 | 122×132 | 12 | 12 | (58,104) |
 | `starburst_flash.png` | 별 폭발 시작 섬광 | 48×48 | 2 | 16 | (24,24) |
 | `starburst_comet.png` | 별 폭발에서 날아가는 별 (머리가 +x) | 33×10 | 1 | – | 머리 |
+| `itemwave_a0/a22/a45/a67.png` | 검술교본 검기 (CastKind.ItemWave, ItemFxArt.DressItemWave). 별의아이 R 검기 그림을 보라색(공용 팔레트 4a2b7b·60469a·7d52b7·a08ae2·c683ed)으로 바꾼 것. 0·22.5·45·67.5도, 90도씩 돌려 16방향. 크기 1배 | 96×96 | 8 | 15 | (48,48) |
 
 색 6벌: star(원본 하늘색), fire, void, nebula, sun, moon. 원본 하늘색 단계(2a2760…92e8fa)만 바꾸고 외곽선·금별은 그대로 둔다.
 시트 순서: 왼쪽 위에서 오른쪽으로, 다음 줄.
