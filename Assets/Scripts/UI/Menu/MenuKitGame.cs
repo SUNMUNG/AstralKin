@@ -160,6 +160,30 @@ namespace AstralKin.GameUI
             }
         }
 
+        /// <summary>장식 구분선: 주황 점선 + 양 끝 금빛 보석 (12/8 캐릭터 UI 장식). pos.y = 점선 줄.</summary>
+        public Image Divider(Transform parent, string name, Vector2 pos, float width)
+        {
+            var line = DotLine(parent, name, pos + new Vector2(6, 0), width - 12);
+            Deco(parent, name + "GemL", pos + new Vector2(2, 0), Art.gem, Gold);
+            Deco(parent, name + "GemR", pos + new Vector2(width - 3, 0), Art.gem, Gold);
+            return line;
+        }
+
+        /// <summary>캐릭터 그림 칸: 칸 그림(고르면 금테) + 안쪽 별 무늬. 그림은 이 위에 놓는다.</summary>
+        public Image FigureFrame(Transform parent, string name, Vector2 pos, Vector2 size, bool on)
+        {
+            var slot = Slot(parent, name, pos, size, on ? SlotState.On : SlotState.Normal);
+            Tiled(slot.transform, "Stars", new Vector2(3, 3), size - new Vector2(6, 6), Art.windowStars, Color.white);
+            return slot;
+        }
+
+        /// <summary>칸 왼쪽 위·오른쪽 아래 모서리에 노란 별 반짝이 (그림 위에 오도록 마지막에 부른다).</summary>
+        public void CornerSparks(Transform parent, Vector2 pos, Vector2 size)
+        {
+            Deco(parent, "SparkTL", pos + new Vector2(1, size.y - 2), Art.spark, Yellow);
+            Deco(parent, "SparkBR", pos + new Vector2(size.x - 2, 1), Art.spark, Yellow);
+        }
+
         /// <summary>고른 줄 띠 (반투명 보라 + 위아래 연보라 1px).</summary>
         public Image Band(Transform parent, string name, Vector2 pos, Vector2 size)
         {

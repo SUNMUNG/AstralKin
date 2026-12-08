@@ -118,7 +118,9 @@ namespace AstralKin.Meta
         void Card(RectTransform parent, int index, Vector2 pos, bool mine)
         {
             var card = kit.Plate(parent, "Card" + index, pos, new Vector2(CardW, CardH), false);
-            var slot = kit.Slot(card.transform, "Figure", new Vector2((CardW - 68) / 2, CardH - 84), new Vector2(68, 72), mine ? MenuKit.SlotState.On : MenuKit.SlotState.Normal);
+            // 12/8 SH 장식: 칸 안 별 무늬, 고른 카드는 금테 + 모서리 반짝이, 구분선 양 끝 보석
+            var slotPos = new Vector2((CardW - 68) / 2, CardH - 84);
+            var slot = kit.FigureFrame(card.transform, "Figure", slotPos, new Vector2(68, 72), mine);
             if (mine)
             {
                 figure = kit.Box(slot.transform, "Sprite", new Vector2(2, 2), new Vector2(64, 64), Color.white);
@@ -126,6 +128,7 @@ namespace AstralKin.Meta
                 nameText = kit.Label(card.transform, "Name", new Vector2(0, CardH - 104), new Vector2(CardW, 12), "", TextAnchor.MiddleCenter, MenuKit.FontSize, MenuKit.TextColor, true);
                 kit.Label(card.transform, "Kind", new Vector2(0, CardH - 118), new Vector2(CardW, 10), "근접", TextAnchor.MiddleCenter, MenuKit.SmallSize, MenuKit.DimText);
                 kit.Label(card.transform, "Picked", new Vector2(0, 12), new Vector2(CardW, 10), "고름", TextAnchor.MiddleCenter, MenuKit.SmallSize, MenuKit.Cyan);
+                kit.CornerSparks(card.transform, slotPos, new Vector2(68, 72));
             }
             else
             {
@@ -133,7 +136,7 @@ namespace AstralKin.Meta
                 kit.Label(card.transform, "Name", new Vector2(0, CardH - 104), new Vector2(CardW, 12), "???", TextAnchor.MiddleCenter, MenuKit.FontSize, MenuKit.DimText, true);
                 kit.Label(card.transform, "Kind", new Vector2(0, CardH - 118), new Vector2(CardW, 10), "잠김", TextAnchor.MiddleCenter, MenuKit.SmallSize, MenuKit.DimText);
             }
-            kit.DotLine(card.transform, "Line", new Vector2(10, 26), CardW - 20);
+            kit.Divider(card.transform, "Line", new Vector2(10, 26), CardW - 20);
         }
 
         void Refresh(PlayerMotor motor)
