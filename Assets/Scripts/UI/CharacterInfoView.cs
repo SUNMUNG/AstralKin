@@ -18,6 +18,7 @@ namespace AstralKin.GameUI
     /// HUD와 같은 방식(게임 화면 640×360 픽셀 기준, Pixel Perfect Camera와 같은 정수 배율)으로 코드에서 uGUI를 만든다.
     /// 값은 이 PC의 플레이어 컴포넌트에서 열려 있는 동안 매 프레임 읽는다.
     /// TEMP: 배치·색·보이는 능력치 목록은 느낌 보기용. 최종 UI 그림은 SH.
+    /// 12/8 SH: 창·그림 칸·구분선을 메뉴와 같은 금빛 장식(금테 창 + 리본 제목, 주황 테 칸, 점선)으로 바꿨다. 금빛 그림이 없으면 예전 모양.
     /// </summary>
     public class CharacterInfoView : MonoBehaviour
     {
@@ -42,6 +43,7 @@ namespace AstralKin.GameUI
         CanvasScaler scaler;
         PixelPerfectCamera pixelCamera;
         Sprite white;
+        MenuKit kit;
         GameObject window;
         Image figure, healthFill, stardustFill;
         Text formText, subText, healthText, stardustText, statsLeft, statsRight, footerText;
@@ -69,6 +71,7 @@ namespace AstralKin.GameUI
         {
             white = Sprite.Create(Texture2D.whiteTexture, new Rect(0, 0, 4, 4), new Vector2(0.5f, 0.5f), 4);
             white.name = "CharInfoWhite";
+            kit = new MenuKit();
             Build();
             window.SetActive(false);
         }
@@ -205,9 +208,11 @@ namespace AstralKin.GameUI
             root.sizeDelta = new Vector2(RefWidth, RefHeight);
             window = root.gameObject;
 
-            // 창 틀: 픽셀랩 그림 (9-slice). 없으면 코드 도형
-            var art = Resources.Load<Sprite>("UI_CharInfo_Window_TEMP");
-            if (art != null)
+            // 창 틀: 금빛 창 (12/8 SH). 없으면 픽셀랩 그림 (9-slice), 그것도 없으면 코드 도형
+            bool goldWindow = kit.Art != null && kit.Art.window != null;
+            var art = goldWindow ? null : Resources.Load<Sprite>("UI_CharInfo_Window_TEMP");
+            if (goldWindow) kit.Window(root, "Window", new Vector2(WinX, WinY), new Vector2(WinW, WinH), "캐릭터 정보");
+            else if (art != null)
             {
                 var frame = Box(root, "Window", new Vector2(WinX, WinY), new Vector2(WinW, WinH), Color.white);
                 frame.sprite = art;
@@ -223,16 +228,20 @@ namespace AstralKin.GameUI
 
             float x = WinX + 18, top = WinY + WinH - 18;
             var title = Label(root, "Title", new Vector2(x, top - 12), new Vector2(WinW - 36, 12), TextAnchor.MiddleLeft, UiFont.Body, true);
-            title.text = "캐릭터 정보";
+            title.text = goldWindow ? "" : "캐릭터 정보"; // 금빛 창은 리본이 제목
             title.color = Gold;
             var hint = Label(root, "Hint", new Vector2(x, top - 12), new Vector2(WinW - 36, 12), TextAnchor.MiddleRight, UiFont.Small);
             hint.text = "[C] 닫기";
-            hint.color = Dim;
+            hint.color = goldWindow ? Gold : Dim;
 
             // 그림 칸 (84×84, 그림은 원래 크기로 가운데에 두고 칸 밖은 자른다) + 이름·막대
             float figY = top - 104;
-            Box(root, "FigureEdge", new Vector2(x - 1, figY - 1), new Vector2(86, 86), Ink);
-            Box(root, "FigureBack", new Vector2(x, figY), new Vector2(84, 84), Slot2);
+            if (goldWindow) kit.Slot(root, "FigureSlot", new Vector2(x - 1, figY - 1), new Vector2(86, 86), MenuKit.SlotState.Normal);
+            else
+            {
+                Box(root, "FigureEdge", new Vector2(x - 1, figY - 1), new Vector2(86, 86), Ink);
+                Box(root, "FigureBack", new Vector2(x, figY), new Vector2(84, 84), Slot2);
+            }
             var holder = Box(root, "FigureHolder", new Vector2(x, figY), new Vector2(84, 84), new Color(0, 0, 0, 0));
             holder.gameObject.AddComponent<RectMask2D>();
             figure = Box(holder.rectTransform, "Figure", Vector2.zero, new Vector2(84, 84), Color.white);
@@ -255,15 +264,17 @@ namespace AstralKin.GameUI
             float statTop = figY - 8;
             var head = Label(root, "StatsTitle", new Vector2(x, statTop - 11), new Vector2(WinW - 36, 11), TextAnchor.MiddleLeft, UiFont.Small);
             head.text = "능력치";
-            head.color = Cyan;
-            Box(root, "StatsLine", new Vector2(x, statTop - 14), new Vector2(WinW - 36, 1), Dim * 0.6f);
+            head.color = goldWindow ? Gold : Cyan;
+            if (goldWindow) kit.DotLine(root, "StatsLine", new Vector2(x, statTop - 14), WinW - 36);
+            else Box(root, "StatsLine", new Vector2(x, statTop - 14), new Vector2(WinW - 36, 1), Dim * 0.6f);
             float colW = (WinW - 36) / 2f;
             statsLeft = Label(root, "StatsLeft", new Vector2(x, statTop - 108), new Vector2(colW - 2, 90), TextAnchor.UpperLeft, UiFont.Small);
             statsRight = Label(root, "StatsRight", new Vector2(x + colW + 2, statTop - 108), new Vector2(colW - 2, 90), TextAnchor.UpperLeft, UiFont.Small);
             statsLeft.lineSpacing = statsRight.lineSpacing = 1.1f;
 
             // 아래
-            Box(root, "FooterLine", new Vector2(x, WinY + 46), new Vector2(WinW - 36, 1), Dim * 0.6f);
+            if (goldWindow) kit.DotLine(root, "FooterLine", new Vector2(x, WinY + 46), WinW - 36);
+            else Box(root, "FooterLine", new Vector2(x, WinY + 46), new Vector2(WinW - 36, 1), Dim * 0.6f);
             footerText = Label(root, "Footer", new Vector2(x, WinY + 18), new Vector2(WinW - 36, 26), TextAnchor.UpperLeft, UiFont.Small);
         }
 
