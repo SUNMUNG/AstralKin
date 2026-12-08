@@ -33,6 +33,8 @@ namespace AstralKin.Rooms
 
         void Awake() => room = GetComponent<Room>();
 
+        internal Room Room => room;
+
         void OnDestroy()
         {
             if (layer != null) Destroy(layer);

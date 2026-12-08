@@ -27,6 +27,7 @@ namespace AstralKin.Rooms
         readonly System.Random rng;
         readonly Func<int, int, bool> blocked;
         readonly List<Vector2> doorSpots;
+        readonly Room room;
         readonly List<Vector3> taken = new List<Vector3>(); // x, y, 반지름 (픽셀)
         bool glowUsed; // 빛(밝은 것)은 방마다 하나만
 
@@ -60,6 +61,7 @@ namespace AstralKin.Rooms
             this.blocked = blocked;
             rng = new System.Random(seed ^ 0x6d2f);
             doorSpots = skin.DoorSpotsPx(w, h);
+            room = skin.Room;
             parent = new GameObject("Dressing").transform;
             parent.SetParent(layer, false);
         }
@@ -203,6 +205,7 @@ namespace AstralKin.Rooms
                 var sr = Put(item.sprite.name, item.sprite, x, y - 2, 0, flip);
                 sr.sortingOrder = OrderAt(sr.transform);
                 Shadow(item.sprite, x, y - 2, flip);
+                if (room != null) room.FitObstacleCollider(o, item.sprite.rect.width); // 그림 옆 안 보이는 벽 없애기
                 Glow(item, x, y, flip);
                 taken.Add(new Vector3(x, y + o.height / 2f, Mathf.Max(o.width, o.height) * 0.6f));
             }
