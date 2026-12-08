@@ -8,7 +8,7 @@ namespace AstralKin.Rooms
     /// 분위기 조명 (SH 12/8, '중간 세기'로 확인받음): 맵을 그 맵 색으로 살짝 어둡게 깔고, 빛나는 소품 둘레만 그 빛 색으로 밝힌다.
     /// - 맵 바닥·벽·소품(DungeonSkin, RoomDressing이 만드는 그림)에만 MoodLit 재질을 입힌다.
     ///   캐릭터, 적, 투사체, 예고 표시, 문, 떠다니는 입자는 이 재질을 쓰지 않아서 원래 밝기 그대로다 (플레이에 방해되지 않게).
-    /// - URP Light2D를 쓰지 않는다. 빛 목록을 셰이더 전역 값으로 직접 넘긴다 (화면에 걸치는 빛 최대 16개, 플레이어 둘레 빛 포함).
+    /// - URP Light2D를 쓰지 않는다. 빛 목록을 셰이더 전역 값으로 직접 넘긴다 (화면에 걸치는 빛 최대 24개, 플레이어 둘레 빛 포함).
     /// - 테마별 바탕 밝기·빛 색은 DungeonTheme의 '분위기 조명' 값, 소품별 빛은 DressingItem의 light 값.
     /// - Strength를 0으로 두면 꺼진다 (옵션 화면에는 아직 연결하지 않았다).
     /// 셰이더를 못 찾으면(빌드에서 빠짐 등) 재질을 주지 않아서 조명 없이 예전처럼 보인다.
@@ -16,7 +16,7 @@ namespace AstralKin.Rooms
     [DefaultExecutionOrder(200)] // 카메라(RoomCamera 100)가 자리를 잡은 뒤에 빛을 고른다
     public class MoodLighting : MonoBehaviour
     {
-        public const int MaxLights = 16;
+        public const int MaxLights = 24; // MoodLit.shader의 AK_MOOD_MAX와 같아야 한다
 
         /// <summary>조명 세기. 0 = 끔(원래 화면), 1 = 켬.</summary>
         public static float Strength = 1f;

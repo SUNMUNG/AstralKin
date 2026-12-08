@@ -1,11 +1,11 @@
 // 분위기 조명 (SH 12/8): 맵 바닥·벽·소품에만 쓰는 스프라이트 셰이더.
 // 방 전체를 맵 색으로 살짝 어둡게(_Ambient) 깔고, 빛나는 소품 둘레만 그 빛 색으로 다시 밝힌다.
 // URP Light2D를 쓰지 않고 이 셰이더가 직접 계산한다. 그래서 이 재질을 쓰지 않는 것(캐릭터, 적, 투사체, 예고 표시, 문, UI)은 조금도 어두워지지 않는다.
-// - 빛 목록(_AKMood*)은 MoodLighting이 매 프레임 넣는다 (화면에 걸치는 빛 최대 16개).
+// - 빛 목록(_AKMood*)은 MoodLighting이 매 프레임 넣는다 (화면에 걸치는 빛 최대 24개).
 // - 요철: 노멀맵 그림 없이 그림 밝기를 높이로 보고 둘레 8픽셀로 기울기를 잰다. 빛을 향한 면이 조금 더 밝아진다.
 //   타일 시트(_Cell = 32)는 칸 밖 픽셀을 읽지 않게 칸 안으로 묶는다 (시트에서 옆 칸은 다른 타일이라서).
-// - 빛 계산은 그림 픽셀(1/32 유닛) 단위로 맞춰서, 화면을 키워도 도트 한 칸 안에서 밝기가 번지지 않는다.
-// - 눈부심 막기: 밝기 합은 _AKMoodCap(1.28배)에서 자르고, 원래 밝은 픽셀(수정, 용암, 등불)은 어두워지지 않되 1.1배까지만.
+// - 빛 계산은 그림 픽셀 단위로 맞춰서, 화면을 키워도 도트 한 칸 안에서 밝기가 번지지 않는다.
+// - 눈부심 막기: 밝기 합은 _AKMoodCap(1.28배)에서 자르고, 원래 밝은 픽셀(수정, 용암, 등불)은 어두워지지 않되 1.1배까지만, 어떤 픽셀도 흰색으로 날아가지 않게 한다.
 // 식과 값은 12/8에 SH가 확인한 '중간 세기' 목업과 같다. 배수는 모두 sRGB 기준 (Linear로 바꿔 곱한다).
 Shader "AstralKin/Rooms/MoodLit"
 {
@@ -36,8 +36,7 @@ Shader "AstralKin/Rooms/MoodLit"
             #pragma multi_compile_instancing
             #include "Packages/com.unity.render-pipelines.universal/Shaders/2D/Include/Core2D.hlsl"
 
-            #define AK_MOOD_MAX 16
-            #define AK_PPU 32.0
+            #define AK_MOOD_MAX 24
 
             struct Attributes
             {
@@ -100,11 +99,13 @@ Shader "AstralKin/Rooms/MoodLit"
             {
                 half4 c = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv) * i.color;
 
-                // 그림이 뒤집혀 있으면(flipX, 타일 무작위 뒤집기) 기울기 방향도 뒤집는다: UV가 월드 좌표와 같은 쪽으로 늘어나는지 본다
+                // UV 한 칸이 월드에서 얼마인지 잰다 (회전 없는 그림 기준). 부호가 음수면 그림이 뒤집힌 것(flipX, 타일 무작위 뒤집기)이라 기울기 방향도 뒤집는다.
                 float2 dux = ddx(i.uv), duy = ddy(i.uv);
                 float2 dwx = ddx(i.positionWS), dwy = ddy(i.positionWS);
-                float sx = (dux.x * dwx.x + duy.x * dwy.x) < 0.0 ? -1.0 : 1.0;
-                float sy = (dux.y * dwx.y + duy.y * dwy.y) < 0.0 ? -1.0 : 1.0;
+                float kx = (dux.x * dwx.x + duy.x * dwy.x) / max(dux.x * dux.x + duy.x * duy.x, 1e-12);
+                float ky = (dux.y * dwx.y + duy.y * dwy.y) / max(dux.y * dux.y + duy.y * duy.y, 1e-12);
+                float sx = kx < 0.0 ? -1.0 : 1.0;
+                float sy = ky < 0.0 ? -1.0 : 1.0;
 
                 float2 size = _MainTex_TexelSize.zw;
                 float2 texel = i.uv * size;
@@ -120,8 +121,10 @@ Shader "AstralKin/Rooms/MoodLit"
                          - HeightAt(texel - float2(0, 1), lo, hi) - HeightAt(texel - float2(0, 2), lo, hi)) / 6.0;
                 float3 n = normalize(float3(-gx * sx * _Bump, -gy * sy * _Bump, 1.0));
 
-                // 그림 픽셀 한 칸 안에서는 같은 밝기
-                float2 wp = (floor(i.positionWS * AK_PPU) + 0.5) / AK_PPU;
+                // 그림 픽셀 한 칸 안에서는 같은 밝기: 이 픽셀이 속한 그림 픽셀의 한가운데 자리로 빛을 계산한다.
+                // (월드 격자로 끊으면 반 픽셀 어긋나 놓인 소품에서 그림 픽셀 한 칸이 둘로 갈린다)
+                float2 uvCenter = (floor(texel) + 0.5) * _MainTex_TexelSize.xy;
+                float2 wp = i.positionWS + (uvCenter - i.uv) * float2(kx, ky);
 
                 float3 L = _Ambient.rgb;
                 int count = (int)min(_AKMoodCount, (float)AK_MOOD_MAX);
@@ -143,6 +146,8 @@ Shader "AstralKin/Rooms/MoodLit"
                 float sat = (v - min(srgb.r, min(srgb.g, srgb.b))) / v;
                 float e = smoothstep(_EmisLo, _EmisHi, v) * smoothstep(_EmisSat - 0.05, _EmisSat + 0.05, sat);
                 L = lerp(L, clamp(L, 1.0, 1.1), e);
+                // 원래 밝은 픽셀(얼음 수정의 흰 면 등)이 빛을 받아 하얗게 날아가지 않게, 가장 밝은 채널이 0.96을 넘지 않는 만큼만 밝힌다
+                L = min(L, max(1.0, 0.96 / v));
 
                 L = lerp(float3(1.0, 1.0, 1.0), L, saturate(_AKMoodStrength));
                 c.rgb *= pow(max(L, 0.0001), 2.2); // sRGB 배수를 Linear 색에 곱하기
