@@ -194,6 +194,7 @@ namespace AstralKin.Player.StarChild
 
         void SpawnHit(Vector2 at)
         {
+            EnemyHitFx.Claim(at); // 이 자리에는 몹 공통 스파크를 내지 않는다
             VfxFlipbook fb = null;
             foreach (var h in hits) if (h != null && !h.Playing) { fb = h; break; }
             if (fb == null)
