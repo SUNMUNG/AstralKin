@@ -41,8 +41,8 @@ namespace AstralKin.Inventory
         public float constellationPairBonus = 25f;
         [Tooltip("TEMP: 별자리 이음 하나(선 위 화살표 하나, 핵까지 닿은 선은 하나 더)마다 최대 체력 +%")]
         public float constellationHealthPerLink = 2f;
-        [Tooltip("TEMP: 별자리 이음 하나마다 물리·마법 공격력 +%")]
-        public float constellationAttackPerLink = 2f;
+        [Tooltip("TEMP: 별자리 이음 하나마다 물리·마법 공격력 +%. 12/9 밸런스: 2 → 1.5 (이음 12개면 +24%가 다른 배율과 곱해져 과했다. 체력·방어는 그대로)")]
+        public float constellationAttackPerLink = 1.5f;
         [Tooltip("TEMP: 별자리 이음 하나마다 방어력 + (방어 1 = 받는 피해 -1%, 방어 상한 안에서)")]
         public float constellationDefensePerLink = 1f;
 
@@ -51,7 +51,8 @@ namespace AstralKin.Inventory
         public int consumableStack = 5;
 
         [Header("분해하면 받는 재화 (순서: 일반, 희귀, 전설, 신화)")]
-        public int[] dismantleValue = { 5, 15, 40, 100 };
+        [Tooltip("TEMP (12/9 밸런스): 5·15·40·100 → 5·12·25·50. 전설·신화 분해가 상점에서 파는 값과 같거나 더 커서, 궤도가 다 찬 뒤에는 고르기 보상을 분해하는 것만으로 재화가 남았다. 사는 값의 약 25~28% (상점에서 팔면 50%)")]
+        public int[] dismantleValue = { 5, 12, 25, 50 };
 
         [Header("드랍 확률 가중치 (순서: 일반, 희귀, 전설, 신화)")]
         [Tooltip("1맵 기준 상자 확률. 테스트 기획 16-3은 60/30/9/1. 12/8 NK \"전설·신화 드랍률 많이 낮게\"로 68/28.5/3.2/0.3 (TEMP)")]

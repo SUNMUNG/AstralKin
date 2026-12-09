@@ -41,7 +41,8 @@ namespace AstralKin.Inventory
         static readonly float[] BinaryCritDamage = { 0, 0, 8, 12, 18, 25 };     // 치명타 피해 +%
         // 5 북극성 (행운 줄기)
         static readonly float[] PolarisLuck = { 0, 0, 1, 2, 3, 5 };             // 행운 +
-        static readonly float[] PolarisLifesteal = { 0, 0, 0.5f, 0.8f, 1.2f, 1.5f };  // 흡혈 +%
+        // 12/9 밸런스: 흡혈은 준 피해에 비례해서 뒤 맵으로 갈수록(DPS 6~9배) 저절로 커진다. 0.5/0.8/1.2/1.5 → 0.3/0.5/0.7/1.0으로 낮췄다 (TEMP)
+        static readonly float[] PolarisLifesteal = { 0, 0, 0.3f, 0.5f, 0.7f, 1.0f };  // 흡혈 +%
 
         /// <summary>그 단계의 효과 글 (단계 2~5). 설명창에 쓴다.</summary>
         public static string EffectText(int synergy, int tier)

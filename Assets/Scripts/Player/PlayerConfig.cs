@@ -56,7 +56,8 @@ namespace AstralKin.Player
 
         [Header("강공격: 넓은 범위 베기 (우클릭 누르고 떼기. 모을수록 넓고 세다)")]
         public float heavyMinDamage = 15f;
-        public float heavyMaxDamage = 35f;
+        [Tooltip("TEMP (12/9 밸런스): 35 → 42. 가득 모은 강공격(모으기 0.6초 + 뒤 0.4초)이 그 시간의 기본 공격 3번(30)보다 뚜렷하게 세도록 올렸다")]
+        public float heavyMaxDamage = 42f;
         public float heavyChargeTime = 0.6f;
         public float heavyRange = 2.2f;
         public float heavyArc = 160f;
@@ -67,7 +68,8 @@ namespace AstralKin.Player
 
         [Header("스킬 Q: 초승달 검기 날리기")]
         public float qCooldown = 4f;
-        public float qDamage = 15f;
+        [Tooltip("TEMP (12/9 밸런스): 15 → 30. 별가루 재생이 초당 1이라 Q는 약 20초에 한 번인데 기본 공격 1.5번 값이었다. 기본 공격 3번 값으로 올렸다 (1맵 원거리 몹은 한 방)")]
+        public float qDamage = 30f;
         public float qSpeed = 10f;
         public float qRange = 7f;
         public float qRadius = 0.6f;
@@ -94,12 +96,12 @@ namespace AstralKin.Player
         [Tooltip("궁극기 R의 종류. 검기 강화가 기획서(12/3) 구성이다. 유성우는 예전 구성이고 지금은 어느 형태도 쓰지 않는다")]
         public UltKind ultKind = UltKind.BladeWaves;
         public float ultGaugeMax = 100f;
-        [Tooltip("적 1명을 맞힐 때마다 차는 양 (궁극기 자신은 제외)")]
-        public float ultGainPerHit = 8f;
+        [Tooltip("적 1명을 맞힐 때마다 차는 양 (궁극기 자신은 제외). TEMP (12/9 밸런스): 8 → 5. 사람 기록에서 R이 15~20초마다 나가 10초 강화가 절반 넘게 켜져 있었다. 약 30초에 한 번으로 늦춘다")]
+        public float ultGainPerHit = 5f;
         [Tooltip("검기 강화가 이어지는 시간 (초, 기획서 값)")]
         public float ultBuffDuration = 10f;
-        [Tooltip("TEMP: 강화 중 기본 공격마다 나가는 검기의 피해 = 추가 피해 (미정이라 임시값)")]
-        public float ultWaveDamage = 12f;
+        [Tooltip("TEMP: 강화 중 기본 공격마다 나가는 검기의 피해 = 추가 피해 (미정이라 임시값). 12/9 밸런스: 12 → 15 (덜 자주 나가는 대신 더 세게)")]
+        public float ultWaveDamage = 15f;
         [Tooltip("TEMP: 그 검기가 날아가는 거리 (유닛, 미정이라 임시값)")]
         public float ultWaveRange = 6f;
         [Tooltip("TEMP: 그 검기의 판정 반지름 (유닛, 미정이라 임시값)")]

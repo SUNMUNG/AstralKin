@@ -21,6 +21,9 @@ namespace AstralKin.Rooms
         /// <summary>조명 세기. 0 = 끔(원래 화면), 1 = 켬.</summary>
         public static float Strength = 1f;
 
+        /// <summary>옵션 '효과 > 타격 빛' (12/9). 끄면 Flash가 아무것도 하지 않는다. '번쩍임 줄이기'도 막는다.</summary>
+        public static bool HitLightOption = true;
+
         /// <summary>밝기 합의 위쪽 한계 기본값 (원래 밝기의 배수). 빛이 겹쳐도 이 위로는 안 밝아져서 눈이 부시지 않다.</summary>
         public const float DefaultCap = 1.28f;
         /// <summary>지금 쓰는 밝기 한계. 마을(HubMoodLighting)처럼 분위기를 세게 까는 곳만 잠깐 바꾸고, 떠날 때 DefaultCap으로 되돌린다.</summary>
@@ -133,6 +136,7 @@ namespace AstralKin.Rooms
         public static void Flash(Vector2 at, Vector3 color, float radius, float duration)
         {
             if (Strength <= 0f || radius <= 0f || duration <= 0f) return;
+            if (!HitLightOption || AstralKin.Vfx.ScreenJuice.ReduceFlashing) return;
             if (flashes.Count >= MaxFlashes) flashes.RemoveAt(0);
             flashes.Add(new FlashLight { at = at, color = color, radius = radius, start = Time.time, duration = duration });
         }

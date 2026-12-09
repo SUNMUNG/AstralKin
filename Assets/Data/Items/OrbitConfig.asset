@@ -25,7 +25,7 @@ MonoBehaviour:
   coreBingoMultiplier: 1.44
   ringBingoMultiplier: 1.5
   consumableStack: 5
-  dismantleValue: 050000000f0000002800000064000000i
+  dismantleValue: 050000000c0000001900000032000000
   chestWeights:
   - 68
   - 28.5
@@ -44,3 +44,4 @@ MonoBehaviour:
   treasureBlend: 0.5
   luckGradeUpPerPoint: 1
   luckGradeUpCap: 30
+  constellationAttackPerLink: 1.5

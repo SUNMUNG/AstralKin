@@ -558,6 +558,8 @@ namespace AstralKin.Rooms
         {
             if (prefab.IsBoss) healthMultiplier *= bossHealth;
             else if (prefab.IsElite) healthMultiplier *= eliteHealth;
+            // 보스·엘리트는 인원이 많아도 수가 늘지 않아서, 일반 몹과 다른 인원 체력 배율을 쓴다 (PartyScaling.bossHealthMultiplier, 12/9 TEMP)
+            if ((prefab.IsBoss || prefab.IsElite) && partyScaling != null) healthMultiplier *= partyScaling.BossHealthRatio(PlayerCount);
             Enemy enemy;
             if (IsSpawned)
             {

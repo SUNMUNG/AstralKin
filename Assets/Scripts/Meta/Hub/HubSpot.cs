@@ -10,7 +10,7 @@ namespace AstralKin.Meta
     /// </summary>
     public class HubSpot : MonoBehaviour
     {
-        public enum Kind { Portal, Unlock, Shop, Board }
+        public enum Kind { Portal, Unlock, Shop, Board, Ascension } // Ascension: 출발 포털 옆 승천 오브젝트 (12/9 NK, HubAscensionAltar)
 
         static readonly List<HubSpot> all = new List<HubSpot>();
 
@@ -36,6 +36,13 @@ namespace AstralKin.Meta
             this.title = title;
             this.notReadyMessage = notReadyMessage;
             this.radius = radius;
+        }
+
+        /// <summary>그 종류의 장소 하나 (켜져 있는 것만, 없으면 null).</summary>
+        public static HubSpot Find(Kind kind)
+        {
+            foreach (var s in all) if (s.kind == kind) return s;
+            return null;
         }
 
         public static HubSpot Nearest(Vector2 position)

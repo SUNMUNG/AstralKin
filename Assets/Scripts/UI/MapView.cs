@@ -97,6 +97,9 @@ namespace AstralKin.GameUI
             miniPanel = Box(root, "Minimap", MiniPos, MiniSize, MiniBack).rectTransform;
             miniPanel.gameObject.AddComponent<RectMask2D>();
             miniContent = NewRect("Content", miniPanel);
+            // 옵션 'HUD 진하기'는 미니맵에도 건다 (12/9). 큰 지도는 그대로.
+            HudFade.Add(miniFrame);
+            HudFade.Add(miniPanel.gameObject);
             miniContent.anchorMin = miniContent.anchorMax = miniContent.pivot = Vector2.zero;
             miniContent.sizeDelta = MiniSize;
 
