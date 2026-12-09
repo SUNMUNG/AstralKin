@@ -99,14 +99,14 @@ namespace AstralKin.Meta
 
             // 1) 바닥 타일맵 (그림이 있는 타일맵만, 그리는 순서대로)
             var maps = new List<TilemapRenderer>();
-            foreach (var r in FindObjectsByType<TilemapRenderer>(FindObjectsSortMode.None))
+            foreach (var r in FindObjectsByType<TilemapRenderer>())
                 if (r.enabled && r.gameObject.activeInHierarchy && r.gameObject.scene == gameObject.scene) maps.Add(r);
             maps.Sort((a, b) => a.sortingOrder.CompareTo(b.sortingOrder));
             foreach (var r in maps) DrawTilemap(buf, w, h, r.GetComponent<Tilemap>());
 
             // 2) 풀밭 덧칠·땅 장식·소품 (스프라이트). 캐릭터(네트워크 오브젝트), 마을 주민·그림자(HubVillage 아래), 카메라에 붙은 것은 뺀다
             var sprites = new List<SpriteRenderer>();
-            foreach (var sr in FindObjectsByType<SpriteRenderer>(FindObjectsSortMode.None))
+            foreach (var sr in FindObjectsByType<SpriteRenderer>())
             {
                 if (sr.sprite == null || !sr.enabled || !sr.gameObject.activeInHierarchy || sr.gameObject.scene != gameObject.scene) continue;
                 if (sr.transform.IsChildOf(transform)) continue;
@@ -202,7 +202,6 @@ namespace AstralKin.Meta
 
         /// <summary>
         /// 그림 픽셀을 읽는다. 마을 그림은 '읽기 가능'이 꺼져 있어서(메모리 절약) GPU에서 한 번 읽어 온다.
-        /// 형식이 맞지 않으면 임시 렌더 텍스처에 옮겨 그린 뒤 읽는다.
         /// </summary>
         Pixels Read(Texture2D tex)
         {
@@ -213,18 +212,13 @@ namespace AstralKin.Meta
                 result = new Pixels { Data = tex.GetPixels32(), Width = tex.width };
             else
             {
-                var req = AsyncGPUReadback.Request(tex, 0, TextureFormat.RGBA32);
+                // 그림 형식(RGB24 등)에 따라 바로 못 읽는 것이 있어서, 늘 RGBA32 렌더 텍스처에 옮겨 그린 뒤 읽는다
+                var rt = RenderTexture.GetTemporary(tex.width, tex.height, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+                Graphics.Blit(tex, rt);
+                var req = AsyncGPUReadback.Request(rt, 0, TextureFormat.RGBA32);
                 req.WaitForCompletion();
                 if (!req.hasError) result = new Pixels { Data = req.GetData<Color32>().ToArray(), Width = tex.width };
-                else
-                {
-                    var rt = RenderTexture.GetTemporary(tex.width, tex.height, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
-                    Graphics.Blit(tex, rt);
-                    var req2 = AsyncGPUReadback.Request(rt, 0, TextureFormat.RGBA32);
-                    req2.WaitForCompletion();
-                    if (!req2.hasError) result = new Pixels { Data = req2.GetData<Color32>().ToArray(), Width = tex.width };
-                    RenderTexture.ReleaseTemporary(rt);
-                }
+                RenderTexture.ReleaseTemporary(rt);
             }
             if (result == null) Debug.LogWarning("[HubMinimap] 그림을 읽지 못했다: " + tex.name);
             readCache[tex] = result;
@@ -255,7 +249,7 @@ namespace AstralKin.Meta
         {
             var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { name = name, filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
             tex.SetPixels(colors);
-            tex.Apply(false, true);
+            tex.Apply(false);
             return tex;
         }
 
@@ -287,7 +281,7 @@ namespace AstralKin.Meta
             bigMarks = kit.Rect(mapRect, "Marks", Vector2.zero, mapSize);
 
             // 장소 표시 (점 + 큰 지도 이름)
-            var found = new List<HubSpot>(FindObjectsByType<HubSpot>(FindObjectsSortMode.None));
+            var found = new List<HubSpot>(FindObjectsByType<HubSpot>());
             found.Sort((a, b) => a.SpotKind.CompareTo(b.SpotKind));
             foreach (var s in found)
             {
