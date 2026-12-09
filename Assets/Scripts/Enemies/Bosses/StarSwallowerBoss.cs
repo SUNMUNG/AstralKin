@@ -39,7 +39,7 @@ namespace AstralKin.Enemies
         BossPull pull;
 
         protected override float HitHeight => 1.5f;
-        protected override bool Busy => shifting;
+        protected override float PhaseChangeTime => phaseShiftTime;
         float Hole => IsSpawned && !IsServer ? netHole.Value : hole;
 
         protected override void Awake()
@@ -86,14 +86,15 @@ namespace AstralKin.Enemies
             }
         }
 
-        protected override float NextPattern(int step)
+        int mimicIndex;
+
+        protected override void DefinePatterns()
         {
             if (moves.Count == 0) BuildMoves();
-            if (!phase2) return Do(moves[step % moves.Count]);
-            // 2페이즈: 흉내 하나 + 블랙홀 나선
-            if (step % 2 == 0) return Do(moves[Random.Range(0, moves.Count)]) - 0.3f;
-            VoidSpiral();
-            return 1.4f;
+            // 1페이즈: 만난 보스 순서대로 하나씩. 2페이즈: 흉내를 뒤섞어 쓰고 블랙홀 나선을 섞는다.
+            Add("흉내", () => Do(moves[mimicIndex++ % moves.Count])).Phase(1, 1);
+            Add("흉내 (뒤섞음)", () => Do(moves[Random.Range(0, moves.Count)])).Phase(2).Weight(1.5f);
+            Add("블랙홀 나선", VoidSpiral).Phase(2);
         }
 
         float Do(Move m)
@@ -105,21 +106,21 @@ namespace AstralKin.Enemies
             {
                 case Move.Roots:
                     Lines(transform.position, new[] { aim - 30f, aim, aim + 30f }, 9f, 1.2f, 0.9f, 0.25f, hazardDamage);
-                    return 1.0f;
+                    return 1.15f;
                 case Move.Spiral:
                     for (int s = 0; s < 12; s++) { float a = aim + s * 15f; After(s * 0.1f, () => Shots(HitPoint, new[] { a, a + 120f, a + 240f })); }
-                    return 1.4f;
+                    return 1.2f;
                 case Move.SlowRings:
                     Ring(hp, 14, Random.Range(0f, 360f), 0.7f);
                     After(0.6f, () => Ring(HitPoint, 14, Random.Range(0f, 360f), 0.7f));
-                    return 1.1f;
+                    return 0.7f;
                 case Move.Slam:
                     Circle(tp, 2.2f, 1.0f, 0.2f, hazardDamage);
                     After(1.0f, () => Ring(tp, 12, Random.Range(0f, 360f)));
-                    return 1.0f;
+                    return 1.2f;
                 case Move.Thrusts:
                     for (int i = 0; i < 3; i++) After(i * 0.5f, () => Line(HitPoint, HitPoint + (TargetPos - HitPoint).normalized * 8f, 1f, 0.5f, 0.15f, hazardDamage));
-                    return 1.5f;
+                    return 1.7f;
                 case Move.Fans:
                     for (int i = 0; i < 3; i++) { float off = i % 2 == 0 ? 0f : 6f; After(i * 0.4f, () => Fan(HitPoint, AngleOf(TargetPos - HitPoint) + off, 7, 70f)); }
                     return 1.1f;
@@ -142,25 +143,25 @@ namespace AstralKin.Enemies
                             }
                         });
                     }
-                    return 1.8f;
+                    return 2.8f;
                 }
                 case Move.Bolts:
                 {
                     var pts = PlayerPositions();
                     while (pts.Count < 4) pts.Add(RandomPoint(1f));
                     Circles(pts.ToArray(), 1.3f, 1.0f, 0.2f, hazardDamage);
-                    return 0.8f;
+                    return 1.2f;
                 }
                 case Move.Lasers:
                     Lines(hp, new[] { aim - 25f, aim, aim + 25f }, 18f, 0.9f, 1.0f, 0.3f, hazardDamage);
-                    return 0.9f;
+                    return 1.3f;
                 case Move.Shotgun:
                 {
                     var a = new float[13];
                     var s = new float[13];
                     for (int i = 0; i < 13; i++) { a[i] = aim + Random.Range(-35f, 35f); s[i] = Random.Range(0.6f, 1.3f); }
                     After(0.6f, () => Shots(HitPoint, a, s));
-                    return 1.0f;
+                    return 0.8f;
                 }
                 case Move.GapRing:
                 {
@@ -169,40 +170,30 @@ namespace AstralKin.Enemies
                     int gapAt = Random.Range(0, 28);
                     for (int i = 0; i < 28; i++) if ((i - gapAt + 28) % 28 >= 3 && (i - gapAt + 14 + 28) % 28 >= 3) list.Add(start + i * 360f / 28f);
                     Shots(hp, list.ToArray());
-                    return 0.9f;
+                    return 0.3f;
                 }
                 case Move.FireLines:
                     Lines(transform.position, new[] { aim }, 8f, 1.4f, 0.7f, 0.15f, hazardDamage);
                     After(0.85f, () => Lines(transform.position, new[] { aim }, 8f, 1.4f, 0f, 3f, 4f, 0.5f));
-                    return 1.1f;
+                    return 1.0f;
                 default: // StarSpit
                 {
                     var pts = PlayerPositions().ToArray();
                     Circles(pts, 2f, 1.3f, 0.25f, hazardDamage);
                     After(1.4f, () => { foreach (var p in pts) Ring(p, 8, Random.Range(0f, 45f), 0.7f, 0.8f); });
-                    return 1.0f;
+                    return 1.5f;
                 }
             }
         }
 
         // ---- 2페이즈: 블랙홀 ----
 
-        protected override float ModifyIncomingDamage(float amount, Vector2 from)
+        // 체력 절반 선은 BossBase가 지킨다 (한 번에 못 넘고, 전환 연출 동안 맞지 않음).
+        protected override void OnPhaseStart(int newPhase)
         {
-            if (IsInvulnerable) return 0f;
-            if (!phase2 && Health - amount <= MaxHealth * 0.5f)
-            {
-                BeginPhase2();
-                return Mathf.Max(0f, Health - MaxHealth * 0.5f);
-            }
-            return amount;
-        }
-
-        void BeginPhase2()
-        {
+            if (newPhase != 2) return;
             phase2 = true;
             shifting = true;
-            SetInvulnerable(true);
             SetVisualScale(1.2f);
             SetBossTint(new Color(0.25f, 0.2f, 0.4f));
             Rect r = Area();
@@ -210,20 +201,21 @@ namespace AstralKin.Enemies
             hole = holeMax;
             if (IsSpawned) netHole.Value = hole;
             Debug.Log($"[Boss] {DisplayName} 2페이즈: 블랙홀");
-            After(phaseShiftTime, () =>
-            {
-                shifting = false;
-                SetInvulnerable(false);
-                if (objectPrefab != null)
-                    for (int i = 0; i < starCount; i++)
-                    {
-                        var s = SpawnAdd(objectPrefab, Area().center + Dir(90f + 360f * i / starCount) * 3.5f);
-                        if (s != null) stars.Add(s);
-                    }
-            });
         }
 
-        void VoidSpiral()
+        protected override void OnPhaseReady(int newPhase)
+        {
+            if (newPhase != 2) return;
+            shifting = false;
+            if (objectPrefab != null)
+                for (int i = 0; i < starCount; i++)
+                {
+                    var s = SpawnAdd(objectPrefab, Area().center + Dir(90f + 360f * i / starCount) * 3.5f);
+                    if (s != null) stars.Add(s);
+                }
+        }
+
+        float VoidSpiral()
         {
             float start = Random.Range(0f, 360f);
             for (int s = 0; s < 16; s++)
@@ -231,6 +223,7 @@ namespace AstralKin.Enemies
                 float a = start + s * 19f;
                 After(s * 0.09f, () => Shots(HitPoint, new[] { a, a + 90f, a + 180f, a + 270f }, new[] { 0.7f, 0.7f, 0.7f, 0.7f }));
             }
+            return 16 * 0.09f;
         }
 
         protected override void ServerTick()

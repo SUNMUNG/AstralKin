@@ -282,9 +282,16 @@ namespace AstralKin.Enemies
             if (RunsLogic) Kill();
         }
 
+        /// <summary>방장·혼자일 때: ModifyIncomingDamage 뒤에 한 번 더 피해를 줄인다 (보스 페이즈 선을 한 번에 넘지 않게 등).</summary>
+        protected virtual float LimitIncomingDamage(float amount) => amount;
+
+        /// <summary>방장·혼자일 때: 플레이어에게 맞은 뒤 (attacker = 때린 사람 번호, 혼자면 0). 보스가 누구를 노릴지 정하는 데 쓴다.</summary>
+        protected virtual void OnHurtBy(ulong attacker, float amount) { }
+
         void ApplyDamage(float amount, Vector2 knockback, Vector2 from, bool crit = false, ulong attacker = NoAttacker)
         {
-            amount = ModifyIncomingDamage(amount, from);
+            amount = LimitIncomingDamage(ModifyIncomingDamage(amount, from));
+            if (attacker != NoAttacker && amount > 0f) OnHurtBy(attacker, amount);
             if (amount > 0f)
             {
                 // 피해 숫자: 네트워크 판이면 모두에게 알리고, 혼자면 바로 띄운다.

@@ -49,17 +49,14 @@ namespace AstralKin.Enemies
             body.linearVelocity = to.normalized * swimSpeed;
         }
 
-        protected override float NextPattern(int step)
+        protected override void DefinePatterns()
         {
-            switch (step % 3)
-            {
-                case 0: Wave(); return 1.6f;
-                case 1: Swim(); return 0.8f;
-                default: Rain(); return 0.6f;
-            }
+            Add("물결 탄막", Wave).Cooldown(4f);
+            Add("헤엄", Swim).Weight(1.2f);
+            Add("별빛 물방울 비", Rain).Weight(1.2f);
         }
 
-        void Wave()
+        float Wave()
         {
             Rect r = Area();
             bool fromLeft = Random.value < 0.5f;
@@ -82,9 +79,10 @@ namespace AstralKin.Enemies
                     }
                 });
             }
+            return (volleys - 1) * 0.55f + 0.6f;
         }
 
-        void Swim()
+        float Swim()
         {
             busy = true;
             Rect r = Area();
@@ -97,13 +95,15 @@ namespace AstralKin.Enemies
             After(0.5f, () => { transform.position = start; body.position = start; SetVisualAlpha(1f); });
             After(1.1f, () => { swimTo = end; swimming = true; });
             After(2.2f, () => { swimming = false; busy = false; if (Enraged) Ring(HitPoint, 14, Random.Range(0f, 360f), 0.7f); });
+            return 2.3f;
         }
 
-        void Rain()
+        float Rain()
         {
             var pts = PlayerPositions();
             for (int i = 0; i < rainDrops + (Enraged ? 4 : 0); i++) pts.Add(RandomPoint(0.8f));
             Circles(pts.ToArray(), rainRadius, 1.0f, 0.2f, rainDamage);
+            return 1.2f;
         }
 
         protected override void ServerTick()

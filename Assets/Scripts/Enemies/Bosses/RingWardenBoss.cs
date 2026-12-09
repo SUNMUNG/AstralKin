@@ -35,19 +35,21 @@ namespace AstralKin.Enemies
             SetBossTint(Shielded);
         }
 
-        protected override float NextPattern(int step)
+        protected override void DefinePatterns()
         {
-            switch (step % 3)
-            {
-                case 0: DropRings(); return ringWarn + 0.6f;
-                case 1: Discs(); return 1.2f;
-                default:
-                    Fan(HitPoint, AngleOf(TargetPos - HitPoint), Enraged ? 9 : 7, 80f, 0.9f);
-                    return 0.8f;
-            }
+            // 고리를 내린 동안만 핵이 드러난다 (이 보스의 빈틈). 핵이 가려진 동안 고리 내리기를 자주 고른다.
+            Add("고리 내리기", DropRings).Cooldown(8f).NoChain().Weight(2f).Windup(0.6f);
+            Add("고리 원반", Discs);
+            Add("부채 탄", FanShot);
         }
 
-        void DropRings()
+        float FanShot()
+        {
+            Fan(HitPoint, AngleOf(TargetPos - HitPoint), Enraged ? 9 : 7, 80f, 0.9f);
+            return 0.3f;
+        }
+
+        float DropRings()
         {
             var pts = new Vector2[ringCount + (Enraged ? 0 : 1)];
             var players = PlayerPositions();
@@ -59,6 +61,7 @@ namespace AstralKin.Enemies
             if (IsSpawned) RingsRpc(pts, ringRadius, ringWarn, ringActive);
             else ShowRings(pts, ringRadius, ringWarn, ringActive);
             Debug.Log($"[Boss] {DisplayName} 고리 {pts.Length}개 내림, 핵 노출");
+            return ringWarn + 0.3f;
         }
 
         [Unity.Netcode.Rpc(Unity.Netcode.SendTo.Everyone, InvokePermission = Unity.Netcode.RpcInvokePermission.Server)]
@@ -78,7 +81,7 @@ namespace AstralKin.Enemies
             danger.ArmedAt = Time.time + warn;
         }
 
-        void Discs()
+        float Discs()
         {
             Vector2 from = HitPoint;
             float baseA = AngleOf(TargetPos - from);
@@ -96,6 +99,7 @@ namespace AstralKin.Enemies
             {
                 foreach (var e in ends) Shots(e, new[] { AngleOf((Vector2)HitPoint - e) }, new[] { 1.1f });
             });
+            return outTime * 2f;
         }
 
         protected override void ServerTick()
