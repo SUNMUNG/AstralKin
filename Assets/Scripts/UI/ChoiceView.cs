@@ -272,6 +272,7 @@ namespace AstralKin.GameUI
             if (Time.unscaledTime - shownAt < 0.2f) return;
             var callback = onChosen;
             Debug.Log($"[ChoiceView] {headerLabel}: {index + 1}번 고름 ({titles[index]})");
+            AstralKin.Sound.Sfx.Play("card_pick");
             Hide();
             callback?.Invoke(index);
         }

@@ -52,6 +52,7 @@ namespace AstralKin.Vfx
             }
             Load();
             list.Add(PingMarker.Create(position, color, appearFrames, loopFrames, SortingOrder));
+            AstralKin.Sound.Sfx.Play("ping");
         }
 
         static void Load()

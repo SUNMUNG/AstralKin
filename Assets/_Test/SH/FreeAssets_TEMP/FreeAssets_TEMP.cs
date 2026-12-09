@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using AstralKin.Enemies;
+using AstralKin.GameUI;
 using AstralKin.Inventory;
 using AstralKin.Map;
 using AstralKin.Meta;
@@ -173,7 +174,12 @@ namespace AstralKin.TestSH
                 bool bossFight = room != null && room.CurrentState == Room.State.Fighting && run.CurrentNode == NodeType.Boss;
                 want = bossFight && music.ContainsKey("boss") ? "boss" : "run";
             }
-            if (want == musicState) return;
+            if (want == musicState)
+            {
+                // 옵션의 배경음 크기를 바로 따른다 (12/9 NK)
+                if (want.Length > 0 && music.TryGetValue(want, out var playing)) musicSource.volume = playing.Volume * GameSettings.MusicVolume;
+                return;
+            }
             musicState = want;
             if (want.Length == 0 || !music.TryGetValue(want, out var m))
             {
@@ -181,7 +187,7 @@ namespace AstralKin.TestSH
                 return;
             }
             musicSource.clip = m.Clip;
-            musicSource.volume = m.Volume;
+            musicSource.volume = m.Volume * GameSettings.MusicVolume;
             musicSource.Play();
         }
 
