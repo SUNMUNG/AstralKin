@@ -32,6 +32,8 @@ namespace AstralKin.Vfx
         static readonly Vector3 HitLightColor = new Vector3(0.5f, 0.72f, 0.9f);
         const float HitLightRadius = 2.6f, BossHitLightRadius = 3.6f, HitLightTime = 0.25f;
         const int HitSparks = 9, BossHitSparks = 16;
+        // 한 프레임에 여러 마리를 맞히면 빛·불꽃이 겹쳐 눈부시다: 타격 빛은 2개, 불꽃은 첫 마리만 다 내고 나머지는 4개씩, 합쳐 24개까지 (TEMP).
+        const int MaxHitLightsPerFrame = 2, ExtraEnemySparks = 4, MaxSparksPerFrame = 24;
 
         static EnemyHitFx instance;
         static readonly List<(Vector2 at, float time)> claims = new List<(Vector2, float)>();
@@ -123,6 +125,7 @@ namespace AstralKin.Vfx
         {
             float now = Time.time;
             claims.RemoveAll(c => now - c.time > ClaimTime);
+            int lightsThisFrame = 0, sparksThisFrame = 0;
             for (int i = 0; i < pending.Count; i++)
             {
                 var enemy = pending[i];
@@ -131,8 +134,18 @@ namespace AstralKin.Vfx
                 var body = MainRenderer(enemy);
                 if (ScreenJuice.Enabled)
                 {
-                    AstralKin.Rooms.MoodLighting.Flash(at, HitLightColor, enemy.IsBoss ? BossHitLightRadius : HitLightRadius, HitLightTime);
-                    PixelParticles.Sparks(at, enemy.IsBoss ? BossHitSparks : HitSparks, body != null ? body.sortingLayerID : 0, body != null ? body.sortingOrder : 0, enemy.IsBoss ? 1.3f : 1f);
+                    if (enemy.IsBoss || lightsThisFrame < MaxHitLightsPerFrame)
+                    {
+                        lightsThisFrame++;
+                        AstralKin.Rooms.MoodLighting.Flash(at, HitLightColor, enemy.IsBoss ? BossHitLightRadius : HitLightRadius, HitLightTime);
+                    }
+                    int want = enemy.IsBoss ? BossHitSparks : (sparksThisFrame == 0 ? HitSparks : ExtraEnemySparks);
+                    int sparks = enemy.IsBoss ? want : Mathf.Min(want, MaxSparksPerFrame - sparksThisFrame);
+                    if (sparks > 0)
+                    {
+                        sparksThisFrame += sparks;
+                        PixelParticles.Sparks(at, sparks, body != null ? body.sortingLayerID : 0, body != null ? body.sortingOrder : 0, enemy.IsBoss ? 1.3f : 1f);
+                    }
                 }
                 if (Claimed(at)) continue;
                 var fb = Take(hits, MaxHits, "EnemyFx hit");
