@@ -23,6 +23,9 @@ namespace AstralKin.TestSH
         float baseDash, baseInvulnerable, baseSpeed;
         float baseFixedStep = -1f;
         bool settingsApplied;
+        float knockbackScale = -1f;
+        float knockbackLabelUntil;
+        GUIStyle labelStyle;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
@@ -70,6 +73,27 @@ namespace AstralKin.TestSH
             }
             ApplyConfig();
             ApplyControlFeel();
+            ApplyKnockback();
+        }
+
+        // TEMP: 적 넉백 배율. K로 1 → 0.35(아주 살짝) → 0(없음)을 돌리고, 바꾸면 화면 위에 잠깐 글자로 알린다.
+        void ApplyKnockback()
+        {
+            if (knockbackScale < 0f) knockbackScale = refs.knockbackScale;
+            var kb = UnityEngine.InputSystem.Keyboard.current;
+            if (kb != null && kb.kKey.wasPressedThisFrame)
+            {
+                knockbackScale = RunTest_TEMP.NextKnockbackStep_TEMP(knockbackScale);
+                knockbackLabelUntil = Time.unscaledTime + 2f;
+            }
+            AstralKin.Enemies.Enemy.KnockbackScale_TEMP = knockbackScale;
+        }
+
+        void OnGUI()
+        {
+            if (sceneHasRunTest || Time.unscaledTime >= knockbackLabelUntil) return;
+            labelStyle ??= new GUIStyle(GUI.skin.label) { fontSize = 14, alignment = TextAnchor.MiddleCenter, normal = { textColor = Color.white } };
+            GUI.Label(new Rect(0f, 40f, Screen.width, 24f), "[K] 적 넉백 (TEMP): " + RunTest_TEMP.KnockbackName_TEMP(knockbackScale), labelStyle);
         }
 
         // 공격 간격과 구르기 시간은 NK 설정 에셋을 건드리지 않고 복사본만 바꾼다 (진화하면 원래 수치로 돌아간다).
@@ -124,6 +148,7 @@ namespace AstralKin.TestSH
             settingsApplied = false;
             AstralKin.Combat.HitStop.LocalOnly_TEMP = false;
             AstralKin.Combat.HitStop.ShakeMin_TEMP = 0f;
+            AstralKin.Enemies.Enemy.KnockbackScale_TEMP = 1f;
             if (baseFixedStep > 0f) Time.fixedDeltaTime = baseFixedStep;
         }
     }

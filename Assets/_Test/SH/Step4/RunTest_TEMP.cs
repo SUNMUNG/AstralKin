@@ -53,6 +53,20 @@ namespace AstralKin.TestSH
         [SerializeField] float responseFixedStep_TEMP = 0.01f;
         [SerializeField] float responseSkillMoveMul_TEMP = 0.6f;
         [SerializeField] float responseSpeedMul_TEMP = 1.1f;
+        [Tooltip("TEMP(미정이라 임시값): 적이 받는 넉백 배율 (Enemy.KnockbackScale_TEMP). 이 테스트 씬에서만. 플레이 중 K로 1 → 0.35(아주 살짝) → 0(없음)을 돌린다.")]
+        [SerializeField] float knockbackScale_TEMP = KnockbackSteps_TEMP[1];
+        public static readonly float[] KnockbackSteps_TEMP = { 1f, 0.35f, 0f };
+
+        /// <summary>TEMP: 넉백 배율 이름 (화면 글자용).</summary>
+        public static string KnockbackName_TEMP(float v) =>
+            v >= 0.99f ? "지금 수치 그대로 (1배)" : v > 0f ? $"아주 살짝 ({v:0.##}배)" : "없음 (0배)";
+
+        /// <summary>TEMP: 넉백 배율을 다음 단계로 (1 → 0.35 → 0 → 1).</summary>
+        public static float NextKnockbackStep_TEMP(float v)
+        {
+            int i = System.Array.FindIndex(KnockbackSteps_TEMP, x => Mathf.Approximately(x, v));
+            return KnockbackSteps_TEMP[(i + 1) % KnockbackSteps_TEMP.Length];
+        }
         float baseFixedStep_TEMP = -1f;
 
         string joinAddress = "127.0.0.1";
@@ -160,6 +174,7 @@ namespace AstralKin.TestSH
             // TEMP: 씬 전체에 걸어 둔 시험 설정을 되돌린다 (히트스톱 방식, 물리 간격).
             AstralKin.Combat.HitStop.LocalOnly_TEMP = false;
             AstralKin.Combat.HitStop.ShakeMin_TEMP = 0f;
+            AstralKin.Enemies.Enemy.KnockbackScale_TEMP = 1f;
             if (baseFixedStep_TEMP > 0f) Time.fixedDeltaTime = baseFixedStep_TEMP;
             var nm = NetworkManager.Singleton;
             if (nm != null) nm.OnServerStarted -= SpawnDirector;
@@ -299,6 +314,8 @@ namespace AstralKin.TestSH
             if (kb != null && kb.f3Key.wasPressedThisFrame) controlFeel_TEMP = !controlFeel_TEMP;
             if (kb != null && kb.hKey.wasPressedThisFrame) localHitStop_TEMP = !localHitStop_TEMP;
             if (kb != null && kb.jKey.wasPressedThisFrame) moveResponse_TEMP = !moveResponse_TEMP;
+            if (kb != null && kb.kKey.wasPressedThisFrame) knockbackScale_TEMP = NextKnockbackStep_TEMP(knockbackScale_TEMP);
+            AstralKin.Enemies.Enemy.KnockbackScale_TEMP = knockbackScale_TEMP;
             ApplyControlFeel_TEMP();
             if (god && PlayerMotor.Local != null) PlayerMotor.Local.AddInvulnerable(0.5f);
 
@@ -508,7 +525,8 @@ namespace AstralKin.TestSH
                 if (!string.IsNullOrEmpty(session.LastDisconnectReason)) Line(ref y, "끊김: " + session.LastDisconnectReason);
                 return;
             }
-            y = Screen.height - 120f - GuiLift_TEMP;
+            y = Screen.height - 138f - GuiLift_TEMP;
+            Line(ref y, "[K] 적 넉백 (TEMP): " + KnockbackName_TEMP(knockbackScale_TEMP));
             Line(ref y, "[H] 히트스톱 (TEMP): " + (localHitStop_TEMP ? "때린 쪽·맞은 쪽만 멈춤" : "게임 전체 멈춤 (예전 동작)"));
             Line(ref y, "[J] 이동 반응 (TEMP: 물리 0.01초, 스킬 중 이동 0.6배, 속도 1.1배): " + (moveResponse_TEMP ? "켬" : "끔 (예전 동작)"));
             Line(ref y, "[F3] 조작감 옵션 (TEMP: 입력 기억, 뒷동작 끊기, 구르기 0.3초): " + (controlFeel_TEMP ? "켬" : "끔 (예전 동작)"));

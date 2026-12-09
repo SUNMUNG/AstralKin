@@ -128,6 +128,7 @@ namespace AstralKin.GameUI
             modeText = ChoiceRow(p, 0, "화면 모드", ModeName(), () => FlipMode(modeText), () => FlipMode(modeText), out _, out _);
             windowSizeText = ChoiceRow(p, 1, "창 크기", SizeName(GameSettings.WindowSize), () => StepSize(-1), () => StepSize(1), out windowPrev, out windowNext);
             ToggleRow(p, 2, "수직 동기화", GameSettings.VSync, GameSettings.SetVSync);
+            SliderRow(p, 3, "화면 흔들림", Combat.CameraShake.Strength, GameSettings.SetScreenShake);
             if (Application.isEditor) Note(p, 4, "에디터에서는 화면 모드·창 크기가 바뀌지 않는다.");
             RefreshWindowSize();
         }
@@ -174,7 +175,7 @@ namespace AstralKin.GameUI
         void BuildGame(Transform p)
         {
             ToggleRow(p, 0, "피격 점멸", Combat.HitFlash.Enabled, GameSettings.SetHitFlash);
-            ToggleRow(p, 1, "히트스톱 (혼자 할 때)", Combat.HitStop.Enabled, GameSettings.SetHitStop);
+            ToggleRow(p, 1, "히트스톱", Combat.HitStop.Enabled, GameSettings.SetHitStop);
             ToggleRow(p, 2, "캐릭터 윤곽 빛 (림라이트)", Player.PlayerVisibility.RimLightOption, GameSettings.SetRimLight);
             ToggleRow(p, 3, "가려질 때 실루엣", Player.PlayerVisibility.SilhouetteEnabled, GameSettings.SetSilhouette);
             Text fxText = null;

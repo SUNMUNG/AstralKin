@@ -1,3 +1,5 @@
+using AstralKin.Combat;
+using AstralKin.Enemies;
 using AstralKin.Player;
 using UnityEngine;
 using UnityEngine.Rendering.Universal;
@@ -31,6 +33,24 @@ namespace AstralKin.Rooms
         {
             cam = GetComponent<Camera>();
             pixel = GetComponent<PixelPerfectCamera>();
+        }
+
+        void OnEnable()
+        {
+            CameraShake.Clear();
+            Enemy.AnyDeathShown += OnEnemyDeathShown;
+        }
+
+        void OnDisable()
+        {
+            Enemy.AnyDeathShown -= OnEnemyDeathShown;
+            CameraShake.Clear();
+        }
+
+        // 보스가 쓰러지는 순간 크게 흔든다 (모든 PC).
+        static void OnEnemyDeathShown(Enemy e)
+        {
+            if (e != null && e.IsBoss) CameraShake.Add(CameraShake.BossDeath);
         }
 
         void LateUpdate()
@@ -71,6 +91,11 @@ namespace AstralKin.Rooms
                 x = Mathf.Lerp(slideFrom.x, x, k);
                 y = Mathf.Lerp(slideFrom.y, y, k);
             }
+
+            // 화면 흔들림 (CameraShake): 카메라만 몇 픽셀 옮긴다. 흔들리는 동안에는 방 가장자리 밖이 몇 픽셀 보일 수 있다.
+            Vector2 shake = CameraShake.SamplePixels();
+            x += Mathf.Round(shake.x) / ppu;
+            y += Mathf.Round(shake.y) / ppu;
 
             // 픽셀 격자에 맞춰 흐림·떨림을 막는다.
             var p = new Vector3(Mathf.Round(x * ppu) / ppu, Mathf.Round(y * ppu) / ppu, transform.position.z);
