@@ -1707,7 +1707,7 @@ namespace AstralKin.Inventory
                 },
             };
             Box(rt, "Keyhole", new Vector2(5, 3), new Vector2(1, 2), MenuKit.Ink);
-            l.Set(false);
+            l.Set(false, false);
             return l;
         }
 
