@@ -19,6 +19,7 @@ namespace AstralKin.Vfx
         public const float Cooldown_TEMP = 0.4f;
 
         const float PPU = 32f;
+        const int Cell = 64;
         // 캐릭터·이펙트(5000)보다 위에 그린다.
         const int SortingOrder = 5200;
 
@@ -57,9 +58,9 @@ namespace AstralKin.Vfx
         {
             if (loaded) return;
             loaded = true;
-            // 나타나기(한 번 재생)와 떠 있기(반복) 두 장. 나타나기 그림은 없어도 된다.
-            appearFrames = Slice("ping_appear");
-            loopFrames = Slice("ping_loop");
+            // PixelLab 이펙트 도구로 뽑은 시트 (64x64 칸, 왼쪽 위부터 가로로 줄줄이). 나타나기 그림은 없어도 된다.
+            appearFrames = Slice("ping_appear", 9);
+            loopFrames = Slice("ping_loop", 12);
             if (loopFrames == null)
             {
                 Debug.LogWarning("[PingMarkers] 핑 그림을 못 찾았습니다: PingFx/ping_loop (임시 도형으로 대신합니다)");
@@ -67,18 +68,18 @@ namespace AstralKin.Vfx
             }
         }
 
-        /// <summary>가로로 이어 붙인 시트(칸 = 높이x높이)를 칸마다 자른다. 기준점은 칸 가운데 아래쪽 1/4 (땅에 닿는 자리).</summary>
-        static Sprite[] Slice(string file)
+        /// <summary>64x64 칸 시트를 칸마다 자른다. 기준점은 칸 위에서 48px (= 아래에서 1/4, 땅에 닿는 자리).</summary>
+        static Sprite[] Slice(string file, int count)
         {
             var tex = Resources.Load<Texture2D>("PingFx/" + file);
             if (tex == null) return null;
             tex.filterMode = FilterMode.Point;
-            int size = tex.height;
-            int count = Mathf.Max(1, tex.width / size);
+            int cols = Mathf.Max(1, tex.width / Cell);
             var frames = new Sprite[count];
             for (int i = 0; i < count; i++)
             {
-                frames[i] = Sprite.Create(tex, new Rect(i * size, 0, size, size), new Vector2(0.5f, 0.25f), PPU, 0, SpriteMeshType.FullRect);
+                var rect = new Rect(i % cols * Cell, tex.height - (i / cols + 1) * Cell, Cell, Cell);
+                frames[i] = Sprite.Create(tex, rect, new Vector2(0.5f, 0.25f), PPU, 0, SpriteMeshType.FullRect);
                 frames[i].name = file + "_" + i;
             }
             return frames;
@@ -89,7 +90,7 @@ namespace AstralKin.Vfx
     public class PingMarker : MonoBehaviour
     {
         const float AppearFps = 18f;
-        const float LoopFps = 10f;
+        const float LoopFps = 12f;
         const float FadeTime = 0.4f;
 
         Sprite[] appear, loop;
