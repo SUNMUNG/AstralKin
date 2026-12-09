@@ -18,6 +18,7 @@ namespace AstralKin.Inventory
     /// 보관함 아이템을 끌어다 궤도의 칸(패시브)이나 소모품 칸(소모품)에 놓으면 들어간다 (끄는 동안 넣을 수 있는 칸이 금색).
     /// 고리를 돌리면 그 고리의 칸들이 돌아가는 움직임이 나온다. 잠긴 줄기의 칸은 움직이지 않는다.
     /// 12/8 NK: 고리를 마우스로 잡고 끌어서 돌릴 수도 있다 (한 칸 = 60도 끌기). 칸 위에서 끌어도 그 고리가 돈다.
+    /// 12/9 NK: 커서 아래 고리를 마우스 휠로도 돌린다 (휠 한 칸 = 고리 한 칸).
     /// 12/8 NK: 궤도 칸·보관함·소모품 칸에 마우스를 올리면 그 아이템 설명이 커서 옆에 뜬다.
     /// 스탯 이름을 누르면 그 줄기 스탯 설명이, 시너지 목록을 누르면 그 시너지의 단계별 효과가 나온다. 잠금 버튼은 그 줄기를 잠그거나 푼다.
     /// 화면이 닫혀 있을 때는 오른쪽 아래에 소모품 칸과 알림만 보인다.
@@ -54,7 +55,6 @@ namespace AstralKin.Inventory
         // 12/2 NK: 줄기 끝 기본 스탯 (예전 별·달·오로라·성운·태양·공허 시너지 이름 자리)
         // 12/8 NK: 줄기는 일반 시너지 이름(혜성·초신성…)으로 부른다. 줄기 스탯 이름(공속·물리 공격력…)은 화면에서 모두 뺐다
         static readonly string[] AxisNames = SpokeSynergies.Names;
-        static readonly string[] SynergyNames = { "별 시너지", "달 시너지", "오로라 시너지", "성운 시너지", "태양 시너지", "공허 시너지" };
         static readonly string[] GradeNames = { "일반", "희귀", "전설", "신화" };
         static readonly string[] TagNames = { "-", "별", "달", "오로라", "성운", "태양", "공허" };
         static readonly string[] TagShort = { "", "별", "달", "오", "성", "해", "공" }; // 칸 안에 들어가는 한 글자
@@ -65,7 +65,6 @@ namespace AstralKin.Inventory
         static readonly Color TextColor = Hex(0xF6FDFD);
         static readonly Color SlotEmpty = Hex(0x0B0A2A);
         static readonly Color Highlight = Hex(0xF0BE55);
-        static readonly string HighlightHex = ColorUtility.ToHtmlStringRGB(Highlight);
         static readonly Color Selected = Hex(0x92E8FA);
         static readonly Color LockColor = Hex(0xC9695B);
         static readonly Color BoostColor = Hex(0x6FBF73);   // 자리 효과를 받는 칸
@@ -221,6 +220,18 @@ namespace AstralKin.Inventory
             for (int r = 0; r < spin.Length; r++) spin[r] = new float[OrbitInventory.Spokes];
             return spin;
         }
+        // 12/9 NK 시험: 별자리 잇기 화살표·선 (OrbitMode가 Constellation일 때만 보인다)
+        RectTransform constellationLayer;
+        readonly UI.Image[][] arrowStubs = new UI.Image[OrbitInventory.Rings][];
+        readonly UI.Image[][] arrowHeads = new UI.Image[OrbitInventory.Rings][];
+        readonly List<UI.Image> chainLines = new List<UI.Image>();
+        static readonly Color ChainLineColor = new Color(0.94f, 0.75f, 0.33f, 0.95f);
+        static readonly Color CoreLineColor = new Color(0.57f, 0.91f, 0.98f, 0.95f);
+        static readonly Color PairLineColor = new Color(0.95f, 0.63f, 0.78f, 0.95f);
+        UI.Text stashHint;
+        UI.Text constellationStats; // 별자리 이음 기본 스탯 (궤도 오른쪽 아래)
+        /// <summary>TEMP: 별자리 화살표 그림 (픽셀랩 16px, 위를 가리킨다. 태그 색을 곱한다). 없으면 코드 도형으로 그린다.</summary>
+        Sprite arrowSprite;
         UI.Text stashTitle, messageText, stoneText, quickStoneText;
         ButtonWidget dismantleButton, dropButton;
         SlotWidget ghost;
@@ -251,6 +262,7 @@ namespace AstralKin.Inventory
         void Awake()
         {
             if (Instance == null) Instance = this;
+            OrbitMode.Changed += MarkDirty;
             font = UiFont.SmallFont;
             // 12/8 SH: 금빛 장식 그림을 쓴다 (없으면 예전 그림·코드 도형 그대로)
             kit = new MenuKit();
@@ -271,6 +283,7 @@ namespace AstralKin.Inventory
         void OnDestroy()
         {
             if (Instance == this) Instance = null;
+            OrbitMode.Changed -= MarkDirty;
             Bind(null);
         }
 
@@ -291,10 +304,12 @@ namespace AstralKin.Inventory
                 if (kb.iKey.wasPressedThisFrame || kb.tabKey.wasPressedThisFrame) SetOpen(!open);
                 else if (open && kb.escapeKey.wasPressedThisFrame) SetOpen(false);
             }
+            if (open && inventory != null) WheelRotate();
             if (open && inventory == null) SetOpen(false);
 
             if (open) UpdateSpin();
             if (dirty) Refresh();
+            if (open) UpdateConstellations();
             UpdateTip();
             UpdateToast();
         }
@@ -480,11 +495,15 @@ namespace AstralKin.Inventory
             if (orbit.IsSpokeLocked(spoke))
             {
                 orbit.UnlockSpoke(spoke);
-                message = $"{AxisNames[spoke]} 줄기 잠금을 풀었다" + (orbit.IsSpokeBingo(spoke) ? " (빙고 줄이 깨졌다가 다시 맞으면 다시 잠긴다)" : "");
+                message = $"{AxisNames[spoke]} 줄기 잠금을 풀었다 (줄이 비었다가 다시 다 차면 다시 잠긴다)";
             }
             else if (orbit.LockSpoke(spoke))
             {
                 message = $"{AxisNames[spoke]} 줄기를 잠갔다 (고리를 돌려도 움직이지 않는다)";
+            }
+            else if (!orbit.IsSpokeFull(spoke))
+            {
+                message = $"{AxisNames[spoke]} 줄기의 네 칸이 다 차야 잠글 수 있다";
             }
             dirty = true;
         }
@@ -532,6 +551,7 @@ namespace AstralKin.Inventory
                         if (passive) lines.Add($"수치 {item.value:0.#}");
                         lines.Add("핵 칸: 모든 줄기의 시너지 개수에 함께 센다");
                         if (orbit.CoreAwakened) lines.Add("핵에서 깨어나 있다");
+                        if (orbit.UsesConstellation) lines.Add("별자리 선이 핵까지 닿으면 그 선의 수치가 더 오른다");
                         break;
                     }
                     if (passive) lines.Add($"수치 {orbit.CellValue(h.Ring, h.Index):0.#} → {AxisNames[h.Index]} 줄기");
@@ -540,6 +560,15 @@ namespace AstralKin.Inventory
                     float statBoost = orbit.StatBoostPercent(h.Ring, h.Index);
                     if (valueBoost > 0f) lines.Add($"자리 효과를 받아 수치 +{valueBoost:0.#}%");
                     if (statBoost > 0f) lines.Add($"자리 효과를 받아 능력치 +{statBoost:0.#}%");
+                    if (orbit.UsesConstellation)
+                    {
+                        var line = orbit.ConstellationAt(h.Ring, h.Index);
+                        float lineBoost = orbit.ConstellationPercent(h.Ring, h.Index);
+                        if (line != null && lineBoost > 0f)
+                            lines.Add(line.Pair ? $"쌍성(서로 가리킴): 수치 +{lineBoost:0.#}%"
+                                : $"별자리 선 {line.Length}칸{(line.ReachesCore ? " (핵까지)" : "")}: 수치 +{lineBoost:0.#}%");
+                        lines.Add(ArrowHint(item));
+                    }
                     if (item.IsPositionEffect) lines.Add("밝은 초록 테두리가 효과가 닿는 칸이다");
                     break;
                 case 1:
@@ -549,6 +578,7 @@ namespace AstralKin.Inventory
                             : orbit.HasRoomAfterRotate(item) ? "입구 칸이 차 있다. 고리를 돌려 빈 칸을 입구로 가져온다"
                             : "지금은 넣을 수 있는 칸이 없다");
                     else if (item.kind == ItemKind.Consumable) lines.Add("끌어다 소모품 칸에 놓으면 들어간다");
+                    if (item.IsOrbitItem && orbit.UsesConstellation) lines.Add(ArrowHint(item));
                     break;
                 default:
                     lines.Add($"소모품 {h.Index + 1}번 칸, {inventory.ConsumableCount(h.Index)}개. 숫자 키 {h.Index + 1}로 쓴다");
@@ -578,22 +608,6 @@ namespace AstralKin.Inventory
 
         void ShowTip(HoverTip h) => tipOwner = h;
 
-        /// <summary>줄기 일반 시너지 툴팁 (12/8 NK): 켜는 법과 2~5단 효과 전부. 지금 단계는 금색.</summary>
-        static string SpokeTipText(OrbitInventory orbit, int spoke)
-        {
-            if (spoke < 0 || spoke >= SpokeSynergies.Count) return null;
-            int tier = orbit.SpokeSynergyTier(spoke);
-            int count = orbit.SpokeItemCount(spoke);
-            string text = $"{SpokeSynergies.Names[spoke]} 줄기 시너지  [{(tier > 0 ? tier + "단" : "꺼짐")} · {count}/{SpokeSynergies.MaxTier}칸]";
-            text += "\n이 줄기 네 칸 + 핵에 든 아이템 수가 단계 (종류 상관없음)";
-            for (int t = SpokeSynergies.MinTier; t <= SpokeSynergies.MaxTier; t++)
-            {
-                string line = $"{t}단: {SpokeSynergies.EffectText(spoke, t)}";
-                text += "\n" + (t == tier ? $"<color=#{HighlightHex}>{line}</color>" : line);
-            }
-            return text;
-        }
-
         void HideTip(HoverTip h)
         {
             if (tipOwner == h) tipOwner = null;
@@ -612,21 +626,23 @@ namespace AstralKin.Inventory
                 if (generalRows[i] != null) generalRows[i].Back.color = open && tipOwner == generalRows[i].Tip ? RowHover : Color.clear;
             var mouse = Mouse.current;
             ItemData item = null;
-            string plain = null;
+            int synergyIndex = -1;
+            bool special = false;
             if (open && dragIndex < 0 && dragRing < 0 && mouse != null && inventory != null && tipOwner != null)
             {
                 // 12/9: 왼쪽 배지는 순서가 바뀌므로 Index가 비어(-1) 있을 수 있다
-                if (tipOwner.Kind == 3) plain = tipOwner.Index >= 0 ? AxisText(inventory, tipOwner.Index) : null;
-                else if (tipOwner.Kind == 4) plain = tipOwner.Index >= 0 ? SynergyText(inventory.Orbit, tipOwner.Index) : null;
+                if (tipOwner.Kind == 3 || tipOwner.Kind == 4) { synergyIndex = tipOwner.Index; special = tipOwner.Kind == 4; }
                 else item = TipItem(tipOwner);
             }
-            if (item == null && plain == null)
+            if (item == null && synergyIndex < 0)
             {
                 if (tipFrame.gameObject.activeSelf) tipFrame.gameObject.SetActive(false);
                 tipShown = null;
+                tipKey = null;
                 return;
             }
-            float h = item != null ? LayoutItemTip(item) : LayoutPlainTip(plain);
+            // 12/9: 시너지 설명도 아이템과 같은 시안 모양 (아이콘, 금색 이름, 종류·단계 칩, 점선, 단계 효과, 흐린 아래 줄)
+            float h = item != null ? LayoutItemTip(item) : LayoutSynergyTip(special, synergyIndex);
             tipFrame.rectTransform.sizeDelta = new Vector2(TipWidth, h);
             if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(tipPanel, mouse.position.ReadValue(), null, out var local)) return;
             Vector2 p = local - tipPanel.rect.min + new Vector2(10f, -12f - h); // 커서 오른쪽 아래
@@ -649,47 +665,95 @@ namespace AstralKin.Inventory
         }
 
         /// <summary>글만 있는 설명 (줄기·시너지). 판 높이를 돌려준다.</summary>
-        float LayoutPlainTip(string raw)
-        {
-            SetTipHeader(false);
-            tipShown = null;
-            int cut = raw.IndexOf('\n');
-            string text = cut < 0 ? $"<color=#F2D768>{raw}</color>" : $"<color=#F2D768>{raw.Substring(0, cut)}</color>{raw.Substring(cut)}";
-            if (tipText.text != text) tipText.text = text;
-            tipText.color = TextColor;
-            tipText.rectTransform.sizeDelta = new Vector2(TipWidth - TipPad * 2, 12);
-            float h = Mathf.Ceil(tipText.preferredHeight) + 10f;
-            tipText.rectTransform.sizeDelta = new Vector2(TipWidth - TipPad * 2, h - 10f);
-            tipText.rectTransform.anchoredPosition = new Vector2(TipPad, 5);
-            return h;
-        }
+        /// <summary>지금 시너지 설명에 보이는 것 (시너지 종류·번호·단계 칩). 바뀔 때만 머리를 다시 만든다.</summary>
+        string tipKey;
+        const string TipNowHex = "F2D768", TipDimHex = "A094C7";
 
-        /// <summary>아이템 설명 (시안 모양). 판 높이를 돌려준다.</summary>
-        float LayoutItemTip(ItemData item)
+        /// <summary>
+        /// 시너지 설명 (12/9 시안 B 모양). special = 특수 시너지(별·달…), 아니면 줄기 일반 시너지(혜성…).
+        /// 머리: 시너지 색 줄, 아이콘, 금색 이름, "특수/일반" + 단계 칩. 본문: 단계별 효과 (지금 단계 노랑, 다음 단계 흐리게). 아래 줄: 세는 법.
+        /// </summary>
+        float LayoutSynergyTip(bool special, int index)
         {
             SetTipHeader(true);
-            const float inner = TipWidth - TipPad * 2;
-            if (tipShown != item)
+            tipShown = null;
+            var orbit = inventory.Orbit;
+            string name, kindChip, tierChip, body, foot;
+            Color strip, tierColor;
+            Sprite icon;
+            var sb = new System.Text.StringBuilder();
+            if (special)
             {
-                tipShown = item;
-                tipStrip.color = MenuKit.GradeColor(item);
-                tipName.text = item.displayName;
-                var sprite = item.icon;
-                tipIcon.enabled = sprite != null;
-                if (sprite != null)
+                int tier = orbit.SynergyTier(index);
+                bool locked = orbit.IsSynergyLocked(index);
+                int raw = orbit.RawSynergyTier(index);
+                int count = orbit.SynergyItemCount(index, out int line);
+                name = SynergyEffects.Names[index] + " 시너지";
+                kindChip = "특수";
+                strip = MenuKit.TagColors[index + 1];
+                icon = gold != null ? gold.SynergyIcon(index) : null;
+                tierChip = tier > 0 ? tier + "단" : locked ? "잠김" : "꺼짐";
+                tierColor = tier > 0 ? MenuKit.Yellow : MenuKit.DimText;
+                int shown = tier > 0 ? tier : raw;
+                if (shown > 0) sb.Append($"<color=#{TipNowHex}>{(tier > 0 ? "지금" : "모인 개수")} {shown}단: {SynergyEffects.Describe(index, shown)}</color>");
+                int next = Mathf.Max(shown + 1, OrbitInventory.MinSynergyTier);
+                if (sb.Length > 0) sb.Append('\n');
+                sb.Append(next <= OrbitInventory.MaxSynergyTier
+                    ? $"<color=#{TipDimHex}>{next}단: {SynergyEffects.Describe(index, next)}</color>"
+                    : $"<color=#{TipDimHex}>한 줄 9칸을 모두 채운 최고 단계</color>");
+                body = sb.ToString();
+                string where = line >= 0 ? $"{AxisNames[line]}–{AxisNames[line + OrbitInventory.SynergyLines]} 줄에 {count}/{OrbitInventory.MaxSynergyTier}개" : "아직 모이지 않았다";
+                foot = $"{where}\n지름 한 줄(9칸)에 모인 개수가 단계. 특수 시너지는 하나만 켜진다";
+                if (locked && orbit.ActiveSynergy >= 0) foot += $"\n{SynergyEffects.Names[orbit.ActiveSynergy]} 시너지가 켜져 있어 잠겼다";
+            }
+            else
+            {
+                int tier = orbit.SpokeSynergyTier(index);
+                int count = orbit.SpokeItemCount(index);
+                name = SpokeSynergies.Names[index] + " 시너지";
+                kindChip = "일반";
+                strip = Highlight;
+                icon = gold != null ? gold.SpokeIcon(index) : null;
+                tierChip = tier > 0 ? tier + "단" : "꺼짐";
+                tierColor = tier > 0 ? MenuKit.Yellow : MenuKit.DimText;
+                for (int t = SpokeSynergies.MinTier; t <= SpokeSynergies.MaxTier; t++)
                 {
-                    tipIcon.sprite = sprite;
-                    // 그림은 늘리지 않는다 (32px까지 그대로, 더 크면 32칸에 맞춘다)
-                    float size = Mathf.Min(32f, Mathf.Max(sprite.rect.width, sprite.rect.height));
-                    tipIcon.rectTransform.sizeDelta = new Vector2(size, size);
-                    tipIcon.rectTransform.anchoredPosition = new Vector2(Mathf.Round((36 - size) / 2f), Mathf.Round((36 - size) / 2f));
+                    if (sb.Length > 0) sb.Append('\n');
+                    string lineText = $"{t}단  {SpokeSynergies.EffectText(index, t)}";
+                    sb.Append(t == tier ? $"<color=#{TipNowHex}>{lineText}</color>" : t > tier ? $"<color=#{TipDimHex}>{lineText}</color>" : lineText);
+                }
+                body = sb.ToString();
+                foot = $"{SpokeSynergies.Names[index]} 줄기 (핵 포함) {count}/{SpokeSynergies.MaxTier}칸\n아이템 종류 상관없이 2개부터 켜진다";
+                float mul = orbit.SpokeMultiplier(index);
+                if (mul > 1f) foot += $"\n줄기 빙고 ×{mul:0.##}";
+                if (orbit.IsSpokeLocked(index)) foot += "\n잠긴 줄기: 고리를 돌려도 움직이지 않는다";
+            }
+
+            string key = (special ? "S" : "G") + index + tierChip;
+            if (tipKey != key)
+            {
+                tipKey = key;
+                tipStrip.color = strip;
+                tipName.text = name;
+                tipIcon.enabled = icon != null;
+                if (icon != null)
+                {
+                    // 12px 아이콘을 2배(24px)로: 정수배라 도트가 번지지 않는다
+                    tipIcon.sprite = icon;
+                    tipIcon.rectTransform.sizeDelta = new Vector2(24, 24);
+                    tipIcon.rectTransform.anchoredPosition = new Vector2(6, 6);
                 }
                 for (int i = tipChips.childCount - 1; i >= 0; i--) Destroy(tipChips.GetChild(i).gameObject);
-                float x = kit.GradeChip(tipChips, Vector2.zero, item) + 4f;
-                kit.TagChip(tipChips, new Vector2(x, 0), TipChipLabel(item), TipChipColor(item));
+                float x = kit.TagChip(tipChips, Vector2.zero, kindChip, special ? strip : MenuKit.LabelText) + 4f;
+                kit.TagChip(tipChips, new Vector2(x, 0), tierChip, tierColor);
             }
-            string body = DescribeBody(item);
-            string foot = TipFoot(tipOwner, item);
+            return PlaceTipBody(body, foot);
+        }
+
+        /// <summary>시안 모양 설명의 머리 아래(본문 + 흐린 아래 줄)를 놓고 판 높이를 돌려준다. 아이템·시너지가 같이 쓴다.</summary>
+        float PlaceTipBody(string body, string foot)
+        {
+            const float inner = TipWidth - TipPad * 2;
             if (tipText.text != body) tipText.text = body;
             tipText.color = MenuKit.LabelText;
             tipText.rectTransform.sizeDelta = new Vector2(inner, 12);
@@ -710,6 +774,33 @@ namespace AstralKin.Inventory
             tipFoot.rectTransform.sizeDelta = new Vector2(inner, footH);
             tipFoot.rectTransform.anchoredPosition = new Vector2(TipPad, y - 4f - footH);
             return h;
+        }
+
+        /// <summary>아이템 설명 (시안 모양). 판 높이를 돌려준다.</summary>
+        float LayoutItemTip(ItemData item)
+        {
+            SetTipHeader(true);
+            if (tipShown != item)
+            {
+                tipShown = item;
+                tipKey = null;
+                tipStrip.color = MenuKit.GradeColor(item);
+                tipName.text = item.displayName;
+                var sprite = item.icon;
+                tipIcon.enabled = sprite != null;
+                if (sprite != null)
+                {
+                    tipIcon.sprite = sprite;
+                    // 그림은 늘리지 않는다 (32px까지 그대로, 더 크면 32칸에 맞춘다)
+                    float size = Mathf.Min(32f, Mathf.Max(sprite.rect.width, sprite.rect.height));
+                    tipIcon.rectTransform.sizeDelta = new Vector2(size, size);
+                    tipIcon.rectTransform.anchoredPosition = new Vector2(Mathf.Round((36 - size) / 2f), Mathf.Round((36 - size) / 2f));
+                }
+                for (int i = tipChips.childCount - 1; i >= 0; i--) Destroy(tipChips.GetChild(i).gameObject);
+                float x = kit.GradeChip(tipChips, Vector2.zero, item) + 4f;
+                kit.TagChip(tipChips, new Vector2(x, 0), TipChipLabel(item), TipChipColor(item));
+            }
+            return PlaceTipBody(DescribeBody(item), TipFoot(tipOwner, item));
         }
 
         // ---- 고리 끌어서 돌리기 (12/8 NK) ----
@@ -779,6 +870,21 @@ namespace AstralKin.Inventory
             dragRing = -1;
             if (message.EndsWith("(60도 끌면 한 칸)")) message = "";
             dirty = true;
+        }
+
+        /// <summary>
+        /// 마우스 휠로 커서 아래 고리를 돌린다 (12/9 NK). 휠을 아래로 굴리면 시계 방향, 위로 굴리면 반시계 방향으로 한 칸.
+        /// 아이템을 끌거나 고리를 끄는 중에는 돌리지 않는다.
+        /// </summary>
+        void WheelRotate()
+        {
+            var mouse = Mouse.current;
+            if (mouse == null || dragIndex >= 0 || dragRing >= 0) return;
+            float wheel = mouse.scroll.ReadValue().y;
+            if (Mathf.Abs(wheel) < 0.01f || !OrbitLocal(mouse.position.ReadValue(), out var v)) return;
+            int ring = RingAtRadius(v.magnitude);
+            if (ring < 0) return;
+            ClickRotate((OrbitRing)ring, wheel < 0f ? 1 : -1);
         }
 
         /// <summary>고리 회전 버튼. direction +1은 시계 방향.</summary>
@@ -1029,6 +1135,21 @@ namespace AstralKin.Inventory
             if (!open) return;
 
             var orbit = inventory.Orbit;
+            if (constellationStats != null)
+            {
+                bool on = orbit.UsesConstellation;
+                constellationStats.gameObject.SetActive(on);
+                if (on)
+                {
+                    string hl = ColorUtility.ToHtmlStringRGB(Highlight);
+                    constellationStats.text = $"<color=#{hl}>별자리 이음 {orbit.ConstellationLinks}</color>\n"
+                        + $"체력 +{orbit.ConstellationHealthPercent:0.#}%\n"
+                        + $"공격력 +{orbit.ConstellationAttackPercent:0.#}%\n"
+                        + $"방어 +{orbit.ConstellationDefense:0.#}";
+                }
+            }
+            if (stashHint != null)
+                stashHint.text = orbit.UsesEntryGate ? "보관함 아이템은 효과 없음.\n입구 칸(금빛)에 끌어 넣는다." : "보관함 아이템은 효과 없음.\n궤도의 빈 칸에 끌어 넣는다.";
             if (selectedStash >= inventory.Stash.Count) selectedStash = -1;
             if (selectedConsumable >= 0 && inventory.ConsumableAt(selectedConsumable) == null) selectedConsumable = -1;
             if (dragIndex >= inventory.Stash.Count) EndDrag();
@@ -1094,7 +1215,7 @@ namespace AstralKin.Inventory
                 int spokeTier = orbit.SpokeSynergyTier(a);
                 axisTags[a].Set(spokeTier > 0, spokeTier > 0 ? spokeTier.ToString() : "-", bingo, a == gate);
                 spokeLines[a].color = bingo ? new Color(Highlight.r, Highlight.g, Highlight.b, 0.8f) : SpokeLine;
-                lockToggles[a].Set(orbit.IsSpokeLocked(a));
+                lockToggles[a].Set(orbit.IsSpokeLocked(a), orbit.IsSpokeFull(a));
             }
             RefreshSynergyColumn(orbit);
 
@@ -1179,48 +1300,6 @@ namespace AstralKin.Inventory
                 case ConsumableEffect.Stealth: return $"{item.consumableSeconds:0.#}초 동안 투명, 이동속도 +{item.value:0.#}%";
                 default: return "";
             }
-        }
-
-        /// <summary>시너지 설명: 지금 단계와 다음 단계 효과. 가장 많이 모인 지름 줄 하나로 센다.</summary>
-        static string SynergyText(OrbitInventory orbit, int synergy)
-        {
-            int tier = orbit.SynergyTier(synergy);
-            int count = orbit.SynergyItemCount(synergy, out int line);
-            // 12/8 NK: 지름 한 줄 (line번 줄기 + 맞은편 줄기 + 핵 = 9칸)로 센다
-            string where = line >= 0 ? $"{AxisNames[line]}-{AxisNames[line + OrbitInventory.SynergyLines]} 줄에 {count}/{OrbitInventory.MaxSynergyTier}개" : "아직 없음";
-            bool synergyLocked = orbit.IsSynergyLocked(synergy);
-            string state = tier > 0 ? tier + "단" : synergyLocked ? "잠김" : "꺼짐";
-            string text = $"{SynergyNames[synergy]}  [{state} · {where}]";
-            if (synergyLocked)
-            {
-                int active = orbit.ActiveSynergy;
-                int raw = orbit.RawSynergyTier(synergy);
-                text += $"\n시너지는 하나만 켜진다. 지금 {SynergyEffects.Names[active]} 시너지가 켜져 있어서 잠겼다" + (raw > 0 ? $" (모인 개수로는 {raw}단)" : "") + ".";
-                text += $"\n{SynergyEffects.Names[active]} 시너지가 2단 아래로 내려가면 풀린다.";
-            }
-            if (tier > 0) text += $"\n지금 {tier}단: {SynergyEffects.Describe(synergy, tier)}";
-            int next = tier > 0 ? tier + 1 : OrbitInventory.MinSynergyTier;
-            if (next <= OrbitInventory.MaxSynergyTier) text += $"\n{next}단 (한 줄에 {next}개): {SynergyEffects.Describe(synergy, next)}";
-            else text += "\n한 줄 9칸을 모두 채운 최고 단계다";
-            return text;
-        }
-
-        /// <summary>줄기 설명: 줄기 일반 시너지 (12/8 NK) + 줄기 끝 스탯. 설명창이 여섯 줄 남짓이라 짧게 쓴다.</summary>
-        static string AxisText(PlayerInventory inventory, int spoke)
-        {
-            var orbit = inventory.Orbit;
-            float mul = orbit.SpokeMultiplier(spoke);
-            int count = orbit.SpokeItemCount(spoke);
-            int tier = orbit.SpokeSynergyTier(spoke);
-            string text = $"{SpokeSynergies.Names[spoke]} 줄기 시너지  [{(tier > 0 ? tier + "단" : "꺼짐")} · 핵 포함 {count}/{SpokeSynergies.MaxTier}칸]";
-            text += tier > 0 ? $"\n지금 {tier}단: {SpokeSynergies.EffectText(spoke, tier)}"
-                : "\n아이템 종류 상관없이 이 줄기(핵 포함)에 2개 이상이면 켜진다";
-            int next = tier > 0 ? tier + 1 : SpokeSynergies.MinTier;
-            if (next <= SpokeSynergies.MaxTier) text += $"\n{next}개: {SpokeSynergies.EffectText(spoke, next)}";
-            // 12/8 NK: 줄기 스탯 이름(공격 속도 등)은 화면에서 뺐다. 빙고 배율만 알려 준다
-            if (mul > 1f) text += $"\n줄기 빙고 ×{mul:0.##}";
-            if (orbit.IsSpokeLocked(spoke)) text += "\n잠긴 줄기: 고리를 돌려도 움직이지 않는다";
-            return text;
         }
 
         /// <summary>툴팁 본문 (이름·등급·시너지·수치는 머리와 아래 줄에 따로 쓴다).</summary>
@@ -1433,6 +1512,36 @@ namespace AstralKin.Inventory
             dragArea.raycastTarget = true;
             ringDragArea = dragArea.rectTransform;
             dragArea.gameObject.AddComponent<RingDragSource>().View = this;
+            // 별자리 잇기 (12/9 NK 시험): 칸과 칸 사이에 화살표 끝과 이어진 선을 그린다 (칸을 다 만든 뒤 칸 위로 올린다)
+            arrowSprite = Resources.Load<Sprite>("UI_Orbit_Arrow_TEMP");
+            constellationLayer = NewRect("Constellations", parent);
+            constellationLayer.anchorMin = constellationLayer.anchorMax = Vector2.zero;
+            constellationLayer.pivot = Vector2.zero;
+            constellationLayer.anchoredPosition = Vector2.zero;
+            constellationLayer.sizeDelta = Vector2.zero;
+            for (int r = 0; r < OrbitInventory.Rings; r++)
+            {
+                arrowStubs[r] = new UI.Image[OrbitInventory.Spokes];
+                arrowHeads[r] = new UI.Image[OrbitInventory.Spokes];
+                for (int s = 0; s < OrbitInventory.Spokes; s++)
+                {
+                    arrowStubs[r][s] = Box(constellationLayer, $"Arrow_{r}_{s}", Center, new Vector2(2, 1), Color.white);
+                    if (arrowSprite != null)
+                    {
+                        // 픽셀랩 화살표: 원래 크기(1픽셀 = 게임 1픽셀) 그대로 가리키는 쪽으로 돌린다
+                        arrowHeads[r][s] = Box(constellationLayer, $"ArrowHead_{r}_{s}", Center, arrowSprite.rect.size, Color.white);
+                        arrowHeads[r][s].sprite = arrowSprite;
+                        arrowHeads[r][s].rectTransform.pivot = new Vector2(0.5f, 0.5f);
+                    }
+                    else
+                    {
+                        arrowHeads[r][s] = Box(constellationLayer, $"ArrowHead_{r}_{s}", Center, new Vector2(4, 4), Color.white);
+                        arrowHeads[r][s].rectTransform.pivot = new Vector2(0.5f, 0.5f);
+                        arrowHeads[r][s].rectTransform.localRotation = Quaternion.Euler(0, 0, 45f);
+                    }
+                }
+            }
+            constellationLayer.gameObject.SetActive(false);
             // 칸
             for (int r = 0; r <= CoreIndex; r++)
             {
@@ -1461,6 +1570,7 @@ namespace AstralKin.Inventory
                     orbitSlots[r][s] = w;
                 }
             }
+            if (constellationLayer != null) constellationLayer.SetAsLastSibling(); // 별자리 선은 칸 위 (칸 사이에만 긋는다)
             // 12/9 시안 B: 줄기 끝 = 일반 시너지 꼬리표 (아이콘 + 단계 숫자, 누르면·올리면 설명) + 작은 자물쇠 (줄기 잠금)
             for (int s = 0; s < OrbitInventory.Spokes; s++)
             {
@@ -1471,6 +1581,11 @@ namespace AstralKin.Inventory
                 Vector2 lockPos = left ? pos + new Vector2(-TagSize.x * 0.5f - 12f, -6f) : pos + new Vector2(TagSize.x * 0.5f + 3f, -6f);
                 lockToggles[s] = BuildLock(parent, "LockButton" + s, lockPos, () => ClickLock(spoke));
             }
+            // 별자리 잇기 기본 스탯 (12/9 NK 시험): 궤도 오른쪽 아래 빈 구석. 별자리 잇기일 때만 보인다
+            constellationStats = Label(parent, "ConstellationStats", new Vector2(398, 16), new Vector2(70, 64), TextAnchor.LowerLeft);
+            constellationStats.horizontalOverflow = HorizontalWrapMode.Overflow;
+            constellationStats.color = MenuKit.LabelText;
+            constellationStats.gameObject.SetActive(false);
             // 특수 시너지·일반 시너지는 왼쪽 배지 기둥(BuildSynergyColumn)으로 옮겼다 (12/9 시안 B)
             // 고리별 회전 버튼 (궤도 왼쪽 아래 빈 구석, 12/9 시안 B)
             kit.Label(parent, "RotateTitle", new Vector2(132, 80), new Vector2(80, 10), "고리 돌리기", TextAnchor.MiddleLeft, MenuKit.SmallSize, MenuKit.Gold);
@@ -1533,6 +1648,7 @@ namespace AstralKin.Inventory
             hint.horizontalOverflow = HorizontalWrapMode.Wrap;
             hint.color = MenuKit.DimText;
             hint.text = "보관함 아이템은 효과 없음.\n입구 칸(금빛)에 끌어 넣는다.";
+            stashHint = hint;
         }
 
         /// <summary>소모품 칸 하나: 칸 + 키 번호(왼쪽 위) + 쌓인 수(오른쪽 아래).</summary>
@@ -1546,6 +1662,123 @@ namespace AstralKin.Inventory
             w.Corner.gameObject.AddComponent<UI.Outline>().effectColor = FrameColor;
             w.Count.gameObject.AddComponent<UI.Outline>().effectColor = FrameColor;
             return w;
+        }
+
+        // ---- 별자리 잇기 (12/9 NK 시험) ----
+
+        /// <summary>별자리 잇기 화살표와 선을 칸 위치(돌아가는 중 포함)에 맞춰 매 프레임 다시 놓는다.</summary>
+        void UpdateConstellations()
+        {
+            if (constellationLayer == null || inventory == null) return;
+            var orbit = inventory.Orbit;
+            bool on = orbit.UsesConstellation;
+            if (constellationLayer.gameObject.activeSelf != on) constellationLayer.gameObject.SetActive(on);
+            if (!on) return;
+
+            // 이어진 선: 일반 = 금빛, 핵까지 = 하늘빛, 쌍성 = 분홍
+            int used = 0;
+            foreach (var c in orbit.Constellations)
+            {
+                Color color = c.Pair ? PairLineColor : c.ReachesCore ? CoreLineColor : ChainLineColor;
+                for (int i = 0; i + 1 < c.Cells.Count; i++)
+                {
+                    // 칸 그림을 가리지 않게 칸 가장자리 사이만 긋는다
+                    Vector2 a = CellCenter(c.Cells[i]), b = CellCenter(c.Cells[i + 1]);
+                    Vector2 d = (b - a).normalized * (SlotSize * 0.5f + 1f);
+                    SetLine(ChainLine(used++), a + d, b - d, 3f, color);
+                }
+            }
+            for (int i = used; i < chainLines.Count; i++) chainLines[i].enabled = false;
+
+            // 아이템마다 화살표 끝 (태그 색). 칸 가장자리 밖으로 조금 나온다
+            for (int r = 0; r < OrbitInventory.Rings; r++)
+                for (int s = 0; s < OrbitInventory.Spokes; s++)
+                {
+                    var stub = arrowStubs[r][s];
+                    var head = arrowHeads[r][s];
+                    var item = orbit.Get((OrbitRing)r, s);
+                    // 이어진 화살표는 선이 대신 보여 준다
+                    bool linked = orbit.ArrowTarget(r, s, out var target) && orbit.ConstellationPercent((OrbitRing)r, s) > 0f && IsLinkedInLine(orbit, new Vector2Int(r, s), target);
+                    if (item == null || item.tag == ItemTag.None || !item.WorksFor(orbit.Character) || linked)
+                    {
+                        stub.enabled = head.enabled = false;
+                        continue;
+                    }
+                    OrbitInventory.ArrowDirection(item.tag, out int dr, out int ds);
+                    Vector2 from = CellCenter(new Vector2Int(r, s));
+                    int nr = r + dr;
+                    Vector2 to = nr < 0 ? Polar(RingSlotRadius[0] + (RingSlotRadius[0] - RingSlotRadius[1]), s + ds + slotSpin[r][s])
+                        : nr >= OrbitInventory.Rings ? Center
+                        : CellCenter(new Vector2Int(nr, ((s + ds) % OrbitInventory.Spokes + OrbitInventory.Spokes) % OrbitInventory.Spokes));
+                    Vector2 dir = (to - from).normalized;
+                    Color color = MenuKit.TagColors[Mathf.Clamp((int)item.tag, 0, MenuKit.TagColors.Length - 1)];
+                    head.color = color;
+                    head.enabled = true;
+                    if (arrowSprite != null)
+                    {
+                        // 칸 가장자리 바로 밖에 화살표 그림 하나 (가리키는 칸 쪽으로 돌린다)
+                        stub.enabled = false;
+                        var rt = head.rectTransform;
+                        rt.anchoredPosition = Round(from + dir * (SlotSize * 0.5f + 5f));
+                        rt.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg - 90f);
+                    }
+                    else
+                    {
+                        Vector2 tip = from + dir * (SlotSize * 0.5f + 6f);
+                        SetLine(stub, from + dir * (SlotSize * 0.5f + 1f), tip, 2f, color);
+                        head.rectTransform.anchoredPosition = tip;
+                    }
+                }
+        }
+
+        /// <summary>a → b가 이어진 별자리 선의 한 마디인지.</summary>
+        static bool IsLinkedInLine(OrbitInventory orbit, Vector2Int a, Vector2Int b)
+        {
+            foreach (var c in orbit.Constellations)
+                for (int i = 0; i + 1 < c.Cells.Count; i++)
+                    if (c.Cells[i] == a && c.Cells[i + 1] == b) return true;
+            return false;
+        }
+
+        /// <summary>칸 가운데 위치 (돌아가는 중이면 그 위치). (Rings, 0)은 핵.</summary>
+        Vector2 CellCenter(Vector2Int cell)
+        {
+            if (cell.x >= OrbitInventory.Rings || orbitSlots[cell.x] == null) return Center;
+            return orbitSlots[cell.x][cell.y].Frame.rectTransform.anchoredPosition + Vector2.one * (SlotSize * 0.5f);
+        }
+
+        UI.Image ChainLine(int index)
+        {
+            while (chainLines.Count <= index)
+            {
+                var line = Box(constellationLayer, "Line" + chainLines.Count, Center, new Vector2(3, 1), ChainLineColor);
+                line.transform.SetSiblingIndex(0); // 화살표보다 밑에
+                chainLines.Add(line);
+            }
+            return chainLines[index];
+        }
+
+        /// <summary>a에서 b까지 굵기 thick인 선을 놓는다.</summary>
+        static void SetLine(UI.Image img, Vector2 a, Vector2 b, float thick, Color color)
+        {
+            Vector2 d = b - a;
+            var rt = img.rectTransform;
+            rt.pivot = new Vector2(0.5f, 0f);
+            rt.anchoredPosition = a;
+            rt.sizeDelta = new Vector2(thick, d.magnitude);
+            rt.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg - 90f);
+            img.color = color;
+            img.enabled = true;
+        }
+
+        /// <summary>툴팁용: 이 아이템의 화살표가 가리키는 곳.</summary>
+        static string ArrowHint(ItemData item)
+        {
+            if (item.tag == ItemTag.None) return "화살표 없음 (다른 아이템의 화살표는 받는다)";
+            OrbitInventory.ArrowDirection(item.tag, out int dr, out int ds);
+            string ring = dr < 0 ? "바깥" : "안쪽";
+            string turn = ds == 0 ? "같은 줄기" : ds > 0 ? "시계 방향 옆 줄기" : "반시계 방향 옆 줄기";
+            return $"화살표: {ring} 고리의 {turn} 칸을 가리킨다";
         }
 
         /// <summary>바퀴살 번호(0이 위쪽, 시계 방향. 돌아가는 중에는 소수)와 반지름으로 위치를 구한다.</summary>
@@ -1712,9 +1945,10 @@ namespace AstralKin.Inventory
         {
             public UI.Image[] Parts;
 
-            public void Set(bool locked)
+            /// <summary>locked: 잠김(금빛). canLock: 다 찬 줄기라 잠글 수 있다 (아니면 흐리게).</summary>
+            public void Set(bool locked, bool canLock)
             {
-                var c = locked ? Highlight : MenuKit.LineMid;
+                var c = locked ? Highlight : canLock ? MenuKit.LineMid : new Color(MenuKit.LineMid.r, MenuKit.LineMid.g, MenuKit.LineMid.b, 0.3f);
                 for (int i = 0; i < Parts.Length; i++) Parts[i].color = c;
             }
         }
@@ -1790,7 +2024,7 @@ namespace AstralKin.Inventory
                 },
             };
             Box(rt, "Keyhole", new Vector2(5, 3), new Vector2(1, 2), MenuKit.Ink);
-            l.Set(false);
+            l.Set(false, false);
             return l;
         }
 

@@ -127,6 +127,7 @@ namespace AstralKin.Enemies
             body.freezeRotation = true;
             if (visual == null) visual = GetComponentInChildren<SpriteRenderer>();
             if (hitFlash == null) hitFlash = GetComponent<HitFlash>();
+            if (hitFlash != null) hitFlash.WhiteOnHit = true; // 적은 흰 실루엣으로 번쩍 (ScreenJuice 1번)
             if (TryGetComponent<CircleCollider2D>(out var bodyCollider)) bodyCollider.radius = config.bodyRadius;
             maxHealth = config.maxHealth;
             health = maxHealth;

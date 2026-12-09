@@ -99,6 +99,7 @@ namespace AstralKin.Enemies
 
         float Do(Move m)
         {
+            if (Debug.isDebugBuild) Debug.Log($"[BossAI] {DisplayName} 흉내 → {m}"); // 패턴 이름은 '흉내'뿐이라 실제로 쓴 동작을 남긴다
             Vector2 hp = HitPoint;
             Vector2 tp = TargetPos;
             float aim = AngleOf(tp - hp);

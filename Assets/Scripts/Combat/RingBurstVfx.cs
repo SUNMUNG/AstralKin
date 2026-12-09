@@ -19,7 +19,7 @@ namespace AstralKin.Combat
             go.transform.position = position;
             go.transform.localScale = Vector3.one * 0.2f;
             var v = go.AddComponent<RingBurstVfx>();
-            v.sr = go.AddComponent<SpriteRenderer>();
+            v.sr = AstralKin.Vfx.FxGlow.Apply(go.AddComponent<SpriteRenderer>());
             v.sr.sprite = ProceduralSprites.Circle(32);
             v.sr.color = color;
             v.sr.sortingOrder = 5000;

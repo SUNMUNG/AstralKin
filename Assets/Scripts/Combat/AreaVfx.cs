@@ -24,7 +24,7 @@ namespace AstralKin.Combat
             var go = new GameObject("AreaVfx");
             go.transform.position = position;
             var v = go.AddComponent<AreaVfx>();
-            v.sr = go.AddComponent<SpriteRenderer>();
+            v.sr = AstralKin.Vfx.FxGlow.Apply(go.AddComponent<SpriteRenderer>());
             var sheet = ItemFxSheets.Area(color);
             v.frames = ItemFxArt.Frames(sheet);
             if (v.frames != null)

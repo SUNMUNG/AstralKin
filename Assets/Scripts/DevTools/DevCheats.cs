@@ -16,7 +16,7 @@ namespace AstralKin.DevTools
     /// - 판: 원하는 맵부터 시작, 다음 맵, 판 끝내기 (방장만)
     /// - 방: 종류별 방으로 모두 옮기기, 지금 방 깨기, 지도 다 보기, 히든 맵 벽 열기 (방장만)
     /// - 나: 무적, 체력 가득, 재화 +100, 아이템 3개 (각자)
-    /// - 궤도: 자리 효과 아이템 3개, 신화 1개, 일반 3개, 지금 행운 효과 보기 (각자)
+    /// - 궤도: 자리 효과 아이템 3개, 신화 1개, 일반 3개, 지금 행운 효과 보기, 궤도 방식(이전 궤도 / 별자리 잇기) 고르기 (각자)
     /// - 영구 진행: 별빛 +500, 맵 모두 열기(저장 안 됨), 승천 +1 열기, 아이템 묶음 모두 열기, 세이브 지우기 (각자)
     /// - 진화: 진화의 방 없이 다음 형태로 바로 진화, 히든 모두 해금, 진화의 돌 +1, 1단으로 되돌리기 (각자)
     /// TEMP: 테스트 기획 구현을 확인하는 도구다. 출시 빌드에는 들어가지 않는다 (Debug.isDebugBuild).
@@ -56,7 +56,7 @@ namespace AstralKin.DevTools
             label ??= new GUIStyle(GUI.skin.label) { fontSize = 13, normal = { textColor = Color.white } };
             var run = RunDirector.Instance;
             const float w = 330f;
-            var area = new Rect(Screen.width - w - 10f, 60f, w, 640f);
+            var area = new Rect(Screen.width - w - 10f, 60f, w, 670f);
             GUI.Box(area, "치트 (F1로 닫기)");
             GUILayout.BeginArea(new Rect(area.x + 8f, area.y + 24f, area.width - 16f, area.height - 30f));
 
@@ -128,6 +128,16 @@ namespace AstralKin.DevTools
             if (GUILayout.Button("자리 효과 3개")) GiveWhere(3, it => it.IsPositionEffect);
             if (GUILayout.Button("신화 1개")) GiveWhere(1, it => it.IsOrbitItem && it.grade == ItemGrade.Mythic);
             if (GUILayout.Button("일반 3개")) GiveWhere(3, it => it.IsOrbitItem && it.grade == ItemGrade.Common);
+            GUILayout.EndHorizontal();
+            // 12/9 NK 시험: 궤도 방식 고르기 (이전 궤도 = 입구 칸 / 별자리 잇기 = 화살표로 이어진 선만큼 수치 상승). 이 PC에 저장된다
+            GUILayout.BeginHorizontal();
+            GUILayout.Label("궤도 방식: " + OrbitMode.Label(OrbitMode.Current), label);
+            var other = OrbitMode.IsConstellation ? OrbitMode.Kind.Classic : OrbitMode.Kind.Constellation;
+            if (GUILayout.Button("→ " + OrbitMode.Label(other)))
+            {
+                OrbitMode.Current = other;
+                PlayerInventory.Local?.Orbit.Refresh();
+            }
             GUILayout.EndHorizontal();
             var fx = ItemEffects.Local;
             if (fx != null) GUILayout.Label($"행운: 등급 상승 +{fx.LuckGradeUpPercent:0.#}% · 상자 확률은 {ItemDrops.Map}맵 기준", label);
