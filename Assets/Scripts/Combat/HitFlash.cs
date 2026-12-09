@@ -7,7 +7,7 @@ namespace AstralKin.Combat
     /// 피격 점멸: 맞으면 스프라이트가 잠깐 깜빡인다.
     /// Enabled는 옵션에서 끌 수 있게 열어 둔 값 (옵션 화면은 SH가 연결).
     /// WhiteOnHit(적이 켠다): 반투명 깜빡임 대신 몸 위에 흰 실루엣을 덮어 번쩍인다 (SH 12/9 "화면 생동감" 1번).
-    /// 앞 40%는 꽉 찬 흰색, 나머지 동안 3단계로 옅어진다. 플레이어는 무적 시간을 깜빡임으로 보여 주므로 예전 방식 그대로.
+    /// 꽉 찬 흰색으로 0.07초만 보이고 바로 꺼진다 (옅어지는 단계를 두면 회색 반투명 유령처럼 보였다, 12/9 PC 확인). 플레이어는 무적 시간을 깜빡임으로 보여 주므로 예전 방식 그대로.
     /// ScreenJuice.Enabled가 꺼져 있으면 적도 예전 방식으로 깜빡인다.
     /// </summary>
     public class HitFlash : MonoBehaviour
@@ -16,12 +16,13 @@ namespace AstralKin.Combat
 
         [SerializeField] SpriteRenderer target;
         [SerializeField] float blinkInterval = 0.05f;
+        const float WhiteTime = 0.07f; // TEMP: 60fps에서 4프레임
 
         /// <summary>흰 실루엣으로 번쩍일지 (적만 켠다).</summary>
         public bool WhiteOnHit { get; set; }
 
         float until;
-        float whiteStart, whiteUntil;
+        float whiteUntil;
         Color baseColor = Color.white;
         SpriteRenderer white;
 
@@ -42,8 +43,7 @@ namespace AstralKin.Combat
             if (!Enabled || target == null) return;
             if (WhiteOnHit && ScreenJuice.Enabled && FxGlow.FlashMaterial != null)
             {
-                whiteStart = Time.unscaledTime;
-                whiteUntil = whiteStart + Mathf.Clamp(seconds, 0.08f, 0.2f);
+                whiteUntil = Time.unscaledTime + WhiteTime;
                 return;
             }
             until = Mathf.Max(until, Time.unscaledTime + seconds);
@@ -82,14 +82,12 @@ namespace AstralKin.Combat
                 white = go.AddComponent<SpriteRenderer>();
                 white.sharedMaterial = FxGlow.FlashMaterial;
             }
-            float k = (now - whiteStart) / Mathf.Max(0.001f, whiteUntil - whiteStart);
-            float a = k < 0.4f ? 1f : k < 0.6f ? 0.7f : k < 0.8f ? 0.45f : 0.2f;
             white.sprite = target.sprite;
             white.flipX = target.flipX;
             white.flipY = target.flipY;
             white.sortingLayerID = target.sortingLayerID;
             white.sortingOrder = target.sortingOrder + 1;
-            white.color = new Color(1f, 1f, 1f, a);
+            white.color = Color.white;
             white.enabled = true;
         }
 
