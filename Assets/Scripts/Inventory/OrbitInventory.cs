@@ -36,7 +36,7 @@ namespace AstralKin.Inventory
     /// - 줄기마다 잠금 버튼으로 언제든 잠그고 풀 수 있다 (무료).
     /// - 바퀴살 빙고가 완성되면 자동으로 잠긴다. 빙고 줄기를 풀면 줄이 한 번 깨졌다가 다시 완성될 때 다시 자동으로 잠긴다.
     /// </summary>
-    public class OrbitInventory
+    public partial class OrbitInventory
     {
         public const int Spokes = 6;
         public const int Rings = 4; // 바깥·중간·안쪽·가장 안쪽 (핵 제외)
@@ -96,7 +96,7 @@ namespace AstralKin.Inventory
         // ---- 입구 칸 (12/8 NK A안) ----
 
         /// <summary>입구 칸 규칙을 쓰는지 (설정이 없으면 켠다).</summary>
-        public bool UsesEntryGate => Config == null || Config.useEntryGate;
+        public bool UsesEntryGate => !OrbitMode.IsConstellation && (Config == null || Config.useEntryGate); // 별자리 잇기 시험(12/9)에서는 입구 칸이 없다
 
         /// <summary>
         /// 지금 입구가 있는 바퀴살 번호. 설정한 줄기(기본 0, 맨 위)가 잠겨 있으면 시계 방향 다음 잠기지 않은 줄기다.
@@ -409,11 +409,11 @@ namespace AstralKin.Inventory
             return boost;
         }
 
-        /// <summary>그 칸 아이템의 수치 (자리 효과 포함, 빙고 배율은 빼고). 빈 칸과 핵은 0.</summary>
+        /// <summary>그 칸 아이템의 수치 (자리 효과와 별자리 선 보너스 포함, 빙고 배율은 빼고). 빈 칸과 핵은 0.</summary>
         public float CellValue(OrbitRing ring, int spoke)
         {
             var item = ActiveAt((int)ring, spoke);
-            return item != null ? item.value * (1f + ValueBoostPercent(ring, spoke) / 100f) : 0f;
+            return item != null ? item.value * (1f + (ValueBoostPercent(ring, spoke) + ConstellationPercent(ring, spoke)) / 100f) : 0f;
         }
 
         /// <summary>자리 효과를 받고 있는 칸 수 (시험 로그용).</summary>
@@ -648,6 +648,7 @@ namespace AstralKin.Inventory
             Array.Clear(unlockedByUser, 0, Spokes);
             Array.Clear(lockedByUser, 0, Spokes);
             Unlocked = OrbitRing.Outer;
+            RebuildConstellations();
             Changed?.Invoke();
         }
 
@@ -670,6 +671,7 @@ namespace AstralKin.Inventory
                     newlyLocked.Add(s);
                 }
             }
+            RebuildConstellations();
             Changed?.Invoke();
             foreach (var s in newlyLocked) SpokeLocked?.Invoke(s);
         }

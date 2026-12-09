@@ -221,6 +221,15 @@ namespace AstralKin.Inventory
             for (int r = 0; r < spin.Length; r++) spin[r] = new float[OrbitInventory.Spokes];
             return spin;
         }
+        // 12/9 NK 시험: 별자리 잇기 화살표·선 (OrbitMode가 Constellation일 때만 보인다)
+        RectTransform constellationLayer;
+        readonly UI.Image[][] arrowStubs = new UI.Image[OrbitInventory.Rings][];
+        readonly UI.Image[][] arrowHeads = new UI.Image[OrbitInventory.Rings][];
+        readonly List<UI.Image> chainLines = new List<UI.Image>();
+        static readonly Color ChainLineColor = new Color(0.94f, 0.75f, 0.33f, 0.95f);
+        static readonly Color CoreLineColor = new Color(0.57f, 0.91f, 0.98f, 0.95f);
+        static readonly Color PairLineColor = new Color(0.95f, 0.63f, 0.78f, 0.95f);
+        UI.Text stashHint;
         UI.Text stashTitle, messageText, stoneText, quickStoneText;
         ButtonWidget dismantleButton, dropButton;
         SlotWidget ghost;
@@ -251,6 +260,7 @@ namespace AstralKin.Inventory
         void Awake()
         {
             if (Instance == null) Instance = this;
+            OrbitMode.Changed += MarkDirty;
             font = UiFont.SmallFont;
             // 12/8 SH: 금빛 장식 그림을 쓴다 (없으면 예전 그림·코드 도형 그대로)
             kit = new MenuKit();
@@ -271,6 +281,7 @@ namespace AstralKin.Inventory
         void OnDestroy()
         {
             if (Instance == this) Instance = null;
+            OrbitMode.Changed -= MarkDirty;
             Bind(null);
         }
 
@@ -295,6 +306,7 @@ namespace AstralKin.Inventory
 
             if (open) UpdateSpin();
             if (dirty) Refresh();
+            if (open) UpdateConstellations();
             UpdateTip();
             UpdateToast();
         }
@@ -531,6 +543,7 @@ namespace AstralKin.Inventory
                         if (passive) lines.Add($"수치 {item.value:0.#}");
                         lines.Add("핵 칸: 모든 줄기의 시너지 개수에 함께 센다");
                         if (orbit.CoreAwakened) lines.Add("핵에서 깨어나 있다");
+                        if (orbit.UsesConstellation) lines.Add("별자리 선이 핵까지 닿으면 그 선의 수치가 더 오른다");
                         break;
                     }
                     if (passive) lines.Add($"수치 {orbit.CellValue(h.Ring, h.Index):0.#} → {AxisNames[h.Index]} 줄기");
@@ -539,6 +552,15 @@ namespace AstralKin.Inventory
                     float statBoost = orbit.StatBoostPercent(h.Ring, h.Index);
                     if (valueBoost > 0f) lines.Add($"자리 효과를 받아 수치 +{valueBoost:0.#}%");
                     if (statBoost > 0f) lines.Add($"자리 효과를 받아 능력치 +{statBoost:0.#}%");
+                    if (orbit.UsesConstellation)
+                    {
+                        var line = orbit.ConstellationAt(h.Ring, h.Index);
+                        float lineBoost = orbit.ConstellationPercent(h.Ring, h.Index);
+                        if (line != null && lineBoost > 0f)
+                            lines.Add(line.Pair ? $"쌍성(서로 가리킴): 수치 +{lineBoost:0.#}%"
+                                : $"별자리 선 {line.Length}칸{(line.ReachesCore ? " (핵까지)" : "")}: 수치 +{lineBoost:0.#}%");
+                        lines.Add(ArrowHint(item));
+                    }
                     if (item.IsPositionEffect) lines.Add("밝은 초록 테두리가 효과가 닿는 칸이다");
                     break;
                 case 1:
@@ -548,6 +570,7 @@ namespace AstralKin.Inventory
                             : orbit.HasRoomAfterRotate(item) ? "입구 칸이 차 있다. 고리를 돌려 빈 칸을 입구로 가져온다"
                             : "지금은 넣을 수 있는 칸이 없다");
                     else if (item.kind == ItemKind.Consumable) lines.Add("끌어다 소모품 칸에 놓으면 들어간다");
+                    if (item.IsOrbitItem && orbit.UsesConstellation) lines.Add(ArrowHint(item));
                     break;
                 default:
                     lines.Add($"소모품 {h.Index + 1}번 칸, {inventory.ConsumableCount(h.Index)}개. 숫자 키 {h.Index + 1}로 쓴다");
@@ -943,6 +966,8 @@ namespace AstralKin.Inventory
             if (!open) return;
 
             var orbit = inventory.Orbit;
+            if (stashHint != null)
+                stashHint.text = orbit.UsesEntryGate ? "보관함 아이템은 효과 없음.\n입구 칸(금빛)에 끌어 넣는다." : "보관함 아이템은 효과 없음.\n궤도의 빈 칸에 끌어 넣는다.";
             if (selectedStash >= inventory.Stash.Count) selectedStash = -1;
             if (selectedConsumable >= 0 && inventory.ConsumableAt(selectedConsumable) == null) selectedConsumable = -1;
             if (dragIndex >= inventory.Stash.Count) EndDrag();
@@ -1345,6 +1370,25 @@ namespace AstralKin.Inventory
             dragArea.raycastTarget = true;
             ringDragArea = dragArea.rectTransform;
             dragArea.gameObject.AddComponent<RingDragSource>().View = this;
+            // 별자리 잇기 (12/9 NK 시험): 칸 밑에 화살표 끝과 이어진 선을 그린다. 칸이 덮어서 칸 사이만 보인다
+            constellationLayer = NewRect("Constellations", parent);
+            constellationLayer.anchorMin = constellationLayer.anchorMax = Vector2.zero;
+            constellationLayer.pivot = Vector2.zero;
+            constellationLayer.anchoredPosition = Vector2.zero;
+            constellationLayer.sizeDelta = Vector2.zero;
+            for (int r = 0; r < OrbitInventory.Rings; r++)
+            {
+                arrowStubs[r] = new UI.Image[OrbitInventory.Spokes];
+                arrowHeads[r] = new UI.Image[OrbitInventory.Spokes];
+                for (int s = 0; s < OrbitInventory.Spokes; s++)
+                {
+                    arrowStubs[r][s] = Box(constellationLayer, $"Arrow_{r}_{s}", Center, new Vector2(2, 1), Color.white);
+                    arrowHeads[r][s] = Box(constellationLayer, $"ArrowHead_{r}_{s}", Center, new Vector2(4, 4), Color.white);
+                    arrowHeads[r][s].rectTransform.pivot = new Vector2(0.5f, 0.5f);
+                    arrowHeads[r][s].rectTransform.localRotation = Quaternion.Euler(0, 0, 45f);
+                }
+            }
+            constellationLayer.gameObject.SetActive(false);
             // 칸
             for (int r = 0; r <= CoreIndex; r++)
             {
@@ -1445,6 +1489,7 @@ namespace AstralKin.Inventory
             hint.horizontalOverflow = HorizontalWrapMode.Wrap;
             hint.color = MenuKit.DimText;
             hint.text = "보관함 아이템은 효과 없음.\n입구 칸(금빛)에 끌어 넣는다.";
+            stashHint = hint;
         }
 
         /// <summary>소모품 칸 하나: 칸 + 키 번호(왼쪽 위) + 쌓인 수(오른쪽 아래).</summary>
@@ -1458,6 +1503,96 @@ namespace AstralKin.Inventory
             w.Corner.gameObject.AddComponent<UI.Outline>().effectColor = FrameColor;
             w.Count.gameObject.AddComponent<UI.Outline>().effectColor = FrameColor;
             return w;
+        }
+
+        // ---- 별자리 잇기 (12/9 NK 시험) ----
+
+        /// <summary>별자리 잇기 화살표와 선을 칸 위치(돌아가는 중 포함)에 맞춰 매 프레임 다시 놓는다.</summary>
+        void UpdateConstellations()
+        {
+            if (constellationLayer == null || inventory == null) return;
+            var orbit = inventory.Orbit;
+            bool on = orbit.UsesConstellation;
+            if (constellationLayer.gameObject.activeSelf != on) constellationLayer.gameObject.SetActive(on);
+            if (!on) return;
+
+            // 이어진 선: 일반 = 금빛, 핵까지 = 하늘빛, 쌍성 = 분홍
+            int used = 0;
+            foreach (var c in orbit.Constellations)
+            {
+                Color color = c.Pair ? PairLineColor : c.ReachesCore ? CoreLineColor : ChainLineColor;
+                for (int i = 0; i + 1 < c.Cells.Count; i++)
+                    SetLine(ChainLine(used++), CellCenter(c.Cells[i]), CellCenter(c.Cells[i + 1]), 3f, color);
+            }
+            for (int i = used; i < chainLines.Count; i++) chainLines[i].enabled = false;
+
+            // 아이템마다 화살표 끝 (태그 색). 칸 가장자리 밖으로 조금 나온다
+            for (int r = 0; r < OrbitInventory.Rings; r++)
+                for (int s = 0; s < OrbitInventory.Spokes; s++)
+                {
+                    var stub = arrowStubs[r][s];
+                    var head = arrowHeads[r][s];
+                    var item = orbit.Get((OrbitRing)r, s);
+                    if (item == null || item.tag == ItemTag.None || !item.WorksFor(orbit.Character))
+                    {
+                        stub.enabled = head.enabled = false;
+                        continue;
+                    }
+                    OrbitInventory.ArrowDirection(item.tag, out int dr, out int ds);
+                    Vector2 from = CellCenter(new Vector2Int(r, s));
+                    int nr = r + dr;
+                    Vector2 to = nr < 0 ? Polar(RingSlotRadius[0] + (RingSlotRadius[0] - RingSlotRadius[1]), s + ds + slotSpin[r][s])
+                        : nr >= OrbitInventory.Rings ? Center
+                        : CellCenter(new Vector2Int(nr, ((s + ds) % OrbitInventory.Spokes + OrbitInventory.Spokes) % OrbitInventory.Spokes));
+                    Vector2 dir = (to - from).normalized;
+                    Vector2 tip = from + dir * (SlotSize * 0.5f + 6f);
+                    Color color = MenuKit.TagColors[Mathf.Clamp((int)item.tag, 0, MenuKit.TagColors.Length - 1)];
+                    SetLine(stub, from, tip, 2f, color);
+                    head.rectTransform.anchoredPosition = tip;
+                    head.color = color;
+                    head.enabled = true;
+                }
+        }
+
+        /// <summary>칸 가운데 위치 (돌아가는 중이면 그 위치). (Rings, 0)은 핵.</summary>
+        Vector2 CellCenter(Vector2Int cell)
+        {
+            if (cell.x >= OrbitInventory.Rings || orbitSlots[cell.x] == null) return Center;
+            return orbitSlots[cell.x][cell.y].Frame.rectTransform.anchoredPosition + Vector2.one * (SlotSize * 0.5f);
+        }
+
+        UI.Image ChainLine(int index)
+        {
+            while (chainLines.Count <= index)
+            {
+                var line = Box(constellationLayer, "Line" + chainLines.Count, Center, new Vector2(3, 1), ChainLineColor);
+                line.transform.SetSiblingIndex(0); // 화살표보다 밑에
+                chainLines.Add(line);
+            }
+            return chainLines[index];
+        }
+
+        /// <summary>a에서 b까지 굵기 thick인 선을 놓는다.</summary>
+        static void SetLine(UI.Image img, Vector2 a, Vector2 b, float thick, Color color)
+        {
+            Vector2 d = b - a;
+            var rt = img.rectTransform;
+            rt.pivot = new Vector2(0.5f, 0f);
+            rt.anchoredPosition = a;
+            rt.sizeDelta = new Vector2(thick, d.magnitude);
+            rt.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg - 90f);
+            img.color = color;
+            img.enabled = true;
+        }
+
+        /// <summary>툴팁용: 이 아이템의 화살표가 가리키는 곳.</summary>
+        static string ArrowHint(ItemData item)
+        {
+            if (item.tag == ItemTag.None) return "화살표 없음 (다른 아이템의 화살표는 받는다)";
+            OrbitInventory.ArrowDirection(item.tag, out int dr, out int ds);
+            string ring = dr < 0 ? "바깥" : "안쪽";
+            string turn = ds == 0 ? "같은 줄기" : ds > 0 ? "시계 방향 옆 줄기" : "반시계 방향 옆 줄기";
+            return $"화살표: {ring} 고리의 {turn} 칸을 가리킨다";
         }
 
         /// <summary>바퀴살 번호(0이 위쪽, 시계 방향. 돌아가는 중에는 소수)와 반지름으로 위치를 구한다.</summary>
