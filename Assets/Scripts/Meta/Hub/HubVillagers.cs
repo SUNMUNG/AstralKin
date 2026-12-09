@@ -36,7 +36,7 @@ namespace AstralKin.Meta
         const float Speed = 1.0f;       // TEMP: 걷는 속도 (유닛/초). 플레이어보다 한참 느리게
         const float RestChance = 0.12f;  // TEMP: 한 칸 걸을 때마다 쉴 확률
         const float LookRange = 3f;      // 내 캐릭터 쪽을 보는 거리
-        const float BodyScale = 0.75f;   // 플레이어 프리팹 Visual과 같은 배율 (80px 칸 ×0.75). 같은 키 54px가 같은 크기로 보이게
+        const float BodyScale = 1f;      // 플레이어 프리팹 Visual과 같은 배율. 12/10 시험: 0.75배는 도트가 2px·3px로 섞여(짭도트) 1배로 바꿈
 
         class Walker
         {
