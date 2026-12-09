@@ -30,7 +30,7 @@ MonoBehaviour:
   attackHitStop: 0.05
   attackMoveMultiplier: 0.4
   heavyMinDamage: 21
-  heavyMaxDamage: 49
+  heavyMaxDamage: 59
   heavyChargeTime: 0.6
   heavyRange: 2.8
   heavyArc: 160
@@ -39,7 +39,7 @@ MonoBehaviour:
   heavyRecovery: 0.4
   heavyChargeMoveMultiplier: 0.5
   qCooldown: 4
-  qDamage: 21
+  qDamage: 42
   qSpeed: 10
   qRange: 7
   qRadius: 0.6
@@ -52,7 +52,8 @@ MonoBehaviour:
   eRadius: 0.9
   eKnockback: 0.8
   ultGaugeMax: 100
-  ultGainPerHit: 8
+  ultGainPerHit: 5
+  ultWaveDamage: 15
   ultMeteorCount: 8
   ultArea: 4
   ultDuration: 0.8

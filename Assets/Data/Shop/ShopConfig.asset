@@ -20,6 +20,6 @@ MonoBehaviour:
   healPrice: 30
   healFraction: 0.3
   healLimit: 2
-  removePrice: 25
-  removeLimit: 1
-  sellPrice: 08000000140000002800000050000000
+  removePrice: 15
+  removeLimit: 2
+  sellPrice: 0a000000160000002d0000005a000000

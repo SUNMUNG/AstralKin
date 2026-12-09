@@ -77,17 +77,25 @@ namespace AstralKin.Map
         [SerializeField] float reviveOnClearRatio = 0.3f;
         [Tooltip("맵별 적 체력 배율 (1~5맵, 블랙홀). 16-3")]
         // TEMP (12/7 밸런스 봇): 16-3 값(1, 1.4, 1.9, 2.5, 3.2, 3.6)으로는 플레이어 DPS가 5맵까지 약 6배 크는 동안 적 체력은 3.2배라
-        // 3맵부터 방이 4~10초에 끝나고 받는 피해가 거의 0이 됐다. 1맵은 그대로 두고 2맵부터 올렸다. 미정이라 임시값.
-        [SerializeField] float[] floorHealth = { 1f, 1.8f, 2.9f, 4f, 5.2f, 6f };
+        // 3맵부터 방이 4~10초에 끝나고 받는 피해가 거의 0이 됐다. 1맵은 그대로 두고 2맵부터 올렸다 (1, 1.8, 2.9, 4, 5.2, 6).
+        // TEMP (12/9 밸런스 다시 맞추기, NK 요청): 사람이 한 판 기록(RunLogs 12/8~12/9)에서 팀 DPS가 1맵 → 2맵 약 2.7배, 3맵 약 4.2배로 컸는데
+        // 적 체력은 1.8배·2.9배라 2~3맵 전투 방이 5~10초, 보스가 11~21초에 끝났다. 2맵부터 약 30% 올렸다.
+        // 목표: 보통 빌드로 전투 방 20~30초 (Docs/Balance/balance_sim.py로 다시 계산해 볼 수 있다). 미정이라 임시값.
+        // 주의: floorHealth, bossHealthScale, eliteHealthScale은 Prefabs/Map/RunDirector.prefab에도 적혀 있고, 프리팹 값이 우선이다.
+        [SerializeField] float[] floorHealth = { 1f, 2.3f, 3.8f, 5.2f, 6.6f, 7.6f };
         [Tooltip("맵별 적 피해 배율 (1~5맵, 블랙홀). 16-3")]
         // TEMP (12/7 밸런스 봇): 16-3 값은 1, 1.2, 1.45, 1.7, 2, 2.2. 4맵 이후 방당 받은 피해가 0~7이라 올렸다. 미정이라 임시값.
+        // 12/9 밸런스에서는 그대로 뒀다: 적 체력을 올려 싸움이 길어지는 것만으로 방당 받는 피해가 약 1.4배가 되고,
+        // 더 올리면 방어가 없는 빌드가 5맵 보스의 큰 공격 한 방에 체력 절반을 넘게 잃는다.
         [SerializeField] float[] floorDamage = { 1f, 1.3f, 1.7f, 2.1f, 2.5f, 2.8f };
         [Tooltip("맵별 보스 체력에만 더 곱하는 배율 (1~5맵, 블랙홀). TEMP (12/7 밸런스 봇: 1~5맵 보스가 승천 0에서 10~22초에 잡혔다)")]
         // 별나무(체력 900) 기준 x1.8로 맞췄다. 12/7 새 보스들은 기본 체력이 맵마다 이미 커서(1맵 약 900 → 5맵 약 1,470, 블랙홀 2,600)
-        // 같은 목표 체력이 되도록 뒤 맵일수록 낮췄다. 미정이라 임시값.
-        [SerializeField] float[] bossHealthScale = { 1.8f, 1.6f, 1.45f, 1.25f, 1.1f, 1f };
+        // 같은 목표 체력이 되도록 뒤 맵일수록 낮췄다 (1.8, 1.6, 1.45, 1.25, 1.1, 1).
+        // TEMP (12/9): 2~5맵을 조금 올렸다. 위 floorHealth와 합쳐 보통 빌드 혼자서 보스 한 판이 60~90초 (블랙홀 최종 보스는 약 2분)가 목표다.
+        [SerializeField] float[] bossHealthScale = { 1.8f, 1.7f, 1.55f, 1.35f, 1.2f, 1f };
         [Tooltip("엘리트 체력에만 더 곱하는 배율. TEMP (12/7 밸런스 봇: 3맵부터 엘리트가 1~5초에 잡혔다)")]
-        [SerializeField] float eliteHealthScale = 2f;
+        // TEMP (12/9): 2 → 3.5. 사람 기록에서 1맵 엘리트 방이 혼자 10~13초, 둘이 6~16초였다. 보상(3개 중 1개)에 맞게 약 25~30초짜리 중간 보스가 되게 한다.
+        [SerializeField] float eliteHealthScale = 3.5f;
         [Tooltip("큰 방의 적 수 배율: 가로 두 화면, 가로세로 두 화면. TEMP")]
         [SerializeField] float wideRoomCount = 1.6f;
         [SerializeField] float bigRoomCount = 2.4f;

@@ -25,6 +25,6 @@ MonoBehaviour:
   consumableEffect: 0
   consumableSeconds: 0
   special: 31
-  specialValue: 5
+  specialValue: 3
   specialValue2: 0
   specialCount: 1
