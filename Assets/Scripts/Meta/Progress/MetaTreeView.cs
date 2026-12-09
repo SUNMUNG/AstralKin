@@ -162,8 +162,8 @@ namespace AstralKin.Meta
             kit.Label(root, "Title", new Vector2(34, 334), new Vector2(200, 14), "별빛 나무 · 영구 성장", TextAnchor.MiddleLeft, 8, MenuKit.Gold);
             // 12/8 SH: 별빛은 HUD 재화와 같은 판 (금테 판 + 픽셀랩 별빛 아이콘 + 숫자), 버튼 줄과 같은 높이
             starlightChip = kit.CurrencyChip(root, "Starlight", 170, 329, false, kit.Art.starlightIcon, MenuKit.Cyan);
-            kit.Button(root, "Maps", new Vector2(398, 329), new Vector2(72, 20), "맵과 승천", () => { SetOpen(false); MetaView.Open(MetaView.Tab.Maps); });
-            kit.Button(root, "Codex", new Vector2(474, 329), new Vector2(64, 20), "도감", () => { SetOpen(false); MetaView.Open(MetaView.Tab.Codex); });
+            HoverTip.Add(kit, starlightChip.Back, root, MetaRules.CurrencyTipTitle, MetaRules.CurrencyTip); // 12/9 NK: 마우스를 올리면 별빛 설명
+            // 12/9 NK: 맵과 승천·도감은 따로 된 창이라 여기서 넘어가는 버튼을 두지 않는다 (게시판·ESC 메뉴에서 연다).
             kit.Button(root, "Close", new Vector2(542, 329), new Vector2(82, 20), "닫기 (F2)", () => SetOpen(false));
 
             // 나무 칸: 보이는 창(viewport) 안에서 나무(content)를 위아래로 굴린다
