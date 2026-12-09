@@ -10,12 +10,14 @@ using UnityEngine.UI;
 namespace AstralKin.Meta
 {
     /// <summary>
-    /// 별빛 제단의 '맵과 승천'·'도감' 화면 (테스트 기획 9장, Q28~Q31). 예전 IMGUI 임시 화면(MetaView)을 픽셀 UI로 바꿨다 (NK 12/8).
+    /// 별빛 제단의 '맵과 승천' 창과 '도감' 창 (테스트 기획 9장, Q28~Q31). 예전 IMGUI 임시 화면(MetaView)을 픽셀 UI로 바꿨다 (NK 12/8).
+    /// 12/9 NK: 별빛 나무·맵과 승천·도감은 탭으로 묶지 않고 따로 된 창이다. 한 번에 한 창만 보인다.
     /// 메뉴와 같은 MenuKit 금빛 창(12/8 SH 'C 금빛 장식')에 640×360 기준으로 그린다. 글자는 Galmuri(UiFont).
     /// - 맵과 승천: 왼쪽은 맵 길(1~5맵, 블랙홀 메달)과 다음 맵 열기, 오른쪽은 마을 하늘 밝기, 승천 단계 고르기, 규칙 20개.
     /// - 도감: 위는 기록 숫자, 왼쪽은 아이템 칸(얻어 본 것만 그림이 보인다), 오른쪽은 보스 첫 처치와 히든 진화. 칸을 누르면 아래에 설명이 나온다.
     /// - 사는 것(맵 열기)과 승천 바꾸기는 판 밖에서만 된다. 판 중에는 보기만 한다.
-    /// - ESC나 F2로 닫는다 (F2는 MetaView가 받는다).
+    /// - 여는 곳: 맵과 승천은 마을 게시판(F), 도감은 ESC 메뉴의 '도감' 버튼.
+    /// - ESC나 F2로 닫는다 (F2는 MetaView가 받는다). ESC 메뉴에서 연 도감을 닫으면 ESC 메뉴로 돌아간다.
     /// TEMP: 그림은 픽셀랩 임시 그림이다 (Art/UI/Meta/Resources/MetaUI_TEMP). 같은 이름의 그림으로 바꾸면 그대로 들어간다.
     ///       그림이 없으면 색 상자로 대신 그린다. 위치·색은 느낌 보기용 임시값이다. 최종 UI 그림은 SH가 정한다.
     /// </summary>
@@ -45,7 +47,6 @@ namespace AstralKin.Meta
         GameObject canvasGo;
         RectTransform mapsPage, codexPage;
         Text starlightLabel, noteLabel;
-        Button pageMaps, pageCodex;
         bool open;
         Page page;
         PlayerMotor lockedMotor;
@@ -193,22 +194,18 @@ namespace AstralKin.Meta
             var shade = kit.Box(root, "Shade", Vector2.zero, Vector2.zero, MenuKit.Shade, true);
             shade.rectTransform.anchorMin = new Vector2(-2f, -2f);
             shade.rectTransform.anchorMax = new Vector2(3f, 3f);
+            // 12/9 NK: 맵과 승천·도감은 탭으로 묶지 않고 따로 된 창이다 (별빛 나무도 따로).
             // 금빛 창 + 리본 제목. 창 안 좌표는 창의 왼쪽 아래 기준 (창 632×344, 테두리 14).
-            var window = kit.Window(root, "Window", new Vector2(4, 4), new Vector2(632, 344), "별빛 제단");
-
-            // 탭: 별빛 나무 / 맵과 승천 / 도감, 오른쪽에 별빛과 닫기
-            var treeTab = kit.Tab(window, "TabTree", new Vector2(16, 298), new Vector2(84, 18), "별빛 나무", () => { SetOpen(false); MetaTreeView.Open(); });
-            pageMaps = kit.Tab(window, "TabMaps", new Vector2(104, 298), new Vector2(84, 18), "맵과 승천", () => { page = Page.Maps; ShowPage(); });
-            pageCodex = kit.Tab(window, "TabCodex", new Vector2(192, 298), new Vector2(84, 18), "도감", () => { page = Page.Codex; ShowPage(); });
-            starlightLabel = Label(window, "Starlight", new Vector2(288, 300), new Vector2(110, 14), "", TextAnchor.MiddleLeft, Body, MenuKit.Cyan);
-            noteLabel = Label(window, "Note", new Vector2(398, 300), new Vector2(124, 14), "", TextAnchor.MiddleRight, Small, Warn);
-            kit.Button(window, "Close", new Vector2(530, 297), new Vector2(86, 20), "닫기 (F2)", () => SetOpen(false));
-            kit.SetTab(treeTab, false);
-            kit.DotLine(window, "TabLine", new Vector2(16, 292), 600);
-
-            mapsPage = kit.Rect(window, "MapsPage", Vector2.zero, new Vector2(632, 344));
-            codexPage = kit.Rect(window, "CodexPage", Vector2.zero, new Vector2(632, 344));
+            mapsPage = kit.Window(root, "MapsWindow", new Vector2(4, 4), new Vector2(632, 344), "맵과 승천");
+            starlightLabel = Label(mapsPage, "Starlight", new Vector2(16, 300), new Vector2(140, 14), "", TextAnchor.MiddleLeft, Body, MenuKit.Cyan);
+            noteLabel = Label(mapsPage, "Note", new Vector2(300, 300), new Vector2(222, 14), "", TextAnchor.MiddleRight, Small, Warn);
+            kit.Button(mapsPage, "Close", new Vector2(530, 297), new Vector2(86, 20), "닫기 (ESC)", () => SetOpen(false));
+            kit.DotLine(mapsPage, "HeadLine", new Vector2(16, 292), 600);
             BuildMaps(mapsPage);
+
+            codexPage = kit.Window(root, "CodexWindow", new Vector2(4, 4), new Vector2(632, 344), "도감");
+            kit.Button(codexPage, "Close", new Vector2(530, 297), new Vector2(86, 20), "닫기 (ESC)", () => SetOpen(false));
+            kit.DotLine(codexPage, "HeadLine", new Vector2(16, 292), 600);
             BuildCodex(codexPage);
 
             canvasGo.SetActive(false);
@@ -341,7 +338,7 @@ namespace AstralKin.Meta
 
         void BuildCodex(RectTransform pageRoot)
         {
-            // 위: 기록 숫자 (탭 줄 아래 한 줄)
+            // 위: 기록 숫자 (머리 줄 아래 한 줄)
             var book = Icon(pageRoot, "Book", new Vector2(16, 268), Art("Codex"), MenuKit.Gold);
             book.rectTransform.sizeDelta = new Vector2(16, 16); // TEMP: 32px 그림을 반으로
             statRuns = Label(pageRoot, "Runs", new Vector2(38, 269), new Vector2(110, 14), "", TextAnchor.MiddleLeft, Body);
@@ -436,8 +433,6 @@ namespace AstralKin.Meta
             if (canvasGo == null) return;
             mapsPage.gameObject.SetActive(page == Page.Maps);
             codexPage.gameObject.SetActive(page == Page.Codex);
-            kit.SetTab(pageMaps, page == Page.Maps); // 고른 탭은 금색 판
-            kit.SetTab(pageCodex, page == Page.Codex);
             Refresh();
         }
 

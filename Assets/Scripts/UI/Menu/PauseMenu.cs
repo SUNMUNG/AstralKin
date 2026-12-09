@@ -8,7 +8,8 @@ using UnityEngine.UI;
 namespace AstralKin.GameUI
 {
     /// <summary>
-    /// ESC 일시정지 메뉴: 계속하기 / 옵션 / 마을로 돌아가기 / 타이틀로 / 게임 종료.
+    /// ESC 일시정지 메뉴: 계속하기 / 옵션 / 도감 / 마을로 돌아가기 / 타이틀로 / 게임 종료.
+    /// 12/9 NK: '도감'은 도감 창(MetaAltarView)을 이 메뉴 위에 연다. 도감을 닫으면(ESC) 이 메뉴로 돌아온다.
     /// 씬에 놓지 않는다. 게임이 켜질 때 스스로 하나 만들어 씬이 바뀌어도 남는다 (타이틀 씬에서는 열리지 않는다).
     /// - 다른 화면(인벤토리, 상점, 고르기 화면)이 열려 있어 플레이어 입력이 꺼져 있으면 ESC로 열지 않는다. 그 화면들이 먼저 ESC를 쓴다.
     /// - 혼자 할 때만 게임 시간을 멈춘다. 여러 명이 같이 할 때는 멈추지 않고 내 캐릭터만 서 있다.
@@ -62,7 +63,8 @@ namespace AstralKin.GameUI
             var kb = Keyboard.current;
             if (kb != null && kb.escapeKey.wasPressedThisFrame)
             {
-                if (options != null && options.IsOpen) options.Close();
+                if (AstralKin.Meta.MetaAltarView.IsOpen) { } // 도감 창이 먼저 ESC를 받아 닫힌다 (이 메뉴는 그대로)
+                else if (options != null && options.IsOpen) options.Close();
                 else if (confirm != null) CloseConfirm();
                 else if (panel != null) Close();
                 else if (CanOpen()) Open();
@@ -108,7 +110,7 @@ namespace AstralKin.GameUI
 
             bool inHub = SceneManager.GetActiveScene().name == SessionLaunch.HubScene;
             bool hubButton = !inHub && SessionLaunch.HasScene(SessionLaunch.HubScene);
-            int buttons = hubButton ? 5 : 4;
+            int buttons = hubButton ? 6 : 5;
             const float step = 25;
             float h = 50 + buttons * step + (frozeTime ? 0 : 16);
 
@@ -125,6 +127,7 @@ namespace AstralKin.GameUI
             string runEnds = inHub ? "" : "지금 판을 끝내고 ";
             Add("계속하기", Close);
             Add("옵션", OpenOptions);
+            Add("도감", () => AstralKin.Meta.MetaAltarView.Open(AstralKin.Meta.MetaAltarView.Page.Codex));
             if (hubButton) Add("마을로 돌아가기", () => Confirm("마을로 돌아가기", "지금 판을 끝내고 마을로 돌아갈까요?", "돌아가기",
                 () => SessionLaunch.LeaveTo(SessionLaunch.HubScene)));
             Add("타이틀로", () => Confirm("타이틀로", runEnds + "타이틀로 나갈까요?", "나가기", () => SessionLaunch.LeaveTo(SessionLaunch.TitleScene)));
@@ -167,6 +170,7 @@ namespace AstralKin.GameUI
         {
             if (options != null && options.IsOpen) options.Close();
             options = null;
+            if (panel != null && AstralKin.Meta.MetaAltarView.IsOpen) AstralKin.Meta.MetaAltarView.Close(); // 이 메뉴에서 연 도감도 같이 닫는다 (씬이 바뀔 때)
             confirm = null;
             if (panel != null) Destroy(panel.gameObject);
             panel = null;
