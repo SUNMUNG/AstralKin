@@ -33,8 +33,8 @@ namespace AstralKin.Inventory
     ///
     /// 줄기 잠금 (돌리기 잠금):
     /// - 잠긴 줄기의 칸은 고리를 돌려도 움직이지 않고, 나머지 칸이 건너뛰며 돈다. 잠긴 아이템은 뺄 수 없다 (상점에서도).
-    /// - 줄기마다 잠금 버튼으로 언제든 잠그고 풀 수 있다 (무료).
-    /// - 바퀴살 빙고가 완성되면 자동으로 잠긴다. 빙고 줄기를 풀면 줄이 한 번 깨졌다가 다시 완성될 때 다시 자동으로 잠긴다.
+    /// - 12/9 NK: 줄기 한 줄(네 고리 칸)이 다 차면 자동으로 잠긴다. 잠금 버튼은 다 찬 줄기에서만 쓸 수 있다 (예전: 언제든 잠금).
+    ///   푸는 것은 언제든 된다 (무료). 푼 줄기는 줄이 한 번 비었다가 다시 다 찰 때 다시 자동으로 잠긴다. 바퀴살 빙고도 다 찬 줄이라 같이 잠긴다.
     /// </summary>
     public class OrbitInventory
     {
@@ -206,21 +206,32 @@ namespace AstralKin.Inventory
             return list;
         }
 
-        /// <summary>잠긴 줄기를 푼다 (무료). 빙고 줄기는 줄이 한 번 깨졌다가 다시 완성되면 자동으로 다시 잠긴다.</summary>
+        /// <summary>그 줄기 네 고리 칸이 모두 차 있는지 (12/9 NK: 다 찬 줄기만 잠긴다).</summary>
+        public bool IsSpokeFull(int spoke)
+        {
+            if (spoke < 0 || spoke >= Spokes) return false;
+            for (int r = 0; r < Rings; r++) if (slots[r][spoke] == null) return false;
+            return true;
+        }
+
+        /// <summary>잠금 버튼으로 잠글 수 있는지 (다 찼고 아직 안 잠긴 줄기).</summary>
+        public bool CanLockSpoke(int spoke) => IsSpokeFull(spoke) && !IsSpokeLocked(spoke);
+
+        /// <summary>잠긴 줄기를 푼다 (무료). 다 찬 줄기는 줄이 한 번 비었다가 다시 다 차면 자동으로 다시 잠긴다.</summary>
         public bool UnlockSpoke(int spoke)
         {
             if (!IsSpokeLocked(spoke)) return false;
             locked[spoke] = false;
             lockedByUser[spoke] = false;
-            unlockedByUser[spoke] = IsSpokeBingo(spoke);
+            unlockedByUser[spoke] = IsSpokeFull(spoke);
             Changed?.Invoke();
             return true;
         }
 
-        /// <summary>줄기를 잠근다 (돌리기 잠금 버튼, 무료). 빙고가 아니어도 잠글 수 있다.</summary>
+        /// <summary>줄기를 잠근다 (돌리기 잠금 버튼, 무료). 네 고리 칸이 다 찬 줄기만 잠글 수 있다 (12/9 NK).</summary>
         public bool LockSpoke(int spoke)
         {
-            if (spoke < 0 || spoke >= Spokes || locked[spoke]) return false;
+            if (!CanLockSpoke(spoke)) return false;
             locked[spoke] = true;
             lockedByUser[spoke] = true;
             unlockedByUser[spoke] = false;
@@ -651,17 +662,18 @@ namespace AstralKin.Inventory
             Changed?.Invoke();
         }
 
-        /// <summary>내용이 바뀐 뒤: 빙고가 새로 완성된 줄기는 잠그고, 깨진 줄기는 다시 잠길 수 있게 한다 (버튼으로 잠근 줄기는 그대로 둔다).</summary>
+        /// <summary>내용이 바뀐 뒤: 새로 다 찬 줄기는 잠그고, 빈 칸이 생긴 줄기는 풀고 다시 잠길 수 있게 한다 (12/9 NK: 다 찬 줄기만 잠긴다).</summary>
         void AfterChange()
         {
             var newlyLocked = new List<int>();
             for (int s = 0; s < Spokes; s++)
             {
-                bool bingo = IsSpokeBingo(s);
-                if (!bingo)
+                bool full = IsSpokeFull(s);
+                if (!full)
                 {
-                    // 잠긴 줄기는 칸이 움직이지 않아서 보통 깨지지 않는다. 깨졌다면(예: 아이템 효과가 사라짐) 자동 잠금은 푼다.
-                    if (!lockedByUser[s]) locked[s] = false;
+                    // 잠긴 줄기는 칸이 움직이지 않아서 보통 비지 않는다. 비었다면 잠금을 푼다 (다 찬 줄기만 잠긴다)
+                    locked[s] = false;
+                    lockedByUser[s] = false;
                     unlockedByUser[s] = false;
                 }
                 else if (!locked[s] && !unlockedByUser[s])

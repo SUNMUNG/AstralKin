@@ -479,11 +479,15 @@ namespace AstralKin.Inventory
             if (orbit.IsSpokeLocked(spoke))
             {
                 orbit.UnlockSpoke(spoke);
-                message = $"{AxisNames[spoke]} 줄기 잠금을 풀었다" + (orbit.IsSpokeBingo(spoke) ? " (빙고 줄이 깨졌다가 다시 맞으면 다시 잠긴다)" : "");
+                message = $"{AxisNames[spoke]} 줄기 잠금을 풀었다 (줄이 비었다가 다시 다 차면 다시 잠긴다)";
             }
             else if (orbit.LockSpoke(spoke))
             {
                 message = $"{AxisNames[spoke]} 줄기를 잠갔다 (고리를 돌려도 움직이지 않는다)";
+            }
+            else if (!orbit.IsSpokeFull(spoke))
+            {
+                message = $"{AxisNames[spoke]} 줄기의 네 칸이 다 차야 잠글 수 있다";
             }
             dirty = true;
         }
@@ -1008,7 +1012,7 @@ namespace AstralKin.Inventory
                 int spokeTier = orbit.SpokeSynergyTier(a);
                 axisTags[a].Set(spokeTier > 0, spokeTier > 0 ? spokeTier.ToString() : "-", bingo, a == gate);
                 spokeLines[a].color = bingo ? new Color(Highlight.r, Highlight.g, Highlight.b, 0.8f) : SpokeLine;
-                lockToggles[a].Set(orbit.IsSpokeLocked(a));
+                lockToggles[a].Set(orbit.IsSpokeLocked(a), orbit.IsSpokeFull(a));
             }
             RefreshSynergyColumn(orbit);
 
@@ -1624,9 +1628,10 @@ namespace AstralKin.Inventory
         {
             public UI.Image[] Parts;
 
-            public void Set(bool locked)
+            /// <summary>locked: 잠김(금빛). canLock: 다 찬 줄기라 잠글 수 있다 (아니면 흐리게).</summary>
+            public void Set(bool locked, bool canLock)
             {
-                var c = locked ? Highlight : MenuKit.LineMid;
+                var c = locked ? Highlight : canLock ? MenuKit.LineMid : new Color(MenuKit.LineMid.r, MenuKit.LineMid.g, MenuKit.LineMid.b, 0.3f);
                 for (int i = 0; i < Parts.Length; i++) Parts[i].color = c;
             }
         }
