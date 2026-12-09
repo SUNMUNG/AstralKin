@@ -385,6 +385,8 @@ namespace AstralKin.Enemies
                 Vector2 scatter = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius;
                 var pickup = Instantiate(currencyPrefab, position + scatter, Quaternion.identity);
                 pickup.Amount = 1;
+                // 몹 재화는 플레이어가 어디에 있든 저절로 날아와 먹힌다 (NK 12/9). 상자 재화는 그대로 가까이 가서 줍는다.
+                pickup.AutoCollect = true;
             }
         }
 
