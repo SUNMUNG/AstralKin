@@ -47,6 +47,12 @@ namespace AstralKin.Enemies
         float health;
         float maxHealth;
         float knockUntil;
+
+        /// <summary>
+        /// TEMP(시험, 미정이라 임시값): 적이 받는 넉백 전체에 곱하는 값. 기본 1(지금 수치 그대로)이고, 시험 씬(RunTest_TEMP)과
+        /// 실제 플레이 흐름 시험(PlayKit_TEMP)만 K 키로 1 → 0.35(아주 살짝) → 0(없음)을 돌려 가며 느낌을 본다. 방장 PC의 값이 쓰인다.
+        /// </summary>
+        public static float KnockbackScale_TEMP = 1f;
         Vector2 knockVelocity;
         float stunUntil;
         float localFlashAt = -1f;
@@ -290,7 +296,7 @@ namespace AstralKin.Enemies
             if (IsSpawned) netHealth.Value = health;
             hitFlash?.Flash(0.15f);
             stunUntil = Time.time + config.hitStun;
-            Vector2 kb = knockback * config.knockbackTaken;
+            Vector2 kb = knockback * config.knockbackTaken * KnockbackScale_TEMP;
             if (kb.sqrMagnitude > 0.0001f)
             {
                 const float knockTime = 0.12f;

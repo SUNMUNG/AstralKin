@@ -26,6 +26,13 @@ namespace AstralKin.Combat
         public static bool LocalOnly_TEMP;
 
         /// <summary>
+        /// 게임 전체 대신 때린 쪽·맞은 쪽만 멈추는 방식인지. 시험 옵션(LocalOnly_TEMP)이 켜져 있거나,
+        /// 여럿이 같이 하는 중(SuppressFreeze)이면 이 방식이다. 같이 할 때 게임 전체를 멈출 수는 없어서
+        /// 예전에는 히트스톱이 통째로 꺼졌는데, 이제 내 캐릭터의 동작만 잠깐 멈추고 맞은 대상의 그림이 떤다.
+        /// </summary>
+        public static bool LocalMode => LocalOnly_TEMP || SuppressFreeze;
+
+        /// <summary>
         /// TEMP(시험, 미정이라 임시값): 0보다 크면 근접 공격이 맞을 때마다 맞은 대상의 그림을 적어도 이 시간(초)만큼 좌우로 1px 떤다 (Shake_TEMP).
         /// 게임 전체가 멈추는 방식에서도 떨고, 멈춤이 풀린 뒤에 떤다. 기본 0(꺼짐)이고 지금은 SH 시험 씬(RunTest_TEMP)만 켠다.
         /// </summary>

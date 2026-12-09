@@ -100,6 +100,8 @@ namespace AstralKin.Combat
                 t.TakeDamage(info);
                 TargetHit?.Invoke(t, info.Amount);
             }
+            // 내 유성이 떨어지면 맞든 안 맞든 내 화면이 흔들린다. 작은 유성일수록 약하게 (궁극기 유성 8개는 쌓여서 우르르 흔들린다).
+            CameraShake.Add(CameraShake.Meteor * Mathf.Clamp01(radius / CameraShake.MeteorFullRadius));
             if (targets.Count > 0)
             {
                 HitStop.Do(hitStop);

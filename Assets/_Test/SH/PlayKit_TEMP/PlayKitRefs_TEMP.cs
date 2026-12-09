@@ -22,5 +22,7 @@ namespace AstralKin.TestSH
         public float responseFixedStep = 0.01f;
         public float responseSkillMoveMul = 0.6f;
         public float responseSpeedMul = 1.1f;
+        [Tooltip("TEMP(미정이라 임시값): 적이 받는 넉백 배율 (Enemy.KnockbackScale_TEMP). 플레이 중 K로 1 → 0.35 → 0을 돌린다.")]
+        public float knockbackScale = 0.35f;
     }
 }
