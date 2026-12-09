@@ -48,14 +48,15 @@ namespace AstralKin.Enemies
                 if (Time.time >= fuseUntil) Explode();
                 return;
             }
-            if (dist <= config.attackRange)
+            // 벽 너머에서는 부풀지 않고 돌아서 다가간다 (NK 12/9).
+            if (dist <= config.attackRange && TargetInSight())
             {
                 fuseUntil = Time.time + config.windup;
                 body.linearVelocity = Vector2.zero;
                 SetFuse(true);
                 return;
             }
-            body.linearVelocity = dir * (config.moveSpeed * AstralKin.Shared.RunModifiers.EnemyMoveSpeedMultiplier);
+            body.linearVelocity = ChaseDirection() * (config.moveSpeed * AstralKin.Shared.RunModifiers.EnemyMoveSpeedMultiplier);
         }
 
         // 부푸는 동안 맞아도 멈추지 않는다 (터지기 전에 죽여야 한다).
