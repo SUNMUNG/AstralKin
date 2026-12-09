@@ -14,7 +14,7 @@ namespace AstralKin.Meta
     /// 12/9 NK: 별빛 나무·맵·승천·도감은 탭으로 묶지 않고 따로 된 창이다. 한 번에 한 창만 보인다.
     /// 메뉴와 같은 MenuKit 금빛 창(12/8 SH 'C 금빛 장식')에 640×360 기준으로 그린다. 글자는 Galmuri(UiFont).
     /// - 맵: 왼쪽은 맵 길(1~5맵, 블랙홀 메달)과 다음 맵 열기, 오른쪽은 마을 하늘 밝기.
-    /// - 승천 (12/9 NK: 엔딩 뒤 출발 포털 옆 오브젝트에서 연다): 왼쪽은 단계 고르기와 그 단계의 암흑성, 오른쪽은 규칙 20개.
+    /// - 승천 (12/9 NK: 출발 포털 옆 오브젝트에서 연다. 승천 단계는 엔딩 뒤에 열린다): 왼쪽은 단계 고르기와 그 단계의 암흑성, 오른쪽은 규칙 20개.
     /// - 도감: 위는 기록 숫자, 왼쪽은 아이템 칸(얻어 본 것만 그림이 보인다), 오른쪽은 보스 첫 처치와 히든 진화. 칸을 누르면 아래에 설명이 나온다.
     /// - 사는 것(맵 열기)과 승천 바꾸기는 판 밖에서만 된다. 판 중에는 보기만 한다.
     /// - 여는 곳: 맵은 마을 게시판(F), 승천은 출발 포털 옆 승천 오브젝트(F, HubAscensionAltar), 도감은 ESC 메뉴의 '도감' 버튼.
@@ -213,7 +213,7 @@ namespace AstralKin.Meta
             kit.DotLine(codexPage, "HeadLine", new Vector2(16, 292), 600);
             BuildCodex(codexPage);
 
-            // 승천 창 (12/9 NK: 엔딩 뒤 출발 포털 옆 오브젝트에서 연다)
+            // 승천 창 (12/9 NK: 출발 포털 옆 오브젝트에서 연다)
             ascPage = kit.Window(root, "AscensionWindow", new Vector2(4, 4), new Vector2(632, 344), "승천");
             ascNoteLabel = Label(ascPage, "Note", new Vector2(300, 300), new Vector2(222, 14), "", TextAnchor.MiddleRight, Small, Warn);
             kit.Button(ascPage, "Close", new Vector2(530, 297), new Vector2(86, 20), "닫기 (ESC)", () => SetOpen(false));
@@ -279,7 +279,7 @@ namespace AstralKin.Meta
             foreach (var s in skyStars) s.rectTransform.anchoredPosition += new Vector2(0, 4);
             kit.DotLine(right, "SkyLine", new Vector2(14, 192), 272);
             var skyNote = Label(right, "SkyNote", new Vector2(14, 114), new Vector2(272, 72),
-                "블랙홀을 깰 때마다 마을 하늘이 밝아진다.\n\n승천은 엔딩을 본 뒤 출발 포털 옆에 나타나는 암흑성에서 고른다.",
+                "블랙홀을 깰 때마다 마을 하늘이 밝아진다.\n\n승천은 출발 포털 옆 암흑성에서 고른다. 블랙홀을 처음 깨면 열린다.",
                 TextAnchor.UpperLeft, Small, MenuKit.DimText);
             skyNote.horizontalOverflow = HorizontalWrapMode.Wrap;
         }

@@ -120,7 +120,7 @@ namespace AstralKin.Meta
         public static bool AllMapsOpenForTest;
         /// <summary>시험용: 0 이상이면 고른 승천 단계 대신 이 값을 쓴다 (저장하지 않는다).</summary>
         public static int AscensionForTest = -1;
-        /// <summary>시험용: 켜면 승천 단계가 모두 열린 것으로 본다 (저장하지 않는다). 엔딩 전 세이브에서도 마을 승천 오브젝트가 보이고, 고른 단계는 AscensionForTest에 둔다. F1 치트로 켠다.</summary>
+        /// <summary>시험용: 켜면 승천 단계가 모두 열린 것으로 본다 (저장하지 않는다). 엔딩 전 세이브에서도 마을 승천 오브젝트에서 0~20단계를 고를 수 있고, 고른 단계는 AscensionForTest에 둔다. F1 치트로 켠다.</summary>
         public static bool AllAscensionOpenForTest { get; private set; }
 
         static string fileName = "testplan_save.json";

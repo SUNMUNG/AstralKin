@@ -15,7 +15,7 @@ namespace AstralKin.Meta
     ///   에디터에서 이 씬을 바로 재생하면 혼자 방을 연다.
     /// - 플레이어는 분수 광장 둘레에서 시작한다.
     /// - 가까이 간 장소(HubSpot)의 안내를 화면 아래에 띄우고, F를 누르면 그 장소의 일을 한다.
-    /// - 엔딩을 본 뒤에는 출발 포털 옆에 승천 오브젝트가 나타난다 (HubAscensionAltar, 12/9 NK). F를 누르면 승천 창이 열린다.
+    /// - 출발 포털 옆에 승천 오브젝트가 있다 (HubAscensionAltar, 12/9 NK. 엔딩 전에도 보인다). F를 누르면 승천 창이 열린다.
     /// - 출발 포털: 방장이 F를 누르면 판(RunDirector)을 시작한다. 갈래 지도가 뜨고, 고른 던전은 마을에서 떨어진 자리(dungeonOrigin)에 생긴다.
     ///   블랙홀까지 깨거나 모두 쓰러지면 잠시 뒤 판을 끝내고 모두 마을로 돌아온다 (체력은 가득 찬다).
     ///   (테스트 기획: 갈래 지도 대신 이어진 방들을 걸어서 탐험하고, 맵 1~5와 블랙홀이 한 판으로 이어진다.)
@@ -62,7 +62,7 @@ namespace AstralKin.Meta
             gameObject.AddComponent<HubVillagers>(); // 길을 걷는 마을 주민 (꾸밈)
             gameObject.AddComponent<HubMoodLighting>(); // 밤 조명 (등불·모닥불·창문 빛, 소품 그림자)
             gameObject.AddComponent<HubWalls>(); // 12/9 NK: 가장자리·물을 못 지나가게 막는 벽 (막힌 칸 타일이 충돌을 못 만들어서)
-            gameObject.AddComponent<HubAscensionAltar>(); // 12/9 NK: 엔딩 뒤 출발 포털 옆에 나타나는 승천 오브젝트
+            gameObject.AddComponent<HubAscensionAltar>(); // 12/9 NK: 출발 포털 옆 승천 오브젝트 (엔딩 전에도 보인다)
         }
 
         void OnEnable()

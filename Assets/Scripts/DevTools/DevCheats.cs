@@ -174,8 +174,8 @@ namespace AstralKin.DevTools
                 MetaSave.Commit();
             }
             GUILayout.EndHorizontal();
-            // 12/9 NK: 엔딩 전 세이브에서도 마을 승천 오브젝트(출발 포털 옆)와 승천 20단계를 바로 시험한다. 저장하지 않는다
-            if (GUILayout.Button(MetaSave.AllAscensionOpenForTest ? "승천 잠금 되돌리기" : "승천 모두 열기 (마을 승천 오브젝트 보이기, 저장 안 됨)"))
+            // 12/9 NK: 엔딩 전 세이브에서도 승천 20단계를 바로 시험한다 (마을 승천 오브젝트에서 고른다). 저장하지 않는다
+            if (GUILayout.Button(MetaSave.AllAscensionOpenForTest ? "승천 잠금 되돌리기" : "승천 모두 열기 (저장 안 됨)"))
                 MetaSave.SetAllAscensionOpenForTest(!MetaSave.AllAscensionOpenForTest);
             GUILayout.BeginHorizontal();
             if (GUILayout.Button("아이템 묶음 모두 열기"))

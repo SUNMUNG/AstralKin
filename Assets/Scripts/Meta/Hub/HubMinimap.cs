@@ -322,12 +322,13 @@ namespace AstralKin.Meta
             spots.Add(mark);
         }
 
-        /// <summary>지도를 만든 뒤에 나타난 장소를 더한다 (엔딩 뒤에 나타나는 승천 오브젝트, 12/9 NK). 이미 있으면 그대로 둔다.</summary>
-        public void AddSpot(HubSpot s)
+        /// <summary>지도를 만든 뒤에 나타난 장소를 더한다 (코드로 만드는 승천 오브젝트, 12/9 NK). 이미 있으면 그대로 둔다. 점이 지도에 있으면 true.</summary>
+        public bool AddSpot(HubSpot s)
         {
-            if (s == null || miniMarks == null || bigMarks == null) return;
-            foreach (var m in spots) if (m.Spot == s) return;
+            if (s == null || miniMarks == null || bigMarks == null) return false; // 지도가 아직 안 만들어졌다 (나중에 다시 부른다)
+            foreach (var m in spots) if (m.Spot == s) return true;
             AddSpotMark(s);
+            return true;
         }
 
         RawImage Raw(Transform parent, string name, Vector2 pos, Vector2 size, Texture tex)

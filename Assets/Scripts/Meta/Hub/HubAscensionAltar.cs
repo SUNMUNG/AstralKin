@@ -5,7 +5,7 @@ namespace AstralKin.Meta
 {
     /// <summary>
     /// 마을 출발 포털 옆의 승천 오브젝트 (12/9 NK: "엔딩 이후에 출발 포털 옆에 오브젝트 하나 배치해서 거기에 상호작용해서 승천 시스템을 이용").
-    /// - 엔딩(블랙홀 첫 클리어)을 본 뒤에만 보인다. 그 전에는 없다. 판을 깨고 마을로 돌아왔을 때 바로 나타난다.
+    /// - 엔딩 전에도 항상 보인다 (12/9 NK가 바꿈: 처음엔 엔딩 뒤에만 보였는데 "엔딩 전에도 항상 보이게"). 엔딩 전에는 승천 창이 '닫혀 있다'로 열리고 규칙만 미리 볼 수 있다.
     /// - 가까이 가서 상호작용 키(F)를 누르면 승천 창이 열린다 (단계 고르기, 암흑성, 규칙). HubVillage가 HubSpot.Kind.Ascension을 받는다.
     /// - 씬은 고치지 않는다. 마을이 시작될 때 출발 포털(HubSpot Portal) 자리를 읽어 그 옆에 만든다.
     /// TEMP: 그림은 코드로 찍은 임시 도트(DarkStarArt_TEMP)이고, 자리(포털에서 오른쪽 아래)와 안내 글 "승천"도 임시다. 최종 그림이 필요하다 (SH).
@@ -19,19 +19,11 @@ namespace AstralKin.Meta
         GameObject altar;
         HubSpot spot;
         SpriteRenderer body;
-        bool shown;
-
-        /// <summary>승천 오브젝트가 보이는지: 엔딩을 봤거나 승천 단계가 열려 있다 (시험용 승천 단계를 켰을 때도).</summary>
-        public static bool Unlocked =>
-            MetaSave.Data.sawEnding || MetaSave.Data.ascension > 0 || MetaSave.AscensionForTest >= 0;
-
-        void OnEnable() => MetaSave.Changed += Apply;
-        void OnDisable() => MetaSave.Changed -= Apply;
+        bool onMinimap;
 
         void Start()
         {
             Build();
-            Apply();
         }
 
         void Build()
@@ -79,25 +71,13 @@ namespace AstralKin.Meta
             spotGo.transform.localPosition = new Vector3(0f, -0.4f, 0f);
             spot = spotGo.AddComponent<HubSpot>();
             spot.Setup(HubSpot.Kind.Ascension, "승천", "", 1.3f);
-
-            altar.SetActive(false);
-        }
-
-        /// <summary>세이브가 바뀔 때마다: 엔딩을 봤으면 나타난다.</summary>
-        void Apply()
-        {
-            if (altar == null) return;
-            bool show = Unlocked;
-            if (show == shown) return;
-            shown = show;
-            altar.SetActive(show);
-            if (show && TryGetComponent<HubMinimap>(out var minimap)) minimap.AddSpot(spot); // 미니맵에 점을 더한다
         }
 
         void Update()
         {
-            // 시험용 치트(F1)는 세이브가 바뀌었다고 알리지 않을 수 있어서 여기서도 본다
-            if (altar != null && !shown && Unlocked) Apply();
+            // 미니맵은 마을이 시작되고 조금 뒤에 만들어져서, 생긴 뒤에 승천 장소 점을 더한다
+            if (onMinimap || spot == null) return;
+            if (TryGetComponent<HubMinimap>(out var minimap)) onMinimap = minimap.AddSpot(spot);
         }
     }
 }
