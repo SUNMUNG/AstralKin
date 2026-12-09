@@ -50,16 +50,17 @@ namespace AstralKin.Vfx
 
         // 12/9 SH "공격 이펙트가 눈 아픈 부분이 있다" → 이펙트 발광 1.0 → 0.5.
         // 12/9 PC 화면 점검: 등불·분수 빛무리가 예전(밝기 0.65 기준)보다 약해짐(분수 둘레 밝기 0.391 → 0.364) → 맵 발광 0.9/0.8 → 1.6/1.4, 블룸 세기 2.4/1.7 → 3.0/2.2.
+        // 2차 점검: 그래도 분수·꽃덤불은 꺼짐과 거의 같았고 1.4배/1.3배에서 차이가 남 → 그 사이(1.25배/1.15배)로 2.0/1.75, 3.5/2.5.
         // 발광 부분만 블룸 (ScreenJuice 켜짐, TEMP): 기준 1.05(감마) ≈ 1.11(Linear). 캐릭터는 전역 빛 0.93 + 주변광 최대 0.6이라 흰 머리도 이 아래.
         static readonly Preset HubJuice = new Preset
         {
-            bloomIntensity = 3.0f, bloomThreshold = 1.05f, bloomScatter = 0.7f, vignette = 0.16f, contrast = 3f, saturation = 6f,
-            ambient = new Color(0.86f, 0.88f, 1f), lightShare = 0.7f, moodGlow = 1.6f, fxGlow = 0.5f,
+            bloomIntensity = 3.5f, bloomThreshold = 1.05f, bloomScatter = 0.7f, vignette = 0.16f, contrast = 3f, saturation = 6f,
+            ambient = new Color(0.86f, 0.88f, 1f), lightShare = 0.7f, moodGlow = 2.0f, fxGlow = 0.5f,
         };
         static readonly Preset DungeonJuice = new Preset
         {
-            bloomIntensity = 2.2f, bloomThreshold = 1.05f, bloomScatter = 0.68f, vignette = 0.12f, contrast = 3f, saturation = 4f,
-            ambient = new Color(0.93f, 0.94f, 1f), lightShare = 0.7f, moodGlow = 1.4f, fxGlow = 0.5f,
+            bloomIntensity = 2.5f, bloomThreshold = 1.05f, bloomScatter = 0.68f, vignette = 0.12f, contrast = 3f, saturation = 4f,
+            ambient = new Color(0.93f, 0.94f, 1f), lightShare = 0.7f, moodGlow = 1.75f, fxGlow = 0.5f,
         };
         /// <summary>TEMP 맞춤용 배수 (에디터에서 값을 바꿔 보며 고르려고). 맵 발광·이펙트 발광·블룸 세기에 곱한다.</summary>
         public static float MoodGlowTune_TEMP = 1f, FxGlowTune_TEMP = 1f, BloomTune_TEMP = 1f;

@@ -17,7 +17,8 @@ namespace AstralKin.Vfx
         const float PPU = 32f;
         public const int MaxParticles = 300;
         const float Gravity = 10f;              // 유닛/초² (320px/초²)
-        const float DustInterval = 0.09f;       // 달리는 동안 발먼지 간격
+        const float DustInterval = 0.08f;       // 달리는 동안 발먼지 간격
+        const int DustPerPuff = 3;              // 한 번에 나는 먼지 점 수 (12/9 PC 점검: 1개는 거의 안 보였다)
         const float DustMinSpeed = 2.4f;        // 이 속도(유닛/초)보다 빨라야 발먼지가 난다
 
         static readonly Color[] SparkColors =
@@ -27,7 +28,8 @@ namespace AstralKin.Vfx
             new Color(0.561f, 0.91f, 1f),       // #8fe8ff
             Color.white,
         };
-        static readonly Color DustColor = new Color(0.55f, 0.56f, 0.64f, 0.55f); // 빛나지 않을 만큼 어둡게 (FxGlow는 밝은 픽셀만 밝힌다)
+        // 흐린 회백색. 채도가 낮아서 FxGlow가 밝히지 않는다 (흰색에 가까운 픽셀은 발광 안 함).
+        static readonly Color DustColor = new Color(0.74f, 0.75f, 0.82f, 0.7f);
 
         static PixelParticles instance;
 
@@ -167,9 +169,14 @@ namespace AstralKin.Vfx
                 if (speed > DustMinSpeed && speed < 20f && r.timer <= 0f && r.body != null)
                 {
                     r.timer = DustInterval;
-                    var at = now + new Vector2(Random.Range(-3, 4) / PPU, Random.Range(-1, 2) / PPU);
-                    var vel = new Vector2(Random.Range(-0.25f, 0.25f), Random.Range(0.15f, 0.45f));
-                    Spawn(at, vel, Random.Range(0.3f, 0.45f), DustColor, 0f, 2.5f, float.NegativeInfinity, false, r.body.sortingLayerID, r.body.sortingOrder - 1);
+                    // 움직이는 반대쪽(발 뒤)으로 조금 밀려나며 떠오른다
+                    Vector2 back = (r.last - now).normalized * 0.6f;
+                    for (int d = 0; d < DustPerPuff; d++)
+                    {
+                        var at = now + new Vector2(Random.Range(-4, 5) / PPU, Random.Range(-1, 2) / PPU);
+                        var vel = back + new Vector2(Random.Range(-0.3f, 0.3f), Random.Range(0.2f, 0.55f));
+                        Spawn(at, vel, Random.Range(0.35f, 0.5f), DustColor, 0f, 2.5f, float.NegativeInfinity, false, r.body.sortingLayerID, r.body.sortingOrder - 1);
+                    }
                 }
                 r.last = now;
                 runners[pl] = r;
