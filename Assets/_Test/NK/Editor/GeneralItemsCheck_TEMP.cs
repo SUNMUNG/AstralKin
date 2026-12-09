@@ -30,6 +30,7 @@ namespace AstralKin.TestTools
     /// 쓰는 법: 메뉴 AstralKin > 시험 > 일반 아이템 30종 효과 확인 (TEMP). 결과는 콘솔과 Logs/GeneralItemsCheck.txt.
     /// 배치 모드: Unity.exe -batchmode -projectPath ... -executeMethod AstralKin.TestTools.GeneralItemsCheck_TEMP.RunBatch (-quit 없이)
     /// </summary>
+    [InitializeOnLoad]
     public static class GeneralItemsCheck_TEMP
     {
         const string MenuPath = "AstralKin/시험/일반 아이템 30종 효과 확인 (TEMP)";
@@ -59,6 +60,40 @@ namespace AstralKin.TestTools
         static byte[] saveBackup;
         static readonly List<GameObject> spawned = new List<GameObject>();
 
+        // 배치 모드로 켜면 처음에 스크립트 재로드가 한 번 더 일어날 수 있다. 그러면 static 값이 지워지므로
+        // '해야 함' 표시를 SessionState에 두고, 재로드 뒤 에디터가 조용해지면 처음부터 다시 시작한다.
+        const string PendingKey = "AstralKin.GeneralItemsCheck.Pending";
+        const string BatchKey = "AstralKin.GeneralItemsCheck.Batch";
+        static double quietSince;
+
+        static GeneralItemsCheck_TEMP()
+        {
+            if (SessionState.GetBool(PendingKey, false)) Arm();
+        }
+
+        static void Arm()
+        {
+            quietSince = 0;
+            EditorApplication.update -= WaitThenBegin;
+            EditorApplication.update += WaitThenBegin;
+        }
+
+        static void WaitThenBegin()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode)
+            {
+                // 플레이 도중 재로드로 끊겼으면 멈추고 다시 시작한다
+                if (EditorApplication.isPlaying && routine == null) EditorApplication.ExitPlaymode();
+                quietSince = 0;
+                return;
+            }
+            if (EditorApplication.isCompiling || EditorApplication.isUpdating) { quietSince = 0; return; }
+            if (quietSince == 0) { quietSince = EditorApplication.timeSinceStartup; return; }
+            if (EditorApplication.timeSinceStartup - quietSince < 5.0) return;
+            EditorApplication.update -= WaitThenBegin;
+            Begin(SessionState.GetBool(BatchKey, false));
+        }
+
         [MenuItem(MenuPath)]
         static void FromMenu()
         {
@@ -71,7 +106,12 @@ namespace AstralKin.TestTools
         }
 
         /// <summary>배치 모드 입구 (-executeMethod). 끝나면 실패 수에 따라 0/1로 에디터를 닫는다.</summary>
-        public static void RunBatch() => Begin(true);
+        public static void RunBatch()
+        {
+            SessionState.SetBool(PendingKey, true);
+            SessionState.SetBool(BatchKey, true);
+            Arm();
+        }
 
         static void Begin(bool isBatch)
         {
@@ -85,6 +125,12 @@ namespace AstralKin.TestTools
 
             savePath = Path.Combine(Application.persistentDataPath, "testplan_save.json");
             saveBackup = File.Exists(savePath) ? File.ReadAllBytes(savePath) : null;
+            // 끊겨도 되돌릴 수 있게 디스크에도 복사해 둔다 (Logs/는 git에 안 올라간다)
+            if (saveBackup != null)
+            {
+                Directory.CreateDirectory("Logs");
+                File.WriteAllBytes(Path.Combine("Logs", "GeneralItemsCheck_save_backup.json"), saveBackup);
+            }
 
             routine = PlayRoutine(db);
             waiting = null;
@@ -165,6 +211,7 @@ namespace AstralKin.TestTools
         static void Finish()
         {
             routine = null;
+            SessionState.SetBool(PendingKey, false);
             EditorApplication.update -= Tick;
             foreach (var go in spawned) if (go != null) Object.Destroy(go);
             spawned.Clear();
