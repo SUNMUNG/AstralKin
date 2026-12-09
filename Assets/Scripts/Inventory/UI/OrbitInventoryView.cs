@@ -18,6 +18,7 @@ namespace AstralKin.Inventory
     /// 보관함 아이템을 끌어다 궤도의 칸(패시브)이나 소모품 칸(소모품)에 놓으면 들어간다 (끄는 동안 넣을 수 있는 칸이 금색).
     /// 고리를 돌리면 그 고리의 칸들이 돌아가는 움직임이 나온다. 잠긴 줄기의 칸은 움직이지 않는다.
     /// 12/8 NK: 고리를 마우스로 잡고 끌어서 돌릴 수도 있다 (한 칸 = 60도 끌기). 칸 위에서 끌어도 그 고리가 돈다.
+    /// 12/9 NK: 커서 아래 고리를 마우스 휠로도 돌린다 (휠 한 칸 = 고리 한 칸).
     /// 12/8 NK: 궤도 칸·보관함·소모품 칸에 마우스를 올리면 그 아이템 설명이 커서 옆에 뜬다.
     /// 스탯 이름을 누르면 그 줄기 스탯 설명이, 시너지 목록을 누르면 그 시너지의 단계별 효과가 나온다. 잠금 버튼은 그 줄기를 잠그거나 푼다.
     /// 화면이 닫혀 있을 때는 오른쪽 아래에 소모품 칸과 알림만 보인다.
@@ -291,6 +292,7 @@ namespace AstralKin.Inventory
                 if (kb.iKey.wasPressedThisFrame || kb.tabKey.wasPressedThisFrame) SetOpen(!open);
                 else if (open && kb.escapeKey.wasPressedThisFrame) SetOpen(false);
             }
+            if (open && inventory != null) WheelRotate();
             if (open && inventory == null) SetOpen(false);
 
             if (open) UpdateSpin();
@@ -778,6 +780,21 @@ namespace AstralKin.Inventory
             dragRing = -1;
             if (message.EndsWith("(60도 끌면 한 칸)")) message = "";
             dirty = true;
+        }
+
+        /// <summary>
+        /// 마우스 휠로 커서 아래 고리를 돌린다 (12/9 NK). 휠을 아래로 굴리면 시계 방향, 위로 굴리면 반시계 방향으로 한 칸.
+        /// 아이템을 끌거나 고리를 끄는 중에는 돌리지 않는다.
+        /// </summary>
+        void WheelRotate()
+        {
+            var mouse = Mouse.current;
+            if (mouse == null || dragIndex >= 0 || dragRing >= 0) return;
+            float wheel = mouse.scroll.ReadValue().y;
+            if (Mathf.Abs(wheel) < 0.01f || !OrbitLocal(mouse.position.ReadValue(), out var v)) return;
+            int ring = RingAtRadius(v.magnitude);
+            if (ring < 0) return;
+            ClickRotate((OrbitRing)ring, wheel < 0f ? 1 : -1);
         }
 
         /// <summary>고리 회전 버튼. direction +1은 시계 방향.</summary>
