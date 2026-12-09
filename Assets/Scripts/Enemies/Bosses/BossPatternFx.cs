@@ -38,10 +38,11 @@ namespace AstralKin.Enemies
             { "mirage_mirror", new Def(96, 104, 24, 20, false, 48, 52, 0.0f, 0) },
             { "ray_bolt", new Def(128, 220, 22, 20, false, 64, 172, 0.5f, 42) }, // 번개 줄기가 땅에 닿는 장(10장째)에 맞춤 (PC 확인: 0.4초면 1~2장 늦게 닿음)
             { "obs_star", new Def(96, 160, 24, 20, false, 48, 134, 0.5f, 22) },
-            { "warden_ring", new Def(160, 224, 24, 20, false, 80, 150, 0.48f, 58) },
-            { "devourer_inhale", new Def(132, 104, 16, 12, true, 18, 52, 0.0f, 0) },
+            { "warden_ring", new Def(160, 224, 24, 20, false, 80, 150, 0.48f, 58) } // v4: 맞은 뒤에도 안전 장판(58px) 밖으로 퍼지지 않음
+            { "devourer_inhale", new Def(168, 168, 16, 12, true, 84, 84, 0.0f, 0) }, // 입 둘레 모든 쪽에서 빨려 듦 (v4)
             { "giant_flare", new Def(128, 200, 24, 20, false, 64, 148, 0.43f, 42) },
-            { "knight_plant", new Def(168, 176, 24, 20, false, 84, 100, 0.38f, 64) },
+            { "knight_flame", new Def(48, 64, 19, 20, false, 24, 50, 0.15f, 0) },  // 불길 줄을 따라 놓는 불기둥 하나 (v4)
+            { "knight_fireloop", new Def(48, 48, 12, 12, true, 24, 38, 0.0f, 0) }, // 남는 불길 장판 (v4)
             { "beast_roar", new Def(192, 192, 20, 20, false, 96, 96, 0.04f, 0) },
             { "swallower_void", new Def(176, 176, 16, 12, true, 88, 88, 0.0f, 0) },
         };
