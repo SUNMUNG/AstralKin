@@ -46,16 +46,17 @@ namespace AstralKin.Vfx
             ambient = new Color(0.93f, 0.94f, 1f), lightShare = 0.7f,
         };
 
+        // 12/9 SH "공격 이펙트가 눈 아픈 부분이 있다" → 이펙트 발광 1.0 → 0.5, 던전 블룸 2.0 → 1.7.
         // 발광 부분만 블룸 (ScreenJuice 켜짐, TEMP): 기준 1.05(감마) ≈ 1.11(Linear). 캐릭터는 전역 빛 0.93 + 주변광 최대 0.6이라 흰 머리도 이 아래.
         static readonly Preset HubJuice = new Preset
         {
             bloomIntensity = 2.4f, bloomThreshold = 1.05f, bloomScatter = 0.7f, vignette = 0.16f, contrast = 3f, saturation = 6f,
-            ambient = new Color(0.86f, 0.88f, 1f), lightShare = 0.7f, moodGlow = 0.9f, fxGlow = 1.0f,
+            ambient = new Color(0.86f, 0.88f, 1f), lightShare = 0.7f, moodGlow = 0.9f, fxGlow = 0.5f,
         };
         static readonly Preset DungeonJuice = new Preset
         {
-            bloomIntensity = 2.0f, bloomThreshold = 1.05f, bloomScatter = 0.68f, vignette = 0.12f, contrast = 3f, saturation = 4f,
-            ambient = new Color(0.93f, 0.94f, 1f), lightShare = 0.7f, moodGlow = 0.8f, fxGlow = 1.0f,
+            bloomIntensity = 1.7f, bloomThreshold = 1.05f, bloomScatter = 0.68f, vignette = 0.12f, contrast = 3f, saturation = 4f,
+            ambient = new Color(0.93f, 0.94f, 1f), lightShare = 0.7f, moodGlow = 0.8f, fxGlow = 0.5f,
         };
         static readonly int MoodGlowId = Shader.PropertyToID("_AKMoodGlow");
         static readonly int FxGlowId = Shader.PropertyToID("_AKFxGlow");
