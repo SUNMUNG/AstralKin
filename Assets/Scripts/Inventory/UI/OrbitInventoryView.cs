@@ -54,7 +54,6 @@ namespace AstralKin.Inventory
         // 12/2 NK: 줄기 끝 기본 스탯 (예전 별·달·오로라·성운·태양·공허 시너지 이름 자리)
         // 12/8 NK: 줄기는 일반 시너지 이름(혜성·초신성…)으로 부른다. 줄기 스탯 이름(공속·물리 공격력…)은 화면에서 모두 뺐다
         static readonly string[] AxisNames = SpokeSynergies.Names;
-        static readonly string[] SynergyNames = { "별 시너지", "달 시너지", "오로라 시너지", "성운 시너지", "태양 시너지", "공허 시너지" };
         static readonly string[] GradeNames = { "일반", "희귀", "전설", "신화" };
         static readonly string[] TagNames = { "-", "별", "달", "오로라", "성운", "태양", "공허" };
         static readonly string[] TagShort = { "", "별", "달", "오", "성", "해", "공" }; // 칸 안에 들어가는 한 글자
@@ -65,7 +64,6 @@ namespace AstralKin.Inventory
         static readonly Color TextColor = Hex(0xF6FDFD);
         static readonly Color SlotEmpty = Hex(0x0B0A2A);
         static readonly Color Highlight = Hex(0xF0BE55);
-        static readonly string HighlightHex = ColorUtility.ToHtmlStringRGB(Highlight);
         static readonly Color Selected = Hex(0x92E8FA);
         static readonly Color LockColor = Hex(0xC9695B);
         static readonly Color BoostColor = Hex(0x6FBF73);   // 자리 효과를 받는 칸
@@ -577,22 +575,6 @@ namespace AstralKin.Inventory
 
         void ShowTip(HoverTip h) => tipOwner = h;
 
-        /// <summary>줄기 일반 시너지 툴팁 (12/8 NK): 켜는 법과 2~5단 효과 전부. 지금 단계는 금색.</summary>
-        static string SpokeTipText(OrbitInventory orbit, int spoke)
-        {
-            if (spoke < 0 || spoke >= SpokeSynergies.Count) return null;
-            int tier = orbit.SpokeSynergyTier(spoke);
-            int count = orbit.SpokeItemCount(spoke);
-            string text = $"{SpokeSynergies.Names[spoke]} 줄기 시너지  [{(tier > 0 ? tier + "단" : "꺼짐")} · {count}/{SpokeSynergies.MaxTier}칸]";
-            text += "\n이 줄기 네 칸 + 핵에 든 아이템 수가 단계 (종류 상관없음)";
-            for (int t = SpokeSynergies.MinTier; t <= SpokeSynergies.MaxTier; t++)
-            {
-                string line = $"{t}단: {SpokeSynergies.EffectText(spoke, t)}";
-                text += "\n" + (t == tier ? $"<color=#{HighlightHex}>{line}</color>" : line);
-            }
-            return text;
-        }
-
         void HideTip(HoverTip h)
         {
             if (tipOwner == h) tipOwner = null;
@@ -611,21 +593,23 @@ namespace AstralKin.Inventory
                 if (generalRows[i] != null) generalRows[i].Back.color = open && tipOwner == generalRows[i].Tip ? RowHover : Color.clear;
             var mouse = Mouse.current;
             ItemData item = null;
-            string plain = null;
+            int synergyIndex = -1;
+            bool special = false;
             if (open && dragIndex < 0 && dragRing < 0 && mouse != null && inventory != null && tipOwner != null)
             {
                 // 12/9: 왼쪽 배지는 순서가 바뀌므로 Index가 비어(-1) 있을 수 있다
-                if (tipOwner.Kind == 3) plain = tipOwner.Index >= 0 ? AxisText(inventory, tipOwner.Index) : null;
-                else if (tipOwner.Kind == 4) plain = tipOwner.Index >= 0 ? SynergyText(inventory.Orbit, tipOwner.Index) : null;
+                if (tipOwner.Kind == 3 || tipOwner.Kind == 4) { synergyIndex = tipOwner.Index; special = tipOwner.Kind == 4; }
                 else item = TipItem(tipOwner);
             }
-            if (item == null && plain == null)
+            if (item == null && synergyIndex < 0)
             {
                 if (tipFrame.gameObject.activeSelf) tipFrame.gameObject.SetActive(false);
                 tipShown = null;
+                tipKey = null;
                 return;
             }
-            float h = item != null ? LayoutItemTip(item) : LayoutPlainTip(plain);
+            // 12/9: 시너지 설명도 아이템과 같은 시안 모양 (아이콘, 금색 이름, 종류·단계 칩, 점선, 단계 효과, 흐린 아래 줄)
+            float h = item != null ? LayoutItemTip(item) : LayoutSynergyTip(special, synergyIndex);
             tipFrame.rectTransform.sizeDelta = new Vector2(TipWidth, h);
             if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(tipPanel, mouse.position.ReadValue(), null, out var local)) return;
             Vector2 p = local - tipPanel.rect.min + new Vector2(10f, -12f - h); // 커서 오른쪽 아래
@@ -648,47 +632,95 @@ namespace AstralKin.Inventory
         }
 
         /// <summary>글만 있는 설명 (줄기·시너지). 판 높이를 돌려준다.</summary>
-        float LayoutPlainTip(string raw)
-        {
-            SetTipHeader(false);
-            tipShown = null;
-            int cut = raw.IndexOf('\n');
-            string text = cut < 0 ? $"<color=#F2D768>{raw}</color>" : $"<color=#F2D768>{raw.Substring(0, cut)}</color>{raw.Substring(cut)}";
-            if (tipText.text != text) tipText.text = text;
-            tipText.color = TextColor;
-            tipText.rectTransform.sizeDelta = new Vector2(TipWidth - TipPad * 2, 12);
-            float h = Mathf.Ceil(tipText.preferredHeight) + 10f;
-            tipText.rectTransform.sizeDelta = new Vector2(TipWidth - TipPad * 2, h - 10f);
-            tipText.rectTransform.anchoredPosition = new Vector2(TipPad, 5);
-            return h;
-        }
+        /// <summary>지금 시너지 설명에 보이는 것 (시너지 종류·번호·단계 칩). 바뀔 때만 머리를 다시 만든다.</summary>
+        string tipKey;
+        const string TipNowHex = "F2D768", TipDimHex = "A094C7";
 
-        /// <summary>아이템 설명 (시안 모양). 판 높이를 돌려준다.</summary>
-        float LayoutItemTip(ItemData item)
+        /// <summary>
+        /// 시너지 설명 (12/9 시안 B 모양). special = 특수 시너지(별·달…), 아니면 줄기 일반 시너지(혜성…).
+        /// 머리: 시너지 색 줄, 아이콘, 금색 이름, "특수/일반" + 단계 칩. 본문: 단계별 효과 (지금 단계 노랑, 다음 단계 흐리게). 아래 줄: 세는 법.
+        /// </summary>
+        float LayoutSynergyTip(bool special, int index)
         {
             SetTipHeader(true);
-            const float inner = TipWidth - TipPad * 2;
-            if (tipShown != item)
+            tipShown = null;
+            var orbit = inventory.Orbit;
+            string name, kindChip, tierChip, body, foot;
+            Color strip, tierColor;
+            Sprite icon;
+            var sb = new System.Text.StringBuilder();
+            if (special)
             {
-                tipShown = item;
-                tipStrip.color = MenuKit.GradeColor(item);
-                tipName.text = item.displayName;
-                var sprite = item.icon;
-                tipIcon.enabled = sprite != null;
-                if (sprite != null)
+                int tier = orbit.SynergyTier(index);
+                bool locked = orbit.IsSynergyLocked(index);
+                int raw = orbit.RawSynergyTier(index);
+                int count = orbit.SynergyItemCount(index, out int line);
+                name = SynergyEffects.Names[index] + " 시너지";
+                kindChip = "특수";
+                strip = MenuKit.TagColors[index + 1];
+                icon = gold != null ? gold.SynergyIcon(index) : null;
+                tierChip = tier > 0 ? tier + "단" : locked ? "잠김" : "꺼짐";
+                tierColor = tier > 0 ? MenuKit.Yellow : MenuKit.DimText;
+                int shown = tier > 0 ? tier : raw;
+                if (shown > 0) sb.Append($"<color=#{TipNowHex}>{(tier > 0 ? "지금" : "모인 개수")} {shown}단: {SynergyEffects.Describe(index, shown)}</color>");
+                int next = Mathf.Max(shown + 1, OrbitInventory.MinSynergyTier);
+                if (sb.Length > 0) sb.Append('\n');
+                sb.Append(next <= OrbitInventory.MaxSynergyTier
+                    ? $"<color=#{TipDimHex}>{next}단: {SynergyEffects.Describe(index, next)}</color>"
+                    : $"<color=#{TipDimHex}>한 줄 9칸을 모두 채운 최고 단계</color>");
+                body = sb.ToString();
+                string where = line >= 0 ? $"{AxisNames[line]}–{AxisNames[line + OrbitInventory.SynergyLines]} 줄에 {count}/{OrbitInventory.MaxSynergyTier}개" : "아직 모이지 않았다";
+                foot = $"{where}\n지름 한 줄(9칸)에 모인 개수가 단계. 특수 시너지는 하나만 켜진다";
+                if (locked && orbit.ActiveSynergy >= 0) foot += $"\n{SynergyEffects.Names[orbit.ActiveSynergy]} 시너지가 켜져 있어 잠겼다";
+            }
+            else
+            {
+                int tier = orbit.SpokeSynergyTier(index);
+                int count = orbit.SpokeItemCount(index);
+                name = SpokeSynergies.Names[index] + " 시너지";
+                kindChip = "일반";
+                strip = Highlight;
+                icon = gold != null ? gold.SpokeIcon(index) : null;
+                tierChip = tier > 0 ? tier + "단" : "꺼짐";
+                tierColor = tier > 0 ? MenuKit.Yellow : MenuKit.DimText;
+                for (int t = SpokeSynergies.MinTier; t <= SpokeSynergies.MaxTier; t++)
                 {
-                    tipIcon.sprite = sprite;
-                    // 그림은 늘리지 않는다 (32px까지 그대로, 더 크면 32칸에 맞춘다)
-                    float size = Mathf.Min(32f, Mathf.Max(sprite.rect.width, sprite.rect.height));
-                    tipIcon.rectTransform.sizeDelta = new Vector2(size, size);
-                    tipIcon.rectTransform.anchoredPosition = new Vector2(Mathf.Round((36 - size) / 2f), Mathf.Round((36 - size) / 2f));
+                    if (sb.Length > 0) sb.Append('\n');
+                    string lineText = $"{t}단  {SpokeSynergies.EffectText(index, t)}";
+                    sb.Append(t == tier ? $"<color=#{TipNowHex}>{lineText}</color>" : t > tier ? $"<color=#{TipDimHex}>{lineText}</color>" : lineText);
+                }
+                body = sb.ToString();
+                foot = $"{SpokeSynergies.Names[index]} 줄기 (핵 포함) {count}/{SpokeSynergies.MaxTier}칸\n아이템 종류 상관없이 2개부터 켜진다";
+                float mul = orbit.SpokeMultiplier(index);
+                if (mul > 1f) foot += $"\n줄기 빙고 ×{mul:0.##}";
+                if (orbit.IsSpokeLocked(index)) foot += "\n잠긴 줄기: 고리를 돌려도 움직이지 않는다";
+            }
+
+            string key = (special ? "S" : "G") + index + tierChip;
+            if (tipKey != key)
+            {
+                tipKey = key;
+                tipStrip.color = strip;
+                tipName.text = name;
+                tipIcon.enabled = icon != null;
+                if (icon != null)
+                {
+                    // 12px 아이콘을 2배(24px)로: 정수배라 도트가 번지지 않는다
+                    tipIcon.sprite = icon;
+                    tipIcon.rectTransform.sizeDelta = new Vector2(24, 24);
+                    tipIcon.rectTransform.anchoredPosition = new Vector2(6, 6);
                 }
                 for (int i = tipChips.childCount - 1; i >= 0; i--) Destroy(tipChips.GetChild(i).gameObject);
-                float x = kit.GradeChip(tipChips, Vector2.zero, item) + 4f;
-                kit.TagChip(tipChips, new Vector2(x, 0), TipChipLabel(item), TipChipColor(item));
+                float x = kit.TagChip(tipChips, Vector2.zero, kindChip, special ? strip : MenuKit.LabelText) + 4f;
+                kit.TagChip(tipChips, new Vector2(x, 0), tierChip, tierColor);
             }
-            string body = DescribeBody(item);
-            string foot = TipFoot(tipOwner, item);
+            return PlaceTipBody(body, foot);
+        }
+
+        /// <summary>시안 모양 설명의 머리 아래(본문 + 흐린 아래 줄)를 놓고 판 높이를 돌려준다. 아이템·시너지가 같이 쓴다.</summary>
+        float PlaceTipBody(string body, string foot)
+        {
+            const float inner = TipWidth - TipPad * 2;
             if (tipText.text != body) tipText.text = body;
             tipText.color = MenuKit.LabelText;
             tipText.rectTransform.sizeDelta = new Vector2(inner, 12);
@@ -709,6 +741,33 @@ namespace AstralKin.Inventory
             tipFoot.rectTransform.sizeDelta = new Vector2(inner, footH);
             tipFoot.rectTransform.anchoredPosition = new Vector2(TipPad, y - 4f - footH);
             return h;
+        }
+
+        /// <summary>아이템 설명 (시안 모양). 판 높이를 돌려준다.</summary>
+        float LayoutItemTip(ItemData item)
+        {
+            SetTipHeader(true);
+            if (tipShown != item)
+            {
+                tipShown = item;
+                tipKey = null;
+                tipStrip.color = MenuKit.GradeColor(item);
+                tipName.text = item.displayName;
+                var sprite = item.icon;
+                tipIcon.enabled = sprite != null;
+                if (sprite != null)
+                {
+                    tipIcon.sprite = sprite;
+                    // 그림은 늘리지 않는다 (32px까지 그대로, 더 크면 32칸에 맞춘다)
+                    float size = Mathf.Min(32f, Mathf.Max(sprite.rect.width, sprite.rect.height));
+                    tipIcon.rectTransform.sizeDelta = new Vector2(size, size);
+                    tipIcon.rectTransform.anchoredPosition = new Vector2(Mathf.Round((36 - size) / 2f), Mathf.Round((36 - size) / 2f));
+                }
+                for (int i = tipChips.childCount - 1; i >= 0; i--) Destroy(tipChips.GetChild(i).gameObject);
+                float x = kit.GradeChip(tipChips, Vector2.zero, item) + 4f;
+                kit.TagChip(tipChips, new Vector2(x, 0), TipChipLabel(item), TipChipColor(item));
+            }
+            return PlaceTipBody(DescribeBody(item), TipFoot(tipOwner, item));
         }
 
         // ---- 고리 끌어서 돌리기 (12/8 NK) ----
@@ -1092,48 +1151,6 @@ namespace AstralKin.Inventory
                 case ConsumableEffect.Stealth: return $"{item.consumableSeconds:0.#}초 동안 투명, 이동속도 +{item.value:0.#}%";
                 default: return "";
             }
-        }
-
-        /// <summary>시너지 설명: 지금 단계와 다음 단계 효과. 가장 많이 모인 지름 줄 하나로 센다.</summary>
-        static string SynergyText(OrbitInventory orbit, int synergy)
-        {
-            int tier = orbit.SynergyTier(synergy);
-            int count = orbit.SynergyItemCount(synergy, out int line);
-            // 12/8 NK: 지름 한 줄 (line번 줄기 + 맞은편 줄기 + 핵 = 9칸)로 센다
-            string where = line >= 0 ? $"{AxisNames[line]}-{AxisNames[line + OrbitInventory.SynergyLines]} 줄에 {count}/{OrbitInventory.MaxSynergyTier}개" : "아직 없음";
-            bool synergyLocked = orbit.IsSynergyLocked(synergy);
-            string state = tier > 0 ? tier + "단" : synergyLocked ? "잠김" : "꺼짐";
-            string text = $"{SynergyNames[synergy]}  [{state} · {where}]";
-            if (synergyLocked)
-            {
-                int active = orbit.ActiveSynergy;
-                int raw = orbit.RawSynergyTier(synergy);
-                text += $"\n시너지는 하나만 켜진다. 지금 {SynergyEffects.Names[active]} 시너지가 켜져 있어서 잠겼다" + (raw > 0 ? $" (모인 개수로는 {raw}단)" : "") + ".";
-                text += $"\n{SynergyEffects.Names[active]} 시너지가 2단 아래로 내려가면 풀린다.";
-            }
-            if (tier > 0) text += $"\n지금 {tier}단: {SynergyEffects.Describe(synergy, tier)}";
-            int next = tier > 0 ? tier + 1 : OrbitInventory.MinSynergyTier;
-            if (next <= OrbitInventory.MaxSynergyTier) text += $"\n{next}단 (한 줄에 {next}개): {SynergyEffects.Describe(synergy, next)}";
-            else text += "\n한 줄 9칸을 모두 채운 최고 단계다";
-            return text;
-        }
-
-        /// <summary>줄기 설명: 줄기 일반 시너지 (12/8 NK) + 줄기 끝 스탯. 설명창이 여섯 줄 남짓이라 짧게 쓴다.</summary>
-        static string AxisText(PlayerInventory inventory, int spoke)
-        {
-            var orbit = inventory.Orbit;
-            float mul = orbit.SpokeMultiplier(spoke);
-            int count = orbit.SpokeItemCount(spoke);
-            int tier = orbit.SpokeSynergyTier(spoke);
-            string text = $"{SpokeSynergies.Names[spoke]} 줄기 시너지  [{(tier > 0 ? tier + "단" : "꺼짐")} · 핵 포함 {count}/{SpokeSynergies.MaxTier}칸]";
-            text += tier > 0 ? $"\n지금 {tier}단: {SpokeSynergies.EffectText(spoke, tier)}"
-                : "\n아이템 종류 상관없이 이 줄기(핵 포함)에 2개 이상이면 켜진다";
-            int next = tier > 0 ? tier + 1 : SpokeSynergies.MinTier;
-            if (next <= SpokeSynergies.MaxTier) text += $"\n{next}개: {SpokeSynergies.EffectText(spoke, next)}";
-            // 12/8 NK: 줄기 스탯 이름(공격 속도 등)은 화면에서 뺐다. 빙고 배율만 알려 준다
-            if (mul > 1f) text += $"\n줄기 빙고 ×{mul:0.##}";
-            if (orbit.IsSpokeLocked(spoke)) text += "\n잠긴 줄기: 고리를 돌려도 움직이지 않는다";
-            return text;
         }
 
         /// <summary>툴팁 본문 (이름·등급·시너지·수치는 머리와 아래 줄에 따로 쓴다).</summary>
