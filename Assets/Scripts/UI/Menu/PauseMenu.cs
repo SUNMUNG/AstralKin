@@ -61,7 +61,8 @@ namespace AstralKin.GameUI
         {
             MenuKit.UpdateScale(scaler);
             var kb = Keyboard.current;
-            if (kb != null && kb.escapeKey.wasPressedThisFrame)
+            // 옵션 창이 새 키를 기다리는 중이면 Esc는 그 취소에만 쓴다 (KeyBindings.Capturing)
+            if (kb != null && kb.escapeKey.wasPressedThisFrame && !KeyBindings.Capturing)
             {
                 if (AstralKin.Meta.MetaAltarView.IsOpen) { } // 도감 창이 먼저 ESC를 받아 닫힌다 (이 메뉴는 그대로)
                 else if (options != null && options.IsOpen) options.Close();

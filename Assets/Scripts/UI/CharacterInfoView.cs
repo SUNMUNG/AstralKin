@@ -69,6 +69,8 @@ namespace AstralKin.GameUI
             instance = go.AddComponent<CharacterInfoView>();
         }
 
+        Text hint;
+
         void Awake()
         {
             white = Sprite.Create(Texture2D.whiteTexture, new Rect(0, 0, 4, 4), new Vector2(0.5f, 0.5f), 4);
@@ -84,11 +86,16 @@ namespace AstralKin.GameUI
             var motor = PlayerMotor.Local;
             if (kb != null)
             {
-                if (kb.cKey.wasPressedThisFrame && motor != null) open = !open;
+                if (KeyBindings.Pressed(KeyBindings.GameAction.CharacterInfo) && motor != null) open = !open;
                 else if (open && kb.escapeKey.wasPressedThisFrame) open = false;
             }
             if (motor == null) open = false;
-            if (window.activeSelf != open) window.SetActive(open);
+            if (window.activeSelf != open)
+            {
+                window.SetActive(open);
+                // 12/9: 열 때마다 지금 키로 안내 글을 쓴다 (옵션에서 바꿀 수 있다)
+                if (open && hint != null) hint.text = $"[{KeyBindings.ShortName(KeyBindings.GameAction.CharacterInfo)}] 닫기";
+            }
             if (!open) return;
 
             if (pixelCamera == null) pixelCamera = FindAnyObjectByType<PixelPerfectCamera>();
@@ -242,7 +249,7 @@ namespace AstralKin.GameUI
             var title = Label(root, "Title", new Vector2(x, top - 12), new Vector2(WinW - 36, 12), TextAnchor.MiddleLeft, UiFont.Body, true);
             title.text = goldWindow ? "" : "캐릭터 정보"; // 금빛 창은 리본이 제목
             title.color = Gold;
-            var hint = Label(root, "Hint", new Vector2(x, top - 12), new Vector2(WinW - 36, 12), TextAnchor.MiddleRight, UiFont.Small);
+            hint = Label(root, "Hint", new Vector2(x, top - 12), new Vector2(WinW - 36, 12), TextAnchor.MiddleRight, UiFont.Small);
             hint.text = "[C] 닫기";
             hint.color = goldWindow ? Gold : Dim;
 

@@ -105,6 +105,10 @@ namespace AstralKin.GameUI
             public Image Icon;
             public Image UltBar;
             public Text Value;
+            // 키 배지 (12/9: 옵션에서 키를 바꾸면 글자와 폭을 다시 맞춘다)
+            public Image BadgeFrame, Badge;
+            public Text Key;
+            public KeyBindings.GameAction Action;
         }
 
         class AllyCard
@@ -192,6 +196,11 @@ namespace AstralKin.GameUI
             qSlot = SkillSlot(mine, "Q", new Vector2(RefWidth - 118, 10), false);
             eSlot = SkillSlot(mine, "E", new Vector2(RefWidth - 80, 10), false);
             rSlot = SkillSlot(mine, "R", new Vector2(RefWidth - 42, 10), true);
+            qSlot.Action = KeyBindings.GameAction.SkillQ;
+            eSlot.Action = KeyBindings.GameAction.SkillE;
+            rSlot.Action = KeyBindings.GameAction.Ult;
+            RefreshKeyBadges();
+            KeyBindings.Changed += RefreshKeyBadges;
 
             // 아래 가운데: 보스 체력 (보스가 있을 때만)
             var boss = NewRect("Boss", root);
@@ -357,6 +366,7 @@ namespace AstralKin.GameUI
 
         void OnDestroy()
         {
+            KeyBindings.Changed -= RefreshKeyBadges;
             if (hookedCombat != null) hookedCombat.StardustShort -= OnStardustShort;
         }
 
@@ -668,6 +678,20 @@ namespace AstralKin.GameUI
             return t;
         }
 
+        /// <summary>Q·E·R 칸의 키 배지를 지금 키로 다시 쓴다. "Spc"처럼 긴 글자면 배지를 오른쪽으로 넓힌다.</summary>
+        void RefreshKeyBadges()
+        {
+            foreach (var slot in new[] { qSlot, eSlot, rSlot })
+            {
+                if (slot == null || slot.Key == null) continue;
+                slot.Key.text = KeyBindings.ShortName(slot.Action);
+                float w = Mathf.Max(9f, Mathf.Ceil(slot.Key.preferredWidth) + 2f);
+                slot.Badge.rectTransform.sizeDelta = new Vector2(w, 10);
+                slot.BadgeFrame.rectTransform.sizeDelta = new Vector2(w + 2, 12);
+                slot.Key.rectTransform.sizeDelta = new Vector2(w, 12);
+            }
+        }
+
         Slot SkillSlot(RectTransform parent, string key, Vector2 pos, bool ult)
         {
             var size = new Vector2(34, 34);
@@ -691,11 +715,12 @@ namespace AstralKin.GameUI
             }
             slot.Edge = Edge(parent, key + "Edge", pos, size, Line);
             // 키 배지: 칸 왼쪽 위 모서리의 흰 상자
-            Box(parent, key + "BadgeFrame", pos + new Vector2(-2, size.y - 9), new Vector2(11, 12), Ink);
-            Box(parent, key + "Badge", pos + new Vector2(-1, size.y - 8), new Vector2(9, 10), Gold);
+            slot.BadgeFrame = Box(parent, key + "BadgeFrame", pos + new Vector2(-2, size.y - 9), new Vector2(11, 12), Ink);
+            slot.Badge = Box(parent, key + "Badge", pos + new Vector2(-1, size.y - 8), new Vector2(9, 10), Gold);
             var keyLabel = Label(parent, key + "Key", pos + new Vector2(-1, size.y - 9), new Vector2(9, 12), TextAnchor.MiddleCenter, UiFont.Small, false, false);
             keyLabel.color = Ink;
             keyLabel.text = key;
+            slot.Key = keyLabel;
             slot.Value = Label(parent, key + "Value", pos, size, TextAnchor.MiddleCenter, UiFont.Body, true);
             return slot;
         }

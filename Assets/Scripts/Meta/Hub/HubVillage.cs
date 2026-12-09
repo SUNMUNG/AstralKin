@@ -46,6 +46,7 @@ namespace AstralKin.Meta
         CanvasScaler scaler;
         Text prompt;
         RectTransform promptRoot;
+        Image promptKey;
         HubSpot promptFor;
         Text message;
         Image messageBack;
@@ -239,7 +240,7 @@ namespace AstralKin.Meta
             var root = MenuKit.MakeCanvas(go, 90, out scaler);
             // 12/8 SH 금빛 장식: [F] = 금빛 키 + 테두리 글자, 알림 = 금테 알림판 (HUD 알림과 같은 판)
             promptRoot = kit.Rect(root, "Prompt", new Vector2(0, 40), new Vector2(0, 12));
-            kit.Key(promptRoot, "Key", Vector2.zero, "F");
+            promptKey = kit.Key(promptRoot, "Key", Vector2.zero, "F");
             prompt = kit.OutlinedLabel(promptRoot, "Text", new Vector2(17, 0), new Vector2(0, 12), "", TextAnchor.MiddleLeft, MenuKit.FontSize, MenuKit.Yellow);
             promptRoot.gameObject.SetActive(false);
             messageBack = kit.Toast(root, "MessageBack", new Vector2((MenuKit.RefWidth - 200) / 2f, 56), new Vector2(200, 22));
@@ -287,13 +288,15 @@ namespace AstralKin.Meta
                 if (show != null)
                 {
                     prompt.text = show.Title;
-                    float w = 17 + MenuKit.TextWidth(prompt);
+                    // 12/9: 상호작용 키는 옵션에서 바꿀 수 있어서 보일 때마다 키 글자를 다시 쓴다
+                    float keyW = MenuKit.SetKeyText(promptKey, KeyBindings.ShortName(KeyBindings.GameAction.Interact));
+                    prompt.rectTransform.anchoredPosition = new Vector2(keyW + 4, 0);
+                    float w = keyW + 4 + MenuKit.TextWidth(prompt);
                     promptRoot.anchoredPosition = new Vector2(Mathf.Round((MenuKit.RefWidth - w) / 2f), 40);
                 }
             }
 
-            var kb = Keyboard.current;
-            if (canUse && kb != null && kb.fKey.wasPressedThisFrame) current.Use(this);
+            if (canUse && KeyBindings.Pressed(KeyBindings.GameAction.Interact)) current.Use(this);
         }
     }
 }

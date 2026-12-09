@@ -1,12 +1,14 @@
 using System;
 using System.Collections.Generic;
+using AstralKin.Player;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace AstralKin.GameUI
 {
     /// <summary>
-    /// 옵션 창: 화면 / 소리 / 게임 / 조작 키 네 칸. 바꾸면 바로 적용되고 저장된다 (GameSettings).
+    /// 옵션 창: 화면 / 소리 / 게임 / 조작 키 네 칸. 바꾸면 바로 적용되고 저장된다 (GameSettings, 조작 키는 KeyBindings).
     /// 타이틀과 일시정지 메뉴가 같은 창을 띄운다. ESC나 [닫기]로 닫는다.
     /// </summary>
     public class OptionsView
@@ -223,33 +225,122 @@ namespace AstralKin.GameUI
             label.text = Loc.T(DamageNumbersName());
         }
 
-        static readonly (string action, string key)[] Keys =
-        {
-            ("이동", "W A S D"),
-            ("조준", "마우스"),
-            ("기본 공격", "왼쪽 클릭 (누르면 연사)"),
-            ("강공격", "오른쪽 클릭 (모으기)"),
-            ("대시", "Space"),
-            ("스킬", "Q / E"),
-            ("궁극기", "R"),
-            ("소모품", "1 2 3 4"),
-            ("동료 일으키기", "F (길게)"),
-            ("인벤토리", "Tab"),
-            ("큰 지도", "M"),
-            ("메뉴", "Esc"),
-        };
+        // ---- 조작 키 (12/9 NK: 바꿀 수 있게) ----
+        // 두 칸 x 10줄 = 20개 조작. 키 칸을 누르면 '키 입력…'이 되고, 다음에 누른 키나 마우스 버튼으로 바뀐다.
+        // Esc = 취소. 다른 조작이 쓰던 키면 두 조작의 키를 맞바꾸고 아래에 알려 준다.
+
+        const float KeyTop = WinH - 80, KeyStep = 16, KeyColW = 168, KeyNameW = 82, KeyButtonW = 74, KeyButtonH = 15;
+        const int KeyRows = 10;
+        const string KeyNoteDefault = "키 칸을 누른 뒤 새 키를 누른다. Esc는 취소.";
+
+        readonly Dictionary<KeyBindings.GameAction, Button> keyButtons = new Dictionary<KeyBindings.GameAction, Button>();
+        Text keyNote;
+        RectTransform keyBlocker;
+        KeyBindings.GameAction? capturingAction;
+        int captureStartFrame;
 
         void BuildKeys(Transform p)
         {
-            // 한 칸에 12줄 (작은 글꼴 10px, 줄 간격 14). 긴 설명이 옆 칸과 겹치지 않게 한 칸으로 둔다.
-            const float top = WinH - 80;
-            const float step = 14;
-            for (int i = 0; i < Keys.Length; i++)
+            var actions = KeyBindings.All;
+            for (int i = 0; i < actions.Length; i++)
             {
-                float y = top - i * step;
-                kit.Label(p, "Action" + i, new Vector2(RowX + 10, y), new Vector2(100, 14), Keys[i].action, TextAnchor.MiddleLeft, MenuKit.SmallSize, MenuKit.DimText);
-                kit.Label(p, "Key" + i, new Vector2(RowX + 120, y), new Vector2(WinW - RowX * 2 - 130, 14), Keys[i].key, TextAnchor.MiddleLeft, MenuKit.SmallSize, MenuKit.TextColor);
+                var action = actions[i];
+                int col = i / KeyRows, row = i % KeyRows;
+                float x = RowX + col * KeyColW, y = KeyTop - row * KeyStep;
+                kit.Label(p, "Action" + i, new Vector2(x, y), new Vector2(KeyNameW, KeyButtonH), KeyBindings.ActionName(action), TextAnchor.MiddleLeft, MenuKit.SmallSize, MenuKit.LabelText);
+                var button = kit.Button(p, "Key" + i, new Vector2(x + KeyNameW + 2, y), new Vector2(KeyButtonW, KeyButtonH), "", () => BeginCapture(action));
+                // 작은 칸이라 보석을 빼고 작은 글꼴로 쓴다
+                foreach (var gem in new[] { "GemL", "GemR" })
+                {
+                    var g = button.transform.Find(gem);
+                    if (g != null) g.gameObject.SetActive(false);
+                }
+                var label = KeyButtonText(button);
+                if (label != null)
+                {
+                    label.font = UiFont.For(MenuKit.SmallSize, false);
+                    label.fontSize = MenuKit.SmallSize;
+                }
+                keyButtons[action] = button;
             }
+            // 마지막 줄: 고정 키 안내 + 기본값 버튼
+            float lastY = KeyTop - KeyRows * KeyStep - 2;
+            kit.Label(p, "Fixed", new Vector2(RowX, lastY), new Vector2(KeyColW - 4, KeyButtonH), "조준: 마우스  ·  메뉴: Esc (고정)", TextAnchor.MiddleLeft, MenuKit.SmallSize, MenuKit.DimText);
+            kit.Button(p, "ResetKeys", new Vector2(RowX + KeyColW + KeyNameW + 2 - 20, lastY), new Vector2(KeyButtonW + 20, 18), "기본값으로", ResetKeys);
+            keyNote = kit.Label(p, "KeyNote", new Vector2(RowX, lastY - 17), new Vector2(WinW - RowX * 2, 12), KeyNoteDefault, TextAnchor.MiddleCenter, MenuKit.SmallSize, MenuKit.DimText);
+
+            // 키를 기다리는 동안 창 위를 덮어서 클릭이 다른 버튼에 닿지 않게 한다 (마우스 버튼도 키로 받기 때문)
+            keyBlocker = kit.Stretch(root, "KeyCaptureBlocker");
+            var blockImg = keyBlocker.gameObject.AddComponent<Image>();
+            blockImg.color = new Color(0, 0, 0, 0);
+            blockImg.raycastTarget = true;
+            keyBlocker.gameObject.SetActive(false);
+
+            root.gameObject.AddComponent<KeyCaptureDriver>().Setup(TickCapture);
+            RefreshKeys();
+        }
+
+        static Text KeyButtonText(Button b) => b != null ? b.transform.Find("Text")?.GetComponent<Text>() : null;
+
+        void RefreshKeys()
+        {
+            foreach (var pair in keyButtons)
+            {
+                var t = KeyButtonText(pair.Value);
+                if (t != null) t.text = capturingAction == pair.Key ? Loc.T("키 입력…") : KeyBindings.Name(pair.Key);
+            }
+        }
+
+        void BeginCapture(KeyBindings.GameAction action)
+        {
+            capturingAction = action;
+            captureStartFrame = Time.frameCount;
+            KeyBindings.BeginCapture();
+            // Space·Enter가 방금 누른 버튼을 다시 누르지 않게 고른 버튼을 비운다
+            if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(null);
+            keyBlocker.gameObject.SetActive(true);
+            keyBlocker.SetAsLastSibling();
+            keyNote.text = Loc.T("새 키나 마우스 버튼을 누른다. Esc는 취소.");
+            keyNote.color = MenuKit.Yellow;
+            RefreshKeys();
+        }
+
+        void EndCapture(string note, bool highlight)
+        {
+            capturingAction = null;
+            KeyBindings.EndCapture();
+            keyNote.text = note;
+            keyNote.color = highlight ? MenuKit.Yellow : MenuKit.DimText;
+            RefreshKeys();
+        }
+
+        void TickCapture()
+        {
+            if (capturingAction == null)
+            {
+                // 마우스 버튼으로 키를 정했으면 뗄 때까지 덮개를 둔다
+                if (keyBlocker != null && keyBlocker.gameObject.activeSelf && !KeyBindings.AnyMouseHeld()) keyBlocker.gameObject.SetActive(false);
+                return;
+            }
+            if (Time.frameCount == captureStartFrame) return; // 칸을 누른 그 프레임은 건너뛴다
+            var kb = UnityEngine.InputSystem.Keyboard.current;
+            if (kb != null && kb.escapeKey.wasPressedThisFrame)
+            {
+                EndCapture(Loc.T(KeyNoteDefault), false);
+                return;
+            }
+            if (!KeyBindings.TryReadAnyPress(out var binding)) return;
+            var action = capturingAction.Value;
+            bool swapped = KeyBindings.Set(action, binding, out var other);
+            EndCapture(swapped
+                ? string.Format(Loc.T("'{0}'와(과) 키를 맞바꿨다."), Loc.T(KeyBindings.ActionName(other)))
+                : Loc.T(KeyNoteDefault), swapped);
+        }
+
+        void ResetKeys()
+        {
+            KeyBindings.ResetAll();
+            EndCapture(Loc.T("모든 키를 처음 값으로 되돌렸다."), true);
         }
     }
 }
