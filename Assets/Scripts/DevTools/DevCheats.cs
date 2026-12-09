@@ -181,7 +181,7 @@ namespace AstralKin.DevTools
 
             var room = Room.Current;
             if (run != null && run.Layout != null && room != null)
-                GUILayout.Label($"{(run.IsBlackHole ? "블랙홀" : run.Floor + "맵")} · 방 {run.LocalRoomIndex} · 가 본 방 {run.VisitedCount}/{run.Layout.Rooms.Count} · {room.CurrentState}", label);
+                GUILayout.Label($"{(run.InRestStop ? "대기방 · " : "")}{(run.IsBlackHole ? "블랙홀" : run.Floor + "맵")} · 방 {run.LocalRoomIndex} · 가 본 방 {run.VisitedCount}/{run.Layout.Rooms.Count} · {room.CurrentState}", label);
             GUILayout.EndArea();
         }
 

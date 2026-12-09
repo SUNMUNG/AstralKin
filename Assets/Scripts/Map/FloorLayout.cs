@@ -144,6 +144,20 @@ namespace AstralKin.Map
             }
         }
 
+        /// <summary>
+        /// 맵과 맵 사이의 대기방 (12/9 NK: "층을 깨고 넘어갈 때 대기방으로, 대기방에서 다음 층으로. 대기방엔 상점이 항상 있다").
+        /// 상점 방 하나뿐인 배치다. 보스 방이 없어서 BossIndex는 -1이다. floor는 방금 깬 맵 번호다 (테마도 그 맵을 따른다).
+        /// TEMP: 대기방 전용 방 그림·구성이 없어서 상점 방 프리팹을 그대로 쓴다.
+        /// </summary>
+        public static FloorLayout RestStop(int floor, int seed)
+        {
+            var room = new LayoutRoom { Index = 0, Type = NodeType.Shop, Variant = unchecked(seed ^ (floor * 7919)) & 0x7FFFFFFF };
+            return new FloorLayout(floor, seed, new List<LayoutRoom> { room }, -1);
+        }
+
+        /// <summary>대기방 배치인지 (보스 방이 없다).</summary>
+        public bool IsRestStop => BossIndex < 0;
+
         public static FloorLayout Generate(int floor, int seed)
         {
             for (int attempt = 0; attempt < 40; attempt++)
