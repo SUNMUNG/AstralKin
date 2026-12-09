@@ -51,7 +51,6 @@ namespace AstralKin.Enemies
         bool invulnerable;
         float visualScale = 1f, visualAlpha = 1f;
         Vector3 baseVisualScale = Vector3.one;
-        float spawnY = float.NaN;
 
         bool deathHandled;
         readonly List<(float time, Action action)> scheduled = new List<(float, Action)>();
@@ -75,7 +74,7 @@ namespace AstralKin.Enemies
             base.Awake();
             body.bodyType = RigidbodyType2D.Kinematic; // 밀리지 않는다. 움직이는 보스도 속도로만 움직인다.
             if (visual != null) baseVisualScale = visual.transform.localScale;
-            spawnY = transform.position.y;
+            PlaceInside(); // 보스 방 자리가 그림보다 위에 있으면 머리가 윗벽에 가리므로 처음부터 안쪽에 둔다
             battleStartAt = Time.time + 1.8f;
             idleSince = Time.time;
         }
@@ -476,7 +475,7 @@ namespace AstralKin.Enemies
                     CheckPhase();
                     AdvanceState();
                     ServerTick();
-                    if (Mobile) KeepInside();
+                    if (Mobile) PlaceInside();
                 }
                 else if (!deathHandled)
                 {
@@ -501,20 +500,20 @@ namespace AstralKin.Enemies
             }
         }
 
-        static readonly Color WindupColor = new Color(1f, 0.62f, 0.5f);  // 예고 색 #ed967d 쪽으로 달아오른다
+        static readonly Color WindupColor = new Color(1f, 0.48f, 0.36f); // 예고 색 #ed967d 쪽으로 달아오른다 (곱하는 색이라 진하게)
         static readonly Color TiredColor = new Color(0.62f, 0.64f, 0.78f); // 빈틈: 어둡고 푸르게
 
         /// <summary>몸 상태 연출 (모든 PC, TEMP: 색·크기만): 예고 = 달아오르며 살짝 커짐, 빈틈 = 어두워지며 살짝 눌림, 전환 = 번쩍임.</summary>
         void ApplyStateCue(ref Color c, ref float scale)
         {
             var s = State;
-            cueWindup = Mathf.MoveTowards(cueWindup, s == BossState.Windup ? 1f : 0f, Time.deltaTime / 0.2f);
+            cueWindup = Mathf.MoveTowards(cueWindup, s == BossState.Windup ? 1f : 0f, Time.deltaTime / 0.08f);
             cueTired = Mathf.MoveTowards(cueTired, s == BossState.Recover ? 1f : 0f, Time.deltaTime / 0.25f);
             if (cueWindup > 0f)
             {
-                float pulse = 0.45f + 0.2f * Mathf.Sin(Time.time * 28f);
+                float pulse = 0.85f + 0.15f * Mathf.Sin(Time.time * 28f); // 화면 캡처에서 거의 하얗게 보여 세게 (TEMP)
                 c = Color.Lerp(c, WindupColor, cueWindup * pulse);
-                scale *= 1f + 0.05f * cueWindup;
+                scale *= 1f + 0.07f * cueWindup;
             }
             if (cueTired > 0f)
             {
@@ -569,19 +568,49 @@ namespace AstralKin.Enemies
             return new Rect(pos.x - 10f, pos.y - 9f, 20f, 11f);
         }
 
+        bool InRoom
+        {
+            get
+            {
+                Vector2 pos = transform.position;
+                foreach (var room in Room.FloorRooms)
+                    if (room != null && room.WorldRect.Contains(pos)) return true;
+                return Room.Current != null;
+            }
+        }
+
         /// <summary>몸 그림 높이 (유닛).</summary>
         protected float BodyHeight => visual != null && visual.sprite != null ? visual.sprite.bounds.size.y * baseVisualScale.y : 2f;
 
+        /// <summary>몸 그림 반 너비 (유닛).</summary>
+        protected float BodyHalfWidth => visual != null && visual.sprite != null ? visual.sprite.bounds.extents.x * Mathf.Abs(baseVisualScale.x) : 1.5f;
+
+        /// <summary>발(자리)에서 그림 맨 위까지 높이 (유닛).</summary>
+        float HeadAbove => visual != null && visual.sprite != null ? visual.transform.localPosition.y + visual.sprite.bounds.max.y * baseVisualScale.y : 2f;
+
         /// <summary>
-        /// 움직이는 보스가 벽이나 미니맵 쪽으로 몸이 넘어가지 않게 한다. 위쪽은 몸 높이만큼 비우되,
-        /// 처음 놓인 자리(보스 방이 정한 자리)보다 낮게 누르지는 않는다.
+        /// 보스 몸 그림이 벽 안에 다 보이게 자리를 누른다: 옆은 그림 반 너비만큼 비워 문·옆벽과 겹치지 않고,
+        /// 위는 윗벽 앞면 아래로 머리가 들어오게 한다 (머리 끝 0.3유닛까지는 가려져도 된다).
         /// </summary>
         protected Vector2 ClampBody(Vector2 p)
         {
             Rect r = Area();
-            if (float.IsNaN(spawnY)) spawnY = transform.position.y;
-            float top = Mathf.Max(Mathf.Min(spawnY, r.yMax - 0.5f), r.yMax - BodyHeight * 0.9f);
-            return new Vector2(Mathf.Clamp(p.x, r.xMin + 1.2f, r.xMax - 1.2f), Mathf.Clamp(p.y, r.yMin + 0.5f, Mathf.Max(r.yMin + 0.5f, top)));
+            float side = Mathf.Max(1.2f, BodyHalfWidth * 0.85f);
+            float top = r.yMax - TopWallFace - HeadAbove + 0.3f;
+            float bottom = r.yMin + 0.5f;
+            float x = r.width > side * 2f ? Mathf.Clamp(p.x, r.xMin + side, r.xMax - side) : r.center.x;
+            float y = top > bottom ? Mathf.Clamp(p.y, bottom, top) : bottom; // 방이 너무 낮으면 바닥 쪽에 둔다
+            return new Vector2(x, y);
+        }
+
+        void PlaceInside()
+        {
+            if (!InRoom) return; // 방 밖(미리보기 등)에서는 기준이 없어 건드리지 않는다
+            Vector2 p = transform.position;
+            Vector2 c = ClampBody(p);
+            if ((c - p).sqrMagnitude < 0.0001f) return;
+            transform.position = c;
+            if (body != null) body.position = c;
         }
 
         readonly HashSet<Collider2D> ignored = new HashSet<Collider2D>();
@@ -609,15 +638,6 @@ namespace AstralKin.Enemies
 
         Collider2D[] myColliders;
         float nextIgnoreCheck;
-
-        void KeepInside()
-        {
-            Vector2 p = transform.position;
-            Vector2 c = ClampBody(p);
-            if ((c - p).sqrMagnitude < 0.0001f) return;
-            transform.position = c;
-            body.position = c;
-        }
 
         protected Vector2 RandomPoint(float margin = 1f)
         {
