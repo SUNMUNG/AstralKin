@@ -128,7 +128,7 @@ namespace AstralKin.Vfx
         public static Sprite GetStub(Sprite original)
         {
             if (original == null) return null;
-            var key = new Key { id = original.GetInstanceID(), dw = 0, dh = 0, lean = StubKey };
+            var key = new Key { src = original, dw = 0, dh = 0, lean = StubKey };
             if (baked.TryGetValue(key, out var got) && got != null) return got;
             var src = Read(original);
             if (src == null) return null;
@@ -150,7 +150,7 @@ namespace AstralKin.Vfx
             {
                 // 두 칸씩 같은 높이로 잘라 계단처럼 (한 칸씩 다르면 지저분하다)
                 int n = (x - src.x0) / 2;
-                int keep = baseRows + ((n * 7 + original.GetInstanceID()) & 0x7fffffff) % 3 - (n % 3 == 1 ? 1 : 0);
+                int keep = baseRows + ((n * 7 + original.GetHashCode()) & 0x7fffffff) % 3 - (n % 3 == 1 ? 1 : 0);
                 keep = Mathf.Clamp(keep, 2, h0);
                 for (int j = 0; j < keep; j++)
                 {

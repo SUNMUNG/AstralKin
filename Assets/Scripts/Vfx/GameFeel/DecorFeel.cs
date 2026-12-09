@@ -235,7 +235,7 @@ namespace AstralKin.Vfx
             var stub = SpriteSquash.GetStub(it.original);
             if (stub == null) { it.broken = false; it.kind = Kind.None; return; } // 그림을 못 읽으면 그대로 둔다
             int layer = it.sr.sortingLayerID, order = it.sr.sortingOrder;
-            int n = SpriteSquash.SampleColors(it.original, shardColors, ShardCount, it.original.GetInstanceID() ^ Time.frameCount);
+            int n = SpriteSquash.SampleColors(it.original, shardColors, ShardCount, it.original.GetHashCode() ^ Time.frameCount);
             Vector2 mid = it.feet + Vector2.up * (it.original.rect.height / PPU * 0.4f);
             if (n > 0) PixelParticles.Shards(mid, shardColors, n, layer, order, it.halfWidth * 0.6f);
             FeelFxArt.Play(FeelFxArt.StepDust, it.feet, layer, order + 1, Random.value < 0.5f);
