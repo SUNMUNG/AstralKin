@@ -705,6 +705,14 @@ namespace AstralKin.Enemies
             return grid == null || EnemyNav.LineClear(grid, from, TargetCenter, thickness);
         }
 
+        /// <summary>몸 가운데가 from에 있다면 노리는 플레이어가 곧게 보일지 (두께 thickness의 선).</summary>
+        protected bool TargetInSightFrom(Vector2 from, float thickness = 0.1f)
+        {
+            if (target == null) return false;
+            var grid = EnemyNav.GridAt(from);
+            return grid == null || EnemyNav.LineClear(grid, from, TargetCenter, thickness);
+        }
+
         /// <summary>디버그: 지금 따라가는 길 (Scene 창에서 몹을 고르면 보인다).</summary>
         void DrawNavGizmos()
         {
