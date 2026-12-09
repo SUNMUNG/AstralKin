@@ -128,7 +128,7 @@ namespace AstralKin.Enemies
             if (visual == null) visual = GetComponentInChildren<SpriteRenderer>();
             if (hitFlash == null) hitFlash = GetComponent<HitFlash>();
             if (hitFlash != null) hitFlash.WhiteOnHit = true; // 적은 흰 실루엣으로 번쩍 (ScreenJuice 1번)
-            if (TryGetComponent<CircleCollider2D>(out var bodyCollider)) bodyCollider.radius = config.bodyRadius;
+            if (TryGetComponent<CircleCollider2D>(out bodyCollider)) bodyCollider.radius = config.bodyRadius;
             maxHealth = config.maxHealth;
             health = maxHealth;
             nextAscPattern = Time.time + 2f;
@@ -604,29 +604,120 @@ namespace AstralKin.Enemies
 
         // ---- 길찾기 (NK 12/9: 벽이 사이에 있으면 몹이 오지 못했다. 몹 전용, 보스는 쓰지 않는다) ----
 
+        // 12/9 2차 (NK "아직도 벽에 비빈다"): 몸 충돌체는 발밑(transform)이 아니라 위로 0.25~0.55 올라가 있다 (프리팹의 CircleCollider2D offset).
+        // 1차는 발밑 기준으로 길을 찾아서, 실제 몸은 장애물 아래쪽 모서리를 긁고 비볐다. 이제 몸 충돌체 가운데·실제 반지름으로 길을 찾는다.
+
         EnemyNav.Agent nav;
+        CircleCollider2D bodyCollider;
+        Transform targetBodyOf;
+        Collider2D targetBody;
+
+        /// <summary>몸 충돌체 가운데 (월드). 충돌체가 없으면 발밑.</summary>
+        protected Vector2 BodyCenter => bodyCollider != null ? (Vector2)transform.TransformPoint(bodyCollider.offset) : (Vector2)transform.position;
+
+        /// <summary>길찾기에 쓰는 몸 반지름: 충돌체 실제 반지름(크기 배율 포함)에 벽과 살짝 띄울 여유를 더한다.</summary>
+        float NavRadius
+        {
+            get
+            {
+                float r = config.bodyRadius;
+                if (bodyCollider != null)
+                {
+                    Vector3 s = transform.lossyScale;
+                    r = bodyCollider.radius * Mathf.Max(Mathf.Abs(s.x), Mathf.Abs(s.y));
+                }
+                return EnemyNav.AgentRadius(r + EnemyNav.Skin);
+            }
+        }
+
+        /// <summary>노리는 플레이어의 몸 충돌체 가운데 (없으면 발밑).</summary>
+        protected Vector2 TargetCenter
+        {
+            get
+            {
+                if (target == null) return BodyCenter;
+                if (targetBodyOf != target)
+                {
+                    targetBodyOf = target;
+                    targetBody = null;
+                    foreach (var c in target.GetComponents<Collider2D>())
+                        if (!c.isTrigger) { targetBody = c; break; }
+                }
+                return targetBody != null && targetBody.enabled ? (Vector2)targetBody.bounds.center : (Vector2)target.position;
+            }
+        }
 
         /// <summary>
         /// 방장·혼자일 때: 노리는 플레이어 쪽으로 걸어갈 방향 (길이 1). 곧게 갈 수 있으면 곧장, 벽·장애물이 막으면 돌아가는 길로.
         /// </summary>
-        protected Vector2 ChaseDirection() => target != null ? PathDirectionTo(target.position) : Vector2.zero;
+        protected Vector2 ChaseDirection() => target != null ? NavDirection(TargetCenter) : Vector2.zero;
 
-        /// <summary>방장·혼자일 때: goal 쪽으로 걸어갈 방향 (길이 1). 벽·장애물이 막으면 돌아가는 길로.</summary>
-        protected Vector2 PathDirectionTo(Vector2 goal)
+        /// <summary>
+        /// 방장·혼자일 때: 발밑 기준 goal 쪽으로 걸어갈 방향 (길이 1). 벽·장애물이 막으면 돌아가는 길로.
+        /// goal은 발밑 좌표로 받아서 몸 가운데 기준으로 옮겨 찾는다.
+        /// </summary>
+        protected Vector2 PathDirectionTo(Vector2 goal) => NavDirection(goal + (BodyCenter - (Vector2)transform.position));
+
+        Vector2 NavDirection(Vector2 bodyGoal)
         {
             nav ??= new EnemyNav.Agent();
-            return nav.DirectionTo(transform.position, goal, EnemyNav.AgentRadius(config.bodyRadius));
+            return nav.DirectionTo(BodyCenter, bodyGoal, NavRadius);
         }
 
         /// <summary>
-        /// 노리는 플레이어까지 벽·장애물 없이 곧게 보이는지 (두께 thickness의 선). 벽 너머로 공격을 시작하지 않는 데 쓴다.
+        /// 방장·혼자일 때: 가고 싶은 방향 desired로 조금 가 봤을 때 벽에 부딪히면, 가까운 각도 중 벽에 안 부딪히는 쪽으로 바꾼다.
+        /// 다 막혔으면 0. 뒤로 물러나기(원거리 몹)처럼 길찾기를 쓰지 않는 움직임이 벽에 비비지 않게 한다.
+        /// </summary>
+        protected Vector2 SteerClear(Vector2 desired, float probe = 0.6f)
+        {
+            if (desired.sqrMagnitude < 0.0001f) return Vector2.zero;
+            Vector2 from = BodyCenter;
+            var grid = EnemyNav.GridAt(from);
+            if (grid == null) return desired.normalized;
+            Vector2 d = desired.normalized;
+            float r = NavRadius;
+            if (EnemyNav.LineClear(grid, from, from + d * probe, r)) return d;
+            foreach (float a in SteerAngles)
+            {
+                Vector2 t = Rotate(d, a);
+                if (EnemyNav.LineClear(grid, from, from + t * probe, r)) return t;
+            }
+            return Vector2.zero;
+        }
+
+        static readonly float[] SteerAngles = { 30f, -30f, 60f, -60f, 90f, -90f };
+
+        static Vector2 Rotate(Vector2 v, float degrees)
+        {
+            float rad = degrees * Mathf.Deg2Rad, c = Mathf.Cos(rad), s = Mathf.Sin(rad);
+            return new Vector2(v.x * c - v.y * s, v.x * s + v.y * c);
+        }
+
+        /// <summary>
+        /// 노리는 플레이어까지 벽·장애물 없이 곧게 보이는지 (두께 thickness의 선, 몸 가운데끼리). 벽 너머로 공격을 시작하지 않는 데 쓴다.
         /// 방 밖이라 칸 지도가 없으면 보인다고 본다 (예전 그대로).
         /// </summary>
         protected bool TargetInSight(float thickness = 0.1f)
         {
             if (target == null) return false;
-            var grid = EnemyNav.GridAt(transform.position);
-            return grid == null || EnemyNav.LineClear(grid, transform.position, target.position, thickness);
+            Vector2 from = BodyCenter;
+            var grid = EnemyNav.GridAt(from);
+            return grid == null || EnemyNav.LineClear(grid, from, TargetCenter, thickness);
+        }
+
+        /// <summary>디버그: 지금 따라가는 길 (Scene 창에서 몹을 고르면 보인다).</summary>
+        void DrawNavGizmos()
+        {
+            if (nav == null) return;
+            Gizmos.color = new Color(0.3f, 1f, 0.9f, 0.9f);
+            Vector2 prev = BodyCenter;
+            foreach (var p in nav.Path)
+            {
+                Gizmos.DrawLine(prev, p);
+                Gizmos.DrawWireSphere(p, 0.08f);
+                prev = p;
+            }
+            Gizmos.DrawWireSphere(BodyCenter, NavRadius);
         }
 
         /// <summary>이 PC에서 조종하는 플레이어의 체력 (없으면 null). 적의 공격은 맞는 사람 PC에서 판정한다.</summary>
@@ -641,6 +732,7 @@ namespace AstralKin.Enemies
             if (config == null) return;
             Gizmos.color = new Color(1f, 0.4f, 0.3f, 0.8f);
             Gizmos.DrawWireSphere(transform.position, config.attackRange);
+            DrawNavGizmos();
         }
     }
 }

@@ -23,6 +23,8 @@ namespace AstralKin.Enemies
         const float RebuildInterval = 2f;
         /// <summary>A*가 한 번에 살펴보는 칸 수 상한 (넘으면 지금까지 찾은 가장 가까운 곳까지 간다).</summary>
         const int MaxExpand = 8000;
+        /// <summary>길을 찾을 때 몸 반지름에 더하는 여유 (유닛). 칸 가운데 사이를 지날 때 모서리를 긁지 않게.</summary>
+        public const float Skin = 0.06f;
         /// <summary>벽 속이 아니라고 보는 최소 거리 (유닛).</summary>
         const float MinGap = 0.05f;
 
@@ -41,6 +43,17 @@ namespace AstralKin.Enemies
             public Vector2 CenterOf(int x, int y) => Origin + new Vector2((x + 0.5f) * CellSize, (y + 0.5f) * CellSize);
             public float ClearAt(int x, int y) => InBounds(x, y) ? Clear[y * W + x] : 0f;
             public bool Walkable(int x, int y, float radius) => ClearAt(x, y) >= radius;
+
+            /// <summary>
+            /// 점 p에서 벽까지 거리의 안전한 아래값: 칸 가운데 값에서 p가 칸 가운데에서 떨어진 만큼 뺀다.
+            /// (칸 가운데 값만 보면 칸 안의 다른 점은 최대 칸 대각선 절반만큼 벽에 더 가까울 수 있어서 모서리를 긁었다.)
+            /// </summary>
+            public float ClearAtPoint(Vector2 p)
+            {
+                var c = CellOf(p);
+                if (!InBounds(c.x, c.y)) return 0f;
+                return Mathf.Max(0f, Clear[c.y * W + c.x] - (p - CenterOf(c.x, c.y)).magnitude);
+            }
         }
 
         static readonly Dictionary<Room, NavGrid> grids = new Dictionary<Room, NavGrid>();
@@ -161,15 +174,18 @@ namespace AstralKin.Enemies
             Vector2 d = to - from;
             float len = d.magnitude;
             int steps = Mathf.Max(1, Mathf.CeilToInt(len / (CellSize * 0.5f)));
+            // 양 끝 가까이(몸 반지름 안)는 그 끝점만큼은 벽에 붙어 있어도 된다: 몹이 밀려 벽에 붙었거나, 플레이어가 벽에 붙어 서 있을 때.
+            // 끝점보다 벽에 더 가까워지는 선은 안 된다 (예전에는 끝 근처를 다 봐줘서 플레이어 옆 모서리를 긁으며 비볐다).
+            float needFrom = Mathf.Min(radius, Mathf.Max(MinGap, g.ClearAtPoint(from) - 0.01f));
+            float needTo = Mathf.Min(radius, Mathf.Max(MinGap, g.ClearAtPoint(to) - 0.01f));
             for (int i = 1; i <= steps; i++)
             {
                 float t = i / (float)steps;
                 Vector2 p = from + d * t;
-                var c = g.CellOf(p);
-                // 양 끝 가까이(몸 반지름 안)는 벽에 붙어 있어도 된다: 몹이 밀려 벽에 붙었거나, 플레이어가 벽에 붙어 서 있을 때.
-                // 그래도 벽 속(거리 0)은 지나갈 수 없다. 방 밖 칸도 막힌 것으로 본다.
-                bool nearEnd = len * Mathf.Min(t, 1f - t) < radius;
-                if (!g.Walkable(c.x, c.y, nearEnd ? MinGap : radius)) return false;
+                float need = radius;
+                if (len * t < radius) need = Mathf.Min(need, needFrom);
+                if (len * (1f - t) < radius) need = Mathf.Min(need, needTo);
+                if (g.ClearAtPoint(p) < need) return false;
             }
             return true;
         }
@@ -331,6 +347,9 @@ namespace AstralKin.Enemies
             Vector2 pathGoal;
             float repathAt;
             NavGrid pathGrid;
+
+            /// <summary>지금 따라가는 길 (디버그 표시용). 곧장 갈 때는 비어 있다.</summary>
+            public IReadOnlyList<Vector2> Path => path;
 
             /// <summary>
             /// pos에 있는 반지름 radius의 몸이 goal 쪽으로 가려면 어느 방향으로 움직여야 하는지 (길이 1, 또는 0).

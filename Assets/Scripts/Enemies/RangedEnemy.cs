@@ -32,7 +32,7 @@ namespace AstralKin.Enemies
             bool inSight = TargetInSight(0.15f);
             Vector2 move = Vector2.zero;
             if (!inSight) move = ChaseDirection();
-            else if (dist < config.keepDistance - config.distanceSlack) move = -dir;
+            else if (dist < config.keepDistance - config.distanceSlack) move = SteerClear(-dir); // 뒤에 벽이 있으면 옆으로 비켜 물러난다
             else if (dist > config.keepDistance + config.distanceSlack) move = ChaseDirection();
             body.linearVelocity = move * (config.moveSpeed * AstralKin.Shared.RunModifiers.EnemyMoveSpeedMultiplier);
 
