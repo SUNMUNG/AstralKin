@@ -60,6 +60,7 @@ namespace AstralKin.Enemies
             SetBossTint(Color.white); // 핵이 드러남 (가려진 동안은 몸이 어둡다, TEMP)
             if (IsSpawned) RingsRpc(pts, ringRadius, ringWarn, ringActive);
             else ShowRings(pts, ringRadius, ringWarn, ringActive);
+            PatternFx("warden_ring", pts, ringWarn);
             Debug.Log($"[Boss] {DisplayName} 고리 {pts.Length}개 내림, 핵 노출");
             return ringWarn + 0.3f;
         }

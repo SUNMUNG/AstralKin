@@ -61,12 +61,33 @@ namespace AstralKin.Enemies
                     else
                     {
                         Lines(pos, new[] { AngleOf(dir) }, fireLength * Range, fireWidth * Range, 0.7f, 0.15f, slashDamage);
-                        After(0.85f, () => Lines(pos, new[] { AngleOf(dir) }, fireLength * Range, fireWidth * Range, 0f, 3f, fireTick, 0.5f));
+                        var spots = FireSpots(pos, dir, fireLength * Range);
+                        PatternFx("knight_flame", spots, 0.7f); // 줄 판정을 따라 불기둥이 솟는다 (몸을 가리지 않게 발밑 조금 앞부터)
+                        After(0.85f, () =>
+                        {
+                            Lines(pos, new[] { AngleOf(dir) }, fireLength * Range, fireWidth * Range, 0f, 3f, fireTick, 0.5f);
+                            PatternFx("knight_fireloop", spots, 0f, 3f);
+                        });
                     }
                 });
             }
             After(3 * 0.65f + 0.5f, () => busy = false);
             return 3 * 0.65f + 0.5f;
+        }
+
+        /// <summary>불길 줄 위에 이펙트를 놓을 자리 (0.8칸마다, 방 안쪽까지).</summary>
+        Vector2[] FireSpots(Vector2 from, Vector2 dir, float length)
+        {
+            Rect r = Area();
+            r.yMax -= TopWallFace;
+            var list = new System.Collections.Generic.List<Vector2>();
+            for (float d = 0.9f; d <= length; d += 0.8f)
+            {
+                Vector2 p = from + dir * d;
+                if (!r.Contains(p)) break;
+                list.Add(p);
+            }
+            return list.ToArray();
         }
 
         float Guard()

@@ -102,7 +102,9 @@ namespace AstralKin.Enemies
         {
             var pts = PlayerPositions();
             for (int i = 0; i < rainDrops + (Enraged ? 4 : 0); i++) pts.Add(RandomPoint(0.8f));
-            Circles(pts.ToArray(), rainRadius, 1.0f, 0.2f, rainDamage);
+            var drops = pts.ToArray();
+            Circles(drops, rainRadius, 1.0f, 0.2f, rainDamage);
+            PatternFx("whale_drop", drops, 1.0f);
             return 1.2f;
         }
 

@@ -116,6 +116,7 @@ namespace AstralKin.Enemies
             Vector2 me = transform.position;
             if (IsSpawned) RoarRpc(me, roarWarn, roarDamage);
             else ShowRoar(me, roarWarn, roarDamage);
+            PatternFx("beast_roar", HitPoint, roarWarn);
             After(roarWarn + 0.4f, () => { roarAt = 0f; chargeStart = Time.time; });
             Debug.Log($"[Boss] {DisplayName} 울부짖기 예고");
             return roarWarn + 0.4f;

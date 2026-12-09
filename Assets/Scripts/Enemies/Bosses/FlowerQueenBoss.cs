@@ -70,6 +70,7 @@ namespace AstralKin.Enemies
             var arr = points.ToArray();
             Circles(arr, pollenRadius, 0.8f, pollenTime, pollenTickDamage, 1f, true);
             SlowZones(arr, pollenRadius, pollenTime + 0.8f, 0.55f, false, new Color(0.95f, 0.84f, 0.41f, 0.18f));
+            PatternFx("queen_pollen", arr, 0f, pollenTime + 0.8f);
             return 1.0f; // 장판은 남지만 보스는 다음으로 넘어간다
         }
 

@@ -83,6 +83,7 @@ namespace AstralKin.Enemies
             for (int i = 0; i < starPoints; i++)
                 pts[i] = ClampToArea(c + Dir(rot + 360f * i / starPoints + Random.Range(-15f, 15f)) * Random.Range(1.8f, 3.6f));
             Circles(pts, 0.7f, 1.2f, 0.2f, starDamage);
+            PatternFx("obs_star", pts, 1.2f);
             for (int i = 0; i < starPoints - 1; i++) Line(pts[i], pts[i + 1], 0.5f, 1.2f + i * 0.12f, 0.2f, starDamage * 0.8f);
             After(1.4f, () => { foreach (var p in pts) Ring(p, 4, Random.Range(0f, 90f), 0.6f, 0.7f); });
             return 1.6f;

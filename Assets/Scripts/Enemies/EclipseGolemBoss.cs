@@ -77,6 +77,7 @@ namespace AstralKin.Enemies
         {
             Vector2 at = TargetPos;
             Circle(at, slamRadius, slamWarn, 0.2f, slamDamage);
+            PatternFx("golem_slam", at, slamWarn);
             After(slamWarn, () => Ring(at, slamBullets, Random.Range(0f, 360f)));
             return slamWarn + 0.3f;
         }

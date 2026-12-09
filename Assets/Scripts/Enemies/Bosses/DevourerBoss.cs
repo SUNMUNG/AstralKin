@@ -82,6 +82,7 @@ namespace AstralKin.Enemies
             Vector2 mouth = HitPoint;
             if (IsSpawned) InhaleRpc(mouth, inhaleTime, pullSpeed);
             else ShowInhale(mouth, inhaleTime, pullSpeed);
+            PatternFx("devourer_inhale", mouth, 0f, inhaleTime); // 먼지가 입 둘레 모든 쪽에서 빨려 든다
             After(inhaleTime, () =>
             {
                 SetMouth(false);
