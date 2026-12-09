@@ -18,7 +18,7 @@ namespace AstralKin.Vfx
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
             var f = go.AddComponent<VfxFlipbook>();
-            f.sr = go.AddComponent<SpriteRenderer>();
+            f.sr = AstralKin.Vfx.FxGlow.Apply(go.AddComponent<SpriteRenderer>());
             go.SetActive(false);
             return f;
         }

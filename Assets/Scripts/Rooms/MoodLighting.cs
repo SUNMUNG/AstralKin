@@ -32,6 +32,17 @@ namespace AstralKin.Rooms
         const float PlayerLightRadius = 4.7f;
         /// <summary>빛이 아주 천천히 숨쉬는 폭 (±5%).</summary>
         const float Breath = 0.05f;
+        /// <summary>잠깐 번쩍이는 빛(타격 빛 등)을 동시에 몇 개까지 둘지. 넘치면 가장 오래된 것을 지운다.</summary>
+        public const int MaxFlashes = 4;
+
+        struct FlashLight
+        {
+            public Vector2 at;
+            public Vector3 color;
+            public float radius, start, duration;
+        }
+
+        static readonly List<FlashLight> flashes = new List<FlashLight>();
 
         static readonly int AmbientId = Shader.PropertyToID("_Ambient");
         static readonly int EmisLoId = Shader.PropertyToID("_EmisLo");
@@ -68,6 +79,7 @@ namespace AstralKin.Rooms
             runner = null;
             Cap = DefaultCap;
             AddGlow = 0f;
+            flashes.Clear();
             MoodLight.Active.Clear();
             Shader.SetGlobalFloat(StrengthId, 0f);
             Shader.SetGlobalFloat(CountId, 0f);
@@ -112,6 +124,17 @@ namespace AstralKin.Rooms
             l.color = new Vector3(light.r * tint.r, light.g * tint.g, light.b * tint.b) * light.a;
             l.radius = radius;
             return l;
+        }
+
+        /// <summary>
+        /// at에 잠깐 번쩍이는 빛을 둔다 (SH 12/9 "화면 생동감" 3번 타격 빛). color = sRGB 배수(바탕 밝기에 더해진다), duration초 동안 줄어든다.
+        /// 맵 바닥·벽·소품(MoodLit)만 밝아지고 캐릭터·적은 원래 밝기 그대로다. 각자 화면에서만 보인다.
+        /// </summary>
+        public static void Flash(Vector2 at, Vector3 color, float radius, float duration)
+        {
+            if (Strength <= 0f || radius <= 0f || duration <= 0f) return;
+            if (flashes.Count >= MaxFlashes) flashes.RemoveAt(0);
+            flashes.Add(new FlashLight { at = at, color = color, radius = radius, start = Time.time, duration = duration });
         }
 
         static void EnsureRunner()
@@ -171,8 +194,23 @@ namespace AstralKin.Rooms
                     count++;
                 }
 
-                // 화면에 걸치는 소품 빛 중 화면 가운데에 가까운 것부터
+                // 잠깐 번쩍이는 빛 (타격 빛): 플레이어 빛 다음, 소품 빛보다 먼저 (항상 들어간다)
                 float time = Time.time;
+                for (int i = flashes.Count - 1; i >= 0; i--)
+                {
+                    var f = flashes[i];
+                    float k = 1f - (time - f.start) / f.duration;
+                    if (k <= 0f) { flashes.RemoveAt(i); continue; }
+                    if (count >= MaxLights) continue;
+                    if (Mathf.Abs(f.at.x - c.x) > halfW + f.radius || Mathf.Abs(f.at.y - c.y) > halfH + f.radius) continue;
+                    k *= k; // 처음에 세고 빨리 줄어든다
+                    pos[count] = new Vector4(f.at.x, f.at.y, 0.6f, 1f / f.radius);
+                    col[count] = new Vector4(f.color.x * k, f.color.y * k, f.color.z * k, 1f);
+                    score[count] = float.NegativeInfinity;
+                    count++;
+                }
+
+                // 화면에 걸치는 소품 빛 중 화면 가운데에 가까운 것부터
                 var lights = MoodLight.Active;
                 for (int i = 0; i < lights.Count; i++)
                 {

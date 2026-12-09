@@ -7,6 +7,7 @@
 // - 빛 계산은 그림 픽셀 단위로 맞춰서, 화면을 키워도 도트 한 칸 안에서 밝기가 번지지 않는다.
 // - _AKMoodAdd(마을 전용, 던전은 0): 빛 색을 조금 더해서 어두운 바닥 위에도 빛 웅덩이 색이 보이게 한다.
 // - 눈부심 막기: 밝기 합은 _AKMoodCap(1.28배)에서 자르고, 원래 밝은 픽셀(수정, 용암, 등불)은 어두워지지 않되 1.1배까지만, 어떤 픽셀도 흰색으로 날아가지 않게 한다.
+// - _AKMoodGlow(12/9 "화면 생동감" 2번, PostFx가 넣는다): 스스로 빛나는 픽셀만 1보다 밝게(HDR) 내서 블룸이 거기에만 걸리게 한다. 0이면 예전과 같다.
 // 식과 값은 12/8에 SH가 확인한 '중간 세기' 목업과 같다. 배수는 모두 sRGB 기준 (Linear로 바꿔 곱한다).
 Shader "AstralKin/Rooms/MoodLit"
 {
@@ -84,6 +85,7 @@ Shader "AstralKin/Rooms/MoodLit"
             float _AKMoodStrength;          // 0 끔 ~ 1 켬
             float _AKMoodCap;
             float _AKMoodAdd;               // 빛 둘레에 색을 '더하는' 양 (0 = 곱하기만. 마을처럼 분위기 있게 깔 때만 켠다)
+            float _AKMoodGlow;              // 스스로 빛나는 픽셀을 1보다 밝게 내는 양 (블룸용, 0 = 끔)
 
             Varyings vert(Attributes v)
             {
@@ -172,6 +174,8 @@ Shader "AstralKin/Rooms/MoodLit"
                 }
                 else
                     c.rgb *= pow(max(L, 0.0001), 2.2); // sRGB 배수를 Linear 색에 곱하기
+                // 블룸용: 스스로 빛나는 픽셀만 HDR로 (화면에는 거의 같고, 블룸 기준 1을 넘는 만큼만 번진다)
+                c.rgb *= 1.0 + max(_AKMoodGlow, 0.0) * e * strength;
                 return c;
             }
             ENDHLSL
