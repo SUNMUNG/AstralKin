@@ -59,6 +59,7 @@ namespace AstralKin.Meta
             BuildUi();
             gameObject.AddComponent<HubVillagers>(); // 길을 걷는 마을 주민 (꾸밈)
             gameObject.AddComponent<HubMoodLighting>(); // 밤 조명 (등불·모닥불·창문 빛, 소품 그림자)
+            gameObject.AddComponent<HubWalls>(); // 12/9 NK: 가장자리·물을 못 지나가게 막는 벽 (막힌 칸 타일이 충돌을 못 만들어서)
         }
 
         void OnEnable()
