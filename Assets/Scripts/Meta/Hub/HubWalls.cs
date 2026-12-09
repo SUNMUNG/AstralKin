@@ -41,7 +41,7 @@ namespace AstralKin.Meta
         /// <summary>마을 씬의 막힌 칸 타일맵: TilemapCollider2D가 붙은 타일맵 (HubVillageBuilder의 "Blocking (물·가장자리)").</summary>
         Tilemap FindBlocking()
         {
-            foreach (var tc in FindObjectsByType<TilemapCollider2D>(FindObjectsSortMode.None))
+            foreach (var tc in FindObjectsByType<TilemapCollider2D>())
                 if (tc.gameObject.scene == gameObject.scene && tc.TryGetComponent<Tilemap>(out var map)) return map;
             return null;
         }
