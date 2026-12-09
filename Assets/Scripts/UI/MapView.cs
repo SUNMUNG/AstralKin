@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using AstralKin.Map;
+using AstralKin.Player;
 using AstralKin.Rooms;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -264,8 +265,7 @@ namespace AstralKin.GameUI
 
         void UpdateMaps(RunDirector run)
         {
-            var kb = Keyboard.current;
-            bool big = kb != null && kb.mKey.isPressed;
+            bool big = KeyBindings.Held(KeyBindings.GameAction.Map);
             miniPanel.gameObject.SetActive(!big);
             miniFrame.SetActive(!big);
             bigPanel.gameObject.SetActive(big);

@@ -301,7 +301,7 @@ namespace AstralKin.Inventory
             var kb = Keyboard.current;
             if (kb != null && inventory != null)
             {
-                if (kb.iKey.wasPressedThisFrame || kb.tabKey.wasPressedThisFrame) SetOpen(!open);
+                if (KeyBindings.Pressed(KeyBindings.GameAction.Inventory)) SetOpen(!open);
                 else if (open && kb.escapeKey.wasPressedThisFrame) SetOpen(false);
             }
             if (open && inventory != null) WheelRotate();

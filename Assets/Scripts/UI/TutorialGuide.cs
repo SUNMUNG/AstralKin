@@ -3,6 +3,7 @@ using AstralKin.Player;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
+using A = AstralKin.Player.KeyBindings.GameAction;
 
 namespace AstralKin.GameUI
 {
@@ -19,7 +20,7 @@ namespace AstralKin.GameUI
 
         struct Step
         {
-            public string[] Keys;
+            public KeyBindings.GameAction[] Actions;
             public string Label;
             public bool Done;
             public RectTransform Plate;
@@ -51,30 +52,50 @@ namespace AstralKin.GameUI
         {
             kit = new MenuKit();
             root = MenuKit.MakeCanvas(gameObject, 90, out scaler);
+            // 12/9: 키 글자는 옵션에서 바꾼 키(KeyBindings)로 쓴다. 키를 바꾸면 판을 다시 만든다.
             steps = new[]
             {
-                new Step { Keys = new[] { "W", "A", "S", "D" }, Label = "이동" },
-                new Step { Keys = new[] { "Space" }, Label = "구르기" },
-                new Step { Keys = new[] { "좌클릭" }, Label = "기본 공격" },
-                new Step { Keys = new[] { "우클릭" }, Label = "강공격 (누르고 있기)" },
-                new Step { Keys = new[] { "Q" }, Label = "스킬" },
-                new Step { Keys = new[] { "E" }, Label = "스킬" },
-                new Step { Keys = new[] { "R" }, Label = "궁극기" },
-                new Step { Keys = new[] { "I" }, Label = "궤도 인벤토리" },
-                new Step { Keys = new[] { "M" }, Label = "지도" },
+                new Step { Actions = new[] { A.MoveUp, A.MoveLeft, A.MoveDown, A.MoveRight }, Label = "이동" },
+                new Step { Actions = new[] { A.Dash }, Label = "구르기" },
+                new Step { Actions = new[] { A.Attack }, Label = "기본 공격" },
+                new Step { Actions = new[] { A.Heavy }, Label = "강공격 (누르고 있기)" },
+                new Step { Actions = new[] { A.SkillQ }, Label = "스킬" },
+                new Step { Actions = new[] { A.SkillE }, Label = "스킬" },
+                new Step { Actions = new[] { A.Ult }, Label = "궁극기" },
+                new Step { Actions = new[] { A.Inventory }, Label = "궤도 인벤토리" },
+                new Step { Actions = new[] { A.Map }, Label = "지도" },
             };
-            for (int i = 0; i < steps.Length; i++)
-            {
-                bool left = i < 4;
-                var pos = left ? new Vector2(40, 270 - i * 26) : new Vector2(430, 270 - (i - 4) * 26);
-                steps[i].Plate = KeyPlate(root, pos, steps[i].Keys, steps[i].Label);
-            }
+            BuildPlates();
+            KeyBindings.Changed += BuildPlates;
             // 아래 가운데 할 일 판
             var plate = kit.Plate(root, "Task", new Vector2(250, 20), new Vector2(140, 40), false);
             task = kit.Label(plate.transform, "Text", new Vector2(0, 22), new Vector2(140, 12), "키를 한 번씩 눌러 보세요", TextAnchor.MiddleCenter, MenuKit.SmallSize, MenuKit.LabelText);
             progress = kit.Bar(plate.transform, "Progress", new Vector2(12, 10), new Vector2(116, 6), MenuKit.Gold, MenuKit.Yellow, MenuKit.Navy);
             MenuKit.SetBar(progress, 0f);
             root.gameObject.SetActive(false);
+        }
+
+        void OnDestroy() => KeyBindings.Changed -= BuildPlates;
+
+        /// <summary>안내판을 (다시) 만든다. 이미 눌러 본 판은 흐리게 둔다.</summary>
+        void BuildPlates()
+        {
+            if (root == null || steps == null) return;
+            for (int i = 0; i < steps.Length; i++)
+            {
+                if (steps[i].Plate != null) Destroy(steps[i].Plate.gameObject);
+                bool left = i < 4;
+                var pos = left ? new Vector2(40, 270 - i * 26) : new Vector2(430, 270 - (i - 4) * 26);
+                var keys = new string[steps[i].Actions.Length];
+                for (int k = 0; k < keys.Length; k++) keys[k] = KeyBindings.Name(steps[i].Actions[k]);
+                steps[i].Plate = KeyPlate(root, pos, keys, steps[i].Label);
+                if (steps[i].Done) Dim(steps[i].Plate);
+            }
+        }
+
+        static void Dim(RectTransform plate)
+        {
+            foreach (var g in plate.GetComponentsInChildren<Graphic>()) g.color = new Color(g.color.r, g.color.g, g.color.b, g.color.a * 0.4f);
         }
 
         /// <summary>금테 알림판 + 금빛 키들 + 노란 글.</summary>
@@ -107,22 +128,11 @@ namespace AstralKin.GameUI
             if (root.gameObject.activeSelf != show) root.gameObject.SetActive(show);
             if (!show) return;
 
-            var kb = Keyboard.current;
-            var mouse = Mouse.current;
-            if (kb != null)
+            for (int i = 0; i < steps.Length; i++)
             {
-                Mark(0, kb.wKey.wasPressedThisFrame || kb.aKey.wasPressedThisFrame || kb.sKey.wasPressedThisFrame || kb.dKey.wasPressedThisFrame);
-                Mark(1, kb.spaceKey.wasPressedThisFrame);
-                Mark(4, kb.qKey.wasPressedThisFrame);
-                Mark(5, kb.eKey.wasPressedThisFrame);
-                Mark(6, kb.rKey.wasPressedThisFrame);
-                Mark(7, kb.iKey.wasPressedThisFrame);
-                Mark(8, kb.mKey.wasPressedThisFrame);
-            }
-            if (mouse != null)
-            {
-                Mark(2, mouse.leftButton.wasPressedThisFrame);
-                Mark(3, mouse.rightButton.wasPressedThisFrame);
+                bool pressed = false;
+                foreach (var a in steps[i].Actions) pressed |= KeyBindings.Pressed(a);
+                Mark(i, pressed);
             }
 
             if (finishAt > 0f && Time.unscaledTime >= finishAt)
@@ -139,7 +149,7 @@ namespace AstralKin.GameUI
             if (!pressed || steps[i].Done) return;
             steps[i].Done = true;
             // 눌러 본 키의 판은 흐리게
-            foreach (var g in steps[i].Plate.GetComponentsInChildren<Graphic>()) g.color = new Color(g.color.r, g.color.g, g.color.b, g.color.a * 0.4f);
+            Dim(steps[i].Plate);
             int done = 0;
             foreach (var s in steps) if (s.Done) done++;
             MenuKit.SetBar(progress, done / (float)steps.Length);

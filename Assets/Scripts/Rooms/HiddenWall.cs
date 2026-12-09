@@ -106,10 +106,9 @@ namespace AstralKin.Rooms
             if (kind != ItemSeal) return;
             var player = PlayerMotor.Local;
             bool near = player != null && !player.IsDowned && Vector2.Distance(player.transform.position, transform.position) <= InteractRadius;
-            if (near && !wasNear) Notice.Show("봉인된 벽이에요. F를 눌러 보세요");
+            if (near && !wasNear) Notice.Show($"봉인된 벽이에요. {KeyBindings.Name(KeyBindings.GameAction.Interact)}를 눌러 보세요");
             wasNear = near;
-            var kb = Keyboard.current;
-            if (near && player.InputEnabled && kb != null && kb.fKey.wasPressedThisFrame) Interacted?.Invoke(this);
+            if (near && player.InputEnabled && KeyBindings.Pressed(KeyBindings.GameAction.Interact)) Interacted?.Invoke(this);
         }
     }
 }
