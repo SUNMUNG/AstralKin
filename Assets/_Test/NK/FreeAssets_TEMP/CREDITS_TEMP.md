@@ -5,8 +5,7 @@
 
 | 에셋 | 제작자 | 출처 | 라이선스 | 쓴 곳 (파일 이름) |
 |---|---|---|---|---|
-| Ninja Adventure - Asset Pack | Pixel-Boy, AAA | https://pixel-boy.itch.io/ninja-adventure-asset-pack | CC0 1.0 | 효과음 (`sfx_attack`, `heavy`, `skill`, `ult`, `dash`, `hurt`, `down`, `revive`, `item`, `evolve`, `enemy_hit`, `room_clear`, `map_clear`, `result`, `coin`), 보스 음악 (`music_boss`, 원래 이름 "17 - Fight") |
-| Sci-Fi Sounds | Kenney | https://opengameart.org/content/sci-fi-sounds (kenney.nl) | CC0 1.0 | `sfx_enemy_die` (explosionCrunch_000), `sfx_fight_start` (forceField_000) |
+| Ninja Adventure - Asset Pack | Pixel-Boy, AAA | https://pixel-boy.itch.io/ninja-adventure-asset-pack | CC0 1.0 | 보스 음악 (`music_boss`, 원래 이름 "17 - Fight") |
 | Outer Space Loop | wipics | https://opengameart.org/content/outer-space-loop | CC0 (Public Domain) | 판 진행 음악 (`music_run`) |
 
 
@@ -31,3 +30,8 @@ Kenney Interface Sounds, 85 Music Jingles, 50 RPG sound effects (CC0), yd "Obser
 
 사용자 요청으로 이 폴더의 **그림은 모두 지웠다** (2~5맵·블랙홀 몹 겉모습, 마을 땅·나무·덤불·수정·NPC·걷는 마을 사람, 상점 주인, 던전 0x72 타일, 몹 타격·처치·아이템·진화 이펙트). 그 그림을 입히던 `NKWorldSkin_TEMP.cs`, `NKFreeAssets_TEMP.cs`, SH `FreeAssets_TEMP`의 몹 겉모습 코드와 그림 가져오기 설정(`FreeAssetImport_TEMP.cs`)도 지웠다. 남은 것은 위 표의 **소리**뿐이다.
 위 "바꾼 것" 가운데 몹·타일·NPC 크기 이야기는 지운 그림에 대한 기록이다.
+
+## 12/9 NK: 무료 효과음을 PixelLab 소리로 바꿈
+
+사용자(NK) 요청으로 이 폴더의 **무료 효과음 17개를 모두 지우고** PixelLab으로 만든 효과음으로 바꿨다 (Ninja Adventure 효과음 15개, Kenney Sci-Fi Sounds 2개). 새 효과음과 출처는 `Assets/Audio/SFX/CREDITS_TEMP.md`에 있다.
+이 폴더에 남은 것은 위 표의 **배경 음악 2곡**뿐이다. `skins_TEMP.txt`에서도 `sfx` 줄을 뺐다.
