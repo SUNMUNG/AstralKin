@@ -21,10 +21,11 @@ namespace AstralKin.Vfx
 
         struct Key : IEquatable<Key>
         {
-            public int id, dw, dh, lean;
-            public bool Equals(Key o) => id == o.id && dw == o.dw && dh == o.dh && lean == o.lean;
+            public Sprite src; // Unity 6.6에서 GetInstanceID()가 컴파일 오류라 그림 자체로 구분한다
+            public int dw, dh, lean;
+            public bool Equals(Key o) => ReferenceEquals(src, o.src) && dw == o.dw && dh == o.dh && lean == o.lean;
             public override bool Equals(object o) => o is Key k && Equals(k);
-            public override int GetHashCode() => ((id * 31 + dw) * 31 + dh) * 31 + lean;
+            public override int GetHashCode() => (((src != null ? src.GetHashCode() : 0) * 31 + dw) * 31 + dh) * 31 + lean;
         }
 
         class Source
@@ -36,8 +37,8 @@ namespace AstralKin.Vfx
 
         static readonly Dictionary<Key, Sprite> baked = new Dictionary<Key, Sprite>();
         static readonly Dictionary<Sprite, Sprite> originalOf = new Dictionary<Sprite, Sprite>();
-        static readonly Dictionary<int, Source> sources = new Dictionary<int, Source>();
-        static readonly HashSet<int> failed = new HashSet<int>();
+        static readonly Dictionary<Sprite, Source> sources = new Dictionary<Sprite, Source>();
+        static readonly HashSet<Sprite> failed = new HashSet<Sprite>();
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics() => Clear();
@@ -72,7 +73,7 @@ namespace AstralKin.Vfx
         public static Sprite Get(Sprite original, int dw, int dh, int lean)
         {
             if (original == null || (dw == 0 && dh == 0 && lean == 0)) return original;
-            var key = new Key { id = original.GetInstanceID(), dw = dw, dh = dh, lean = lean };
+            var key = new Key { src = original, dw = dw, dh = dh, lean = lean };
             if (baked.TryGetValue(key, out var got) && got != null) return got;
             var src = Read(original);
             if (src == null) return original;
@@ -122,15 +123,14 @@ namespace AstralKin.Vfx
         static Source Read(Sprite sprite)
         {
             if (sprite == null) return null;
-            int id = sprite.GetInstanceID();
-            if (sources.TryGetValue(id, out var got)) return got;
-            if (failed.Contains(id)) return null;
+            if (sources.TryGetValue(sprite, out var got)) return got;
+            if (failed.Contains(sprite)) return null;
             var tex = sprite.texture;
             Rect r = sprite.rect;
             int w = Mathf.RoundToInt(r.width), h = Mathf.RoundToInt(r.height);
             if (tex == null || sprite.packed || w < 2 || h < 2 || w > MaxRect || h > MaxRect || tex.width > 4096 || tex.height > 4096)
             {
-                failed.Add(id);
+                failed.Add(sprite);
                 return null;
             }
             Color32[] px;
@@ -165,10 +165,10 @@ namespace AstralKin.Vfx
                 }
             if (src.x1 < 0)
             {
-                failed.Add(id);
+                failed.Add(sprite);
                 return null;
             }
-            sources[id] = src;
+            sources[sprite] = src;
             return src;
         }
     }
