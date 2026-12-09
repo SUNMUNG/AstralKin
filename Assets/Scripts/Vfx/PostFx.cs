@@ -44,8 +44,8 @@ namespace AstralKin.Vfx
         }
         static float dangerValue;
         static int dangerFrame = -100;
-        static readonly Color VignetteColor = new Color(0.01f, 0.01f, 0.06f), DangerColor = new Color(0.5f, 0.03f, 0.07f);
-        const float DangerVignette = 0.2f;
+        static readonly Color VignetteColor = new Color(0.01f, 0.01f, 0.06f), DangerColor = new Color(0.62f, 0.04f, 0.09f);
+        const float DangerVignette = 0.38f; // 12/10 PC 확인: 0.2는 거의 안 보였다
         /// <summary>밝기 (노출, EV). 0 = 원래 밝기. 옵션 슬라이더 50%가 0이다.</summary>
         public static float BrightnessEv = 0f;
         /// <summary>색약 보정 필터 (끔 / 적색약 / 녹색약 / 청색약).</summary>
