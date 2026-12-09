@@ -85,10 +85,13 @@ namespace AstralKin.Vfx
             var dst = new Color32[W * H];
             int left = Pad + src.x0 - (w1 - w0) / 2; // 가운데를 지키며 넓히거나 좁힌다
             int bottom = Pad + src.y0;               // 발은 제자리
+            int bx0 = W, bx1 = -1, by0 = H, by1 = -1; // 새로 칠한 몸의 범위
             for (int j = 0; j < h1; j++)
             {
                 int y = bottom + j;
                 if (y < 0 || y >= H) continue;
+                if (y < by0) by0 = y;
+                if (y > by1) by1 = y;
                 int sy = src.y0 + Mathf.Min(h0 - 1, (int)((j + 0.5f) * h0 / h1));
                 // 아래 1/3은 그대로, 가운데는 절반, 위 1/3은 전부 민다
                 int shift = lean * Mathf.Min(2, j * 3 / h1) / 2;
@@ -96,6 +99,8 @@ namespace AstralKin.Vfx
                 {
                     int x = left + i + shift;
                     if (x < 0 || x >= W) continue;
+                    if (x < bx0) bx0 = x;
+                    if (x > bx1) bx1 = x;
                     int sx = src.x0 + Mathf.Min(w0 - 1, (int)((i + 0.5f) * w0 / w1));
                     dst[y * W + x] = src.px[sy * src.w + sx];
                 }
@@ -110,13 +115,37 @@ namespace AstralKin.Vfx
             };
             tex.SetPixels32(dst);
             tex.Apply(false, true);
-            var pivot = new Vector2((original.pivot.x + Pad) / W, (original.pivot.y + Pad) / H);
-            var sprite = Sprite.Create(tex, new Rect(0, 0, W, H), pivot, original.pixelsPerUnit, 0, SpriteMeshType.FullRect);
+            // 그림 칸(rect)을 여백 전체가 아니라 "원본 메시가 덮던 범위 + 새로 칠한 몸의 범위"로 잡는다.
+            // 여백까지 덮는 칸으로 두면 메시·범위로 발밑·머리 위를 재는 코드(발 고리 PlayerVisibility.FootY, 머리 위 숫자 DamageNumbers.HeadOf,
+            // 동료 이름표 Hud)가 찌그러진 동안 몇 픽셀씩 튄다 (달리는 동안 발 고리가 10px쯤 내려갔다). 실행 중에는 OverrideGeometry가 막혀 있어 칸으로 맞춘다.
+            var rect = FitRect(original, bx0, bx1, by0, by1, W, H);
+            var pivot = new Vector2((original.pivot.x + Pad - rect.x) / rect.width, (original.pivot.y + Pad - rect.y) / rect.height);
+            var sprite = Sprite.Create(tex, rect, pivot, original.pixelsPerUnit, 0, SpriteMeshType.FullRect);
             sprite.name = original.name;
             sprite.hideFlags = HideFlags.HideAndDontSave;
             baked[key] = sprite;
             originalOf[sprite] = original;
             return sprite;
+        }
+
+        static Rect FitRect(Sprite original, int bx0, int bx1, int by0, int by1, int W, int H)
+        {
+            float x0 = W, x1 = 0f, y0 = H, y1 = 0f;
+            if (bx1 >= bx0 && by1 >= by0) { x0 = bx0; x1 = bx1 + 1; y0 = by0; y1 = by1 + 1; }
+            var ov = original.vertices; // 원본 기준점 기준, 유닛
+            float ppu = original.pixelsPerUnit;
+            for (int i = 0; i < ov.Length; i++)
+            {
+                float x = ov[i].x * ppu + original.pivot.x + Pad, y = ov[i].y * ppu + original.pivot.y + Pad;
+                if (x < x0) x0 = x;
+                if (x > x1) x1 = x;
+                if (y < y0) y0 = y;
+                if (y > y1) y1 = y;
+            }
+            int ix0 = Mathf.Clamp(Mathf.FloorToInt(x0 + 0.01f), 0, W), ix1 = Mathf.Clamp(Mathf.CeilToInt(x1 - 0.01f), 0, W);
+            int iy0 = Mathf.Clamp(Mathf.FloorToInt(y0 + 0.01f), 0, H), iy1 = Mathf.Clamp(Mathf.CeilToInt(y1 - 0.01f), 0, H);
+            if (ix1 <= ix0 || iy1 <= iy0) return new Rect(0, 0, W, H);
+            return new Rect(ix0, iy0, ix1 - ix0, iy1 - iy0);
         }
 
         // 원본 그림의 픽셀을 읽는다. 가져오기 설정이 "읽기 가능"이 아니어서 화면 밖 도화지에 한 번 그린 뒤 읽는다.

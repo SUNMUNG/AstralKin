@@ -103,6 +103,13 @@ namespace AstralKin.Vfx
         void Update()
         {
             HookRoom(Room.Current);
+            FindNew();
+        }
+
+        // Update에서도, 그리기 직전(LateUpdate)에도 찾는다. 이 Update보다 늦게 생긴 적(방의 다음 무리 등)을
+        // 다음 프레임에야 숨기면 등장 연출 전에 한 프레임 보였다가 사라졌다.
+        void FindNew()
+        {
             var alive = Enemy.Alive;
             for (int i = 0; i < alive.Count; i++)
             {
@@ -162,6 +169,7 @@ namespace AstralKin.Vfx
 
         void LateUpdate()
         {
+            FindNew();
             float now = Time.time;
             foreach (var kv in states)
             {
