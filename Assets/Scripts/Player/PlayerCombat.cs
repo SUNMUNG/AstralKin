@@ -67,7 +67,10 @@ namespace AstralKin.Player
             /// <summary>R 검기 강화 시작 (scale = 이어지는 시간 초)</summary>
             UltBuff,
             /// <summary>R 검기 강화 중 기본 공격에서 나가는 검기 (scale = 크기)</summary>
-            UltWave
+            UltWave,
+            // ---- 12/9 효과가 안 보이던 아이템 ----
+            /// <summary>아이템이 더 내는 베기 (쌍성 대검 반대쪽 베기, 쌍둥이별 펜던트 한 번 더, 홍염 성냥 늘어난 범위). 숨기는 캐릭터에서도 그린다 (scale = 크기, seed = 색 번호)</summary>
+            ItemSlash
         }
 
         /// <summary>아이템 이펙트 색 번호 (네트워크로 번호만 보낸다).</summary>
@@ -415,7 +418,7 @@ namespace AstralKin.Player
             StartCoroutine(HitAfter(hitDelay, aim, range, Cfg.attackArc, damage, Cfg.attackKnockback, Cfg.attackHitStop, GiantArea, true, false, 1f));
             // 아이템(쌍둥이별 펜던트): 확률로 한 번 더
             if (Hooks != null && Hooks.RollBasicRepeat())
-                StartCoroutine(HitAfter(hitDelay + RepeatDelay, aim, range, Cfg.attackArc, Cfg.attackDamage * GiantDamage, Cfg.attackKnockback, Cfg.attackHitStop, 0.85f * GiantArea, true));
+                StartCoroutine(HitAfter(hitDelay + RepeatDelay, aim, range, Cfg.attackArc, Cfg.attackDamage * GiantDamage, Cfg.attackKnockback, Cfg.attackHitStop, 0.85f * GiantArea, true, itemSlash: true));
             // 키워드(연성): 기본 공격이 이어진다 (R 검기 강화 중이면 이어지는 타격에도 검기가 나간다)
             for (int k = 1; k <= Echoes; k++)
                 StartCoroutine(HitAfter(hitDelay + EchoDelay * k, aim, range, Cfg.attackArc, damage * EchoDamage, Cfg.attackKnockback * 0.5f, Cfg.attackHitStop, 0.85f, true, EchoMirror, EchoDamage));
@@ -468,7 +471,7 @@ namespace AstralKin.Player
                 bool full = c >= 0.999f; // 가득 모은 강공격 (12/8 아이템: 반드시 치명타, 충격파)
                 float range = Mathf.Lerp(Cfg.attackRange, Cfg.heavyRange, c) * (1f + motor.Bonuses.HeavyRangePercent / 100f) * GiantArea;
                 float knock = Cfg.heavyKnockback * Mathf.Lerp(0.5f, 1f, c);
-                float vfx = Mathf.Lerp(1.1f, 1.6f, c) * GiantArea;
+                float vfx = Mathf.Lerp(1.1f, 1.6f, c) * (1f + motor.Bonuses.HeavyRangePercent / 100f) * GiantArea; // 아이템(홍염 성냥)으로 늘어난 범위만큼 그림도 키운다
                 motor.PlayAction(PlayerAction.Heavy, recovery, Cfg.attackMoveMultiplier);
                 moveCancelFrom = Time.time + 0.06f * GiantSlow + MoveCancelAfterHeavy_TEMP;
                 moveCancelAction = PlayerAction.Heavy;
@@ -476,7 +479,7 @@ namespace AstralKin.Player
                 // 12/8 아이템(쌍성 대검): 반대쪽도 한 번 더 벤다
                 float mirrorPercent = motor.Bonuses.HeavyMirrorPercent;
                 if (mirrorPercent > 0f)
-                    StartCoroutine(HitAfter(0.06f * GiantSlow + HeavyMirrorDelay, -aim, range, Cfg.heavyArc, dmg * mirrorPercent / 100f, knock * 0.7f, Cfg.heavyHitStop, vfx * 0.9f, false));
+                    StartCoroutine(HitAfter(0.06f * GiantSlow + HeavyMirrorDelay, -aim, range, Cfg.heavyArc, dmg * mirrorPercent / 100f, knock * 0.7f, Cfg.heavyHitStop, vfx * 0.9f, false, itemSlash: true));
                 // 키워드(연성): 강공격이 이어진다
                 for (int k = 1; k <= Echoes; k++)
                     StartCoroutine(HitAfter(0.06f + EchoDelay * 1.2f * k, aim, range, Cfg.heavyArc, dmg * EchoDamage, knock * 0.5f, Cfg.heavyHitStop, vfx * 0.85f, false, EchoMirror));
@@ -488,8 +491,10 @@ namespace AstralKin.Player
         /// basic이면 기본 공격이다 (기본 공격 검기가 있는 형태는 여기서 검기도 나간다).
         /// ultWaveMul이 0보다 크면 R 검기 강화 중일 때 검기가 하나 나간다 (검기 피해에 이 값을 곱한다).
         /// 기본 공격의 첫 타는 1, 키워드(연성)의 이어지는 타격은 이어지는 피해 비율이다. 아이템의 한 번 더에는 나가지 않는다.
+        /// itemSlash면 아이템이 더 내는 베기다 (쌍둥이별 펜던트의 한 번 더, 쌍성 대검의 반대쪽 베기).
+        /// 캐릭터 동작 그림에는 없는 베기라서, 별의 아이처럼 기본 베기 그림을 숨기는 캐릭터에서도 아이템 색 베기 그림을 보여 준다.
         /// </summary>
-        IEnumerator HitAfter(float delay, Vector2 aim, float range, float arc, float damage, float knockback, float hitStop, float vfxScale, bool basic, bool mirror = false, float ultWaveMul = 0f, bool full = false)
+        IEnumerator HitAfter(float delay, Vector2 aim, float range, float arc, float damage, float knockback, float hitStop, float vfxScale, bool basic, bool mirror = false, float ultWaveMul = 0f, bool full = false, bool itemSlash = false)
         {
             if (delay > 0f) yield return new WaitForSeconds(delay);
             if (health != null && health.IsDown) yield break;
@@ -526,11 +531,23 @@ namespace AstralKin.Player
                 RingBurstVfx.Spawn(center, size, Cfg.slashColor, 0.18f);
                 CastStarted?.Invoke(CastKind.SpinSlash, center, aim, size, 0);
             }
+            else if (itemSlash)
+            {
+                // 아이템이 더 내는 베기: 동작 그림에 없으니 숨기지 않고 아이템 색(별)으로 그린다
+                vfxScale *= Cfg.slashVfxScale;
+                SlashVfx.Spawn(center, aim, vfxScale, FxColorOf(FxColor.Star), ItemSlashLife);
+                CastStarted?.Invoke(CastKind.ItemSlash, center, aim, vfxScale, (int)FxColor.Star);
+            }
             else
             {
                 vfxScale *= Cfg.slashVfxScale;
                 if (!HideLocalSlashVfx) SlashVfx.Spawn(center, aim, vfxScale, Cfg.slashColor, 0.12f);
+                // 강공격 범위가 아이템(홍염 성냥)으로 늘었는데 기본 베기 그림을 숨기는 캐릭터(별의 아이)면, 동작 그림은 늘지 않으니 늘어난 범위를 아이템 색(태양)으로 보여 준다
+                else if (!basic && motor.Bonuses.HeavyRangePercent > 0f)
+                    SlashVfx.Spawn(center, aim, vfxScale, FxColorOf(FxColor.Sun), ItemSlashLife);
                 CastStarted?.Invoke(CastKind.Slash, center, aim, vfxScale, 0);
+                if (HideLocalSlashVfx && !basic && motor.Bonuses.HeavyRangePercent > 0f)
+                    CastStarted?.Invoke(CastKind.ItemSlash, center, aim, vfxScale, (int)FxColor.Sun);
             }
 
             if (basic) Hooks?.OnBasicAttack(center, aim);
@@ -592,6 +609,8 @@ namespace AstralKin.Player
 
         /// <summary>TEMP: 쌍성 대검의 반대쪽 베기가 나가는 늦춤 (초).</summary>
         const float HeavyMirrorDelay = 0.1f;
+        /// <summary>TEMP: 아이템 베기 그림이 남는 시간 (초). 기본 베기(0.12초)보다 조금 길게 해서 눈에 띄게 한다.</summary>
+        const float ItemSlashLife = 0.18f;
         bool forceCritNow;
         float forceCritBonus;
         readonly List<IDamageable> shockTargets = new List<IDamageable>();
@@ -1090,6 +1109,9 @@ namespace AstralKin.Player
                     break;
                 case CastKind.DashSlash:
                     SlashVfx.Spawn(position, aim, scale, F(Cfg.skillColor), 0.2f);
+                    break;
+                case CastKind.ItemSlash:
+                    SlashVfx.Spawn(position, aim, scale, F(FxColorOf((FxColor)seed)), ItemSlashLife);
                     break;
                 case CastKind.Meteors:
                     SpawnMeteors(position, seed, true);
