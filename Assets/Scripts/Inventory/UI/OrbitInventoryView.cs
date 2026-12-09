@@ -231,6 +231,7 @@ namespace AstralKin.Inventory
         static readonly Color CoreLineColor = new Color(0.57f, 0.91f, 0.98f, 0.95f);
         static readonly Color PairLineColor = new Color(0.95f, 0.63f, 0.78f, 0.95f);
         UI.Text stashHint;
+        UI.Text constellationStats; // 별자리 이음 기본 스탯 (궤도 오른쪽 아래)
         /// <summary>TEMP: 별자리 화살표 그림 (픽셀랩 16px, 위를 가리킨다. 태그 색을 곱한다). 없으면 코드 도형으로 그린다.</summary>
         Sprite arrowSprite;
         UI.Text stashTitle, messageText, stoneText, quickStoneText;
@@ -985,6 +986,19 @@ namespace AstralKin.Inventory
             if (!open) return;
 
             var orbit = inventory.Orbit;
+            if (constellationStats != null)
+            {
+                bool on = orbit.UsesConstellation;
+                constellationStats.gameObject.SetActive(on);
+                if (on)
+                {
+                    string hl = ColorUtility.ToHtmlStringRGB(Highlight);
+                    constellationStats.text = $"<color=#{hl}>별자리 이음 {orbit.ConstellationLinks}</color>\n"
+                        + $"체력 +{orbit.ConstellationHealthPercent:0.#}%\n"
+                        + $"공격력 +{orbit.ConstellationAttackPercent:0.#}%\n"
+                        + $"방어 +{orbit.ConstellationDefense:0.#}";
+                }
+            }
             if (stashHint != null)
                 stashHint.text = orbit.UsesEntryGate ? "보관함 아이템은 효과 없음.\n입구 칸(금빛)에 끌어 넣는다." : "보관함 아이템은 효과 없음.\n궤도의 빈 칸에 끌어 넣는다.";
             if (selectedStash >= inventory.Stash.Count) selectedStash = -1;
@@ -1458,6 +1472,11 @@ namespace AstralKin.Inventory
                 Vector2 lockPos = left ? pos + new Vector2(-TagSize.x * 0.5f - 12f, -6f) : pos + new Vector2(TagSize.x * 0.5f + 3f, -6f);
                 lockToggles[s] = BuildLock(parent, "LockButton" + s, lockPos, () => ClickLock(spoke));
             }
+            // 별자리 잇기 기본 스탯 (12/9 NK 시험): 궤도 오른쪽 아래 빈 구석. 별자리 잇기일 때만 보인다
+            constellationStats = Label(parent, "ConstellationStats", new Vector2(398, 16), new Vector2(70, 64), TextAnchor.LowerLeft);
+            constellationStats.horizontalOverflow = HorizontalWrapMode.Overflow;
+            constellationStats.color = MenuKit.LabelText;
+            constellationStats.gameObject.SetActive(false);
             // 특수 시너지·일반 시너지는 왼쪽 배지 기둥(BuildSynergyColumn)으로 옮겼다 (12/9 시안 B)
             // 고리별 회전 버튼 (궤도 왼쪽 아래 빈 구석, 12/9 시안 B)
             kit.Label(parent, "RotateTitle", new Vector2(132, 80), new Vector2(80, 10), "고리 돌리기", TextAnchor.MiddleLeft, MenuKit.SmallSize, MenuKit.Gold);

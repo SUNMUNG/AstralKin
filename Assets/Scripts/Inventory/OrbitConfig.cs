@@ -39,6 +39,12 @@ namespace AstralKin.Inventory
         public float constellationCoreBonus = 15f;
         [Tooltip("TEMP: 두 아이템이 서로를 가리킬 때(쌍성) 둘 다 받는 %")]
         public float constellationPairBonus = 25f;
+        [Tooltip("TEMP: 별자리 이음 하나(선 위 화살표 하나, 핵까지 닿은 선은 하나 더)마다 최대 체력 +%")]
+        public float constellationHealthPerLink = 2f;
+        [Tooltip("TEMP: 별자리 이음 하나마다 물리·마법 공격력 +%")]
+        public float constellationAttackPerLink = 2f;
+        [Tooltip("TEMP: 별자리 이음 하나마다 방어력 + (방어 1 = 받는 피해 -1%, 방어 상한 안에서)")]
+        public float constellationDefensePerLink = 1f;
 
         [Header("소모품")]
         [Tooltip("TEMP: 소모품 칸 하나에 같은 소모품을 몇 개까지 쌓는지")]
