@@ -175,6 +175,8 @@ namespace AstralKin.Rooms
             dressing.MidProps();
             PlaceDecor(theme, w, h, InWallAll, dressing);
             AmbientMotes.Spawn(layer.transform, theme, w, h, seed);
+            // 작은 생물 (GameFeel 13번, 보여 주기만): 맵마다 한 종이 방에 한두 마리 돌아다닌다
+            AstralKin.Vfx.CritterFeel.Spawn(layer.transform, theme, room, w, h, seed, InWallAll, MoodLighting.MaterialFor(theme, false));
         }
 
         /// <summary>
