@@ -365,6 +365,7 @@ namespace AstralKin.Inventory
             {
                 ClearSelection();
                 EndDrag();
+                EndPick();
                 for (int r = 0; r < OrbitInventory.Rings; r++)
                 {
                     System.Array.Clear(slotSpin[r], 0, OrbitInventory.Spokes);
@@ -837,6 +838,91 @@ namespace AstralKin.Inventory
             dirty = true;
         }
 
+        // ---- 상점 '빼기' 고르기 (12/9 NK) ----
+        // 상점(ShopView)이 이 화면을 '빼기 고르기'로 연다: 내 궤도를 그대로 보면서 뺄 아이템 칸을 누르고, 궤도 오른쪽 아래 '빼기' 버튼을 누른다.
+        // 값·횟수·실제로 빼는 일은 상점이 맡고, 이 화면은 고른 칸을 넘겨주기만 한다. 고리 돌리기 같은 다른 조작은 평소와 같다.
+
+        RectTransform pickPanel;
+        UI.Text pickInfoText;
+        ButtonWidget pickButton;
+        System.Func<string> pickInfo;
+        string pickButtonText = "빼기";
+        System.Func<OrbitRing, int, string> pickRemove;
+        System.Action pickClosed;
+
+        /// <summary>상점 빼기 고르기로 열려 있는지.</summary>
+        public bool IsPicking => pickRemove != null;
+
+        /// <summary>
+        /// 상점 빼기 고르기로 연다. buttonText = 버튼 글 (예: "빼기 25"), info = 버튼 위 안내 (남은 횟수, 재화), remove = 고른 칸을 빼고 알림 글을 돌려준다.
+        /// closed = 화면이 닫힐 때 (ESC, I, Tab, 상점이 닫을 때) 한 번 불린다. 내 인벤토리가 없으면 열지 않고 false.
+        /// </summary>
+        public bool OpenForRemove(string buttonText, System.Func<string> info, System.Func<OrbitRing, int, string> remove, System.Action closed)
+        {
+            var local = PlayerInventory.Local;
+            if (local != inventory) Bind(local);
+            if (inventory == null || remove == null) return false;
+            if (open) SetOpen(false); // 앞의 고르기가 있으면 먼저 끝낸다
+            pickInfo = info;
+            pickButtonText = string.IsNullOrEmpty(buttonText) ? "빼기" : buttonText;
+            pickRemove = remove;
+            pickClosed = closed;
+            SetOpen(true);
+            message = "뺄 아이템이 있는 궤도 칸을 누르고 '빼기'를 누른다";
+            return true;
+        }
+
+        void EndPick()
+        {
+            if (pickRemove == null) return;
+            var closed = pickClosed;
+            pickInfo = null;
+            pickRemove = null;
+            pickClosed = null;
+            closed?.Invoke();
+        }
+
+        /// <summary>'빼기' 버튼: 고른 궤도 칸을 상점에 넘긴다.</summary>
+        void ClickPickRemove()
+        {
+            if (pickRemove == null || inventory == null || !hasOrbitSelection) return;
+            if (inventory.Orbit.Get(selectedRing, selectedSpoke) == null) return;
+            message = pickRemove(selectedRing, selectedSpoke) ?? "";
+            if (inventory.Orbit.Get(selectedRing, selectedSpoke) == null) hasOrbitSelection = false;
+            dirty = true;
+        }
+
+        /// <summary>궤도 오른쪽 아래 빈 구석 (왼쪽 아래 '고리 돌리기'와 마주 보는 자리): 제목, 고른 아이템·값·남은 횟수, '빼기' 버튼.</summary>
+        void BuildPick(RectTransform parent)
+        {
+            pickPanel = NewRect("ShopRemovePick", parent);
+            pickPanel.anchorMin = pickPanel.anchorMax = Vector2.zero;
+            pickPanel.pivot = Vector2.zero;
+            pickPanel.anchoredPosition = new Vector2(378, 26);
+            pickPanel.sizeDelta = new Vector2(88, 70);
+            kit.Label(pickPanel, "PickTitle", new Vector2(0, 58), new Vector2(88, 10), "상점 빼기", TextAnchor.MiddleLeft, MenuKit.SmallSize, MenuKit.Gold);
+            pickInfoText = Label(pickPanel, "PickInfo", new Vector2(0, 18), new Vector2(88, 38), TextAnchor.UpperLeft);
+            pickInfoText.horizontalOverflow = HorizontalWrapMode.Wrap;
+            pickInfoText.supportRichText = true;
+            pickButton = Button(pickPanel, "PickRemove", new Vector2(1, 1), new Vector2(86, 13), "빼기", ClickPickRemove, true);
+            pickPanel.gameObject.SetActive(false);
+        }
+
+        void RefreshPick()
+        {
+            if (pickPanel == null) return;
+            pickPanel.gameObject.SetActive(IsPicking);
+            if (!IsPicking) return;
+            var picked = hasOrbitSelection ? inventory.Orbit.Get(selectedRing, selectedSpoke) : null;
+            bool cellLocked = picked != null && inventory.Orbit.IsCellLocked(selectedRing, selectedSpoke);
+            string head = picked == null ? "뺄 칸을 누른다"
+                : cellLocked ? $"{picked.displayName}\n<color=#{ColorUtility.ToHtmlStringRGB(LockColor)}>잠긴 줄기라 못 뺀다</color>"
+                : $"<color=#{HighlightHex}>{picked.displayName}</color>";
+            string info = pickInfo != null ? pickInfo() : "";
+            pickInfoText.text = string.IsNullOrEmpty(info) ? head : head + "\n" + info;
+            SetButton(pickButton, picked != null && !cellLocked, pickButtonText);
+        }
+
         // ---- 끌어다 놓기 (보관함 → 궤도, 보관함 → 소모품 칸) ----
 
         /// <summary>보관함 아이템을 끌기 시작한다 (screenPosition은 화면 픽셀).</summary>
@@ -1051,6 +1137,7 @@ namespace AstralKin.Inventory
             SetButton(dismantleButton, stashSelected, stashSelected ? $"분해 (+{gain})" : "분해");
             var nm = NetworkManager.Singleton;
             SetButton(dropButton, stashSelected && nm != null && nm.IsListening, "동료에게 주기");
+            RefreshPick();
 
             messageText.text = message;
         }
@@ -1245,6 +1332,7 @@ namespace AstralKin.Inventory
             BuildOrbit(panelRect);
             BuildStash(panelRect);
             BuildSynergyColumn(panelRect);
+            BuildPick(panelRect);
 
             // 12/9 시안 B: 알림 글은 궤도 아래 가운데
             messageText = Label(panelRect, "Message", new Vector2(Center.x - 170, 12), new Vector2(340, 12), TextAnchor.MiddleCenter);
