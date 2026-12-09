@@ -672,10 +672,17 @@ namespace AstralKin.Map
             return n;
         }
 
+        /// <summary>
+        /// 방장: 그 자리가 어느 방의 걸어 다니는 곳(벽 안쪽, InnerRect) 안인지. 벽·문턱 위면 -1이다 (부르는 쪽은 앞 방을 그대로 둔다).
+        /// 12/9 NK 버그 "친구가 방을 먼저 넘어가면 내가 안 넘어갈 때가 있다": 예전에는 벽까지 포함한 방 전체(WorldRect)로 셌다.
+        /// 위쪽 방에서 내려가다 닫힌 문에 막히면 발이 두 방의 경계선에 딱 붙어서, 물리 오차 몇 밀리 차이로 "이미 싸우는 방 안"으로 세어질 수 있었다.
+        /// 그러면 따라가기가 그 사람을 "이미 안에 있다"며 건너뛰고, 안에 있는 사람 수도 다 찬 것으로 보여서 다시 걸리지도 않았다 (싸움이 끝날 때까지 밖에 갇힘).
+        /// 벽 안쪽으로만 세면 닫힌 문 앞(벽 띠)에 선 사람은 늘 원래 방에 있는 것으로 센다.
+        /// </summary>
         int ServerRoomIndexAt(Vector2 pos)
         {
             foreach (var room in rooms)
-                if (room != null && room.WorldRect.Contains(pos)) return room.FloorIndex;
+                if (room != null && room.InnerRect.Contains(pos)) return room.FloorIndex;
             return -1;
         }
 
@@ -859,11 +866,14 @@ namespace AstralKin.Map
             var room = roomIndex < rooms.Count ? rooms[roomIndex] : null;
             if (room == null) return;
             int slot = 0;
+            Rect inner = room.InnerRect;
             foreach (var p in PlayerNetwork.All)
             {
                 if (p == null) continue;
                 int mySlot = slot++;
-                if (onlyOutside && roomOf.TryGetValue(p.OwnerClientId, out int at) && at == roomIndex) continue;
+                // 이미 안에 있는지는 기록(roomOf)이 아니라 지금 자리로 본다: 기록은 앞 방을 그대로 두는 경우가 있어서 늦을 수 있다
+                if (onlyOutside && inner.Contains(p.transform.position)) continue;
+                Debug.Log($"[RunDirector] 따라가기: P{p.Slot + 1}을(를) {roomIndex}번 방으로 옮김");
                 PullRpc(p.OwnerClientId, room.FloorDoorInside(door, mySlot));
             }
         }
