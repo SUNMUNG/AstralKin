@@ -73,13 +73,13 @@ namespace AstralKin.Player
         public float qRadius = 0.6f;
         public float qKnockback = 0.4f;
 
-        [Header("스킬 E: 회복 (기획서 12/3 Q9: 체력을 20% 회복한다)")]
+        [Header("스킬 E: 회복 (기획서 12/3 Q9는 20%였다. 12/9 NK 요청으로 낮춤, TEMP)")]
         [Tooltip("스킬 E의 종류. 회복이 기획서(12/3) 구성이다. 돌진 베기는 예전 구성이고 지금은 어느 형태도 쓰지 않는다")]
         public SkillEKind eKind = SkillEKind.Heal;
-        [Tooltip("TEMP: 재사용 대기시간 (초). 회복으로 바뀐 뒤의 값은 미정이라 예전 값을 그대로 둔다")]
-        public float eCooldown = 6f;
-        [Tooltip("회복량: 최대 체력의 % (기획서 값)")]
-        public float eHealPercent = 20f;
+        [Tooltip("TEMP: 재사용 대기시간 (초). 12/9 NK 요청으로 6초에서 늘린 임시값이다")]
+        public float eCooldown = 12f;
+        [Tooltip("TEMP: 회복량, 최대 체력의 %. 12/9 NK 요청으로 기획서 값 20%에서 줄인 임시값이다")]
+        public float eHealPercent = 10f;
         [Tooltip("TEMP: 회복 동작 시간 (초). 이 동안 이동이 느려진다 (미정이라 임시값)")]
         public float eHealCastTime = 0.3f;
 
