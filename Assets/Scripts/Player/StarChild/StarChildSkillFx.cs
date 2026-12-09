@@ -139,7 +139,7 @@ namespace AstralKin.Player.StarChild
         {
             var go = new GameObject(name);
             go.transform.SetParent(body.transform, false);
-            var r = go.AddComponent<SpriteRenderer>();
+            var r = AstralKin.Vfx.FxGlow.Apply(go.AddComponent<SpriteRenderer>());
             r.enabled = false;
             return r;
         }
@@ -220,7 +220,7 @@ namespace AstralKin.Player.StarChild
             public void Init(CrescentWave w, Sprite[][] s, int layer, float scale, bool fromRemote)
             {
                 wave = w; sheets = s; born = Time.time; remote = fromRemote;
-                sr = gameObject.AddComponent<SpriteRenderer>();
+                sr = AstralKin.Vfx.FxGlow.Apply(gameObject.AddComponent<SpriteRenderer>());
                 sr.sortingLayerID = layer;
                 transform.localScale = Vector3.one * Mathf.Max(0.1f, scale);
                 LateUpdate();

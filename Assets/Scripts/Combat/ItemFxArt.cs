@@ -200,7 +200,7 @@ namespace AstralKin.Combat
             go.transform.position = position;
             go.transform.localScale = Vector3.one * scale;
             var fx = go.AddComponent<SheetFx>();
-            fx.sr = go.AddComponent<SpriteRenderer>();
+            fx.sr = AstralKin.Vfx.FxGlow.Apply(go.AddComponent<SpriteRenderer>());
             fx.sr.color = tint;
             fx.sr.sortingOrder = sortingOrder;
             fx.frames = frames;
@@ -238,7 +238,7 @@ namespace AstralKin.Combat
         public void Init(CrescentWave w, Sprite[][] s, int layer, float scale, bool fromRemote)
         {
             wave = w; sheets = s; born = Time.time; remote = fromRemote;
-            sr = gameObject.AddComponent<SpriteRenderer>();
+            sr = AstralKin.Vfx.FxGlow.Apply(gameObject.AddComponent<SpriteRenderer>());
             sr.sortingLayerID = layer;
             transform.localScale = Vector3.one * Mathf.Max(0.1f, scale);
             LateUpdate();

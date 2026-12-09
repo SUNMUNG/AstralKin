@@ -71,7 +71,7 @@ namespace AstralKin.Player.StarChild
             made.Add(tex);
             var go = new GameObject("StarChildDownFx");
             go.transform.SetParent(body.transform, false);
-            fx = go.AddComponent<SpriteRenderer>();
+            fx = AstralKin.Vfx.FxGlow.Apply(go.AddComponent<SpriteRenderer>());
             fx.enabled = false;
 
             health.Downed += OnDowned;

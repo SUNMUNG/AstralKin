@@ -34,7 +34,7 @@ namespace AstralKin.Combat
             go.transform.position = position;
             go.transform.rotation = Quaternion.Euler(0, 0, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg);
             go.transform.localScale = Vector3.one * scale;
-            var sr = go.AddComponent<SpriteRenderer>();
+            var sr = AstralKin.Vfx.FxGlow.Apply(go.AddComponent<SpriteRenderer>());
             sr.sprite = ProceduralSprites.Crescent(32, 48); // TEMP: 검기 이펙트 그림으로 교체
             sr.color = color ?? new Color(0.55f, 0.95f, 1f, 0.9f);
             sr.sortingOrder = 5000;

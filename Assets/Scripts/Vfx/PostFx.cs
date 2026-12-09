@@ -1,7 +1,9 @@
 using System.Collections.Generic;
 using AstralKin.Meta;
+using AstralKin.Player;
 using AstralKin.Rooms;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 
@@ -15,6 +17,9 @@ namespace AstralKin.Vfx
     ///    URP 2D 전역 빛을 조금 밤색으로 물들이고(0.86 아래로는 안 내려감), 가까운 분위기 조명(MoodLight) 자리에 약한 Light2D를 둬서
     ///    등불 옆을 지나면 따뜻한 빛을 받게 한다. 바닥·소품(MoodLit)은 Light2D를 안 받으므로 두 번 밝아지지 않는다.
     /// 수치는 모두 TEMP. Strength를 0으로 두면 둘 다 꺼진다 (옵션 화면에는 아직 연결 안 함).
+    /// 3) 발광 부분만 블룸 (SH 12/9 "화면 생동감" 2번, ScreenJuice.Enabled일 때): 블룸 기준을 밝기 1 위로 올리고,
+    ///    맵의 발광 픽셀(_AKMoodGlow → MoodLit)과 이펙트의 밝은 심(_AKFxGlow → FxGlow)만 1보다 밝게 내게 한다.
+    ///    흰 머리처럼 원래 밝은 그림은 1을 넘지 않아 번지지 않는다. 꺼져 있으면 예전 값(밝기 0.65 기준)으로 돌아간다.
     /// </summary>
     [DefaultExecutionOrder(210)] // MoodLighting(200) 뒤
     public class PostFx : MonoBehaviour
@@ -27,6 +32,8 @@ namespace AstralKin.Vfx
             public float bloomIntensity, bloomThreshold, bloomScatter, vignette, contrast, saturation;
             public Color ambient;      // 캐릭터가 받는 전역 빛 색 (1 = 원래 밝기)
             public float lightShare;   // 분위기 조명 세기를 캐릭터 빛으로 옮기는 비율
+            public float moodGlow;     // 맵 발광 픽셀을 1보다 밝게 내는 양 (MoodLit _AKMoodGlow)
+            public float fxGlow;       // 이펙트 밝은 심을 1보다 밝게 내는 양 (FxGlow _AKFxGlow)
         }
 
         // TEMP 값 (미리보기 /mnt/project-files/hub-redraw/post/ 로 고름)
@@ -41,6 +48,25 @@ namespace AstralKin.Vfx
             ambient = new Color(0.93f, 0.94f, 1f), lightShare = 0.7f,
         };
 
+        // 12/9 SH "공격 이펙트가 눈 아픈 부분이 있다" → 이펙트 발광 1.0 → 0.5.
+        // 12/9 PC 화면 점검: 등불·분수 빛무리가 예전(밝기 0.65 기준)보다 약해짐(분수 둘레 밝기 0.391 → 0.364) → 맵 발광 0.9/0.8 → 1.6/1.4, 블룸 세기 2.4/1.7 → 3.0/2.2.
+        // 2차 점검: 그래도 분수·꽃덤불은 꺼짐과 거의 같았고 1.4배/1.3배에서 차이가 남 → 그 사이(1.25배/1.15배)로 2.0/1.75, 3.5/2.5.
+        // 발광 부분만 블룸 (ScreenJuice 켜짐, TEMP): 기준 1.05(감마) ≈ 1.11(Linear). 캐릭터는 전역 빛 0.93 + 주변광 최대 0.6이라 흰 머리도 이 아래.
+        static readonly Preset HubJuice = new Preset
+        {
+            bloomIntensity = 3.5f, bloomThreshold = 1.05f, bloomScatter = 0.7f, vignette = 0.16f, contrast = 3f, saturation = 6f,
+            ambient = new Color(0.86f, 0.88f, 1f), lightShare = 0.7f, moodGlow = 2.0f, fxGlow = 0.5f,
+        };
+        static readonly Preset DungeonJuice = new Preset
+        {
+            bloomIntensity = 2.5f, bloomThreshold = 1.05f, bloomScatter = 0.68f, vignette = 0.12f, contrast = 3f, saturation = 4f,
+            ambient = new Color(0.93f, 0.94f, 1f), lightShare = 0.7f, moodGlow = 1.75f, fxGlow = 0.5f,
+        };
+        /// <summary>TEMP 맞춤용 배수 (에디터에서 값을 바꿔 보며 고르려고). 맵 발광·이펙트 발광·블룸 세기에 곱한다.</summary>
+        public static float MoodGlowTune_TEMP = 1f, FxGlowTune_TEMP = 1f, BloomTune_TEMP = 1f;
+        static readonly int MoodGlowId = Shader.PropertyToID("_AKMoodGlow");
+        static readonly int FxGlowId = Shader.PropertyToID("_AKFxGlow");
+
         const int MaxCharLights = 8;
         const float MinAmbient = 0.86f;
         // 캐릭터 빛 세기 범위: 약한 빛(블랙홀 금빛 ~0.4)도 보이게, 센 빛(등불)은 흰 머리가 날아가지 않게
@@ -50,8 +76,9 @@ namespace AstralKin.Vfx
         Bloom bloom;
         Vignette vignette;
         ColorAdjustments color;
-        Light2D global;
-        bool ownGlobal;
+        Light2D global;     // 씬에 있는 전역 빛 (마을 씬 등)
+        Light2D ownLight;   // 씬에 전역 빛이 없을 때만 쓰는 대신 빛 (이 오브젝트에 붙어 있다)
+        bool rescan = true;
         readonly List<Light2D> charLights = new List<Light2D>();
         readonly List<(float d, MoodLight l)> near = new List<(float, MoodLight)>();
 
@@ -85,14 +112,17 @@ namespace AstralKin.Vfx
             var cam = UnityEngine.Camera.main;
             float s = Mathf.Clamp01(Strength);
             bool inHub = cam != null && HubVillage.Instance != null && HubVillage.Instance.Bounds.Contains((Vector2)cam.transform.position);
-            var p = inHub ? Hub : Dungeon;
+            bool juice = ScreenJuice.Enabled;
+            var p = juice ? (inHub ? HubJuice : DungeonJuice) : (inHub ? Hub : Dungeon);
+            Shader.SetGlobalFloat(MoodGlowId, p.moodGlow * s * (juice ? MoodGlowTune_TEMP : 1f));
+            Shader.SetGlobalFloat(FxGlowId, p.fxGlow * s * (juice ? FxGlowTune_TEMP : 1f));
 
             if (cam != null)
             {
                 var data = cam.GetUniversalAdditionalCameraData();
                 if (data != null && data.renderPostProcessing != (s > 0f)) data.renderPostProcessing = s > 0f;
             }
-            bloom.intensity.Override(p.bloomIntensity * s);
+            bloom.intensity.Override(p.bloomIntensity * s * (juice ? BloomTune_TEMP : 1f));
             bloom.threshold.Override(p.bloomThreshold);
             bloom.scatter.Override(p.bloomScatter);
             vignette.intensity.Override(p.vignette * s);
@@ -103,24 +133,40 @@ namespace AstralKin.Vfx
             UpdateCharLights(cam, p, s);
         }
 
+        void OnEnable() => SceneManager.sceneLoaded += OnSceneLoaded;
+        void OnDisable() => SceneManager.sceneLoaded -= OnSceneLoaded;
+        void OnSceneLoaded(Scene scene, LoadSceneMode mode) => rescan = true;
+
+        /// <summary>
+        /// 캐릭터가 받는 전역 빛을 물들인다. 씬의 전역 빛(마을 씬)을 쓰고, 없을 때만 대신 빛을 켠다.
+        /// 12/9 고침: 예전에는 타이틀(전역 빛 없음)에서 대신 빛을 만들어 계속 켜 두어서, 마을에 들어가면 전역 빛이 둘이 되어
+        /// "More than one global light on layer Default" 에러가 났다. 이제 캐릭터가 있을 때만 켜고, 씬에 전역 빛이 있으면 끈다.
+        /// </summary>
         void UpdateGlobalLight(Preset p, float s)
         {
-            if (global == null)
+            // 씬이 바뀌었거나 쓰던 씬 빛이 사라졌을 때만 다시 찾는다 (매 프레임 찾지 않게)
+            if (rescan || (global is not null && global == null))
             {
+                rescan = false;
+                global = null;
                 foreach (var l in FindObjectsByType<Light2D>(FindObjectsSortMode.None))
-                    if (l.lightType == Light2D.LightType.Global) { global = l; ownGlobal = false; break; }
-                if (global == null)
-                {
-                    global = gameObject.AddComponent<Light2D>();
-                    global.lightType = Light2D.LightType.Global;
-                    ApplyToAllLayers(global);
-                    ownGlobal = true;
-                }
+                    if (l != ownLight && l.isActiveAndEnabled && l.lightType == Light2D.LightType.Global) { global = l; break; }
             }
+            var target = global;
+            bool wantOwn = global == null && PlayerNetwork.All.Count > 0;
+            if (wantOwn && ownLight == null)
+            {
+                ownLight = gameObject.AddComponent<Light2D>();
+                ownLight.lightType = Light2D.LightType.Global;
+                ApplyToAllLayers(ownLight);
+            }
+            if (ownLight != null && ownLight.enabled != wantOwn) ownLight.enabled = wantOwn;
+            if (wantOwn) target = ownLight;
+            if (target == null) return;
             Color c = Color.Lerp(Color.white, p.ambient, s);
             c.r = Mathf.Max(c.r, MinAmbient); c.g = Mathf.Max(c.g, MinAmbient); c.b = Mathf.Max(c.b, MinAmbient);
-            global.color = c;
-            global.intensity = 1f;
+            target.color = c;
+            target.intensity = 1f;
         }
 
         void UpdateCharLights(UnityEngine.Camera cam, Preset p, float s)
@@ -180,7 +226,9 @@ namespace AstralKin.Vfx
 
         void OnDestroy()
         {
-            if (global != null && !ownGlobal) { global.color = Color.white; global.intensity = 1f; }
+            Shader.SetGlobalFloat(MoodGlowId, 0f);
+            Shader.SetGlobalFloat(FxGlowId, 0f);
+            if (global != null) { global.color = Color.white; global.intensity = 1f; }
         }
     }
 }
