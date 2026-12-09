@@ -12,8 +12,10 @@ namespace AstralKin.Meta
         public const string Currency = "별빛";
 
         // ---- 영구 화폐 (Q28, 16-3) ----
-        public const int PerMapClear = 10;
-        public const int PerBossKill = 10;
+        // 12/9 밸런스 (TEMP): 맵 클리어·보스 처치 10 → 15. 별빛 나무 64노드를 다 사려면 약 8,500이 드는데 6맵을 다 깬 판이 170이라
+        // 50판이 넘게 걸렸다. 한 판 약 240(3맵만 열린 판은 90)으로 올려 30~40판쯤에 다 채워지게 한다. 보스 첫 처치·블랙홀 값은 그대로.
+        public const int PerMapClear = 15;
+        public const int PerBossKill = 15;
         public const int FirstBossKill = 30;
         public const int BlackHoleClear = 50;
 

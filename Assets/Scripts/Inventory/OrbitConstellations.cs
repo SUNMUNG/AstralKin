@@ -17,7 +17,7 @@ namespace AstralKin.Inventory
     ///   두 아이템이 서로를 가리키면(쌍성) 둘 다 +25%. 한 아이템이 여러 선에 걸치면 가장 큰 값 하나만 받는다.
     /// - 같은 고리 안의 이웃은 돌려도 그대로지만, 화살표는 늘 다른 고리를 가리키므로 고리를 돌리면 선이 이어지고 끊긴다.
     /// - 12/9 NK: 별자리를 많이 이을수록 기본 스탯도 오른다. 이음 수 = 선마다 (아이템 수 - 1), 핵까지 닿은 선은 +1, 쌍성은 1.
-    ///   이음 하나마다 최대 체력 +2%, 물리·마법 공격력 +2%, 방어 +1 (OrbitConfig, TEMP). PlayerInventory가 플레이어 보너스에 넣는다.
+    ///   이음 하나마다 최대 체력 +2%, 물리·마법 공격력 +1.5%, 방어 +1 (OrbitConfig, TEMP. 공격력은 12/9 밸런스로 2 → 1.5). PlayerInventory가 플레이어 보너스에 넣는다.
     /// TEMP: 방향 규칙, 수치 모두 기획서에 없는 시험값이다.
     /// </summary>
     public partial class OrbitInventory
@@ -48,7 +48,7 @@ namespace AstralKin.Inventory
         /// <summary>별자리 이음으로 오르는 최대 체력 % (TEMP).</summary>
         public float ConstellationHealthPercent => ConstellationLinks * (Config != null ? Config.constellationHealthPerLink : 2f);
         /// <summary>별자리 이음으로 오르는 물리·마법 공격력 % (TEMP).</summary>
-        public float ConstellationAttackPercent => ConstellationLinks * (Config != null ? Config.constellationAttackPerLink : 2f);
+        public float ConstellationAttackPercent => ConstellationLinks * (Config != null ? Config.constellationAttackPerLink : 1.5f);
         /// <summary>별자리 이음으로 오르는 방어력 (TEMP. 방어 1 = 받는 피해 -1%).</summary>
         public float ConstellationDefense => ConstellationLinks * (Config != null ? Config.constellationDefensePerLink : 1f);
 

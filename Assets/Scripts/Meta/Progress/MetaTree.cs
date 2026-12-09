@@ -73,6 +73,8 @@ namespace AstralKin.Meta
     ///   큰 별 노드(아이작식 판을 바꾸는 효과)가 섞여 있다.
     /// - 예전 "영구 강화 6종"과 "선택지 해금 12개"는 모두 노드로 옮겼다 (같은 이름의 저장 값은 그대로 이어진다, MetaData.Fix).
     /// TEMP: 노드 이름·값·별빛 값·위치는 기획서에 없어서 넣은 임시값이다.
+    /// 12/9 밸런스 (NK 요청, TEMP): 쉼표 4 → 2%, 별빛 호흡 1 → 0.5, 별의 갈증 0.5 → 0.3%. E 회복(10%·12초)과 별가루 재생(초당 1)을 낮춘 뒤로
+    /// 가만히 있어도 차는 회복이 E보다 커져서 맞췄다 (쉼표 3단은 맵 하나에서 방 8개 = 체력 96%였다).
     /// </summary>
     public static class MetaTree
     {
@@ -125,7 +127,7 @@ namespace AstralKin.Meta
             new TreeNode { Id = "defense", Name = "별껍질", Desc = "받는 피해 -{0}%", Branch = TreeBranch.Survival, Kind = TreeNodeKind.Stat, Effect = TreeEffect.Defense,
                 PerLevel = 3f, MaxLevel = 3, BaseCost = 30, StepCost = 20, Parent = "hp", Pos = new Vector2(8.1f, 4.1f), IconItem = "Item_L06_FullMoonMirror" },
             new TreeNode { Id = "room_heal", Name = "쉼표", Desc = "싸움이 있는 방을 깨면 최대 체력의 {0}% 회복", Branch = TreeBranch.Survival, Kind = TreeNodeKind.Stat, Effect = TreeEffect.RoomClearHeal,
-                PerLevel = 4f, MaxLevel = 3, BaseCost = 30, StepCost = 25, Parent = "heal", Pos = new Vector2(6.9f, 5.2f), IconItem = "Item_P03_MoonlightSalve" },
+                PerLevel = 2f, MaxLevel = 3, BaseCost = 30, StepCost = 25, Parent = "heal", Pos = new Vector2(6.9f, 5.2f), IconItem = "Item_P03_MoonlightSalve" },
             new TreeNode { Id = SoloRevive, Name = "혼자일 때 부활", Desc = "혼자 하는 판에서 한 번, 쓰러지면 체력 30%로 일어난다", Branch = TreeBranch.Survival, Kind = TreeNodeKind.Unlock, Effect = TreeEffect.SoloRevive,
                 MaxLevel = 1, BaseCost = 90, Parent = "defense", Pos = new Vector2(8.4f, 5.1f), IconItem = "Item_R11_TwinStarPendant" },
             new TreeNode { Id = "guard_steel", Name = "강철 피부", Desc = "받는 피해 -{0}%", Branch = TreeBranch.Survival, Kind = TreeNodeKind.Choice, Effect = TreeEffect.Defense,
@@ -209,9 +211,9 @@ namespace AstralKin.Meta
 
             // ---- 생존 ----
             new TreeNode { Id = "lifesteal", Name = "별의 갈증", Desc = "흡혈 +{0}% (준 피해만큼 회복)", Branch = TreeBranch.Survival, Kind = TreeNodeKind.Stat, Effect = TreeEffect.Lifesteal,
-                PerLevel = 0.5f, MaxLevel = 3, BaseCost = 40, StepCost = 30, Parent = "guard", Pos = new Vector2(8.4f, 7.2f), IconItem = "Item_L10_BlackHoleCore" },
+                PerLevel = 0.3f, MaxLevel = 3, BaseCost = 40, StepCost = 30, Parent = "guard", Pos = new Vector2(8.4f, 7.2f), IconItem = "Item_L10_BlackHoleCore" },
             new TreeNode { Id = "regen", Name = "별빛 호흡", Desc = "5초마다 체력 +{0}", Branch = TreeBranch.Survival, Kind = TreeNodeKind.Stat, Effect = TreeEffect.Regen,
-                PerLevel = 1f, MaxLevel = 3, BaseCost = 40, StepCost = 30, Parent = "lifesteal", Pos = new Vector2(7.5f, 8.1f), IconItem = "Item_C22_NebulaThread" },
+                PerLevel = 0.5f, MaxLevel = 3, BaseCost = 40, StepCost = 30, Parent = "lifesteal", Pos = new Vector2(7.5f, 8.1f), IconItem = "Item_C22_NebulaThread" },
             new TreeNode { Id = "last_stand", Name = "위기 감각", Desc = "체력이 30% 아래일 때 받는 피해 -{0}%", Branch = TreeBranch.Survival, Kind = TreeNodeKind.Unlock, Effect = TreeEffect.LastStand,
                 PerLevel = 15f, MaxLevel = 1, BaseCost = 90, Parent = "lifesteal", Pos = new Vector2(8.8f, 8.1f), IconItem = "Item_R16_NebulaCloakPiece" },
             new TreeNode { Id = "ward_shield", Name = "별빛 방패", Desc = "싸움이 시작될 때마다 첫 피해 한 번을 절반으로 줄인다", Branch = TreeBranch.Survival, Kind = TreeNodeKind.Choice, Effect = TreeEffect.StarShield,

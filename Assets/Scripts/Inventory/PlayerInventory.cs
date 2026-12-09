@@ -487,7 +487,7 @@ namespace AstralKin.Inventory
             defense += AxisPercent(OrbitAxis.Defense);
             b.CritChancePercent += AxisPercent(OrbitAxis.CritChance);
             b.Luck += AxisPercent(OrbitAxis.Luck);
-            // 별자리 잇기 (12/9 NK 시험): 이음이 많을수록 기본 스탯이 오른다 (TEMP: 이음 하나마다 체력 +2%, 공격력 +2%, 방어 +1)
+            // 별자리 잇기 (12/9 NK 시험): 이음이 많을수록 기본 스탯이 오른다 (TEMP: 이음 하나마다 체력 +2%, 공격력 +1.5%, 방어 +1)
             if (Orbit.UsesConstellation && Orbit.ConstellationLinks > 0)
             {
                 b.MaxHealthBonus += (motor.Config != null ? motor.Config.maxHealth : 100f) * Orbit.ConstellationHealthPercent / 100f;

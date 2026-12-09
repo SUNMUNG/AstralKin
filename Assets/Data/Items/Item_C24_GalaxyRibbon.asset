@@ -23,7 +23,7 @@ MonoBehaviour:
   requiredCharacter: {fileID: 0}
   stats:
   - stat: 3
-    amount: 5
+    amount: 2
   consumableEffect: 0
   consumableSeconds: 0
   special: 0
