@@ -159,10 +159,10 @@ namespace AstralKin.Meta
             int count = DarkStarCount(level);
             if (count <= 0) return "";
             string text = $"암흑성 {count}개";
-            if (DarkStarDrift(level)) text += " · 맵마다 옮겨 감";
+            if (DarkStarDrift(level)) text += " · 옮겨 감";
             if (DarkStarSpread(level)) text += " · 번짐";
-            if (DarkStarGravity(level)) text += " · 중력 암흑성";
-            if (DarkStarCore(level)) text += " · 블랙홀 핵";
+            if (DarkStarGravity(level)) text += " · 중력";
+            if (DarkStarCore(level)) text += " · 핵 막힘";
             return text;
         }
     }

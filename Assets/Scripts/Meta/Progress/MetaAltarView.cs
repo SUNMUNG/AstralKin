@@ -272,13 +272,13 @@ namespace AstralKin.Meta
             // 오른쪽: 마을 하늘 밝기 (승천은 12/9 NK부터 따로 된 창: 출발 포털 옆 승천 오브젝트에서 연다)
             var right = Panel(pageRoot, "SkyPanel", new Vector2(320, 16), new Vector2(300, 270)).transform;
             Label(right, "Head", new Vector2(14, 244), new Vector2(272, 14), "마을 하늘", TextAnchor.MiddleLeft, Body, MenuKit.Gold, true);
-            skyLabel = Label(right, "Sky", new Vector2(14, 230), new Vector2(140, 12), "", TextAnchor.MiddleLeft, Small, MenuKit.DimText);
+            skyLabel = Label(right, "Sky", new Vector2(14, 230), new Vector2(272, 12), "", TextAnchor.MiddleLeft, Small, MenuKit.DimText);
             for (int i = 0; i < MetaRules.TrueEndingAscension; i++)
-                skyStars.Add(Icon(right, "SkyStar" + i, new Vector2(146 + i * 28, 216), Art("StarOff"), LineOff));
+                skyStars.Add(Icon(right, "SkyStar" + i, new Vector2(14 + i * 28, 198), Art("StarOff"), LineOff)); // 글자 아래 줄에 둔다 (옆에 두면 "첫 엔딩" 글자와 겹쳤다)
             skyStars.ForEach(s => s.rectTransform.sizeDelta = new Vector2(24, 24)); // TEMP: 작게 (그림 32px)
             foreach (var s in skyStars) s.rectTransform.anchoredPosition += new Vector2(0, 4);
-            kit.DotLine(right, "SkyLine", new Vector2(14, 208), 272);
-            var skyNote = Label(right, "SkyNote", new Vector2(14, 130), new Vector2(272, 72),
+            kit.DotLine(right, "SkyLine", new Vector2(14, 192), 272);
+            var skyNote = Label(right, "SkyNote", new Vector2(14, 114), new Vector2(272, 72),
                 "블랙홀을 깰 때마다 마을 하늘이 밝아진다.\n\n승천은 엔딩을 본 뒤 출발 포털 옆에 나타나는 암흑성에서 고른다.",
                 TextAnchor.UpperLeft, Small, MenuKit.DimText);
             skyNote.horizontalOverflow = HorizontalWrapMode.Wrap;

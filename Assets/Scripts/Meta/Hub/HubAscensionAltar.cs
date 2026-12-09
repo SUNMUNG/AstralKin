@@ -65,6 +65,15 @@ namespace AstralKin.Meta
             box.size = new Vector2(20f / Ppu, 6f / Ppu);
             box.offset = new Vector2(0f, 3f / Ppu);
 
+            // 밤 마을에서 눈에 띄게 둘레를 붉은 보라빛으로 살짝 밝힌다 (TEMP 값). 오브젝트가 꺼지면 빛도 같이 꺼진다
+            var glow = new GameObject("MoodLight");
+            glow.transform.SetParent(altar.transform, false);
+            glow.transform.localPosition = new Vector3(0f, 0.3f, 0f);
+            var light = glow.AddComponent<AstralKin.Rooms.MoodLight>();
+            light.color = new Vector3(0.75f, 0.36f, 0.55f);
+            light.radius = 2.6f;
+            light.height = 0.8f;
+
             var spotGo = new GameObject("Spot");
             spotGo.transform.SetParent(altar.transform, false);
             spotGo.transform.localPosition = new Vector3(0f, -0.4f, 0f);

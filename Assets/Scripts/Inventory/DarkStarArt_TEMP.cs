@@ -43,25 +43,27 @@ namespace AstralKin.Inventory
             const int n = 16;
             var px = new Color32[n * n];
             for (int i = 0; i < px.Length; i++) px[i] = Clear;
+            // 일식처럼: 속이 까만 원 + 빛나는 테두리 + 바깥으로 삐져나온 빛살 (가운데 십자는 회복 표시처럼 읽혀서 뺐다)
             switch (kind)
             {
-                case DarkStarKind.Spread:
+                case DarkStarKind.Spread: // 번진 것: 작은 씨앗, 빛살 없이 대각선 점만
                     Disc(px, n, n, 7.5f, 7.5f, 4.5f, Void, CoralDark);
-                    Spark(px, n, 7, 7, 1, CoralLight, Peach);
+                    Corners(px, n, 7, 7, 4, CoralDark);
                     break;
-                case DarkStarKind.Gravity:
+                case DarkStarKind.Gravity: // 중력: 보라 테두리 + 점선 고리
                     DottedRing(px, n, n, 7.5f, 7.5f, 7.4f, PurpleLight);
                     Disc(px, n, n, 7.5f, 7.5f, 5.5f, Void, Purple);
-                    Spark(px, n, 7, 7, 2, PurpleLight, Peach);
+                    Disc(px, n, n, 7.5f, 7.5f, 2.5f, Void, PurpleDark);
                     break;
-                case DarkStarKind.Core:
+                case DarkStarKind.Core: // 블랙홀 핵: 칸을 꽉 채운 두 겹 테두리
                     Disc(px, n, n, 7.5f, 7.5f, 7.5f, Maroon, Coral);
-                    Disc(px, n, n, 7.5f, 7.5f, 5.5f, Void, PurpleDark);
-                    Spark(px, n, 7, 7, 3, CoralLight, Peach);
+                    Disc(px, n, n, 7.5f, 7.5f, 5.5f, Void, CoralLight);
+                    Disc(px, n, n, 7.5f, 7.5f, 2.5f, Void, PurpleDark);
                     break;
                 default:
-                    Disc(px, n, n, 7.5f, 7.5f, 6.5f, Void, Coral);
-                    Spark(px, n, 7, 7, 3, CoralLight, Peach);
+                    Disc(px, n, n, 7.5f, 7.5f, 5.5f, Void, Coral);
+                    Rays(px, n, 7, 7, 6, 2, CoralLight);
+                    Corners(px, n, 7, 7, 5, Coral);
                     break;
             }
             s = Make(px, n, n, new Vector2(0.5f, 0.5f), "DarkStar_" + kind + "_TEMP");
@@ -89,8 +91,9 @@ namespace AstralKin.Inventory
             // 받침돌 위에 뜬 암흑성
             DottedRing(px, w, h, 15.5f, 31.5f, 13.4f, PurpleLight);
             Disc(px, w, h, 15.5f, 31.5f, 10.5f, Night, Coral);
-            Disc(px, w, h, 15.5f, 31.5f, 7.5f, Void, Maroon);
-            Spark(px, w, 15, 31, 5, CoralLight, Peach);
+            Disc(px, w, h, 15.5f, 31.5f, 7.5f, Void, CoralLight);
+            Disc(px, w, h, 15.5f, 31.5f, 3.5f, Void, Maroon);
+            Rays(px, w, 15, 31, 11, 2, Peach);
             altar = Make(px, w, h, new Vector2(0.5f, 0f), "DarkStarAltar_TEMP");
             return altar;
         }
@@ -142,17 +145,25 @@ namespace AstralKin.Inventory
                 }
         }
 
-        /// <summary>네 갈래 별빛: 가운데 2×2와 위아래·양옆으로 뻗은 2픽셀 굵기 팔 (x, y는 가운데 2×2의 왼쪽 아래).</summary>
-        static void Spark(Color32[] px, int w, int x, int y, int arm, Color32 c, Color32 core)
+        /// <summary>위아래·양옆으로 삐져나온 빛살: 가운데(x, y는 가운데 2×2의 왼쪽 아래)에서 from칸 떨어진 곳부터 length칸, 2픽셀 굵기.</summary>
+        static void Rays(Color32[] px, int w, int x, int y, int from, int length, Color32 c)
         {
-            for (int k = 1; k <= arm; k++)
+            for (int k = from; k < from + length; k++)
             {
                 Set(px, w, x - k, y, c); Set(px, w, x - k, y + 1, c);
                 Set(px, w, x + 1 + k, y, c); Set(px, w, x + 1 + k, y + 1, c);
                 Set(px, w, x, y - k, c); Set(px, w, x + 1, y - k, c);
                 Set(px, w, x, y + 1 + k, c); Set(px, w, x + 1, y + 1 + k, c);
             }
-            Rect(px, w, x, y, 2, 2, core);
+        }
+
+        /// <summary>대각선 네 곳에 한 픽셀씩 (가운데 2×2에서 d칸 떨어진 곳).</summary>
+        static void Corners(Color32[] px, int w, int x, int y, int d, Color32 c)
+        {
+            Set(px, w, x - d, y - d, c);
+            Set(px, w, x + 1 + d, y - d, c);
+            Set(px, w, x - d, y + 1 + d, c);
+            Set(px, w, x + 1 + d, y + 1 + d, c);
         }
     }
 }
