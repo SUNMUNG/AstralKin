@@ -72,8 +72,8 @@ namespace AstralKin.Vfx
             pixel.hideFlags = HideFlags.HideAndDontSave;
         }
 
-        /// <summary>at에서 타격 불꽃을 count개 튀긴다. order = 맞은 몸의 정렬 순서 (그 위에 그린다).</summary>
-        public static void Sparks(Vector2 at, int count, int sortingLayerId, int order, float power = 1f)
+        /// <summary>at에서 타격 불꽃을 count개 튀긴다. order = 맞은 몸의 정렬 순서 (그 위에 그린다). gold = 금빛 두 색만 (치명타·마무리·재화).</summary>
+        public static void Sparks(Vector2 at, int count, int sortingLayerId, int order, float power = 1f, bool gold = false)
         {
             if (instance == null || !ScreenJuice.Enabled || Amount <= 0f) return;
             count = Mathf.CeilToInt(count * Mathf.Clamp01(Amount));
@@ -83,7 +83,7 @@ namespace AstralKin.Vfx
                 float v = Random.Range(1.25f, 3.2f) * power;
                 var vel = new Vector2(Mathf.Cos(a) * v, Mathf.Sin(a) * v + 1.5f);
                 float floor = at.y - Random.Range(0.3f, 0.55f);
-                instance.Spawn(at, vel, Random.Range(0.35f, 0.7f), SparkColors[i % SparkColors.Length], Gravity, 0f, floor, true, sortingLayerId, order + 3);
+                instance.Spawn(at, vel, Random.Range(0.35f, 0.7f), SparkColors[gold ? i % 2 : i % SparkColors.Length], Gravity, 0f, floor, true, sortingLayerId, order + 3);
             }
         }
 
@@ -115,7 +115,8 @@ namespace AstralKin.Vfx
         void Update()
         {
             float dt = Time.deltaTime;
-            if (ScreenJuice.Enabled && Amount > 0f) UpdateDust(dt);
+            // 걸음 먼지 그림(GameFeel 5번, PlayerFeel)이 켜져 있으면 점 먼지는 쉰다 (둘이 겹치면 지저분하다)
+            if (ScreenJuice.Enabled && Amount > 0f && !GameFeel.On(GameFeel.StepDust)) UpdateDust(dt);
 
             for (int i = 0; i < pool.Count; i++)
             {

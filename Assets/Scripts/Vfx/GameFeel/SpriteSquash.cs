@@ -1,0 +1,175 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace AstralKin.Vfx
+{
+    /// <summary>
+    /// 픽셀이 깨지지 않는 찌그러짐·기울기 (GameFeel 1·4·6·8번).
+    /// 그림을 통째로 늘리거나 돌리면 픽셀 크기가 들쭉날쭉해져서(짭도트), 대신 "몇 줄을 빼거나 더한 그림", "위쪽을 1~2픽셀 옆으로 민 그림"을
+    /// 실행 중에 한 번 만들어 두고 그 그림으로 잠깐 바꿔 끼운다. 그래서 모든 픽셀이 원래 그림과 같은 크기로 보인다.
+    /// - dw: 몸 폭을 몇 픽셀 넓힐지 (짝수. 음수면 좁힌다), dh: 몸 키를 몇 줄 늘릴지 (음수면 줄인다), lean: 머리 쪽을 몇 픽셀 옆으로 밀지.
+    /// - 발(그림의 가장 아랫줄)은 제자리에 둔다.
+    /// - 만든 그림은 (원본, dw, dh, lean)마다 하나씩 남겨 두고 다시 쓴다.
+    /// 원본 그림을 못 읽으면(너무 큰 시트 등) 원본을 그대로 돌려준다.
+    /// </summary>
+    public static class SpriteSquash
+    {
+        const int Pad = 4;            // 넓어지거나 밀릴 때를 위한 여백 (픽셀)
+        const int MaxRect = 160;      // 이보다 큰 그림(보스 등)은 만들지 않는다
+        const int MaxCached = 900;    // 이만큼 쌓이면 한 번 비운다 (한 장에 30KB쯤)
+
+        struct Key : IEquatable<Key>
+        {
+            public int id, dw, dh, lean;
+            public bool Equals(Key o) => id == o.id && dw == o.dw && dh == o.dh && lean == o.lean;
+            public override bool Equals(object o) => o is Key k && Equals(k);
+            public override int GetHashCode() => ((id * 31 + dw) * 31 + dh) * 31 + lean;
+        }
+
+        class Source
+        {
+            public Color32[] px;
+            public int w, h;
+            public int x0, x1, y0, y1; // 몸이 있는 범위 (칸 안 픽셀, 양 끝 포함). y는 아래가 0.
+        }
+
+        static readonly Dictionary<Key, Sprite> baked = new Dictionary<Key, Sprite>();
+        static readonly Dictionary<Sprite, Sprite> originalOf = new Dictionary<Sprite, Sprite>();
+        static readonly Dictionary<int, Source> sources = new Dictionary<int, Source>();
+        static readonly HashSet<int> failed = new HashSet<int>();
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetStatics() => Clear();
+
+        /// <summary>만들어 둔 그림을 모두 버린다.</summary>
+        public static void Clear()
+        {
+            foreach (var kv in baked)
+            {
+                if (kv.Value == null) continue;
+                var tex = kv.Value.texture;
+                UnityEngine.Object.Destroy(kv.Value);
+                if (tex != null) UnityEngine.Object.Destroy(tex);
+            }
+            baked.Clear();
+            originalOf.Clear();
+            sources.Clear();
+            failed.Clear();
+        }
+
+        /// <summary>s가 여기서 만든 그림이면 원본을, 아니면 s를 그대로 돌려준다.</summary>
+        public static Sprite Original(Sprite s) => s != null && originalOf.TryGetValue(s, out var o) && o != null ? o : s;
+
+        /// <summary>몸의 키 (픽셀). 못 읽으면 0.</summary>
+        public static int BodyHeight(Sprite original)
+        {
+            var src = Read(original);
+            return src != null ? src.y1 - src.y0 + 1 : 0;
+        }
+
+        /// <summary>원본을 dw·dh·lean만큼 바꾼 그림. 전부 0이거나 만들 수 없으면 원본.</summary>
+        public static Sprite Get(Sprite original, int dw, int dh, int lean)
+        {
+            if (original == null || (dw == 0 && dh == 0 && lean == 0)) return original;
+            var key = new Key { id = original.GetInstanceID(), dw = dw, dh = dh, lean = lean };
+            if (baked.TryGetValue(key, out var got) && got != null) return got;
+            var src = Read(original);
+            if (src == null) return original;
+            if (baked.Count >= MaxCached) { Clear(); src = Read(original); if (src == null) return original; }
+
+            int w0 = src.x1 - src.x0 + 1, h0 = src.y1 - src.y0 + 1;
+            int w1 = Mathf.Max(1, w0 + dw), h1 = Mathf.Max(1, h0 + dh);
+            int W = src.w + Pad * 2, H = src.h + Pad * 2;
+            var dst = new Color32[W * H];
+            int left = Pad + src.x0 - (w1 - w0) / 2; // 가운데를 지키며 넓히거나 좁힌다
+            int bottom = Pad + src.y0;               // 발은 제자리
+            for (int j = 0; j < h1; j++)
+            {
+                int y = bottom + j;
+                if (y < 0 || y >= H) continue;
+                int sy = src.y0 + Mathf.Min(h0 - 1, (int)((j + 0.5f) * h0 / h1));
+                // 아래 1/3은 그대로, 가운데는 절반, 위 1/3은 전부 민다
+                int shift = lean * Mathf.Min(2, j * 3 / h1) / 2;
+                for (int i = 0; i < w1; i++)
+                {
+                    int x = left + i + shift;
+                    if (x < 0 || x >= W) continue;
+                    int sx = src.x0 + Mathf.Min(w0 - 1, (int)((i + 0.5f) * w0 / w1));
+                    dst[y * W + x] = src.px[sy * src.w + sx];
+                }
+            }
+
+            var tex = new Texture2D(W, H, TextureFormat.RGBA32, false)
+            {
+                filterMode = FilterMode.Point,
+                wrapMode = TextureWrapMode.Clamp,
+                hideFlags = HideFlags.HideAndDontSave,
+                name = original.name + "_squash"
+            };
+            tex.SetPixels32(dst);
+            tex.Apply(false, true);
+            var pivot = new Vector2((original.pivot.x + Pad) / W, (original.pivot.y + Pad) / H);
+            var sprite = Sprite.Create(tex, new Rect(0, 0, W, H), pivot, original.pixelsPerUnit, 0, SpriteMeshType.FullRect);
+            sprite.name = original.name;
+            sprite.hideFlags = HideFlags.HideAndDontSave;
+            baked[key] = sprite;
+            originalOf[sprite] = original;
+            return sprite;
+        }
+
+        // 원본 그림의 픽셀을 읽는다. 가져오기 설정이 "읽기 가능"이 아니어서 화면 밖 도화지에 한 번 그린 뒤 읽는다.
+        static Source Read(Sprite sprite)
+        {
+            if (sprite == null) return null;
+            int id = sprite.GetInstanceID();
+            if (sources.TryGetValue(id, out var got)) return got;
+            if (failed.Contains(id)) return null;
+            var tex = sprite.texture;
+            Rect r = sprite.rect;
+            int w = Mathf.RoundToInt(r.width), h = Mathf.RoundToInt(r.height);
+            if (tex == null || sprite.packed || w < 2 || h < 2 || w > MaxRect || h > MaxRect || tex.width > 4096 || tex.height > 4096)
+            {
+                failed.Add(id);
+                return null;
+            }
+            Color32[] px;
+            var rt = RenderTexture.GetTemporary(tex.width, tex.height, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
+            var prev = RenderTexture.active;
+            Texture2D copy = null;
+            try
+            {
+                rt.filterMode = FilterMode.Point;
+                Graphics.Blit(tex, rt);
+                RenderTexture.active = rt;
+                copy = new Texture2D(w, h, TextureFormat.RGBA32, false);
+                copy.ReadPixels(new Rect(Mathf.RoundToInt(r.x), Mathf.RoundToInt(r.y), w, h), 0, 0, false);
+                px = copy.GetPixels32();
+            }
+            finally
+            {
+                RenderTexture.active = prev;
+                RenderTexture.ReleaseTemporary(rt);
+                if (copy != null) UnityEngine.Object.Destroy(copy);
+            }
+
+            var src = new Source { px = px, w = w, h = h, x0 = w, x1 = -1, y0 = h, y1 = -1 };
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    if (px[y * w + x].a < 8) continue;
+                    if (x < src.x0) src.x0 = x;
+                    if (x > src.x1) src.x1 = x;
+                    if (y < src.y0) src.y0 = y;
+                    if (y > src.y1) src.y1 = y;
+                }
+            if (src.x1 < 0)
+            {
+                failed.Add(id);
+                return null;
+            }
+            sources[id] = src;
+            return src;
+        }
+    }
+}

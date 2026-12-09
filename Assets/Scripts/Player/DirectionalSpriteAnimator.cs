@@ -21,6 +21,10 @@ namespace AstralKin.Player
 
         public PlayerAction Current => current;
         public bool Finished { get; private set; }
+        /// <summary>지금 보여 주는 장 번호 (0부터). 발이 닿는 장에 먼지를 내는 효과(GameFeel 5번)가 읽는다.</summary>
+        public int FrameIndex { get; private set; }
+        /// <summary>몸 그림.</summary>
+        public SpriteRenderer Target => target;
 
         public CharacterAnimSet AnimSet
         {
@@ -97,6 +101,7 @@ namespace AstralKin.Player
                 i = frames.Length - 1;
                 Finished = true;
             }
+            FrameIndex = i;
             target.sprite = frames[i];
         }
     }

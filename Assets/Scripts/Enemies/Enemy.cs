@@ -55,6 +55,7 @@ namespace AstralKin.Enemies
         public static float KnockbackScale_TEMP = 1f;
         Vector2 knockVelocity;
         float stunUntil;
+        float holdUntil;
         float localFlashAt = -1f;
         bool deathShown;
         Transform target;
@@ -66,6 +67,8 @@ namespace AstralKin.Enemies
         readonly List<EnemyHazard> collapseZones = new List<EnemyHazard>();
 
         public EnemyConfig Config => config;
+        /// <summary>몸 그림 (모든 PC, 보여 주기 전용 효과가 읽는다).</summary>
+        public SpriteRenderer Visual => visual;
         public float Health => health;
         /// <summary>인원 배율이 들어간 최대 체력.</summary>
         public float MaxHealth => maxHealth;
@@ -100,6 +103,20 @@ namespace AstralKin.Enemies
         public static event Action<Enemy> AnyDamaged;
         /// <summary>어느 적이든 죽은 모습이 된 순간 (한 번만, 모든 PC). 죽는 이펙트(EnemyHitFx)용.</summary>
         public static event Action<Enemy> AnyDeathShown;
+
+        /// <summary>
+        /// seconds 동안 가만히 있고 몸에 닿아도 아프지 않다 (등장 연출용, GameFeel 8번). 맞는 것은 그대로 맞는다.
+        /// 움직임을 멈추는 것은 방장·혼자일 때만 뜻이 있고, 몸 닿는 피해는 각 PC가 자기 화면에서 쉰다.
+        /// </summary>
+        public void HoldFor(float seconds)
+        {
+            if (seconds <= 0f || IsDead) return;
+            holdUntil = Mathf.Max(holdUntil, Time.time + seconds);
+            stunUntil = Mathf.Max(stunUntil, Time.time + seconds);
+        }
+
+        /// <summary>등장 연출을 중간에 끝낸다 (연출 중에 맞았을 때). 맞은 경직은 그대로 남는다.</summary>
+        public void EndHold() => holdUntil = 0f;
 
         /// <summary>네트워크가 돌고 있는지 (방 열기·참가 뒤).</summary>
         protected static bool NetActive
@@ -543,6 +560,7 @@ namespace AstralKin.Enemies
         protected virtual void Update()
         {
             if (IsDead || config == null || config.contactDamage <= 0f) return;
+            if (Time.time < holdUntil) return; // 등장 연출 중에는 닿아도 아프지 않다
             if (!Harmful && !config.alwaysHarmful) return;
             if (Time.time < nextContactHit) return;
             var hp = LocalPlayerHealth();
