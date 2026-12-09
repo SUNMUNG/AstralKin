@@ -19,6 +19,7 @@ namespace AstralKin.Inventory
     /// - 궤도에서 빼는 것은 상점에서만: 상점(SH)이 TryRemoveToStash를 부른다 (값과 횟수 제한은 상점 쪽). 잠긴 줄기의 아이템은 뺄 수 없다.
     /// - 6축 효과(빙고 배율 포함)와 아이템 능력치(ItemStat)는 바뀔 때마다 PlayerMotor.Bonuses에 넣는다.
     /// - 특수 효과(ItemSpecial)는 ItemEffects가 낸다 (프리팹을 고치지 않으려고 여기서 붙인다).
+    /// - 승천 단계가 있는 판에서는 암흑성이 궤도 칸을 막는다 (DarkStarCurse가 판 진행에 맞춰 박고 옮긴다, 12/9 NK).
     /// 인벤토리는 그 플레이어를 조종하는 PC에만 있다 (다른 사람의 인벤토리는 보이지 않는다).
     /// </summary>
     public class PlayerInventory : MonoBehaviour
@@ -85,6 +86,7 @@ namespace AstralKin.Inventory
             if (effects == null) effects = gameObject.AddComponent<ItemEffects>();
             synergy = GetComponent<SynergyEffects>();
             if (synergy == null) synergy = gameObject.AddComponent<SynergyEffects>();
+            if (GetComponent<DarkStarCurse>() == null) gameObject.AddComponent<DarkStarCurse>(); // 승천 암흑성 (12/9 NK)
             if (database != null) ItemDrops.Database = database;
             Orbit.Config = Config;
             Orbit.Changed += OnOrbitChanged;

@@ -112,6 +112,7 @@ namespace AstralKin.Inventory
             public UI.Image Icon;    // 아이템 그림 (ItemData.icon). 없으면 글자로 대신한다
             public UI.Text Tag;      // 그림이 있을 때 패시브 태그 한 글자 (오른쪽 아래)
             public UI.Image Lock;    // 궤도 칸: 입구가 아닌 빈 칸에 띄우는 자물쇠 (12/8 NK)
+            public UI.Image Dark;    // 궤도 칸: 암흑성 (승천, 12/9 NK)
         }
 
         class ButtonWidget
@@ -628,13 +629,18 @@ namespace AstralKin.Inventory
             ItemData item = null;
             int synergyIndex = -1;
             bool special = false;
+            var darkTip = DarkStarKind.None; // 암흑성 칸 설명 (승천, 12/9 NK)
             if (open && dragIndex < 0 && dragRing < 0 && mouse != null && inventory != null && tipOwner != null)
             {
                 // 12/9: 왼쪽 배지는 순서가 바뀌므로 Index가 비어(-1) 있을 수 있다
                 if (tipOwner.Kind == 3 || tipOwner.Kind == 4) { synergyIndex = tipOwner.Index; special = tipOwner.Kind == 4; }
-                else item = TipItem(tipOwner);
+                else
+                {
+                    item = TipItem(tipOwner);
+                    if (item == null && tipOwner.Kind == 0) darkTip = inventory.Orbit.DarkAt(tipOwner.Ring, tipOwner.Index);
+                }
             }
-            if (item == null && synergyIndex < 0)
+            if (item == null && synergyIndex < 0 && darkTip == DarkStarKind.None)
             {
                 if (tipFrame.gameObject.activeSelf) tipFrame.gameObject.SetActive(false);
                 tipShown = null;
@@ -642,7 +648,9 @@ namespace AstralKin.Inventory
                 return;
             }
             // 12/9: 시너지 설명도 아이템과 같은 시안 모양 (아이콘, 금색 이름, 종류·단계 칩, 점선, 단계 효과, 흐린 아래 줄)
-            float h = item != null ? LayoutItemTip(item) : LayoutSynergyTip(special, synergyIndex);
+            float h = item != null ? LayoutItemTip(item)
+                : darkTip != DarkStarKind.None ? LayoutDarkStarTip(darkTip, tipOwner.Ring, tipOwner.Index)
+                : LayoutSynergyTip(special, synergyIndex);
             tipFrame.rectTransform.sizeDelta = new Vector2(TipWidth, h);
             if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(tipPanel, mouse.position.ReadValue(), null, out var local)) return;
             Vector2 p = local - tipPanel.rect.min + new Vector2(10f, -12f - h); // 커서 오른쪽 아래
@@ -727,6 +735,8 @@ namespace AstralKin.Inventory
                 float mul = orbit.SpokeMultiplier(index);
                 if (mul > 1f) foot += $"\n줄기 빙고 ×{mul:0.##}";
                 if (orbit.IsSpokeLocked(index)) foot += "\n잠긴 줄기: 고리를 돌려도 움직이지 않는다";
+                if (orbit.SpokeHasDarkStar(index)) foot += "\n암흑성이 있는 줄기: 단계 -1";
+                if (orbit.SpokeHasGravityStar(index)) foot += $"\n중력 암흑성: 이 줄기 아이템 효과 -{AstralKin.Meta.Ascension.DarkStarGravityPenalty * 100f:0}%";
             }
 
             string key = (special ? "S" : "G") + index + tierChip;
@@ -748,6 +758,66 @@ namespace AstralKin.Inventory
                 kit.TagChip(tipChips, new Vector2(x, 0), tierChip, tierColor);
             }
             return PlaceTipBody(body, foot);
+        }
+
+        /// <summary>암흑성 칸 설명 (승천, 12/9 NK). 시너지 설명과 같은 모양. 판 높이를 돌려준다.</summary>
+        float LayoutDarkStarTip(DarkStarKind kind, OrbitRing ring, int spoke)
+        {
+            SetTipHeader(true);
+            tipShown = null;
+            string name, body;
+            switch (kind)
+            {
+                case DarkStarKind.Spread:
+                    name = "번진 암흑성";
+                    body = "암흑성에서 옆 빈 칸으로 번졌다. 이 칸에는 아이템을 넣을 수 없다.";
+                    break;
+                case DarkStarKind.Gravity:
+                    name = "중력 암흑성";
+                    body = $"이 칸에는 아이템을 넣을 수 없다.\n같은 줄기 아이템의 수치와 능력치 -{AstralKin.Meta.Ascension.DarkStarGravityPenalty * 100f:0}%. 옮겨 가지 않는다.";
+                    break;
+                case DarkStarKind.Core:
+                    name = "블랙홀 핵";
+                    body = "핵 칸을 막고 있다. 핵에는 아이템을 넣을 수 없다.";
+                    break;
+                default:
+                    name = "암흑성";
+                    body = "블랙홀이 박아 넣은 별. 이 칸에는 아이템을 넣을 수 없다.";
+                    break;
+            }
+            var lines = new System.Collections.Generic.List<string>();
+            if (ring != OrbitRing.Core)
+            {
+                lines.Add($"{RingNames[(int)ring]} 고리, {AxisNames[spoke]} 줄기 칸");
+                lines.Add($"{AxisNames[spoke]} 시너지 -1단");
+            }
+            int level = inventory.Orbit.DarkStarLevel;
+            if (kind != DarkStarKind.Gravity && kind != DarkStarKind.Core)
+            {
+                if (AstralKin.Meta.Ascension.DarkStarDrift(level)) lines.Add("맵이 바뀌면 시계 방향으로 한 칸 옮겨 간다");
+                if (AstralKin.Meta.Ascension.DarkStarSpread(level)) lines.Add("맵을 깨면 옆 빈 칸으로 번진다");
+            }
+            lines.Add("뺄 수 없다. 판이 끝날 때까지 남는다");
+
+            string key = "D" + (int)kind;
+            if (tipKey != key)
+            {
+                tipKey = key;
+                tipStrip.color = DarkStarArt_TEMP.Tint;
+                tipName.text = name;
+                var icon = DarkStarArt_TEMP.Icon(kind);
+                tipIcon.enabled = icon != null;
+                if (icon != null)
+                {
+                    // 16px 그림을 2배(32px)로: 정수배라 도트가 번지지 않는다
+                    tipIcon.sprite = icon;
+                    tipIcon.rectTransform.sizeDelta = new Vector2(32, 32);
+                    tipIcon.rectTransform.anchoredPosition = new Vector2(2, 2);
+                }
+                for (int i = tipChips.childCount - 1; i >= 0; i--) Destroy(tipChips.GetChild(i).gameObject);
+                kit.TagChip(tipChips, Vector2.zero, "승천", DarkStarArt_TEMP.Tint);
+            }
+            return PlaceTipBody(body, string.Join("\n", lines));
         }
 
         /// <summary>시안 모양 설명의 머리 아래(본문 + 흐린 아래 줄)를 놓고 판 높이를 돌려준다. 아이템·시너지가 같이 쓴다.</summary>
@@ -891,7 +961,7 @@ namespace AstralKin.Inventory
         public void ClickRotate(OrbitRing ring, int direction)
         {
             if (inventory == null) return;
-            var free = inventory.Orbit.FreeSpokes(); // 돌기 전에 움직일 칸을 기억해 둔다
+            var free = inventory.Orbit.FreeSpokes(ring); // 돌기 전에 움직일 칸을 기억해 둔다 (잠긴 줄기와 암흑성 칸은 빠진다)
             if (inventory.Orbit.Rotate(ring, direction))
             {
                 // 아이템은 바로 옮겨지고, 화면의 칸은 원래 자리에서 출발해 새 자리로 돌아온다 (잠긴 칸은 건너뛴다).
@@ -914,7 +984,7 @@ namespace AstralKin.Inventory
                 }
                 message = $"{RingNames[r]} 고리를 돌렸다";
             }
-            else message = "돌릴 수 있는 칸이 없다 (줄기가 거의 다 잠겨 있다)";
+            else message = "돌릴 수 있는 칸이 없다 (줄기가 거의 다 잠겨 있다)"; // 암흑성 칸도 움직이지 않는다
             hasOrbitSelection = false;
             dirty = true;
         }
@@ -1089,6 +1159,7 @@ namespace AstralKin.Inventory
             }
             else if (!item.IsOrbitItem) message = $"{item.KindName}은 궤도에 넣을 수 없다";
             else if (inventory.Orbit.Get(ring, spoke) != null) message = "그 칸은 이미 차 있다";
+            else if (inventory.Orbit.IsDark(ring, spoke)) message = "암흑성이 막고 있는 칸이다";
             else if (!inventory.Orbit.IsGate(ring, spoke)) message = GateHint(inventory.Orbit);
             else message = "그 칸에는 넣을 수 없다";
             FinishDrop();
@@ -1178,16 +1249,23 @@ namespace AstralKin.Inventory
                     bool canPlace = dragging != null && orbit.CanPlace(dragging, ring, s);
                     bool isSelected = hasOrbitSelection && selectedRing == ring && selectedSpoke == s;
                     bool cellLocked = orbit.IsCellLocked(ring, s);
+                    var darkKind = orbit.DarkAt(ring, s); // 암흑성이 막은 칸 (승천, 12/9 NK)
+                    bool isDark = darkKind != DarkStarKind.None;
                     // 자리 효과 (테스트 기획 Q13): 고른 아이템의 효과가 닿는 칸은 밝은 초록, 효과를 받고 있는 칸은 초록 테두리
                     var picked = hasOrbitSelection ? orbit.Get(selectedRing, selectedSpoke) : null;
                     bool reached = picked != null && picked.IsPositionEffect && OrbitInventory.Reaches(picked.special, selectedRing, selectedSpoke, ring, s);
                     bool boosted = item != null && ring != OrbitRing.Core && (orbit.ValueBoostPercent(ring, s) > 0f || orbit.StatBoostPercent(ring, s) > 0f);
                     // 입구 칸 (12/8 NK A안): 끄는 중이 아닐 때도 비어 있는 입구 칸은 금빛 테두리로 보여 준다
-                    bool openGate = dragging == null && item == null && ring != OrbitRing.Core && orbit.UsesEntryGate && orbit.IsGate(ring, s);
-                    SetFrame(w, canPlace ? Highlight : isSelected ? Selected : reached ? ReachColor : cellLocked ? LockColor : boosted ? BoostColor : openGate ? GateColor : FrameColor);
+                    bool openGate = dragging == null && item == null && !isDark && ring != OrbitRing.Core && orbit.UsesEntryGate && orbit.IsGate(ring, s);
+                    SetFrame(w, canPlace ? Highlight : isSelected ? Selected : reached ? ReachColor : isDark ? DarkStarArt_TEMP.Tint : cellLocked ? LockColor : boosted ? BoostColor : openGate ? GateColor : FrameColor);
                     if (w.Art && GoldSlots && !unlocked) w.Frame.color = RingLockedTint; // 잠긴 고리 칸은 어둡게
                     // 입구가 아닌 빈 칸에는 자물쇠: 새 아이템을 바로 넣을 수 없고, 고리를 돌려 입구로 가져와야 한다
-                    if (w.Lock != null) w.Lock.enabled = item == null && orbit.UsesEntryGate && !orbit.IsGate(ring, s);
+                    if (w.Lock != null) w.Lock.enabled = item == null && !isDark && orbit.UsesEntryGate && !orbit.IsGate(ring, s);
+                    if (w.Dark != null)
+                    {
+                        w.Dark.enabled = isDark;
+                        if (isDark) w.Dark.sprite = DarkStarArt_TEMP.Icon(darkKind);
+                    }
                     if (w.Art)
                         w.Fill.color = item != null ? FillTint(w, GradeColors[(int)item.grade], false) : unlocked || GoldSlots ? Color.clear : OrbitLockedFill;
                     else
@@ -1565,6 +1643,9 @@ namespace AstralKin.Inventory
                         w.Lock.sprite = gateLockSprite;
                         w.Lock.enabled = false;
                     }
+                    // 암흑성 (승천, 12/9 NK): 16px 임시 그림을 칸 가운데에 원래 크기로 놓는다
+                    w.Dark = Box(w.Frame.rectTransform, "DarkStar", Vector2.one * ((SlotSize - 16f) * 0.5f), Vector2.one * 16f, Color.white);
+                    w.Dark.enabled = false;
                     var tip = w.Frame.gameObject.AddComponent<HoverTip>();
                     tip.View = this; tip.Kind = 0; tip.Ring = ring; tip.Index = spoke;
                     orbitSlots[r][s] = w;

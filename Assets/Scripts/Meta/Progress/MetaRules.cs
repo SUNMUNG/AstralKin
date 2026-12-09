@@ -115,5 +115,55 @@ namespace AstralKin.Meta
         public static float ProjectileSpeed(int level) => Has(level, 18) ? 1.15f : 1f;
         /// <summary>판을 시작할 때의 체력 비율.</summary>
         public static float StartHealth(int level) => Has(level, 19) ? 0.8f : 1f;
+
+        // ---- 암흑성 (12/9 NK, 기획 페이지 "승천 기획 예시" ①안. 규칙은 Inventory/OrbitDarkStars.cs) ----
+        // 승천 규칙 1~20과 따로 같이 붙는다: 1·5·9·13·17단계에서 하나씩 세진다. 단계와 수치 모두 TEMP.
+        // 12/9 NK: 박히는 칸은 판마다 무작위, 정화(보스 처치로 없애기)와 보상은 없고 판이 끝날 때까지 남는다.
+
+        /// <summary>암흑성이 세지는 단계: 1개, 2개 + 옮겨 감, 3개 + 번짐, 중력 암흑성, 블랙홀 핵.</summary>
+        public const int DarkStarFirstLevel = 1, DarkStarDriftLevel = 5, DarkStarSpreadLevel = 9, DarkStarGravityLevel = 13, DarkStarCoreLevel = 17;
+        /// <summary>번진 암흑성이 한 판에 가장 많이 생기는 수. TEMP (정화가 없어서 끝없이 늘지 않게 막는다)</summary>
+        public const int DarkStarSpreadMax = 3;
+        /// <summary>중력 암흑성이 같은 줄기 아이템의 수치·능력치를 줄이는 비율. TEMP</summary>
+        public const float DarkStarGravityPenalty = 0.2f;
+
+        /// <summary>판을 시작할 때 박히는 암흑성 수 (중력 암흑성·블랙홀 핵은 따로).</summary>
+        public static int DarkStarCount(int level) =>
+            level >= DarkStarSpreadLevel ? 3 : level >= DarkStarDriftLevel ? 2 : level >= DarkStarFirstLevel ? 1 : 0;
+        /// <summary>맵이 바뀔 때마다 암흑성이 한 칸씩 옮겨 가는지.</summary>
+        public static bool DarkStarDrift(int level) => level >= DarkStarDriftLevel;
+        /// <summary>맵을 깰 때마다 암흑성이 옆 빈 칸으로 번지는지.</summary>
+        public static bool DarkStarSpread(int level) => level >= DarkStarSpreadLevel;
+        /// <summary>중력 암흑성이 박히는지.</summary>
+        public static bool DarkStarGravity(int level) => level >= DarkStarGravityLevel;
+        /// <summary>블랙홀 핵이 핵 칸을 막는지.</summary>
+        public static bool DarkStarCore(int level) => level >= DarkStarCoreLevel;
+
+        /// <summary>그 단계에서 새로 생기는 암흑성 규칙 글 (없으면 null). 승천 창의 규칙 목록에 쓴다.</summary>
+        public static string DarkStarRule(int level)
+        {
+            switch (level)
+            {
+                case DarkStarFirstLevel: return "암흑성 1개가 궤도 칸을 막음 (그 줄기 일반 시너지 -1단)";
+                case DarkStarDriftLevel: return "암흑성 2개, 맵이 바뀔 때마다 한 칸씩 옮겨 감";
+                case DarkStarSpreadLevel: return $"암흑성 3개, 맵을 깰 때마다 옆 빈 칸으로 번짐 (최대 {DarkStarSpreadMax}개)";
+                case DarkStarGravityLevel: return $"중력 암흑성이 가장 안쪽 고리에 박힘 (같은 줄기 아이템 효과 -{DarkStarGravityPenalty * 100f:0}%)";
+                case DarkStarCoreLevel: return "블랙홀 핵이 핵 칸을 막음";
+                default: return null;
+            }
+        }
+
+        /// <summary>그 단계의 암흑성을 한 줄로 (0단계면 빈 글). 승천 창의 요약에 쓴다.</summary>
+        public static string DarkStarSummary(int level)
+        {
+            int count = DarkStarCount(level);
+            if (count <= 0) return "";
+            string text = $"암흑성 {count}개";
+            if (DarkStarDrift(level)) text += " · 맵마다 옮겨 감";
+            if (DarkStarSpread(level)) text += " · 번짐";
+            if (DarkStarGravity(level)) text += " · 중력 암흑성";
+            if (DarkStarCore(level)) text += " · 블랙홀 핵";
+            return text;
+        }
     }
 }

@@ -10,20 +10,21 @@ using UnityEngine.UI;
 namespace AstralKin.Meta
 {
     /// <summary>
-    /// 별빛 제단의 '맵과 승천' 창과 '도감' 창 (테스트 기획 9장, Q28~Q31). 예전 IMGUI 임시 화면(MetaView)을 픽셀 UI로 바꿨다 (NK 12/8).
-    /// 12/9 NK: 별빛 나무·맵과 승천·도감은 탭으로 묶지 않고 따로 된 창이다. 한 번에 한 창만 보인다.
+    /// 별빛 제단의 '맵' 창, '승천' 창, '도감' 창 (테스트 기획 9장, Q28~Q31). 예전 IMGUI 임시 화면(MetaView)을 픽셀 UI로 바꿨다 (NK 12/8).
+    /// 12/9 NK: 별빛 나무·맵·승천·도감은 탭으로 묶지 않고 따로 된 창이다. 한 번에 한 창만 보인다.
     /// 메뉴와 같은 MenuKit 금빛 창(12/8 SH 'C 금빛 장식')에 640×360 기준으로 그린다. 글자는 Galmuri(UiFont).
-    /// - 맵과 승천: 왼쪽은 맵 길(1~5맵, 블랙홀 메달)과 다음 맵 열기, 오른쪽은 마을 하늘 밝기, 승천 단계 고르기, 규칙 20개.
+    /// - 맵: 왼쪽은 맵 길(1~5맵, 블랙홀 메달)과 다음 맵 열기, 오른쪽은 마을 하늘 밝기.
+    /// - 승천 (12/9 NK: 엔딩 뒤 출발 포털 옆 오브젝트에서 연다): 왼쪽은 단계 고르기와 그 단계의 암흑성, 오른쪽은 규칙 20개.
     /// - 도감: 위는 기록 숫자, 왼쪽은 아이템 칸(얻어 본 것만 그림이 보인다), 오른쪽은 보스 첫 처치와 히든 진화. 칸을 누르면 아래에 설명이 나온다.
     /// - 사는 것(맵 열기)과 승천 바꾸기는 판 밖에서만 된다. 판 중에는 보기만 한다.
-    /// - 여는 곳: 맵과 승천은 마을 게시판(F), 도감은 ESC 메뉴의 '도감' 버튼.
+    /// - 여는 곳: 맵은 마을 게시판(F), 승천은 출발 포털 옆 승천 오브젝트(F, HubAscensionAltar), 도감은 ESC 메뉴의 '도감' 버튼.
     /// - ESC나 F2로 닫는다 (F2는 MetaView가 받는다). ESC 메뉴에서 연 도감을 닫으면 ESC 메뉴로 돌아간다.
     /// TEMP: 그림은 픽셀랩 임시 그림이다 (Art/UI/Meta/Resources/MetaUI_TEMP). 같은 이름의 그림으로 바꾸면 그대로 들어간다.
     ///       그림이 없으면 색 상자로 대신 그린다. 위치·색은 느낌 보기용 임시값이다. 최종 UI 그림은 SH가 정한다.
     /// </summary>
     public class MetaAltarView : MonoBehaviour
     {
-        public enum Page { Maps, Codex }
+        public enum Page { Maps, Codex, Ascension }
 
         static MetaAltarView instance;
 
@@ -45,8 +46,8 @@ namespace AstralKin.Meta
         MenuKit kit;
         CanvasScaler scaler;
         GameObject canvasGo;
-        RectTransform mapsPage, codexPage;
-        Text starlightLabel, noteLabel;
+        RectTransform mapsPage, codexPage, ascPage;
+        Text starlightLabel, noteLabel, ascNoteLabel;
         bool open;
         Page page;
         PlayerMotor lockedMotor;
@@ -64,6 +65,9 @@ namespace AstralKin.Meta
         Image ascCrest, ascLock;
         Button ascMinus, ascPlus;
         readonly List<Text> ruleRows = new List<Text>();
+        // 승천 창의 암흑성 (12/9 NK)
+        readonly List<Image> darkIcons = new List<Image>();
+        Text darkSummary, darkText;
 
         // 도감
         class SlotWidget { public ItemData Item; public Image Frame, Icon; }
@@ -80,7 +84,7 @@ namespace AstralKin.Meta
         static void Boot()
         {
             if (instance != null) return;
-            var go = new GameObject("MetaAltarView (맵과 승천·도감)");
+            var go = new GameObject("MetaAltarView (맵·승천·도감)");
             DontDestroyOnLoad(go);
             instance = go.AddComponent<MetaAltarView>();
         }
@@ -194,9 +198,9 @@ namespace AstralKin.Meta
             var shade = kit.Box(root, "Shade", Vector2.zero, Vector2.zero, MenuKit.Shade, true);
             shade.rectTransform.anchorMin = new Vector2(-2f, -2f);
             shade.rectTransform.anchorMax = new Vector2(3f, 3f);
-            // 12/9 NK: 맵과 승천·도감은 탭으로 묶지 않고 따로 된 창이다 (별빛 나무도 따로).
+            // 12/9 NK: 맵·승천·도감은 탭으로 묶지 않고 따로 된 창이다 (별빛 나무도 따로).
             // 금빛 창 + 리본 제목. 창 안 좌표는 창의 왼쪽 아래 기준 (창 632×344, 테두리 14).
-            mapsPage = kit.Window(root, "MapsWindow", new Vector2(4, 4), new Vector2(632, 344), "맵과 승천");
+            mapsPage = kit.Window(root, "MapsWindow", new Vector2(4, 4), new Vector2(632, 344), "맵");
             starlightLabel = Label(mapsPage, "Starlight", new Vector2(16, 300), new Vector2(140, 14), "", TextAnchor.MiddleLeft, Body, MenuKit.Cyan);
             HoverTip.Add(kit, starlightLabel, root, MetaRules.CurrencyTipTitle, MetaRules.CurrencyTip); // 12/9 NK: 마우스를 올리면 별빛 설명
             noteLabel = Label(mapsPage, "Note", new Vector2(300, 300), new Vector2(222, 14), "", TextAnchor.MiddleRight, Small, Warn);
@@ -208,6 +212,13 @@ namespace AstralKin.Meta
             kit.Button(codexPage, "Close", new Vector2(530, 297), new Vector2(86, 20), "닫기 (ESC)", () => SetOpen(false));
             kit.DotLine(codexPage, "HeadLine", new Vector2(16, 292), 600);
             BuildCodex(codexPage);
+
+            // 승천 창 (12/9 NK: 엔딩 뒤 출발 포털 옆 오브젝트에서 연다)
+            ascPage = kit.Window(root, "AscensionWindow", new Vector2(4, 4), new Vector2(632, 344), "승천");
+            ascNoteLabel = Label(ascPage, "Note", new Vector2(300, 300), new Vector2(222, 14), "", TextAnchor.MiddleRight, Small, Warn);
+            kit.Button(ascPage, "Close", new Vector2(530, 297), new Vector2(86, 20), "닫기 (ESC)", () => SetOpen(false));
+            kit.DotLine(ascPage, "HeadLine", new Vector2(16, 292), 600);
+            BuildAscension(ascPage);
 
             canvasGo.SetActive(false);
         }
@@ -258,26 +269,60 @@ namespace AstralKin.Meta
             nextMapButton = kit.Button(left, "OpenMap", new Vector2(204, 14), new Vector2(82, 22), "", () => { if (!InRun) MetaSave.TryOpenNextMap(); });
             nextMapButtonText = nextMapButton.GetComponentInChildren<Text>();
 
-            // 오른쪽: 하늘 밝기와 승천
-            var right = Panel(pageRoot, "AscPanel", new Vector2(320, 16), new Vector2(300, 270)).transform;
-            Label(right, "Head", new Vector2(14, 244), new Vector2(272, 14), "승천", TextAnchor.MiddleLeft, Body, MenuKit.Gold, true);
+            // 오른쪽: 마을 하늘 밝기 (승천은 12/9 NK부터 따로 된 창: 출발 포털 옆 승천 오브젝트에서 연다)
+            var right = Panel(pageRoot, "SkyPanel", new Vector2(320, 16), new Vector2(300, 270)).transform;
+            Label(right, "Head", new Vector2(14, 244), new Vector2(272, 14), "마을 하늘", TextAnchor.MiddleLeft, Body, MenuKit.Gold, true);
             skyLabel = Label(right, "Sky", new Vector2(14, 230), new Vector2(140, 12), "", TextAnchor.MiddleLeft, Small, MenuKit.DimText);
             for (int i = 0; i < MetaRules.TrueEndingAscension; i++)
                 skyStars.Add(Icon(right, "SkyStar" + i, new Vector2(146 + i * 28, 216), Art("StarOff"), LineOff));
             skyStars.ForEach(s => s.rectTransform.sizeDelta = new Vector2(24, 24)); // TEMP: 작게 (그림 32px)
             foreach (var s in skyStars) s.rectTransform.anchoredPosition += new Vector2(0, 4);
+            kit.DotLine(right, "SkyLine", new Vector2(14, 208), 272);
+            var skyNote = Label(right, "SkyNote", new Vector2(14, 130), new Vector2(272, 72),
+                "블랙홀을 깰 때마다 마을 하늘이 밝아진다.\n\n승천은 엔딩을 본 뒤 출발 포털 옆에 나타나는 암흑성에서 고른다.",
+                TextAnchor.UpperLeft, Small, MenuKit.DimText);
+            skyNote.horizontalOverflow = HorizontalWrapMode.Wrap;
+        }
 
-            ascCrest = Icon(right, "Crest", new Vector2(14, 178), Art("Ascension"), MenuKit.Gold);
+        // ---- 승천 (12/9 NK: 따로 된 창) ----
+
+        /// <summary>승천 창의 암흑성 그림 자리: 암흑성 3개, 중력 암흑성, 블랙홀 핵.</summary>
+        static readonly DarkStarKind[] DarkIconKinds = { DarkStarKind.Base, DarkStarKind.Base, DarkStarKind.Base, DarkStarKind.Gravity, DarkStarKind.Core };
+
+        void BuildAscension(RectTransform pageRoot)
+        {
+            // 왼쪽: 단계 고르기 + 그 단계의 암흑성
+            var left = Panel(pageRoot, "LevelPanel", new Vector2(12, 16), new Vector2(300, 270)).transform;
+            Label(left, "Head", new Vector2(14, 244), new Vector2(272, 14), "승천 단계", TextAnchor.MiddleLeft, Body, MenuKit.Gold, true);
+            Label(left, "Sub", new Vector2(14, 230), new Vector2(272, 12), "고른 단계로 깨면 다음 단계가 열린다", TextAnchor.MiddleLeft, Small, MenuKit.DimText);
+
+            ascCrest = Icon(left, "Crest", new Vector2(14, 186), Art("Ascension"), MenuKit.Gold);
             ascLock = Icon(ascCrest.transform, "Lock", new Vector2(8, 8), Art("Lock"), Locked);
             ascLock.rectTransform.sizeDelta = new Vector2(16, 16);
-            ascLevel = Label(right, "Level", new Vector2(54, 196), new Vector2(150, 16), "", TextAnchor.MiddleLeft, Body, MenuKit.Gold, true);
-            ascRange = Label(right, "Range", new Vector2(54, 178), new Vector2(232, 12), "", TextAnchor.MiddleLeft, Small, MenuKit.DimText);
-            ascMinus = kit.Button(right, "Minus", new Vector2(222, 194), new Vector2(30, 20), "-", () => { if (!InRun) MetaSave.SelectAscension(MetaSave.Data.ascensionSelected - 1); });
-            ascPlus = kit.Button(right, "Plus", new Vector2(256, 194), new Vector2(30, 20), "+", () => { if (!InRun) MetaSave.SelectAscension(MetaSave.Data.ascensionSelected + 1); });
+            ascLevel = Label(left, "Level", new Vector2(54, 204), new Vector2(150, 16), "", TextAnchor.MiddleLeft, Body, MenuKit.Gold, true);
+            ascRange = Label(left, "Range", new Vector2(54, 186), new Vector2(232, 12), "", TextAnchor.MiddleLeft, Small, MenuKit.DimText);
+            ascMinus = kit.Button(left, "Minus", new Vector2(222, 202), new Vector2(30, 20), "-", () => { if (!InRun) MetaSave.SelectAscension(MetaSave.Data.ascensionSelected - 1); });
+            ascPlus = kit.Button(left, "Plus", new Vector2(256, 202), new Vector2(30, 20), "+", () => { if (!InRun) MetaSave.SelectAscension(MetaSave.Data.ascensionSelected + 1); });
 
-            // 규칙 목록 (휠·끌기로 굴린다)
-            kit.DotLine(right, "RuleLine", new Vector2(14, 172), 272);
-            var list = ScrollList(right, "Rules", new Vector2(10, 12), new Vector2(280, 156));
+            // 암흑성: 고른 단계에서 궤도에 박히는 것 (그림은 코드로 찍은 임시 도트)
+            kit.DotLine(left, "DarkLine", new Vector2(14, 178), 272);
+            Label(left, "DarkHead", new Vector2(14, 160), new Vector2(120, 14), "암흑성", TextAnchor.MiddleLeft, Body, DarkStarArt_TEMP.Tint, true);
+            darkSummary = Label(left, "DarkSummary", new Vector2(14, 146), new Vector2(272, 12), "", TextAnchor.MiddleLeft, Small, MenuKit.TextColor);
+            for (int i = 0; i < DarkIconKinds.Length; i++)
+            {
+                var img = kit.Picture(left, "DarkIcon" + i, new Vector2(14 + i * 38, 108), DarkStarArt_TEMP.Icon(DarkIconKinds[i]));
+                img.rectTransform.sizeDelta = new Vector2(32, 32); // 16px 그림을 2배로 (정수배)
+                darkIcons.Add(img);
+            }
+            darkText = Label(left, "DarkText", new Vector2(14, 14), new Vector2(272, 88), "", TextAnchor.UpperLeft, Small, MenuKit.DimText);
+            darkText.horizontalOverflow = HorizontalWrapMode.Wrap;
+
+            // 오른쪽: 규칙 목록 (휠·끌기로 굴린다)
+            var right = Panel(pageRoot, "RulePanel", new Vector2(320, 16), new Vector2(300, 270)).transform;
+            Label(right, "Head", new Vector2(14, 244), new Vector2(272, 14), "규칙", TextAnchor.MiddleLeft, Body, MenuKit.Gold, true);
+            Label(right, "Sub", new Vector2(14, 230), new Vector2(272, 12), "단계 N이면 규칙 1~N이 모두 켜진다", TextAnchor.MiddleLeft, Small, MenuKit.DimText);
+            kit.DotLine(right, "RuleLine", new Vector2(14, 224), 272);
+            var list = ScrollList(right, "Rules", new Vector2(10, 12), new Vector2(280, 208));
             for (int rule = 1; rule <= MetaRules.MaxAscension; rule++)
             {
                 var t = ListRow(list, "Rule" + rule);
@@ -434,6 +479,7 @@ namespace AstralKin.Meta
             if (canvasGo == null) return;
             mapsPage.gameObject.SetActive(page == Page.Maps);
             codexPage.gameObject.SetActive(page == Page.Codex);
+            ascPage.gameObject.SetActive(page == Page.Ascension);
             Refresh();
         }
 
@@ -442,7 +488,9 @@ namespace AstralKin.Meta
             if (canvasGo == null || !open) return;
             starlightLabel.text = $"{MetaRules.Currency} {MetaSave.Starlight}";
             noteLabel.text = InRun ? "판 중에는 보기만 한다" : ""; // 사는 것과 승천 바꾸기는 판 밖에서
+            ascNoteLabel.text = noteLabel.text;
             if (page == Page.Maps) RefreshMaps();
+            else if (page == Page.Ascension) RefreshAscension();
             else RefreshCodex();
         }
 
@@ -491,7 +539,11 @@ namespace AstralKin.Meta
                 if (on != null && off != null) skyStars[i].sprite = lit ? on : off;
                 else skyStars[i].color = lit ? LineOn : LineOff;
             }
+        }
 
+        void RefreshAscension()
+        {
+            var data = MetaSave.Data;
             bool opened = data.ascension > 0;
             ascCrest.color = opened ? Color.white : new Color(0.3f, 0.3f, 0.42f);
             ascLock.gameObject.SetActive(!opened);
@@ -503,6 +555,23 @@ namespace AstralKin.Meta
             ascMinus.interactable = !InRun && data.ascensionSelected > 0;
             ascPlus.interactable = !InRun && data.ascensionSelected < data.ascension;
 
+            // 암흑성: 고른 단계에서 궤도에 박히는 것
+            int level = opened ? data.ascensionSelected : 0;
+            int count = Ascension.DarkStarCount(level);
+            for (int i = 0; i < darkIcons.Count; i++)
+            {
+                bool on = i < 3 ? i < count : i == 3 ? Ascension.DarkStarGravity(level) : Ascension.DarkStarCore(level);
+                darkIcons[i].color = on ? Color.white : new Color(0.3f, 0.3f, 0.42f, 0.5f);
+            }
+            darkSummary.text = count > 0 ? Ascension.DarkStarSummary(level) : "0단계에는 암흑성이 없다";
+            var sb = new System.Text.StringBuilder();
+            sb.Append("판을 시작하면 블랙홀이 궤도 칸에 암흑성을 박는다. 칸은 판마다 무작위다.");
+            sb.Append("\n암흑성 칸에는 아이템을 넣을 수 없고, 그 줄기의 일반 시너지가 한 단계 낮아진다.");
+            sb.Append("\n뺄 수 없고 판이 끝날 때까지 남는다.");
+            if (Ascension.DarkStarDrift(level)) sb.Append("\n맵이 바뀔 때마다 시계 방향으로 한 칸씩 옮겨 간다.");
+            if (Ascension.DarkStarSpread(level)) sb.Append($"\n맵을 깰 때마다 옆 빈 칸 하나로 번진다 (최대 {Ascension.DarkStarSpreadMax}개).");
+            darkText.text = sb.ToString();
+
             for (int i = 0; i < ruleRows.Count; i++)
             {
                 int rule = i + 1;
@@ -510,6 +579,8 @@ namespace AstralKin.Meta
                 bool ruleOpen = rule <= data.ascension;
                 string text = $"{(active ? "●" : ruleOpen ? "○" : "·")} {rule}. {MetaRules.AscensionRules[i]}" +
                               (MetaRules.AscensionRuleReady(rule) ? "" : " (준비 중)");
+                string darkRule = Ascension.DarkStarRule(rule); // 암흑성이 세지는 단계 (1·5·9·13·17)
+                if (darkRule != null) text += "\n    + " + darkRule;
                 ruleRows[i].text = text;
                 ruleRows[i].color = active ? Good : ruleOpen ? MenuKit.TextColor : MenuKit.DimText;
             }
