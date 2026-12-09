@@ -8,9 +8,17 @@ using UnityEngine;
 namespace AstralKin.Enemies
 {
     /// <summary>
-    /// 맵 보스 공통 (12/7 보스 후보 15+1종). 자식 클래스는 NextPattern()에서 다음 패턴 하나를 고르고 쉬는 시간을 돌려준다.
-    /// 여기에는 모든 PC에 똑같이 보여 줘야 하는 것(예고 장판, 탄, 감속 구역)을 방장이 보내는 도구가 모여 있다.
-    /// - 판단·시간 예약(After)은 방장(혼자일 때는 자기 PC)에서만 돈다.
+    /// 맵 보스 공통 (12/7 보스 후보 15+1종). 12/9 보스 AI 정리.
+    ///
+    /// 자식 클래스는 DefinePatterns()에서 Add("이름", 함수)로 패턴을 등록만 한다. 고르고 돌리는 일은 여기서 한다.
+    /// - 한 패턴 = 예고 동작(몸이 달아오름) → 공격(장판·탄, 등록한 함수가 '공격이 끝날 때까지 걸리는 초'를 돌려준다) → 빈틈(몸이 어두워지고 멈춤).
+    /// - 패턴 고르기: 페이즈·쿨타임·조건·거리(노릴 사람과의 거리)를 보고, 가중치로 뽑는다. 같은 패턴은 3번 연속 나오지 않는다.
+    /// - 노릴 사람(멀티): 패턴마다 고른다. 기본(Focus)은 최근에 많이 때린 사람을 더 노리되, 한 사람만 연속으로 노리지 않는다.
+    ///   가까운 사람(Nearest)·먼 사람(Farthest)·아무나(Random)도 패턴별로 고를 수 있다. 은신(달 시너지)·쓰러진 사람은 노리지 않는다.
+    /// - 페이즈: 체력 선(PhaseLines, 기본 50%)에 닿으면 큰 피해로 한 번에 넘지 않고 선에서 멈춘다.
+    ///   하던 공격이 끝나면 멈춰서 울부짖고(그동안 맞지 않음) 다음 페이즈가 된다. 페이즈가 오르면 빈틈이 짧아지고 패턴을 이어 쓴다.
+    /// 여기에는 모든 PC에 똑같이 보여 줘야 하는 것(예고 장판, 탄, 감속 구역)을 방장이 보내는 도구도 모여 있다.
+    /// - 판단·시간 예약(After)은 방장(혼자일 때는 자기 PC)에서만 돈다. 몸 상태(예고·빈틈·페이즈 전환)는 모든 PC에 보낸다.
     /// - 장판·탄은 RPC로 모든 PC가 각자 만들고, 맞았는지는 맞는 사람 PC에서 정한다 (EnemyHazard, EnemyProjectile과 같은 방식).
     /// - 넉백은 쓰지 않는다 (12/2 규칙). 보스는 정면 한 방향 그림 (Q34).
     /// 수치는 모두 TEMP (기획서에 보스별 수치가 아직 없다).
@@ -18,17 +26,26 @@ namespace AstralKin.Enemies
     public abstract class BossBase : Enemy
     {
         [SerializeField] protected EnemyProjectile projectilePrefab;
-        [Tooltip("패턴 사이 기본 쉬는 시간 (초)")]
+        [Tooltip("패턴이 끝난 뒤 빈틈 (초, 1페이즈 기준). 페이즈가 오를수록 짧아진다.")]
         [SerializeField] protected float patternGap = 1.2f;
         [Tooltip("소환하는 졸개 (없으면 소환 패턴을 건너뛴다). 네트워크 프리팹 목록에 있어야 한다.")]
         [SerializeField] protected Enemy minionPrefab;
         [Tooltip("부숴야 하는 물체 (꽃봉오리·알 주머니·렌즈·별 등, TEMP: 빛 열매 프리팹)")]
         [SerializeField] protected Enemy objectPrefab;
 
+        [Header("AI (TEMP)")]
+        [Tooltip("패턴 앞 예고 동작 (초). 몸이 달아오르고 살짝 커진다.")]
+        [SerializeField] protected float windupTime = 0.45f;
+        [Tooltip("페이즈가 바뀔 때 멈춰서 울부짖는 시간 (초, 그동안 맞지 않는다)")]
+        [SerializeField] protected float phaseChangeTime = 1.6f;
+        [Tooltip("2페이즈부터 빈틈 없이 다음 패턴을 이어 쓸 확률")]
+        [SerializeField, Range(0f, 1f)] protected float comboChance = 0.35f;
+
         readonly NetworkVariable<Color> netTint = new NetworkVariable<Color>(Color.white);
         readonly NetworkVariable<bool> netInvulnerable = new NetworkVariable<bool>(false);
         readonly NetworkVariable<float> netVisualScale = new NetworkVariable<float>(1f);
         readonly NetworkVariable<float> netVisualAlpha = new NetworkVariable<float>(1f);
+        readonly NetworkVariable<byte> netState = new NetworkVariable<byte>(0);
 
         Color tint = Color.white;
         bool invulnerable;
@@ -36,19 +53,19 @@ namespace AstralKin.Enemies
         Vector3 baseVisualScale = Vector3.one;
         float spawnY = float.NaN;
 
-        float nextPattern;
-        int step;
         bool deathHandled;
         readonly List<(float time, Action action)> scheduled = new List<(float, Action)>();
         readonly List<Enemy> adds = new List<Enemy>();
 
         public override bool IsBoss => true;
-        public override bool IsInvulnerable => IsSpawned && !IsServer ? netInvulnerable.Value : invulnerable;
+        public override bool IsInvulnerable => IsSpawned && !IsServer ? netInvulnerable.Value : invulnerable || state == BossState.PhaseChange;
         public override Vector2 HitPoint => (Vector2)transform.position + Vector2.up * HitHeight;
         /// <summary>몸 가운데 높이 (맞는 자리, 탄이 나오는 자리).</summary>
         protected virtual float HitHeight => 1.2f;
-        /// <summary>체력 절반 아래 (패턴이 세진다).</summary>
-        protected bool Enraged => Health <= MaxHealth * 0.5f;
+        /// <summary>2페이즈 이상 (패턴이 세진다). 페이즈 전환 연출이 시작된 순간부터 true.</summary>
+        protected bool Enraged => phase >= 2;
+        /// <summary>지금 페이즈 (1부터). 방장·혼자일 때만 의미가 있다.</summary>
+        protected int Phase => phase;
         protected float SpeedMul => AstralKin.Shared.RunModifiers.EnemyProjectileSpeedMultiplier;
         /// <summary>움직이는 보스면 true (Think에서 멈춰 세우지 않는다).</summary>
         protected virtual bool Mobile => false;
@@ -59,23 +76,76 @@ namespace AstralKin.Enemies
             body.bodyType = RigidbodyType2D.Kinematic; // 밀리지 않는다. 움직이는 보스도 속도로만 움직인다.
             if (visual != null) baseVisualScale = visual.transform.localScale;
             spawnY = transform.position.y;
-            nextPattern = Time.time + 1.8f;
+            battleStartAt = Time.time + 1.8f;
+            idleSince = Time.time;
         }
 
-        protected sealed override void Think()
+        // ================= AI: 패턴 등록 =================
+
+        /// <summary>노릴 사람을 고르는 방법 (패턴마다).</summary>
+        protected enum Aim
         {
-            if (!Mobile) body.linearVelocity = Vector2.zero;
-            ThinkMove();
-            if (Time.time < nextPattern || Busy) return;
-            float rest = NextPattern(step++);
-            nextPattern = Time.time + Mathf.Max(0.2f, patternGap + rest);
+            /// <summary>최근에 많이 때린 사람을 더 노리되 같은 사람을 연속으로 노리지 않는다 (기본).</summary>
+            Focus,
+            /// <summary>가장 가까운 사람 (근접 공격).</summary>
+            Nearest,
+            /// <summary>가장 먼 사람 (뒤에 있는 사람 압박, 거리 좁히기).</summary>
+            Farthest,
+            /// <summary>아무나.</summary>
+            Random,
         }
 
-        /// <summary>다음 패턴을 하나 시작하고, 기본 쉬는 시간에 더할 시간(초)을 돌려준다. 방장·혼자일 때만.</summary>
-        protected abstract float NextPattern(int step);
+        /// <summary>패턴 하나. Add()로 만들고 이어서 조건을 붙인다: Add("찌르기", Thrust).Range(0, 5).Target(Aim.Nearest)</summary>
+        protected sealed class Pattern
+        {
+            public readonly string Name;
+            internal readonly Func<float> Run;
+            internal float weight = 1f, cooldown, minRange, maxRange = 999f, windup = -1f, recover = 1f;
+            internal int minPhase = 1, maxPhase = 99;
+            internal Func<bool> when;
+            internal Aim aim = Aim.Focus;
+            internal bool chain = true, priority;
+            internal float readyAt;
+
+            internal Pattern(string name, Func<float> run) { Name = name; Run = run; }
+
+            /// <summary>뽑힐 비율 (기본 1).</summary>
+            public Pattern Weight(float w) { weight = w; return this; }
+            /// <summary>한 번 쓰고 다시 쓸 수 있을 때까지 (초, 예고 시작부터).</summary>
+            public Pattern Cooldown(float seconds) { cooldown = seconds; return this; }
+            /// <summary>노릴 사람이 이 거리 안에 있을 때만 쓴다. 움직이는 보스는 2.5초 동안 맞는 패턴이 없으면 거리를 무시한다.</summary>
+            public Pattern Range(float min, float max = 999f) { minRange = min; maxRange = max; return this; }
+            /// <summary>이 페이즈 사이에서만 쓴다.</summary>
+            public Pattern Phase(int min, int max = 99) { minPhase = min; maxPhase = max; return this; }
+            /// <summary>추가 조건 (졸개가 적을 때 등).</summary>
+            public Pattern When(Func<bool> condition) { when = condition; return this; }
+            public Pattern Target(Aim a) { aim = a; return this; }
+            /// <summary>예고 동작 시간을 따로 정한다 (바닥 예고가 이미 긴 패턴은 짧게).</summary>
+            public Pattern Windup(float seconds) { windup = seconds; return this; }
+            /// <summary>빈틈 배율 (큰 공격 뒤는 길게).</summary>
+            public Pattern Recover(float mul) { recover = mul; return this; }
+            /// <summary>다른 패턴에 이어 쓰지 않는다 (소환·기믹 등).</summary>
+            public Pattern NoChain() { chain = false; return this; }
+            /// <summary>조건이 맞으면 무조건 이것부터 (울부짖기 등).</summary>
+            public Pattern Priority() { priority = true; return this; }
+        }
+
+        readonly List<Pattern> patterns = new List<Pattern>();
+        bool patternsDefined;
+
+        /// <summary>패턴을 등록한다 (DefinePatterns 안에서). run은 공격을 시작하고, 마지막 판정이 끝날 때까지의 초를 돌려준다.</summary>
+        protected Pattern Add(string name, Func<float> run)
+        {
+            var p = new Pattern(name, run);
+            patterns.Add(p);
+            return p;
+        }
+
+        /// <summary>이 보스의 패턴을 Add()로 등록한다. 처음 패턴을 고를 때 한 번 불린다 (방장·혼자일 때).</summary>
+        protected abstract void DefinePatterns();
         /// <summary>매 물리 프레임 움직임 (Mobile 보스). 방장·혼자일 때만.</summary>
         protected virtual void ThinkMove() { }
-        /// <summary>true면 다음 패턴을 시작하지 않는다 (돌진·점프 중 등).</summary>
+        /// <summary>true면 다음 패턴을 시작하지 않는다 (돌진·점프·기절 중 등). 공격 단계도 이게 풀릴 때까지 끝나지 않는다.</summary>
         protected virtual bool Busy => false;
         /// <summary>매 프레임 (방장·혼자일 때, 노릴 사람이 없어도 돈다).</summary>
         protected virtual void ServerTick() { }
@@ -83,6 +153,309 @@ namespace AstralKin.Enemies
         protected virtual void ClientTick() { }
         /// <summary>죽는 순간 한 번 (방장·혼자일 때). 마지막 탄막 등.</summary>
         protected virtual void OnBossDeath() { }
+        /// <summary>첫 패턴을 고르기 직전 한 번 (렌즈·기둥 놓기 등). 방장·혼자일 때.</summary>
+        protected virtual void OnBattleStart() { }
+        /// <summary>체력 선을 넘어 페이즈 전환 연출이 시작될 때 (newPhase = 2, 3...). 방장·혼자일 때.</summary>
+        protected virtual void OnPhaseStart(int newPhase) { }
+        /// <summary>페이즈 전환 연출이 끝나 다시 움직일 때. 방장·혼자일 때.</summary>
+        protected virtual void OnPhaseReady(int newPhase) { }
+        /// <summary>페이즈가 바뀌는 체력 비율 (높은 것부터). 기본 50% 한 번 = 2페이즈까지.</summary>
+        protected virtual float[] PhaseLines => HalfLine;
+        static readonly float[] HalfLine = { 0.5f };
+        /// <summary>페이즈 전환 연출 시간.</summary>
+        protected virtual float PhaseChangeTime => phaseChangeTime;
+        /// <summary>빈틈 배율 (작아질수록 빨라지는 보스 등). 기본 1.</summary>
+        protected virtual float TempoMul => 1f;
+
+        // ================= AI: 상태 =================
+
+        /// <summary>보스 몸 상태. 모든 PC에 보내서 몸 연출(예고·빈틈·전환)을 맞춘다.</summary>
+        protected enum BossState : byte { Idle, Windup, Active, Recover, PhaseChange }
+
+        BossState state = BossState.Idle;
+        float stateUntil, idleSince, battleStartAt;
+        bool battleStarted;
+        Pattern current, last;
+        int repeatCount;
+        int phase = 1;
+        bool phasePending;
+        float phasePendingSince;
+
+        /// <summary>지금 몸 상태 (방장·혼자일 때 정확, 참가자 PC는 받은 값).</summary>
+        protected BossState State => IsSpawned && !IsServer ? (BossState)netState.Value : state;
+        /// <summary>패턴 사이 빈 시간이라 걸어도 되는지 (예고·공격·빈틈·전환 중에는 멈춘다).</summary>
+        protected bool CanWalk => state == BossState.Idle && !Busy && !phasePending;
+
+        protected sealed override void Think()
+        {
+            if (!Mobile) body.linearVelocity = Vector2.zero;
+            ThinkMove();
+            if (state != BossState.Idle || Busy || phasePending || Time.time < battleStartAt) return;
+            if (!patternsDefined) { patternsDefined = true; DefinePatterns(); }
+            if (!battleStarted) { battleStarted = true; OnBattleStart(); }
+            var pick = Pick(false, out var who);
+            if (pick != null) StartWindup(pick, who, pick.windup >= 0f ? pick.windup : windupTime);
+        }
+
+        void StartWindup(Pattern p, Candidate who, float windup)
+        {
+            repeatCount = p == last ? repeatCount + 1 : 0;
+            last = p;
+            current = p;
+            if (who.t != null)
+            {
+                sameFocus = who.id == focusId && focus != null ? sameFocus + 1 : 0;
+                focus = who.t;
+                focusNet = who.net;
+                focusId = who.id;
+            }
+            p.readyAt = Time.time + windup + p.cooldown;
+            SetState(BossState.Windup, windup);
+            if (Debug.isDebugBuild) Debug.Log($"[BossAI] {DisplayName} {p.Name} (페이즈 {phase}, 대상 {focusId}, 예고 {windup:0.00}초)");
+        }
+
+        void AdvanceState()
+        {
+            float now = Time.time;
+            switch (state)
+            {
+                case BossState.Windup:
+                    if (now < stateUntil) break;
+                    if (Target == null && !FocusValid)
+                    {
+                        SetState(BossState.Recover, 0.4f); // 노릴 사람이 없어졌다 (모두 쓰러짐·은신)
+                        break;
+                    }
+                    SetState(BossState.Active, Mathf.Max(0.1f, current.Run()));
+                    break;
+                case BossState.Active:
+                    if (now < stateUntil || Busy) break;
+                    if (!phasePending && phase >= 2 && current != null && current.chain && UnityEngine.Random.value < comboChance)
+                    {
+                        var next = Pick(true, out var who);
+                        if (next != null) { StartWindup(next, who, Mathf.Min(windupTime, 0.25f)); break; }
+                    }
+                    SetState(BossState.Recover, RecoverTime(current));
+                    break;
+                case BossState.Recover:
+                    if (now >= stateUntil) SetState(BossState.Idle, 0f);
+                    break;
+                case BossState.PhaseChange:
+                    if (now < stateUntil) break;
+                    SetState(BossState.Idle, 0f);
+                    OnPhaseReady(phase);
+                    break;
+            }
+            // 페이즈 선에 닿았다: 하던 공격이 끝나면(빈틈이면 바로) 전환. 너무 오래 걸리면(3초) 하던 것을 끊고 전환.
+            if (phasePending && state != BossState.PhaseChange
+                && (state == BossState.Idle || state == BossState.Recover || now - phasePendingSince > 3f))
+                BeginPhaseChange();
+        }
+
+        float RecoverTime(Pattern p)
+        {
+            float tempo = phase <= 1 ? 1f : phase == 2 ? 0.7f : 0.55f;
+            return Mathf.Max(0.15f, patternGap * (p != null ? p.recover : 1f) * tempo * TempoMul);
+        }
+
+        void SetState(BossState s, float duration)
+        {
+            state = s;
+            stateUntil = Time.time + duration;
+            if (s == BossState.Idle) idleSince = Time.time;
+            if (IsSpawned && IsServer)
+            {
+                netState.Value = (byte)s;
+                netInvulnerable.Value = invulnerable || s == BossState.PhaseChange;
+            }
+        }
+
+        // ================= AI: 페이즈 =================
+
+        void CheckPhase()
+        {
+            if (phasePending || state == BossState.PhaseChange) return;
+            var lines = PhaseLines;
+            if (lines == null || phase - 1 >= lines.Length) return;
+            if (Health > MaxHealth * lines[phase - 1] + 0.001f) return;
+            phasePending = true;
+            phasePendingSince = Time.time;
+        }
+
+        /// <summary>다음 페이즈 선을 한 번에 넘지 않게 선에서 멈춘다. 전환을 기다리는 동안은 피해가 들어가지 않는다.</summary>
+        protected sealed override float LimitIncomingDamage(float amount)
+        {
+            if (amount <= 0f) return amount;
+            var lines = PhaseLines;
+            if (lines == null || phase - 1 >= lines.Length) return amount;
+            float line = MaxHealth * lines[phase - 1];
+            if (Health <= line + 0.001f) return 0f;
+            return Health - amount < line ? Health - line : amount;
+        }
+
+        void BeginPhaseChange()
+        {
+            phasePending = false;
+            phase++;
+            current = null;
+            SetState(BossState.PhaseChange, PhaseChangeTime);
+            // 울부짖는 고리 (피해 없음, 보는 표시만)
+            Marks(new[] { (Vector2)transform.position }, 3f, PhaseChangeTime * 0.6f, PhaseMarkColor);
+            Debug.Log($"[Boss] {DisplayName} {phase}페이즈 (체력 {Health:0}/{MaxHealth:0})");
+            OnPhaseStart(phase);
+        }
+
+        static readonly Color PhaseMarkColor = new Color(1f, 0.85f, 0.6f, 0.30f);
+
+        // ================= AI: 패턴·노릴 사람 고르기 =================
+
+        struct Candidate
+        {
+            public Transform t;
+            public PlayerNetwork net;
+            public ulong id;
+        }
+
+        readonly List<Candidate> cands = new List<Candidate>();
+        readonly List<(Pattern p, float w, Candidate who)> pool = new List<(Pattern, float, Candidate)>();
+        readonly Dictionary<ulong, float> threat = new Dictionary<ulong, float>();
+        readonly List<ulong> threatKeys = new List<ulong>();
+        Transform focus;
+        PlayerNetwork focusNet;
+        ulong focusId = ulong.MaxValue;
+        int sameFocus;
+
+        /// <summary>노릴 수 있는 사람 (쓰러지지 않고 숨지 않은 사람).</summary>
+        void CollectCandidates()
+        {
+            cands.Clear();
+            foreach (var p in PlayerNetwork.All)
+                if (p != null && !p.IsDown && !p.HiddenFromEnemies) cands.Add(new Candidate { t = p.transform, net = p, id = p.OwnerClientId });
+            if (PlayerNetwork.All.Count == 0 && PlayerMotor.Local != null && !PlayerMotor.Local.HiddenFromEnemies)
+            {
+                var hp = PlayerMotor.Local.GetComponent<PlayerHealth>();
+                if (hp == null || !hp.IsDown) cands.Add(new Candidate { t = PlayerMotor.Local.transform, id = 0UL });
+            }
+        }
+
+        Pattern Pick(bool chainOnly, out Candidate who)
+        {
+            who = default;
+            CollectCandidates();
+            Candidate focusPick = ChooseFocus();
+            // 1차: 모든 조건. 2차(1차에 없으면): 거리·연속 제한을 무시한다 (움직이는 보스는 2.5초 걸어 본 뒤).
+            for (int pass = 0; pass < 2; pass++)
+            {
+                if (pass == 1 && (chainOnly || (Mobile && Time.time - idleSince < 2.5f))) break;
+                pool.Clear();
+                float total = 0f;
+                foreach (var p in patterns)
+                {
+                    if (phase < p.minPhase || phase > p.maxPhase || Time.time < p.readyAt) continue;
+                    if (chainOnly && (!p.chain || p == current)) continue;
+                    if (p.when != null && !p.when()) continue;
+                    Candidate c;
+                    switch (p.aim)
+                    {
+                        case Aim.Nearest: c = ByDistance(false); break;
+                        case Aim.Farthest: c = ByDistance(true); break;
+                        case Aim.Random: c = cands.Count > 0 ? cands[UnityEngine.Random.Range(0, cands.Count)] : default; break;
+                        default: c = focusPick; break;
+                    }
+                    if (pass == 0 && c.t != null)
+                    {
+                        float d = Vector2.Distance(c.t.position, transform.position);
+                        if (d < p.minRange || d > p.maxRange) continue;
+                    }
+                    float w = p.weight;
+                    if (pass == 0 && p == last) w *= repeatCount >= 1 ? 0f : 0.3f; // 같은 패턴은 3번 연속 나오지 않는다
+                    if (w <= 0f) continue;
+                    if (p.priority) { who = c; return p; }
+                    pool.Add((p, w, c));
+                    total += w;
+                }
+                if (total <= 0f) continue;
+                float r = UnityEngine.Random.value * total;
+                foreach (var e in pool)
+                {
+                    r -= e.w;
+                    if (r <= 0f) { who = e.who; return e.p; }
+                }
+                who = pool[pool.Count - 1].who;
+                return pool[pool.Count - 1].p;
+            }
+            return null;
+        }
+
+        Candidate ByDistance(bool farthest)
+        {
+            Candidate best = default;
+            float bestD = farthest ? -1f : float.MaxValue;
+            foreach (var c in cands)
+            {
+                float d = ((Vector2)c.t.position - (Vector2)transform.position).sqrMagnitude;
+                if (farthest ? d > bestD : d < bestD) { bestD = d; best = c; }
+            }
+            return best;
+        }
+
+        /// <summary>기본 노릴 사람: 최근 피해 비율 + 바꿔 노리기 보너스 + 약간의 운. 같은 사람을 3번 연속 노리지 않는다.</summary>
+        Candidate ChooseFocus()
+        {
+            if (cands.Count == 0) return default;
+            if (cands.Count == 1) return cands[0];
+            float total = 0f;
+            foreach (var c in cands) total += Threat(c.id);
+            Candidate best = default;
+            float bestScore = float.MinValue;
+            foreach (var c in cands)
+            {
+                float s = (total > 0f ? Threat(c.id) / total : 0f) + UnityEngine.Random.Range(0f, 0.3f);
+                if (c.id != focusId) s += 0.35f;
+                else if (sameFocus >= 1) s -= 10f;
+                if (s > bestScore) { bestScore = s; best = c; }
+            }
+            return best;
+        }
+
+        float Threat(ulong id) => threat.TryGetValue(id, out var v) ? v : 0f;
+
+        protected override void OnHurtBy(ulong attacker, float amount) => threat[attacker] = Threat(attacker) + amount;
+
+        /// <summary>최근 피해는 8초 정도에 걸쳐 잊힌다.</summary>
+        void DecayThreat()
+        {
+            if (threat.Count == 0) return;
+            float k = Mathf.Exp(-Time.deltaTime / 8f);
+            threatKeys.Clear();
+            threatKeys.AddRange(threat.Keys);
+            foreach (var id in threatKeys) threat[id] *= k;
+        }
+
+        bool FocusValid
+        {
+            get
+            {
+                if (focus == null) return false;
+                if (focusNet != null) return !focusNet.IsDown && !focusNet.HiddenFromEnemies;
+                var m = PlayerMotor.Local;
+                if (m == null || m.transform != focus || m.HiddenFromEnemies) return false;
+                var hp = m.GetComponent<PlayerHealth>();
+                return hp == null || !hp.IsDown;
+            }
+        }
+
+        /// <summary>빈 시간(Idle)에만 노리는 사람 쪽으로 걷는다. 예고·공격·빈틈 중에는 멈춘다 (빈틈이 보이도록).</summary>
+        protected void WalkToward(float speed, float stopDistance)
+        {
+            if (!CanWalk) { body.linearVelocity = Vector2.zero; return; }
+            Vector2 d = TargetPos - (Vector2)transform.position;
+            body.linearVelocity = d.magnitude > stopDistance ? d.normalized * speed : Vector2.zero;
+        }
+
+        // ================= 매 프레임 =================
+
+        float cueWindup, cueTired;
 
         protected override void Update()
         {
@@ -99,6 +472,9 @@ namespace AstralKin.Enemies
                         a?.Invoke();
                     }
                     adds.RemoveAll(e => e == null || e.IsDead);
+                    DecayThreat();
+                    CheckPhase();
+                    AdvanceState();
                     ServerTick();
                     if (Mobile) KeepInside();
                 }
@@ -116,9 +492,40 @@ namespace AstralKin.Enemies
             {
                 bool remote = IsSpawned && !IsServer;
                 Color c = remote ? netTint.Value : tint;
-                c.a *= remote ? netVisualAlpha.Value : visualAlpha;
+                float alpha = c.a * (remote ? netVisualAlpha.Value : visualAlpha);
+                float scale = remote ? netVisualScale.Value : visualScale;
+                ApplyStateCue(ref c, ref scale);
+                c.a = alpha;
                 SetTint(c);
-                visual.transform.localScale = baseVisualScale * (remote ? netVisualScale.Value : visualScale);
+                visual.transform.localScale = baseVisualScale * scale;
+            }
+        }
+
+        static readonly Color WindupColor = new Color(1f, 0.62f, 0.5f);  // 예고 색 #ed967d 쪽으로 달아오른다
+        static readonly Color TiredColor = new Color(0.62f, 0.64f, 0.78f); // 빈틈: 어둡고 푸르게
+
+        /// <summary>몸 상태 연출 (모든 PC, TEMP: 색·크기만): 예고 = 달아오르며 살짝 커짐, 빈틈 = 어두워지며 살짝 눌림, 전환 = 번쩍임.</summary>
+        void ApplyStateCue(ref Color c, ref float scale)
+        {
+            var s = State;
+            cueWindup = Mathf.MoveTowards(cueWindup, s == BossState.Windup ? 1f : 0f, Time.deltaTime / 0.2f);
+            cueTired = Mathf.MoveTowards(cueTired, s == BossState.Recover ? 1f : 0f, Time.deltaTime / 0.25f);
+            if (cueWindup > 0f)
+            {
+                float pulse = 0.45f + 0.2f * Mathf.Sin(Time.time * 28f);
+                c = Color.Lerp(c, WindupColor, cueWindup * pulse);
+                scale *= 1f + 0.05f * cueWindup;
+            }
+            if (cueTired > 0f)
+            {
+                c = new Color(c.r * Mathf.Lerp(1f, TiredColor.r, cueTired), c.g * Mathf.Lerp(1f, TiredColor.g, cueTired), c.b * Mathf.Lerp(1f, TiredColor.b, cueTired), c.a);
+                scale *= 1f - 0.03f * cueTired;
+            }
+            if (s == BossState.PhaseChange)
+            {
+                bool on = Mathf.Repeat(Time.time * 8f, 1f) < 0.5f;
+                c = Color.Lerp(c, Color.white, on ? 0.7f : 0.2f);
+                scale *= 1f + 0.07f * Mathf.Abs(Mathf.Sin(Time.time * 9f));
             }
         }
 
@@ -135,7 +542,7 @@ namespace AstralKin.Enemies
         protected void SetInvulnerable(bool on)
         {
             invulnerable = on;
-            if (IsSpawned && IsServer) netInvulnerable.Value = on;
+            if (IsSpawned && IsServer) netInvulnerable.Value = on || state == BossState.PhaseChange;
         }
 
         protected void SetVisualScale(float s)
@@ -229,12 +636,13 @@ namespace AstralKin.Enemies
         {
             var list = new List<Vector2>();
             foreach (var p in PlayerNetwork.All)
-                if (p != null && !p.IsDown) list.Add(p.transform.position);
+                if (p != null && !p.IsDown && !p.HiddenFromEnemies) list.Add(p.transform.position); // 은신한 사람 발밑은 노리지 않는다
             if (list.Count == 0 && Target != null) list.Add(Target.position);
             return list;
         }
 
-        protected Vector2 TargetPos => Target != null ? (Vector2)Target.position : (Vector2)transform.position + Vector2.down * 3f;
+        /// <summary>이번 패턴이 노리는 사람의 발 위치 (그 사람이 쓰러지거나 숨으면 가장 가까운 사람, 아무도 없으면 보스 앞).</summary>
+        protected Vector2 TargetPos => FocusValid ? (Vector2)focus.position : Target != null ? (Vector2)Target.position : (Vector2)transform.position + Vector2.down * 3f;
 
         protected static float AngleOf(Vector2 v) => Mathf.Atan2(v.y, v.x) * Mathf.Rad2Deg;
         protected static Vector2 Dir(float deg) => new Vector2(Mathf.Cos(deg * Mathf.Deg2Rad), Mathf.Sin(deg * Mathf.Deg2Rad));
@@ -420,7 +828,8 @@ namespace AstralKin.Enemies
             if (!IsServer) return;
             // Awake에서 정한 상태(보호막 등)를 참가자에게도 알린다
             netTint.Value = tint;
-            netInvulnerable.Value = invulnerable;
+            netInvulnerable.Value = invulnerable || state == BossState.PhaseChange;
+            netState.Value = (byte)state;
             netVisualScale.Value = visualScale;
             netVisualAlpha.Value = visualAlpha;
         }

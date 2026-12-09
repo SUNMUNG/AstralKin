@@ -43,18 +43,25 @@ namespace AstralKin.Enemies
             chargeStart = Time.time;
         }
 
-        protected override float NextPattern(int step)
+        protected override void OnBattleStart()
         {
             if (pillars.Count == 0) PlacePillars();
-            if (roarAt > 0f) return 0.5f;
-            if (Time.time - chargeStart >= roarCharge) { Roar(); return roarWarn + 0.5f; }
-            switch (step % 2)
-            {
-                case 0: Spit(); return 0.9f;
-                default:
-                    Fan(HitPoint, AngleOf(TargetPos - HitPoint), Enraged ? 9 : 7, 60f, 0.8f);
-                    return 0.9f;
-            }
+        }
+
+        protected override bool Busy => roarAt > 0f;
+
+        protected override void DefinePatterns()
+        {
+            // 가슴 별빛이 다 차면 무조건 울부짖기 (다른 패턴에 이어 쓰지 않는다)
+            Add("울부짖기", Roar).Priority().NoChain().Recover(1.5f).Windup(0.2f).When(() => roarAt <= 0f && Time.time - chargeStart >= roarCharge);
+            Add("삼킨 별 뱉기", Spit).Target(Aim.Random);
+            Add("부채 탄", FanShot);
+        }
+
+        float FanShot()
+        {
+            Fan(HitPoint, AngleOf(TargetPos - HitPoint), Enraged ? 9 : 7, 60f, 0.8f);
+            return 0.3f;
         }
 
         void PlacePillars()
@@ -93,16 +100,17 @@ namespace AstralKin.Enemies
             return list;
         }
 
-        void Spit()
+        float Spit()
         {
             var pts = PlayerPositions();
             if (Enraged) pts.Add(RandomPoint(2f));
             var arr = pts.ToArray();
             Circles(arr, spitRadius, 1.3f, 0.25f, spitDamage);
             After(1.4f, () => { foreach (var p in arr) Ring(p, 8, Random.Range(0f, 45f), 0.7f, 0.8f); });
+            return 1.5f;
         }
 
-        void Roar()
+        float Roar()
         {
             roarAt = Time.time + roarWarn;
             Vector2 me = transform.position;
@@ -110,6 +118,7 @@ namespace AstralKin.Enemies
             else ShowRoar(me, roarWarn, roarDamage);
             After(roarWarn + 0.4f, () => { roarAt = 0f; chargeStart = Time.time; });
             Debug.Log($"[Boss] {DisplayName} 울부짖기 예고");
+            return roarWarn + 0.4f;
         }
 
         [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]

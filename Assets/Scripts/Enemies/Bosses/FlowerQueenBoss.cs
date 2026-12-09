@@ -25,19 +25,16 @@ namespace AstralKin.Enemies
 
         protected override float HitHeight => 1.3f;
 
-        protected override float NextPattern(int step)
+        protected override void DefinePatterns()
         {
-            switch (step % 3)
-            {
-                case 0: PlantBuds(); return 0.6f;
-                case 1: PetalSpiral(); return 1.6f;
-                default: Pollen(); return 0.8f;
-            }
+            Add("꽃봉오리", PlantBuds).Cooldown(10f).NoChain().When(() => objectPrefab != null && buds.Count < budCount);
+            Add("꽃잎 회오리", PetalSpiral).Weight(1.5f);
+            Add("꽃가루 장판", Pollen).Target(Aim.Random);
         }
 
-        void PlantBuds()
+        float PlantBuds()
         {
-            if (objectPrefab == null) { PetalSpiral(); return; }
+            if (objectPrefab == null) return PetalSpiral();
             int n = budCount + (Enraged ? 1 : 0);
             for (int i = 0; i < n; i++)
             {
@@ -45,9 +42,10 @@ namespace AstralKin.Enemies
                 if (bud != null) buds.Add((bud, Time.time + budBloomTime));
             }
             Debug.Log($"[Boss] {DisplayName} 꽃봉오리 {n}개");
+            return 0.4f;
         }
 
-        void PetalSpiral()
+        float PetalSpiral()
         {
             float start = Random.Range(0f, 360f);
             float dirSign = Random.value < 0.5f ? 1f : -1f;
@@ -62,15 +60,17 @@ namespace AstralKin.Enemies
                     Shots(HitPoint, angles, null, 0.8f);
                 });
             }
+            return steps * 0.12f;
         }
 
-        void Pollen()
+        float Pollen()
         {
             var points = PlayerPositions();
             for (int i = 0; i < (Enraged ? 3 : 2); i++) points.Add(RandomPoint(1.5f));
             var arr = points.ToArray();
             Circles(arr, pollenRadius, 0.8f, pollenTime, pollenTickDamage, 1f, true);
             SlowZones(arr, pollenRadius, pollenTime + 0.8f, 0.55f, false, new Color(0.95f, 0.84f, 0.41f, 0.18f));
+            return 1.0f; // 장판은 남지만 보스는 다음으로 넘어간다
         }
 
         protected override void ServerTick()

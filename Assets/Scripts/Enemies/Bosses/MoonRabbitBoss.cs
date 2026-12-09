@@ -42,21 +42,18 @@ namespace AstralKin.Enemies
                 return;
             }
             if (busy) { body.linearVelocity = Vector2.zero; return; }
-            Vector2 d = TargetPos - pos;
-            body.linearVelocity = d.magnitude > 2.5f ? d.normalized * walkSpeed : Vector2.zero;
+            WalkToward(walkSpeed, 2.5f);
         }
 
-        protected override float NextPattern(int step)
+        protected override void DefinePatterns()
         {
-            switch (step % 3)
-            {
-                case 0: Thrusts(); return 1.2f;
-                case 1: CloneDash(); return 1.0f;
-                default: Leap(); return 0.8f;
-            }
+            // 가까우면 찌르기, 중간이면 분신 돌진, 뒤에 있는 사람에게는 뛰어 내려찍기로 거리를 좁힌다
+            Add("창 3연속 찌르기", Thrusts).Range(0f, thrustLength - 0.5f).Weight(1.5f).Target(Aim.Nearest);
+            Add("분신 돌진", CloneDash).Range(3f).Cooldown(3f);
+            Add("뛰어 내려찍기", Leap).Cooldown(5f).Target(Aim.Farthest).Windup(0.3f);
         }
 
-        void Thrusts()
+        float Thrusts()
         {
             busy = true;
             int n = Enraged ? 4 : 3;
@@ -69,9 +66,10 @@ namespace AstralKin.Enemies
                 });
             }
             After(n * 0.55f + 0.4f, () => busy = false);
+            return n * 0.55f + 0.4f;
         }
 
-        void CloneDash()
+        float CloneDash()
         {
             busy = true;
             Vector2 start = transform.position;
@@ -91,9 +89,10 @@ namespace AstralKin.Enemies
                 });
             }
             After(2 * 0.45f + 1.4f, () => { dashing = false; busy = false; });
+            return 2 * 0.45f + 1.4f;
         }
 
-        void Leap()
+        float Leap()
         {
             busy = true;
             SetInvulnerable(true);
@@ -111,6 +110,7 @@ namespace AstralKin.Enemies
                 if (Enraged) Ring(HitPoint, 12, Random.Range(0f, 360f), 0.8f);
             });
             After(leapAirTime + 0.5f, () => busy = false);
+            return leapAirTime + 0.5f;
         }
     }
 }

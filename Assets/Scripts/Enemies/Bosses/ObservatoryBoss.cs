@@ -25,18 +25,21 @@ namespace AstralKin.Enemies
 
         protected override float HitHeight => 1.5f;
 
-        protected override float NextPattern(int step)
+        protected override void OnBattleStart() => PlaceLenses();
+
+        protected override void DefinePatterns()
         {
-            if (!lensesPlaced) PlaceLenses();
-            switch (step % 3)
-            {
-                case 0: Lasers(); return 0.8f;
-                case 1: StarMap(); return 1.4f;
-                default:
-                    Ring(HitPoint, 12 + 4 * AliveLenses(), Random.Range(0f, 360f), 0.8f);
-                    if (Enraged) After(0.5f, () => Ring(HitPoint, 12, Random.Range(0f, 360f), 0.8f));
-                    return 0.8f;
-            }
+            Add("렌즈 레이저", Lasers).Weight(1.5f);
+            Add("별 지도", StarMap);
+            Add("빛 고리", Rings);
+        }
+
+        float Rings()
+        {
+            Ring(HitPoint, 12 + 4 * AliveLenses(), Random.Range(0f, 360f), 0.8f);
+            if (!Enraged) return 0.3f;
+            After(0.5f, () => Ring(HitPoint, 12, Random.Range(0f, 360f), 0.8f));
+            return 0.8f;
         }
 
         void PlaceLenses()
@@ -57,7 +60,7 @@ namespace AstralKin.Enemies
             return lenses.Count;
         }
 
-        void Lasers()
+        float Lasers()
         {
             AliveLenses();
             var origins = new List<Vector2>();
@@ -69,9 +72,10 @@ namespace AstralKin.Enemies
                 Lines(o, new[] { a }, laserLength, laserWidth, 1.0f, 0.3f, laserDamage);
                 if (Enraged) After(0.6f, () => Lines(o, new[] { AngleOf(TargetPos - o) }, laserLength, laserWidth, 0.9f, 0.3f, laserDamage));
             }
+            return Enraged ? 1.8f : 1.3f;
         }
 
-        void StarMap()
+        float StarMap()
         {
             Vector2 c = TargetPos;
             var pts = new Vector2[starPoints];
@@ -81,6 +85,7 @@ namespace AstralKin.Enemies
             Circles(pts, 0.7f, 1.2f, 0.2f, starDamage);
             for (int i = 0; i < starPoints - 1; i++) Line(pts[i], pts[i + 1], 0.5f, 1.2f + i * 0.12f, 0.2f, starDamage * 0.8f);
             After(1.4f, () => { foreach (var p in pts) Ring(p, 4, Random.Range(0f, 90f), 0.6f, 0.7f); });
+            return 1.6f;
         }
 
         protected override float ModifyIncomingDamage(float amount, Vector2 from)

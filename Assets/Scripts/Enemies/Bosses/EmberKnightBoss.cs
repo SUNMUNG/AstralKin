@@ -34,21 +34,17 @@ namespace AstralKin.Enemies
         protected override void ThinkMove()
         {
             if (busy || guarding) { body.linearVelocity = Vector2.zero; return; }
-            Vector2 d = TargetPos - (Vector2)transform.position;
-            body.linearVelocity = d.magnitude > 2f ? d.normalized * walkSpeed : Vector2.zero;
+            WalkToward(walkSpeed, 2f);
         }
 
-        protected override float NextPattern(int step)
+        protected override void DefinePatterns()
         {
-            switch (step % 3)
-            {
-                case 0:
-                case 2: Combo(); return 0.9f;
-                default: Guard(); return guardTime;
-            }
+            // 가까이 붙으면 3연격, 막기 자세는 거리 상관없이 가끔. 멀면 걸어서 다가온다.
+            Add("대검 3연격", Combo).Range(0f, 4.5f).Weight(2f).Target(Aim.Nearest);
+            Add("막기 자세", Guard).Cooldown(9f).NoChain().Recover(0.5f);
         }
 
-        void Combo()
+        float Combo()
         {
             busy = true;
             for (int i = 0; i < 3; i++)
@@ -70,9 +66,10 @@ namespace AstralKin.Enemies
                 });
             }
             After(3 * 0.65f + 0.5f, () => busy = false);
+            return 3 * 0.65f + 0.5f;
         }
 
-        void Guard()
+        float Guard()
         {
             guarding = true;
             guardFacing = (TargetPos - (Vector2)transform.position).normalized;
@@ -80,6 +77,7 @@ namespace AstralKin.Enemies
             if (IsSpawned) netGuard.Value = true;
             SetBossTint(new Color(0.7f, 0.75f, 0.95f));
             Debug.Log($"[Boss] {DisplayName} 막기 자세");
+            return guardTime + 0.8f; // 자세를 풀며 베는 것까지
         }
 
         protected override void ServerTick()

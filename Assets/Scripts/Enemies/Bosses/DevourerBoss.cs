@@ -46,12 +46,17 @@ namespace AstralKin.Enemies
                 else body.linearVelocity = to.normalized * chargeSpeed;
                 return;
             }
-            if (busy) { body.linearVelocity = Vector2.zero; return; }
+            if (busy || !CanWalk) { body.linearVelocity = Vector2.zero; return; }
             Vector2 back = home - pos;
             body.linearVelocity = back.magnitude > 0.3f ? back.normalized * 2.5f : Vector2.zero;
         }
 
-        protected override float NextPattern(int step) => step % 2 == 0 ? Spit() : Inhale();
+        protected override void DefinePatterns()
+        {
+            // 가까우면 산탄, 멀면 들이마신 뒤 돌진해서 거리를 좁힌다
+            Add("삼켰다 뱉기", Spit).Range(0f, 7f).Weight(1.2f);
+            Add("숨 들이마시기 돌진", Inhale).Range(3.5f).Cooldown(4f);
+        }
 
         float Spit()
         {
@@ -67,7 +72,7 @@ namespace AstralKin.Enemies
                 Shots(HitPoint, a, s);
             });
             After(1.8f, () => { SetMouth(false); busy = false; });
-            return 1.2f;
+            return 1.8f;
         }
 
         float Inhale()
@@ -86,7 +91,7 @@ namespace AstralKin.Enemies
                 After(0.7f, () => { chargeTo = end; charging = true; });
                 After(1.8f, () => { charging = false; busy = false; });
             });
-            return 1.0f;
+            return inhaleTime + 1.8f;
         }
 
         [Unity.Netcode.Rpc(Unity.Netcode.SendTo.Everyone, InvokePermission = Unity.Netcode.RpcInvokePermission.Server)]

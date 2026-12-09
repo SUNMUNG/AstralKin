@@ -27,41 +27,43 @@ namespace AstralKin.Enemies
 
         protected override float HitHeight => 0.9f;
 
-        protected override float NextPattern(int step)
+        protected override void DefinePatterns()
         {
-            switch (step % 4)
-            {
-                case 0:
-                case 2:
-                    int volleys = Enraged ? 3 : 2;
-                    for (int i = 0; i < volleys; i++)
-                    {
-                        float offset = i % 2 == 0 ? 0f : fanSpread / (fanBullets - 1) / 2f;
-                        After(i * 0.45f, () => Fan(HitPoint, AngleOf(TargetPos - HitPoint) + offset, fanBullets, fanSpread));
-                    }
-                    return 0.9f;
-                case 1: Webs(); return 0.5f;
-                default: LayEggs(); return 0.6f;
-            }
+            Add("수정 파편", Shards).Weight(2f);
+            Add("거미줄", Webs).Cooldown(6f).Windup(0.3f);
+            Add("알 주머니", LayEggs).Cooldown(10f).NoChain().When(() => objectPrefab != null && eggs.Count < 3);
         }
 
-        void Webs()
+        float Shards()
+        {
+            int volleys = Enraged ? 3 : 2;
+            for (int i = 0; i < volleys; i++)
+            {
+                float offset = i % 2 == 0 ? 0f : fanSpread / (fanBullets - 1) / 2f;
+                After(i * 0.45f, () => Fan(HitPoint, AngleOf(TargetPos - HitPoint) + offset, fanBullets, fanSpread));
+            }
+            return (volleys - 1) * 0.45f + 0.4f;
+        }
+
+        float Webs()
         {
             var points = new List<Vector2>();
             var players = PlayerPositions();
             if (players.Count > 0) points.Add(players[Random.Range(0, players.Count)]);
             for (int i = 0; i < webCount; i++) points.Add(RandomPoint(1.5f));
             SlowZones(points.ToArray(), webRadius, webTime, 0.35f, true, new Color(0.75f, 0.93f, 1f, 0.22f));
+            return 0.3f;
         }
 
-        void LayEggs()
+        float LayEggs()
         {
-            if (objectPrefab == null) { Webs(); return; }
+            if (objectPrefab == null) return Webs();
             for (int i = 0; i < eggCount + (Enraged ? 1 : 0); i++)
             {
                 var egg = SpawnAdd(objectPrefab, RandomPoint(2f));
                 if (egg != null) eggs.Add((egg, Time.time + hatchTime));
             }
+            return 0.4f;
         }
 
         protected override void ServerTick()
