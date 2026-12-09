@@ -44,7 +44,8 @@ MonoBehaviour:
   qRange: 7
   qRadius: 0.6
   qKnockback: 0.4
-  eCooldown: 6
+  eCooldown: 12
+  eHealPercent: 10
   eDamage: 24
   eDistance: 4
   eDuration: 0.18
