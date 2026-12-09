@@ -16,7 +16,8 @@ namespace AstralKin.Meta
     /// 마을 미니맵 (12/9 NK "마을에 미니맵 추가해 줘").
     /// - 오른쪽 위 작은 지도: 던전 미니맵과 같은 자리·크기(80×32)·금테 판. 내 캐릭터를 가운데 두고 마을 일부(40×16칸)를 보여 준다.
     /// - M을 누르고 있으면 마을 전체를 큰 지도(금테 창, 리본 "마을")로 보여 주고, 장소(출발 포털·상점·관측소·게시판)에 이름을 붙인다.
-    /// - 표시: 장소 = 색 점 (포털 하늘색, 상점 금색, 해금 보라, 게시판 주황), 나 = 금색 점(큰 지도는 '지금 있는 곳' 아이콘), 동료 = 흰 점.
+    /// - 표시: 장소 = 색 점 (포털 하늘색, 상점 금색, 해금 보라, 게시판 주황), 나 = 깜빡이는 흰 점(큰 지도는 '지금 있는 곳' 아이콘), 동료 = 초록 점.
+    ///   (작은 지도에서 금색 상점 점과 헷갈리지 않게 나는 흰색으로 깜빡인다.)
     /// 지도 그림은 따로 그리지 않고, 마을에 깔린 바닥 타일·풀밭 덧칠·소품 그림을 마을에 들어올 때 한 번 줄여 그린다.
     /// 그래서 SH가 마을 배치나 그림을 바꾸면 지도도 저절로 따라간다 (점·이름 색만 코드로 정한 임시 도형이다).
     /// 던전에 들어가 있는 동안에는 숨기고, 던전 미니맵(MapView)이 그 자리를 쓴다.
@@ -37,6 +38,8 @@ namespace AstralKin.Meta
 
         static readonly Color Back = MenuKit.Back;
         static readonly Color Outline = MenuKit.Ink;
+        /// <summary>동료 점 색 (팔레트 초록). TEMP</summary>
+        static readonly Color Ally = MenuKit.Hex(0x86BF8F);
 
         HubVillage village;
         Rect bounds;
@@ -299,7 +302,7 @@ namespace AstralKin.Meta
                 spots.Add(mark);
             }
 
-            miniMe = Dot(miniMarks, "Me", 3, MenuKit.Yellow);
+            miniMe = Dot(miniMarks, "Me", 3, MenuKit.TextColor);
             var here = kit.Art != null ? kit.Art.hereIcon : null;
             if (here != null)
             {
@@ -377,6 +380,9 @@ namespace AstralKin.Meta
             if (big) UpdateBig(mePos, me);
         }
 
+        static bool IsMe(PlayerNetwork p, PlayerMotor me) =>
+            p == PlayerNetwork.LocalPlayer || (me != null && p.gameObject == me.gameObject);
+
         /// <summary>작은 지도: 나를 가운데에 두고, 마을 끝에서는 지도가 멈춘다.</summary>
         void UpdateMini(Vector2 mePos, PlayerMotor me)
         {
@@ -395,8 +401,8 @@ namespace AstralKin.Meta
             int used = 0;
             foreach (var p in PlayerNetwork.All)
             {
-                if (p == null || p.gameObject == me.gameObject) continue;
-                if (used >= miniPlayers.Count) miniPlayers.Add(Dot(miniMarks, "Ally", 3, MenuKit.TextColor));
+                if (p == null || IsMe(p, me)) continue;
+                if (used >= miniPlayers.Count) miniPlayers.Add(Dot(miniMarks, "Ally", 3, Ally));
                 var d = miniPlayers[used++];
                 d.gameObject.SetActive(true);
                 d.anchoredPosition = Snap(ToMini(p.transform.position) - origin, 3);
@@ -404,6 +410,8 @@ namespace AstralKin.Meta
             for (int i = used; i < miniPlayers.Count; i++) miniPlayers[i].gameObject.SetActive(false);
             miniMe.anchoredPosition = Snap(c - origin, 3);
             miniMe.SetAsLastSibling();
+            bool blinkOn = Mathf.Repeat(Time.unscaledTime, 0.8f) < 0.55f; // 0.55초 보이고 0.25초 꺼진다. TEMP
+            if (miniMe.gameObject.activeSelf != blinkOn) miniMe.gameObject.SetActive(blinkOn);
         }
 
         /// <summary>큰 지도: 마을 전체. 장소 점·이름은 만들 때 자리를 잡았고, 사람만 옮긴다.</summary>
@@ -412,8 +420,8 @@ namespace AstralKin.Meta
             int used = 0;
             foreach (var p in PlayerNetwork.All)
             {
-                if (p == null || p.gameObject == me.gameObject) continue;
-                if (used >= bigPlayers.Count) bigPlayers.Add(Dot(bigMarks, "Ally", 4, MenuKit.TextColor));
+                if (p == null || IsMe(p, me)) continue;
+                if (used >= bigPlayers.Count) bigPlayers.Add(Dot(bigMarks, "Ally", 4, Ally));
                 var d = bigPlayers[used++];
                 d.gameObject.SetActive(true);
                 d.anchoredPosition = Snap(ToBig(p.transform.position), 4);
