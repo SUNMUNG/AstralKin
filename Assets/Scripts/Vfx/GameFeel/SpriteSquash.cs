@@ -118,6 +118,86 @@ namespace AstralKin.Vfx
             return sprite;
         }
 
+        const int StubKey = 9999;
+
+        /// <summary>
+        /// 부서진 밑동 그림 (GameFeel 12번): 원본의 아래쪽 몇 줄만 남기고 윗부분을 들쭉날쭉하게 잘라 낸 그림.
+        /// 잘린 자리에는 원본에서 가장 어두운 색으로 한 줄 테두리를 둘러, 새로 그린 것처럼 닫힌 모양이 된다. 만들 수 없으면 null.
+        /// </summary>
+        public static Sprite GetStub(Sprite original)
+        {
+            if (original == null) return null;
+            var key = new Key { id = original.GetInstanceID(), dw = 0, dh = 0, lean = StubKey };
+            if (baked.TryGetValue(key, out var got) && got != null) return got;
+            var src = Read(original);
+            if (src == null) return null;
+            int h0 = src.y1 - src.y0 + 1;
+            int baseRows = Mathf.Clamp(Mathf.RoundToInt(h0 * 0.28f), 3, 9);
+            // 가장 어두운 색 (테두리 색)
+            Color32 dark = new Color32(9, 6, 10, 255);
+            int best = int.MaxValue;
+            for (int i = 0; i < src.px.Length; i++)
+            {
+                var c = src.px[i];
+                if (c.a < 128) continue;
+                int lum = c.r * 3 + c.g * 6 + c.b;
+                if (lum < best) { best = lum; dark = c; }
+            }
+            int W = src.w + Pad * 2, H = src.h + Pad * 2;
+            var dst = new Color32[W * H];
+            for (int x = src.x0; x <= src.x1; x++)
+            {
+                // 두 칸씩 같은 높이로 잘라 계단처럼 (한 칸씩 다르면 지저분하다)
+                int n = (x - src.x0) / 2;
+                int keep = baseRows + ((n * 7 + original.GetInstanceID()) & 0x7fffffff) % 3 - (n % 3 == 1 ? 1 : 0);
+                keep = Mathf.Clamp(keep, 2, h0);
+                for (int j = 0; j < keep; j++)
+                {
+                    int y = src.y0 + j;
+                    var c = src.px[y * src.w + x];
+                    if (c.a < 128) continue;
+                    bool cutTop = j == keep - 1 && y + 1 <= src.y1 && src.px[(y + 1) * src.w + x].a >= 128;
+                    dst[(y + Pad) * W + x + Pad] = cutTop ? dark : c;
+                }
+            }
+            var tex = new Texture2D(W, H, TextureFormat.RGBA32, false)
+            {
+                filterMode = FilterMode.Point,
+                wrapMode = TextureWrapMode.Clamp,
+                hideFlags = HideFlags.HideAndDontSave,
+                name = original.name + "_stub"
+            };
+            tex.SetPixels32(dst);
+            tex.Apply(false, true);
+            var pivot = new Vector2((original.pivot.x + Pad) / W, (original.pivot.y + Pad) / H);
+            var sprite = Sprite.Create(tex, new Rect(0, 0, W, H), pivot, original.pixelsPerUnit, 0, SpriteMeshType.FullRect);
+            sprite.name = original.name;
+            sprite.hideFlags = HideFlags.HideAndDontSave;
+            baked[key] = sprite;
+            originalOf[sprite] = original;
+            return sprite;
+        }
+
+        /// <summary>원본 그림의 윗부분(부서져 날아갈 부분)에서 색을 count개 골라 담는다. 못 읽으면 0개.</summary>
+        public static int SampleColors(Sprite original, Color32[] into, int count, int seed)
+        {
+            var src = Read(original);
+            if (src == null || into == null) return 0;
+            int h0 = src.y1 - src.y0 + 1, w0 = src.x1 - src.x0 + 1;
+            var rng = new System.Random(seed);
+            int n = 0;
+            for (int tries = 0; n < count && n < into.Length && tries < count * 20; tries++)
+            {
+                int x = src.x0 + rng.Next(w0), y = src.y0 + h0 / 4 + rng.Next(Mathf.Max(1, h0 - h0 / 4));
+                var c = src.px[y * src.w + x];
+                if (c.a < 128) continue;
+                // 테두리처럼 아주 어두운 색은 조각으로 안 쓴다 (바닥에서 안 보인다)
+                if (c.r + c.g + c.b < 120 && tries < count * 12) continue;
+                into[n++] = c;
+            }
+            return n;
+        }
+
         // 원본 그림의 픽셀을 읽는다. 가져오기 설정이 "읽기 가능"이 아니어서 화면 밖 도화지에 한 번 그린 뒤 읽는다.
         static Source Read(Sprite sprite)
         {

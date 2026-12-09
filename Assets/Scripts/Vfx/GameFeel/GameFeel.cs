@@ -8,7 +8,7 @@ namespace AstralKin.Vfx
     /// 손맛·생동감 묶음 (SH 12/10 "소리 빼고 다 적용"): 화면에 보여 주기만 하는 효과들의 켜고 끄는 값.
     /// 1 몹 피격 반응, 2 방의 마지막 적 마무리 연출, 3 3타·치명타 강조, 4 캐릭터 찌그러짐·달릴 때 기울기, 5 발 먼지,
     /// 6 몹 공격 예고 강조, 7 방향 있는 화면 밀림, 8 적 등장 연출, 9 재화 튀어나오기, 10 조준 쪽을 조금 더 보여 주는 카메라,
-    /// 11 체력바 흰 덩어리·체력 낮을 때 화면 가장자리.
+    /// 11 체력바 흰 덩어리·체력 낮을 때 화면 가장자리, 12 지나가면 흔들리는 풀·베면 부서지는 소품, 13 작은 생물.
     /// 전부 각자 화면에서만 돌고 판정·수치는 바꾸지 않는다 (예외: 등장 연출 동안 몹이 가만히 있는 것, 3타·치명타의 멈춤 시간).
     /// Enabled를 끄면 전부 이 묶음이 들어오기 전 화면으로 돌아간다 (PlayKit_TEMP의 O 키). 수치는 모두 TEMP(미정이라 임시값).
     /// </summary>
@@ -18,7 +18,8 @@ namespace AstralKin.Vfx
 
         // 하나씩 끄고 켜며 볼 수 있게 열어 둔 값 (기본 전부 켬)
         public static bool MobHurt = true, KillFinisher = true, HitTiers = true, PlayerSquash = true, StepDust = true,
-            Telegraph = true, Kick = true, SpawnIntro = true, CoinPop = true, LookAhead = true, HealthJuice = true;
+            Telegraph = true, Kick = true, SpawnIntro = true, CoinPop = true, LookAhead = true, HealthJuice = true,
+            Props = true, Critters = true;
 
         public static bool On(bool feature) => Enabled && feature;
 
@@ -26,7 +27,7 @@ namespace AstralKin.Vfx
         static void ResetStatics()
         {
             Enabled = true;
-            MobHurt = KillFinisher = HitTiers = PlayerSquash = StepDust = Telegraph = Kick = SpawnIntro = CoinPop = LookAhead = HealthJuice = true;
+            MobHurt = KillFinisher = HitTiers = PlayerSquash = StepDust = Telegraph = Kick = SpawnIntro = CoinPop = LookAhead = HealthJuice = Props = Critters = true;
             MeleeHit = null;
         }
 

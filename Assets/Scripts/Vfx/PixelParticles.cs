@@ -87,6 +87,25 @@ namespace AstralKin.Vfx
             }
         }
 
+        /// <summary>
+        /// 부서진 조각 (GameFeel 12번): 주어진 색들로 1픽셀 조각을 튀긴다. 불꽃보다 낮게 퍼지고 바닥에 한 번 튕긴 뒤 조금 더 남는다.
+        /// </summary>
+        public static void Shards(Vector2 at, Color32[] colors, int count, int sortingLayerId, int order, float spread)
+        {
+            if (instance == null || !ScreenJuice.Enabled || Amount <= 0f || colors == null) return;
+            count = Mathf.Min(count, colors.Length);
+            if (Amount < 1f) count = Mathf.CeilToInt(count * Mathf.Clamp01(Amount));
+            for (int i = 0; i < count; i++)
+            {
+                float a = Random.value * Mathf.PI * 2f;
+                float v = Random.Range(0.8f, 2.4f);
+                var from = at + new Vector2(Random.Range(-spread, spread), Random.Range(0f, spread));
+                var vel = new Vector2(Mathf.Cos(a) * v, Mathf.Abs(Mathf.Sin(a)) * v + 1.2f);
+                float floor = at.y - Random.Range(0.05f, 0.25f);
+                instance.Spawn(from, vel, Random.Range(0.5f, 0.9f), colors[i], Gravity, 0f, floor, true, sortingLayerId, order + 1);
+            }
+        }
+
         void Spawn(Vector2 at, Vector2 vel, float life, Color color, float gravity, float drag, float floorY, bool bounce, int layer, int order)
         {
             if (activeCount >= MaxParticles) return;
