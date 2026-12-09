@@ -18,6 +18,8 @@ namespace AstralKin.GameUI
     /// 규칙과 값은 ShopStation·ShopConfig에 있고, 이 화면은 보여 주고 누르기만 한다. 열려 있는 동안은 움직이지 않는다.
     /// HUD와 같은 방식: 코드로 uGUI를 만들고 640×360 기준 픽셀로 놓는다.
     /// 12/8 SH: 메뉴와 같은 '금빛 장식' 창·탭·버튼·칸으로 바꿨다 (MenuKit). 사기 = 카드 4장, 빼기·팔기 = 한 줄에 아이템 하나.
+    /// 12/9 NK: 빼기는 목록 대신 내 궤도 인벤토리 화면(OrbitInventoryView)을 상점 위에 열어, 뺄 칸을 궤도에서 직접 고르게 했다.
+    /// 인벤토리 화면이 없을 때만 예전 목록을 쓴다.
     /// </summary>
     public class ShopView : MonoBehaviour
     {
@@ -39,7 +41,7 @@ namespace AstralKin.GameUI
 
         static readonly string[] GradeNames = MenuKit.GradeNames;
         static readonly string[] RingNames = { "바깥", "둘째", "셋째", "안쪽", "핵" };
-        static readonly string[] AxisNames = { "공속", "물리 공격력", "마법 공격력", "방어력", "치명타 확률", "행운" };
+        static readonly string[] AxisNames = SpokeSynergies.Names; // 12/8 NK: 줄기는 스탯 이름 대신 일반 시너지 이름으로 부른다
 
         const int CanvasOrder = 140;
 
@@ -62,6 +64,10 @@ namespace AstralKin.GameUI
         bool messageWarn;
         float openedAt;
         bool autoDone;
+        /// <summary>빼기 고르기로 궤도 인벤토리 화면을 열어 둔 동안 true.</summary>
+        bool picking;
+        /// <summary>고르기 화면이 닫힌 프레임. 그 ESC로 상점까지 닫히지 않게 한다.</summary>
+        int pickClosedFrame = -1;
 
         // ---- 슬롯머신 (뽑기 결과를 보여 주는 칸 3개. TEMP 연출) ----
         const int ReelW = 30;
@@ -123,6 +129,7 @@ namespace AstralKin.GameUI
         public void Close()
         {
             if (!IsOpen) return;
+            if (picking && OrbitInventoryView.Instance != null) OrbitInventoryView.Instance.SetOpen(false);
             root.SetActive(false);
             if (station != null) { station.Changed -= MarkDirty; station.Closed(); }
             if (inventory != null) inventory.Changed -= MarkDirty;
@@ -142,7 +149,8 @@ namespace AstralKin.GameUI
             var kb = Keyboard.current;
             if (kb != null)
             {
-                if (kb.escapeKey.wasPressedThisFrame) { Close(); return; }
+                // 빼기 고르기 화면이 떠 있으면 ESC는 그 화면만 닫는다
+                if (kb.escapeKey.wasPressedThisFrame && !picking && pickClosedFrame != Time.frameCount) { Close(); return; }
                 if (tab == Tab.Buy)
                 {
                     if (kb.digit1Key.wasPressedThisFrame) TryBuy(0);
@@ -303,6 +311,48 @@ namespace AstralKin.GameUI
             else Say("재화가 부족해요.", true);
         }
 
+        // ---- 빼기 고르기 (12/9 NK): 내 궤도 인벤토리 화면에서 뺄 칸을 고른다 ----
+
+        void OpenPicker()
+        {
+            var view = OrbitInventoryView.Instance;
+            if (view == null || station == null) return;
+            if (view.OpenForRemove("빼기 " + station.Config.removePrice, PickInfo, PickRemove, OnPickClosed)) picking = true;
+        }
+
+        /// <summary>인벤토리 화면 '빼기' 버튼 위에 보이는 남은 횟수·가진 재화.</summary>
+        string PickInfo()
+        {
+            if (station == null) return "";
+            return $"남은 {Mathf.Max(0, station.Config.removeLimit - station.RemovesUsed)}번 · 재화 {RunCurrency.Amount:#,0}";
+        }
+
+        /// <summary>인벤토리 화면에서 고른 칸을 뺀다. 돌려준 글은 인벤토리 화면 아래에 뜨고, 상점에도 남는다.</summary>
+        string PickRemove(OrbitRing ring, int spoke)
+        {
+            if (station == null) return "";
+            var inv = PlayerInventory.Local;
+            var it = inv != null ? inv.Orbit.Get(ring, spoke) : null;
+            if (it == null) return "";
+            if (!station.CanRemove) Say("이 상점에서는 더 뺄 수 없어요.", true);
+            else if (inv.Orbit.IsCellLocked(ring, spoke)) Say("잠긴 줄기의 아이템은 뺄 수 없어요.", true);
+            else if (RunCurrency.Amount < station.Config.removePrice) Say("재화가 부족해요.", true);
+            else if (station.RemoveFromOrbit(ring, spoke)) Say($"{it.displayName}을(를) 궤도에서 빼서 보관함에 넣었어요.", false);
+            else Say("뺄 수 없어요.", true);
+            return message;
+        }
+
+        void OnPickClosed()
+        {
+            picking = false;
+            pickClosedFrame = Time.frameCount;
+            if (!IsOpen) return;
+            // 인벤토리 화면이 닫히며 움직임을 풀어 주므로, 상점이 열려 있는 동안은 다시 막는다
+            var motor = PlayerMotor.Local;
+            if (motor != null) motor.InputEnabled = false;
+            dirty = true;
+        }
+
         void TrySell(int stashIndex)
         {
             if (station.Sell(stashIndex)) Say("팔았어요.", false);
@@ -395,6 +445,14 @@ namespace AstralKin.GameUI
             kit.Label(content, "Info", new Vector2(20, PanelH - 72), new Vector2(PanelW - 40, 12),
                 $"궤도에 박힌 아이템을 빼서 보관함으로 옮겨요. 값 {cfg.removePrice}, 이 상점에서 남은 횟수 {cfg.removeLimit - station.RemovesUsed}",
                 TextAnchor.MiddleLeft, MenuKit.SmallSize, MenuKit.DimText);
+            if (OrbitInventoryView.Instance != null)
+            {
+                // 12/9 NK: 목록으로는 어떤 아이템이 빠지는지 잘 안 보여서, 내 궤도 화면을 열어 자리째 고르게 한다
+                kit.Label(content, "PickHint", new Vector2(0, 178), new Vector2(PanelW, 12), "내 궤도 인벤토리에서 뺄 아이템 칸을 누르고 '빼기'를 눌러요.",
+                    TextAnchor.MiddleCenter, MenuKit.FontSize, MenuKit.LabelText);
+                kit.Button(content, "Pick", new Vector2((PanelW - 160) / 2, 146), new Vector2(160, 21), "궤도에서 고르기", OpenPicker);
+                return;
+            }
             var rows = new List<(OrbitRing ring, int spoke, ItemData item)>();
             if (inventory != null)
             {
@@ -522,7 +580,7 @@ namespace AstralKin.GameUI
             for (int i = 0; i < 3; i++)
             {
                 var t = (Tab)i;
-                tabButtons[i] = kit.Tab(panel, "Tab" + i, new Vector2(20 + i * (tabW + 4), PanelH - 48), new Vector2(tabW, 18), names[i], () => SetTab(t));
+                tabButtons[i] = kit.Tab(panel, "Tab" + i, new Vector2(20 + i * (tabW + 4), PanelH - 48), new Vector2(tabW, 18), names[i], () => { SetTab(t); if (t == Tab.Remove) OpenPicker(); });
             }
             kit.DotLine(panel, "TabLine", new Vector2(20, PanelH - 53), tabW * 3 + 8);
             content = kit.Rect(panel, "Content", Vector2.zero, new Vector2(PanelW, PanelH));
