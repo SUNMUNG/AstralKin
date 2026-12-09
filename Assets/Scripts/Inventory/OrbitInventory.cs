@@ -35,6 +35,8 @@ namespace AstralKin.Inventory
     /// - 잠긴 줄기의 칸은 고리를 돌려도 움직이지 않고, 나머지 칸이 건너뛰며 돈다. 잠긴 아이템은 뺄 수 없다 (상점에서도).
     /// - 12/9 NK: 줄기 한 줄(네 고리 칸)이 다 차면 자동으로 잠긴다. 잠금 버튼은 다 찬 줄기에서만 쓸 수 있다 (예전: 언제든 잠금).
     ///   푸는 것은 언제든 된다 (무료). 푼 줄기는 줄이 한 번 비었다가 다시 다 찰 때 다시 자동으로 잠긴다. 바퀴살 빙고도 다 찬 줄이라 같이 잠긴다.
+    ///
+    /// 암흑성 (12/9 NK, 승천 규칙): 승천 단계가 있으면 칸 몇 개를 암흑성이 막는다. 규칙은 OrbitDarkStars.cs.
     /// </summary>
     public partial class OrbitInventory
     {
@@ -122,7 +124,7 @@ namespace AstralKin.Inventory
         public bool IsGate(OrbitRing ring, int spoke)
         {
             if (ring == OrbitRing.Core || !UsesEntryGate) return true;
-            return spoke == GateSpoke;
+            return spoke == GateSpokeOf(ring); // 그 고리의 입구 칸이 암흑성이면 다음 칸이 입구다
         }
 
         /// <summary>이 아이템을 이 칸에 넣을 수 있는지.</summary>
@@ -131,6 +133,7 @@ namespace AstralKin.Inventory
             if (item == null || !item.IsOrbitItem || !IsUnlocked(ring)) return false;
             if (spoke < 0 || spoke >= SlotCount(ring)) return false;
             if (slots[(int)ring][spoke] != null) return false;
+            if (IsDark(ring, spoke)) return false; // 암흑성이 막은 칸 (승천)
             if (!IsGate(ring, spoke)) return false; // 새 아이템은 입구 칸으로만 (12/8 NK A안)
             return true; // 네 고리와 핵 모두 등급과 상관없이 빈 칸이면 된다 (12/2 NK: 핵 신화 전용을 없앴다)
         }
@@ -152,10 +155,12 @@ namespace AstralKin.Inventory
         {
             if (item == null || !item.IsOrbitItem) return false;
             if (HasRoomFor(item)) return true;
-            if (GateSpoke < 0 || FreeSpokes().Count < 2) return false;
             for (int r = 0; r < Rings; r++)
+            {
+                if (GateSpokeOf((OrbitRing)r) < 0 || FreeSpokes((OrbitRing)r).Count < 2) continue;
                 for (int s = 0; s < Spokes; s++)
-                    if (!locked[s] && slots[r][s] == null) return true;
+                    if (!locked[s] && slots[r][s] == null && dark[r][s] == DarkStarKind.None) return true;
+            }
             return false;
         }
 
@@ -180,13 +185,13 @@ namespace AstralKin.Inventory
 
         /// <summary>
         /// 고리 하나를 한 칸 돌린다. direction이 +1이면 시계 방향(바퀴살 번호가 커지는 쪽). 핵은 돌지 않는다.
-        /// 잠긴 줄기의 칸은 그대로 있고, 나머지 칸끼리 잠긴 칸을 건너뛰며 돈다.
+        /// 잠긴 줄기의 칸과 암흑성이 있는 칸은 그대로 있고, 나머지 칸끼리 그 칸을 건너뛰며 돈다.
         /// 움직일 칸이 2개보다 적으면 false.
         /// </summary>
         public bool Rotate(OrbitRing ring, int direction)
         {
             if (ring == OrbitRing.Core || !IsUnlocked(ring) || direction == 0) return false;
-            var free = FreeSpokes();
+            var free = FreeSpokes(ring);
             if (free.Count < 2) return false;
             var row = slots[(int)ring];
             var moved = new ItemData[free.Count];
@@ -198,7 +203,7 @@ namespace AstralKin.Inventory
             return true;
         }
 
-        /// <summary>잠기지 않은 바퀴살 번호 (작은 것부터). 회전할 때 이 칸들끼리 돈다.</summary>
+        /// <summary>잠기지 않은 바퀴살 번호 (작은 것부터). 암흑성은 보지 않는다. 회전에는 FreeSpokes(ring)을 쓴다.</summary>
         public List<int> FreeSpokes()
         {
             var list = new List<int>(Spokes);
@@ -382,6 +387,7 @@ namespace AstralKin.Inventory
                 for (int s = 0; s < Spokes; s++)
                 {
                     if (!Reaches(item.special, (OrbitRing)ring, spoke, (OrbitRing)r, s)) continue;
+                    if (dark[r][s] != DarkStarKind.None) continue; // 암흑성 칸은 빈 칸도 찬 칸도 아니다
                     if (slots[r][s] != null) filled++; else empty++;
                 }
             return item.specialValue * (item.special == ItemSpecial.LonelySelf ? empty : filled);
@@ -420,11 +426,11 @@ namespace AstralKin.Inventory
             return boost;
         }
 
-        /// <summary>그 칸 아이템의 수치 (자리 효과와 별자리 선 보너스 포함, 빙고 배율은 빼고). 빈 칸과 핵은 0.</summary>
+        /// <summary>그 칸 아이템의 수치 (자리 효과와 별자리 선 보너스, 중력 암흑성 포함, 빙고 배율은 빼고). 빈 칸과 핵은 0.</summary>
         public float CellValue(OrbitRing ring, int spoke)
         {
             var item = ActiveAt((int)ring, spoke);
-            return item != null ? item.value * (1f + (ValueBoostPercent(ring, spoke) + ConstellationPercent(ring, spoke)) / 100f) : 0f;
+            return item != null ? item.value * (1f + (ValueBoostPercent(ring, spoke) + ConstellationPercent(ring, spoke)) / 100f) * GravityMultiplier(spoke) : 0f;
         }
 
         /// <summary>자리 효과를 받고 있는 칸 수 (시험 로그용).</summary>
@@ -602,10 +608,14 @@ namespace AstralKin.Inventory
             return n;
         }
 
-        /// <summary>그 줄기 일반 시너지의 단계 (0 = 꺼짐, 2~5 = 아이템 수). 특수 시너지의 "하나만" 규칙과 상관없다.</summary>
+        /// <summary>
+        /// 그 줄기 일반 시너지의 단계 (0 = 꺼짐, 2~5 = 아이템 수). 특수 시너지의 "하나만" 규칙과 상관없다.
+        /// 그 줄기에 암흑성이 있으면 한 단계 낮다 (승천, 12/9 NK).
+        /// </summary>
         public int SpokeSynergyTier(int spoke)
         {
             int n = SpokeItemCount(spoke);
+            if (SpokeHasDarkStar(spoke)) n--;
             return n >= SpokeSynergies.MinTier ? Math.Min(n, SpokeSynergies.MaxTier) : 0;
         }
 
@@ -638,7 +648,7 @@ namespace AstralKin.Inventory
                 for (int s = 0; s < Spokes; s++)
                 {
                     var item = ActiveAt(r, s);
-                    if (item != null) yield return new ActiveCell { Item = item, StatMultiplier = 1f + StatBoostPercent((OrbitRing)r, s) / 100f };
+                    if (item != null) yield return new ActiveCell { Item = item, StatMultiplier = (1f + StatBoostPercent((OrbitRing)r, s) / 100f) * GravityMultiplier(s) };
                 }
             var core = slots[Rings][0];
             if (core != null && core.WorksFor(Character))
@@ -658,6 +668,7 @@ namespace AstralKin.Inventory
             Array.Clear(locked, 0, Spokes);
             Array.Clear(unlockedByUser, 0, Spokes);
             Array.Clear(lockedByUser, 0, Spokes);
+            WipeDarkStars(); // 암흑성도 지운다 (새 판에 다시 박는다)
             Unlocked = OrbitRing.Outer;
             RebuildConstellations();
             Changed?.Invoke();

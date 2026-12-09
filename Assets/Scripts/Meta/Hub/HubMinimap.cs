@@ -287,20 +287,7 @@ namespace AstralKin.Meta
             var found = new List<HubSpot>(FindObjectsByType<HubSpot>());
             found.Sort((a, b) => a.SpotKind.CompareTo(b.SpotKind));
             foreach (var s in found)
-            {
-                if (s.gameObject.scene != gameObject.scene) continue;
-                var color = SpotColor(s.SpotKind);
-                var mark = new SpotMark { Spot = s, Mini = Dot(miniMarks, "Spot", 3, color) };
-                mark.Big = Dot(bigMarks, "Spot", 6, color);
-                Vector2 at = ToBig(s.transform.position);
-                mark.Big.anchoredPosition = Snap(at, 6);
-                var label = kit.OutlinedLabel(bigMarks, "SpotName", Vector2.zero, new Vector2(0, 12), s.Title, TextAnchor.MiddleCenter, MenuKit.SmallSize, color);
-                float lw = MenuKit.TextWidth(label);
-                float lx = Mathf.Clamp(Mathf.Round(at.x - lw / 2f), 0f, mapSize.x - lw);
-                label.rectTransform.sizeDelta = new Vector2(lw, 12);
-                label.rectTransform.anchoredPosition = new Vector2(lx, Mathf.Round(at.y) - 16);
-                spots.Add(mark);
-            }
+                if (s.gameObject.scene == gameObject.scene) AddSpotMark(s);
 
             miniMe = Dot(miniMarks, "Me", 3, MenuKit.TextColor);
             var here = kit.Art != null ? kit.Art.hereIcon : null;
@@ -316,6 +303,32 @@ namespace AstralKin.Meta
             miniFrame.SetActive(false);
             miniPanel.gameObject.SetActive(false);
             bigPanel.gameObject.SetActive(false);
+        }
+
+        /// <summary>장소 하나의 점(작은 지도·큰 지도)과 큰 지도 이름을 만든다.</summary>
+        void AddSpotMark(HubSpot s)
+        {
+            var mapSize = new Vector2(Mathf.Round(bounds.width * BigPx), Mathf.Round(bounds.height * BigPx));
+            var color = SpotColor(s.SpotKind);
+            var mark = new SpotMark { Spot = s, Mini = Dot(miniMarks, "Spot", 3, color) };
+            mark.Big = Dot(bigMarks, "Spot", 6, color);
+            Vector2 at = ToBig(s.transform.position);
+            mark.Big.anchoredPosition = Snap(at, 6);
+            var label = kit.OutlinedLabel(bigMarks, "SpotName", Vector2.zero, new Vector2(0, 12), s.Title, TextAnchor.MiddleCenter, MenuKit.SmallSize, color);
+            float lw = MenuKit.TextWidth(label);
+            float lx = Mathf.Clamp(Mathf.Round(at.x - lw / 2f), 0f, mapSize.x - lw);
+            label.rectTransform.sizeDelta = new Vector2(lw, 12);
+            label.rectTransform.anchoredPosition = new Vector2(lx, Mathf.Round(at.y) - 16);
+            spots.Add(mark);
+        }
+
+        /// <summary>지도를 만든 뒤에 나타난 장소를 더한다 (코드로 만드는 승천 오브젝트, 12/9 NK). 이미 있으면 그대로 둔다. 점이 지도에 있으면 true.</summary>
+        public bool AddSpot(HubSpot s)
+        {
+            if (s == null || miniMarks == null || bigMarks == null) return false; // 지도가 아직 안 만들어졌다 (나중에 다시 부른다)
+            foreach (var m in spots) if (m.Spot == s) return true;
+            AddSpotMark(s);
+            return true;
         }
 
         RawImage Raw(Transform parent, string name, Vector2 pos, Vector2 size, Texture tex)
@@ -346,6 +359,7 @@ namespace AstralKin.Meta
             HubSpot.Kind.Portal => MenuKit.Cyan,
             HubSpot.Kind.Shop => MenuKit.Gold,
             HubSpot.Kind.Unlock => MenuKit.FillTop,
+            HubSpot.Kind.Ascension => MenuKit.Hex(0xC9695B), // 암흑성 색 (TEMP)
             _ => MenuKit.Orange,
         };
 
