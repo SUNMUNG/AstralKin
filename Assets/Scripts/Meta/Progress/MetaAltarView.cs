@@ -301,8 +301,8 @@ namespace AstralKin.Meta
             ascLock.rectTransform.sizeDelta = new Vector2(16, 16);
             ascLevel = Label(left, "Level", new Vector2(54, 204), new Vector2(150, 16), "", TextAnchor.MiddleLeft, Body, MenuKit.Gold, true);
             ascRange = Label(left, "Range", new Vector2(54, 186), new Vector2(232, 12), "", TextAnchor.MiddleLeft, Small, MenuKit.DimText);
-            ascMinus = kit.Button(left, "Minus", new Vector2(222, 202), new Vector2(30, 20), "-", () => { if (!InRun) MetaSave.SelectAscension(MetaSave.Data.ascensionSelected - 1); });
-            ascPlus = kit.Button(left, "Plus", new Vector2(256, 202), new Vector2(30, 20), "+", () => { if (!InRun) MetaSave.SelectAscension(MetaSave.Data.ascensionSelected + 1); });
+            ascMinus = kit.Button(left, "Minus", new Vector2(222, 202), new Vector2(30, 20), "-", () => { if (!InRun) MetaSave.SelectAscension(MetaSave.RunAscension - 1); });
+            ascPlus = kit.Button(left, "Plus", new Vector2(256, 202), new Vector2(30, 20), "+", () => { if (!InRun) MetaSave.SelectAscension(MetaSave.RunAscension + 1); });
 
             // 암흑성: 고른 단계에서 궤도에 박히는 것 (그림은 코드로 찍은 임시 도트)
             kit.DotLine(left, "DarkLine", new Vector2(14, 178), 272);
@@ -543,20 +543,22 @@ namespace AstralKin.Meta
 
         void RefreshAscension()
         {
-            var data = MetaSave.Data;
-            bool opened = data.ascension > 0;
+            // 시험용 '승천 모두 열기'(F1)가 켜져 있으면 세이브 대신 시험값을 보여 준다
+            int openLevel = MetaSave.OpenAscension;
+            int selected = Mathf.Min(MetaSave.RunAscension, openLevel);
+            bool opened = openLevel > 0;
             ascCrest.color = opened ? Color.white : new Color(0.3f, 0.3f, 0.42f);
             ascLock.gameObject.SetActive(!opened);
-            ascLevel.text = opened ? $"다음 판 {data.ascensionSelected}단계" : "닫혀 있다";
+            ascLevel.text = opened ? $"다음 판 {selected}단계" : "닫혀 있다";
             ascLevel.color = opened ? MenuKit.Gold : MenuKit.DimText;
-            ascRange.text = opened ? $"열린 단계 0~{data.ascension} · 내가 방을 열 때 쓰인다" : $"블랙홀을 처음 깨면 열린다 (최대 {MetaRules.MaxAscension})";
+            ascRange.text = opened ? (MetaSave.AllAscensionOpenForTest ? $"시험: 0~{openLevel} 모두 열림 (저장 안 됨)" : $"열린 단계 0~{openLevel} · 내가 방을 열 때 쓰인다") : $"블랙홀을 처음 깨면 열린다 (최대 {MetaRules.MaxAscension})";
             ascMinus.gameObject.SetActive(opened);
             ascPlus.gameObject.SetActive(opened);
-            ascMinus.interactable = !InRun && data.ascensionSelected > 0;
-            ascPlus.interactable = !InRun && data.ascensionSelected < data.ascension;
+            ascMinus.interactable = !InRun && selected > 0;
+            ascPlus.interactable = !InRun && selected < openLevel;
 
             // 암흑성: 고른 단계에서 궤도에 박히는 것
-            int level = opened ? data.ascensionSelected : 0;
+            int level = opened ? selected : 0;
             int count = Ascension.DarkStarCount(level);
             for (int i = 0; i < darkIcons.Count; i++)
             {
@@ -575,8 +577,8 @@ namespace AstralKin.Meta
             for (int i = 0; i < ruleRows.Count; i++)
             {
                 int rule = i + 1;
-                bool active = rule <= data.ascensionSelected;
-                bool ruleOpen = rule <= data.ascension;
+                bool active = rule <= selected;
+                bool ruleOpen = rule <= openLevel;
                 string text = $"{(active ? "●" : ruleOpen ? "○" : "·")} {rule}. {MetaRules.AscensionRules[i]}" +
                               (MetaRules.AscensionRuleReady(rule) ? "" : " (준비 중)");
                 string darkRule = Ascension.DarkStarRule(rule); // 암흑성이 세지는 단계 (1·5·9·13·17)

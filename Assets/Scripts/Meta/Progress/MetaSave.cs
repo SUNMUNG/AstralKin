@@ -120,6 +120,8 @@ namespace AstralKin.Meta
         public static bool AllMapsOpenForTest;
         /// <summary>시험용: 0 이상이면 고른 승천 단계 대신 이 값을 쓴다 (저장하지 않는다).</summary>
         public static int AscensionForTest = -1;
+        /// <summary>시험용: 켜면 승천 단계가 모두 열린 것으로 본다 (저장하지 않는다). 엔딩 전 세이브에서도 마을 승천 오브젝트가 보이고, 고른 단계는 AscensionForTest에 둔다. F1 치트로 켠다.</summary>
+        public static bool AllAscensionOpenForTest { get; private set; }
 
         static string fileName = "testplan_save.json";
 
@@ -130,6 +132,7 @@ namespace AstralKin.Meta
         {
             AllMapsOpenForTest = false;
             AscensionForTest = -1;
+            AllAscensionOpenForTest = false;
             fileName = "testplan_save.json";
             var args = Environment.GetCommandLineArgs();
             for (int i = 0; i + 1 < args.Length; i++)
@@ -368,8 +371,28 @@ namespace AstralKin.Meta
         /// <summary>내가 방을 열었을 때 다음 판에 쓸 승천 단계.</summary>
         public static int RunAscension => AscensionForTest >= 0 ? Mathf.Min(AscensionForTest, MetaRules.MaxAscension) : Data.ascensionSelected;
 
+        /// <summary>고를 수 있는 가장 높은 승천 단계 (시험용 '모두 열기'가 켜져 있으면 최대).</summary>
+        public static int OpenAscension => AllAscensionOpenForTest ? MetaRules.MaxAscension : Data.ascension;
+
+        /// <summary>시험용: 승천 단계를 모두 연다 / 되돌린다. 세이브는 바꾸지 않는다.</summary>
+        public static void SetAllAscensionOpenForTest(bool on)
+        {
+            AllAscensionOpenForTest = on;
+            AscensionForTest = on ? Data.ascensionSelected : -1;
+            Changed?.Invoke();
+        }
+
         public static void SelectAscension(int level)
         {
+            if (AllAscensionOpenForTest)
+            {
+                // 시험용: 저장하지 않고 이번 실행에서만 쓴다
+                level = Mathf.Clamp(level, 0, MetaRules.MaxAscension);
+                if (level == AscensionForTest) return;
+                AscensionForTest = level;
+                Changed?.Invoke();
+                return;
+            }
             level = Mathf.Clamp(level, 0, Data.ascension);
             if (level == Data.ascensionSelected) return;
             Data.ascensionSelected = level;

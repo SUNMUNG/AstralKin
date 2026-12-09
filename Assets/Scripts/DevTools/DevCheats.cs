@@ -163,7 +163,7 @@ namespace AstralKin.DevTools
             }
 
             // 5단계 시험: 영구 진행 (별빛, 해금, 승천, 세이브). 별빛 제단 화면은 F2
-            GUILayout.Label($"영구 진행: {MetaRules.Currency} {MetaSave.Starlight}, 열린 맵 {MetaRules.MapName(MetaSave.OpenMaps)}, 승천 {MetaSave.Data.ascensionSelected}/{MetaSave.Data.ascension} (화면은 F2)", label);
+            GUILayout.Label($"영구 진행: {MetaRules.Currency} {MetaSave.Starlight}, 열린 맵 {MetaRules.MapName(MetaSave.OpenMaps)}, 승천 {MetaSave.RunAscension}/{MetaSave.OpenAscension} (화면은 F2)", label);
             GUILayout.BeginHorizontal();
             if (GUILayout.Button("별빛 +500")) MetaSave.AddStarlight(500);
             if (GUILayout.Button(MetaSave.AllMapsOpenForTest ? "맵 잠금 되돌리기" : "맵 모두 열기")) MetaSave.AllMapsOpenForTest = !MetaSave.AllMapsOpenForTest;
@@ -174,6 +174,9 @@ namespace AstralKin.DevTools
                 MetaSave.Commit();
             }
             GUILayout.EndHorizontal();
+            // 12/9 NK: 엔딩 전 세이브에서도 마을 승천 오브젝트(출발 포털 옆)와 승천 20단계를 바로 시험한다. 저장하지 않는다
+            if (GUILayout.Button(MetaSave.AllAscensionOpenForTest ? "승천 잠금 되돌리기" : "승천 모두 열기 (마을 승천 오브젝트 보이기, 저장 안 됨)"))
+                MetaSave.SetAllAscensionOpenForTest(!MetaSave.AllAscensionOpenForTest);
             GUILayout.BeginHorizontal();
             if (GUILayout.Button("아이템 묶음 모두 열기"))
             {
