@@ -1,24 +1,8 @@
 # TEMP: SH의 FreeAssets_TEMP가 읽는 설정이다 (형식은 Assets/_Test/SH/FreeAssets_TEMP/FreeAssets_TEMP.cs 맨 위 설명).
 # 출처와 라이선스: ../../CREDITS_TEMP.md. 12/8 SH: 무료 그림(몹 겉모습)은 모두 지웠다. 소리만 남았다.
 
-# 효과음: sfx 이벤트 소리 음량
-sfx  attack  sfx_attack_TEMP  0.5
-sfx  heavy  sfx_heavy_TEMP  0.6
-sfx  skill  sfx_skill_TEMP  0.55
-sfx  ult  sfx_ult_TEMP  0.6
-sfx  dash  sfx_dash_TEMP  0.4
-sfx  hurt  sfx_hurt_TEMP  0.6
-sfx  down  sfx_down_TEMP  0.7
-sfx  revive  sfx_revive_TEMP  0.6
-sfx  item  sfx_item_TEMP  0.55
-sfx  evolve  sfx_evolve_TEMP  0.7
-sfx  enemy_hit  sfx_enemy_hit_TEMP  0.35
-sfx  enemy_die  sfx_enemy_die_TEMP  0.45
-sfx  fight_start  sfx_fight_start_TEMP  0.4
-sfx  room_clear  sfx_room_clear_TEMP  0.6
-sfx  map_clear  sfx_map_clear_TEMP  0.7
-sfx  result  sfx_result_TEMP  0.6
-sfx  coin  sfx_coin_TEMP  0.35
+# 효과음: 12/9 NK가 PixelLab으로 만든 소리로 바꿨다. 이제 Assets/Scripts/Sound(Sfx, SfxHooks)가 Assets/Audio/SFX/Resources/Sfx_TEMP의 소리를 튼다.
+# 여기에 sfx 줄을 다시 넣으면 두 소리가 겹쳐 난다.
 
 # 음악: 판 진행 중(run), 보스와 싸우는 중(boss)
 music  run   music_run_TEMP   0.45
