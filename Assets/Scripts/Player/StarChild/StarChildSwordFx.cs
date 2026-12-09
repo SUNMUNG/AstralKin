@@ -106,6 +106,19 @@ namespace AstralKin.Player.StarChild
         FxRecolor recolor;
         readonly List<Sprite> hitSprites = new List<Sprite>();
 
+        // TEMP(시험, 공격 가시성 1·2번, AttackReadability): 진짜 판정 크기의 휘두르기·찌르기 그림과 작은 베기 불꽃.
+        // 명중 시점 1장(0.04초) 전에 몸 가운데(판정 기준점)에 띄워, 띠의 머리가 판정 순간 부채꼴 가운데를 지나게 한다.
+        const float BodyHeight = 0.6f;          // PlayerCombat.bodyHeight와 같은 값
+        const int AttackFxOrder = -30985;       // 바닥 이펙트(-30990) 위, 캐릭터·적(y 정렬) 아래: 띠가 적의 흰 번쩍임을 가리지 않는다
+        // 1타가 화면에서 시계 방향으로 도는가 (S, SE, E, NE, N; StarSwordData의 arc1 각도 a0 → a1). 좌우 뒤집힌 그림이면 반대, 2타는 1타의 반대.
+        static readonly bool[] Hit1Clockwise = { true, true, true, false, false };
+        readonly List<VfxFlipbook> attackFx = new List<VfxFlipbook>();
+        float attackFxAt = -1f;
+        int attackFxStep;
+        Vector2 attackFxAim;
+        bool attackFxCw;
+        bool curCw;   // 지금 타가 시계 방향인가 (베기 불꽃 방향)
+
         // 모으는 동안 손의 별빛을 놓을 자리: 대기·달리기 그림 한 장마다의 오른손 주먹 (판 좌표, 그림에서 살색 덩어리 중심을 잰 값).
         // 북쪽 달리기 0~2장은 주먹이 몸에 가려 안 보여서 가려지기 직전 자리를 쓴다.
         static readonly int[,] IdleHand =
@@ -263,6 +276,7 @@ namespace AstralKin.Player.StarChild
             if (frontR != null) Destroy(frontR.gameObject);
             if (backR != null) Destroy(backR.gameObject);
             foreach (var b in bursts) if (b != null) Destroy(b.gameObject);
+            foreach (var b in attackFx) if (b != null) Destroy(b.gameObject);
             canvas?.Destroy();
             foreach (var sp in hitSprites) if (sp != null) Destroy(sp);
         }
@@ -357,6 +371,7 @@ namespace AstralKin.Player.StarChild
             // TEMP(시험): 공격을 구르기로 끊으면 '공격 중 제자리'가 구른 뒤까지 남지 않게 푼다 (구른 직후 제자리 달리기가 된다).
             if (action == PlayerAction.Dash && motor.MoveAttackFix_TEMP && !motor.IsRemote) motor.SlowMove(1f, 0f);
             mode = Mode.None;
+            attackFxAt = -1f;
             if (!Active) return;
             if (action == PlayerAction.Attack)
             {
@@ -369,6 +384,14 @@ namespace AstralKin.Player.StarChild
                 dirIdx = (int)Facing.ToDir5(facing, out tlFlip);
                 tlLen = StepTicks(step, Data.Atk[dirIdx]);
                 StartTimeline(Mode.Basic, duration);
+                curCw = Hit1Clockwise[dirIdx] ^ tlFlip ^ (step == 2);
+                if (AttackReadability.Enabled)
+                {
+                    attackFxStep = step;
+                    attackFxAim = facing.sqrMagnitude > 0.0001f ? facing.normalized : Vector2.down;
+                    attackFxCw = curCw;
+                    attackFxAt = Time.time + Mathf.Max(0f, HitTick(step, Data.Atk[dirIdx]) * tlTick + 0.02f - 1f / AttackReadability.Fps);
+                }
                 // TEMP(시험, 미정이라 임시값): 조작감 옵션이 켜져 있으면 3타는 터지는 장(9장째, 0.36초)까지만 붙잡고, 마무리 4장은 다음 공격으로 끊을 수 있다.
                 if (step == 3 && !motor.IsRemote) combat.ShortenAttackLock_TEMP(duration / 0.9f - Hit3LockTicks * tlTick);
                 SetupTurn_TEMP(facing);
@@ -430,7 +453,10 @@ namespace AstralKin.Player.StarChild
                 {
                     if (!hitThisStep) { hitThisStep = true; lastKey = long.MinValue; }
                     // 화면 생동감(ScreenJuice) 켬: 여러 마리를 한 번에 치면 큰 별이 겹쳐 하얀 덩어리가 되어 눈부셨다 → 한 타에 2개까지 (끄면 예전 4개).
-                    if (basicHit != null && basicBursts < (ScreenJuice.Enabled ? 2 : 4)) { basicBursts++; Burst(basicHit, 20f, at); }
+                    // TEMP(시험, 공격 가시성 2번): 켜져 있으면 큰 별 대신 작은 베기 불꽃 (맞은 적의 흰 번쩍임이 보이게). 작아서 4개까지.
+                    var cut = AttackReadability.Enabled ? AttackReadability.Cut : null;
+                    if (cut != null) { if (basicBursts < 4) { basicBursts++; Burst(cut, AttackReadability.Fps, at, !curCw); } }
+                    else if (basicHit != null && basicBursts < (ScreenJuice.Enabled ? 2 : 4)) { basicBursts++; Burst(basicHit, 20f, at); }
                 }
                 // 1·2타가 맞으면 맞은 자리에 별을 하나씩 남긴다. 3타가 그 별과 칼끝을 이어 터뜨린다.
                 if (mode != Mode.Basic || step >= 3 || markedThisStep || marks.Count >= 2) return;
@@ -446,7 +472,7 @@ namespace AstralKin.Player.StarChild
             }
         }
 
-        void Burst(Sprite[] frames, float fps, Vector2 at)
+        void Burst(Sprite[] frames, float fps, Vector2 at, bool flipX = false)
         {
             EnemyHitFx.Claim(at); // 이 자리에는 몹 공통 스파크를 내지 않는다
             VfxFlipbook fb = null;
@@ -454,12 +480,40 @@ namespace AstralKin.Player.StarChild
             if (fb == null) { fb = VfxFlipbook.Create(null, "StarSwordFx hit"); bursts.Add(fb); }
             // 맞은 적보다는 앞, 그 적보다 화면 아래쪽(앞)에 선 캐릭터보다는 뒤에 그린다 (YSort와 같은 식, 1칸 아래 기준).
             int order = Mathf.RoundToInt(-(at.y - 1f) * 32f) + 2;
-            fb.Play(frames, fps, at, body.sortingLayerID, order, false, Vector3.zero);
+            fb.Play(frames, fps, at, body.sortingLayerID, order, flipX, Vector3.zero);
+        }
+
+        /// <summary>TEMP(시험, 공격 가시성 1번): 1·2타 휘두르기 / 3타 찌르기 그림을 판정 기준점에 띄운다. 플레이어를 따라 움직인다.</summary>
+        void SpawnAttackFx()
+        {
+            attackFxAt = -1f;
+            float alpha = motor.IsRemote ? AstralKin.Combat.OtherPlayerFx.Alpha : 1f;
+            if (alpha <= 0f) return;
+            bool fx, fy;
+            var frames = attackFxStep == 3 ? AttackReadability.Thrust(attackFxAim, out fx, out fy) : AttackReadability.Swing(attackFxAim, attackFxCw, out fx, out fy);
+            if (frames == null) return;
+            VfxFlipbook fb = null;
+            foreach (var b in attackFx) if (b != null && !b.Playing) { fb = b; break; }
+            if (fb == null) { fb = VfxFlipbook.Create(motor.transform, "StarSwordFx attack (TEMP)"); attackFx.Add(fb); }
+            Vector3 at = motor.transform.position + Vector3.up * BodyHeight;
+            at = new Vector3(Mathf.Round(at.x * Cv.PPU) / Cv.PPU, Mathf.Round(at.y * Cv.PPU) / Cv.PPU, 0f);
+            // 그림의 판정 원은 1.6유닛. 수치가 다르면(아이템 등) 그만큼 키운다 (TEMP: 정수배가 아니면 픽셀이 조금 어긋난다).
+            float range = motor.Config != null ? motor.Config.attackRange : AttackReadability.DrawnRange;
+            float sc = Mathf.Abs(range - AttackReadability.DrawnRange) < 0.05f ? 1f : range / AttackReadability.DrawnRange;
+            fb.transform.localScale = new Vector3(sc, sc, 1f);
+            fb.Play(frames, AttackReadability.Fps, at, body.sortingLayerID, AttackFxOrder, fx, Vector3.zero);
+            fb.Renderer.flipY = fy;
+            fb.Renderer.color = new Color(1f, 1f, 1f, alpha);
         }
 
         void LateUpdate()
         {
             if (canvas == null || body == null) return;
+            if (attackFxAt >= 0f && Time.time >= attackFxAt)
+            {
+                if (mode == Mode.Basic && AttackReadability.Enabled) SpawnAttackFx();
+                else attackFxAt = -1f;
+            }
             int tick = -1;
             if (mode != Mode.None)
             {
@@ -607,6 +661,7 @@ namespace AstralKin.Player.StarChild
                     Vector2 TipQ(float q, float dl = 0f) { var f = Fq(q); float d = Th(q); return new Vector2(f.x + (len + dl) * Cos(d), f.y + (len + dl) * 0.5f * Sin(d)); }
                     void Trail(float q0, float q1, Color32 col, int every, int nodes, float dl = 0f)
                     {
+                        if (AttackReadability.Enabled) return; // TEMP(시험): 새 휘두르기 그림이 궤적을 대신한다 (검 그림은 그대로)
                         const int n = 24;
                         for (int i = 0; i < n; i++)
                         {
@@ -663,6 +718,7 @@ namespace AstralKin.Player.StarChild
                         case Data.Ph.Stop: Main(0f, 1f, Cv.B); Blade(1f); break;
                         case Data.Ph.Follow: Trail(step == 1 ? hq % 1f : 0f, 1f, buffed ? Cv.Cy : Cv.D, buffed ? 2 : 3, 0); break;
                         case Data.Ph.Rec:
+                            if (AttackReadability.Enabled) break;
                             foreach (float q in new[] { 0.3f, 0.7f }) { var p = TipQ(q); c.LayerByAngle(Th(q)); c.Set(p.x, p.y + 2f, Cv.D); }
                             break;
                     }
