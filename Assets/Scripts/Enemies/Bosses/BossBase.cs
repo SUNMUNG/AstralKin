@@ -835,7 +835,12 @@ namespace AstralKin.Enemies
         {
             int layer = visual != null ? visual.sortingLayerID : 0;
             int order = visual != null ? visual.sortingOrder : 0;
-            foreach (var p in points) BossPatternFx.Play(key, p, impactIn, loopSeconds, flipX, layer, order);
+            bool standing = key == "knight_flame" || key == "knight_fireloop"; // 서 있는 불기둥: 보스보다 위(뒤)에 있으면 보스 뒤에 그린다
+            foreach (var p in points)
+            {
+                int o = standing ? order + Mathf.RoundToInt(-(p.y - transform.position.y) * 32f) : order;
+                BossPatternFx.Play(key, p, impactIn, loopSeconds, flipX, layer, o);
+            }
         }
 
         protected static readonly Color MarkColor = new Color(0.93f, 0.59f, 0.49f, 0.35f); // 예고 색 #ed967d
