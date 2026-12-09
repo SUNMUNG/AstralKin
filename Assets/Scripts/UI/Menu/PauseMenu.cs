@@ -60,7 +60,8 @@ namespace AstralKin.GameUI
         {
             MenuKit.UpdateScale(scaler);
             var kb = Keyboard.current;
-            if (kb != null && kb.escapeKey.wasPressedThisFrame)
+            // 옵션 창이 새 키를 기다리는 중이면 Esc는 그 취소에만 쓴다 (KeyBindings.Capturing)
+            if (kb != null && kb.escapeKey.wasPressedThisFrame && !KeyBindings.Capturing)
             {
                 if (options != null && options.IsOpen) options.Close();
                 else if (confirm != null) CloseConfirm();

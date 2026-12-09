@@ -1,5 +1,6 @@
 using AstralKin.GameUI;
 using AstralKin.Map;
+using AstralKin.Player;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -76,9 +77,8 @@ namespace AstralKin.Meta
 
         void Update()
         {
-            var kb = Keyboard.current;
             // F2: 맵과 승천·도감 화면이 열려 있으면 닫고, 아니면 별빛 나무를 열고 닫는다
-            if (kb != null && kb.f2Key.wasPressedThisFrame)
+            if (KeyBindings.Pressed(KeyBindings.GameAction.MetaTree))
             {
                 if (MetaAltarView.IsOpen) MetaAltarView.Close();
                 else if (MetaTreeView.IsOpen) MetaTreeView.Close();

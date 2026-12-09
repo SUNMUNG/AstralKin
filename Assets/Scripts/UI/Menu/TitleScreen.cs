@@ -194,7 +194,7 @@ namespace AstralKin.GameUI
             MenuKit.UpdateScale(scaler);
             var kb = Keyboard.current;
             if (kb == null) return;
-            if (kb.escapeKey.wasPressedThisFrame)
+            if (kb.escapeKey.wasPressedThisFrame && !Player.KeyBindings.Capturing) // 새 키를 기다리는 중이면 Esc = 그 취소
             {
                 if (options != null && options.IsOpen) options.Close();
                 else if (startPanel != null) HideStart();

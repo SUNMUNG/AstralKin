@@ -88,6 +88,21 @@ namespace AstralKin.GameUI
             return img;
         }
 
+        /// <summary>
+        /// Key로 만든 금빛 키의 글자를 바꾸고 글자에 맞게 폭을 넓힌다 (12/9 조작 키 바꾸기: "Spc"처럼 긴 키). 바뀐 폭을 돌려준다.
+        /// </summary>
+        public static float SetKeyText(Image key, string text)
+        {
+            if (key == null) return 13f;
+            var t = key.transform.Find("Key")?.GetComponent<Text>();
+            if (t == null) return key.rectTransform.sizeDelta.x;
+            t.text = text;
+            float w = Mathf.Max(13f, TextWidth(t) + 6f);
+            key.rectTransform.sizeDelta = new Vector2(w, key.rectTransform.sizeDelta.y);
+            t.rectTransform.sizeDelta = new Vector2(w, t.rectTransform.sizeDelta.y);
+            return w;
+        }
+
         /// <summary>칸 왼쪽 위에 붙는 작은 키 글자 (1~4, Q·E·R). 10px 금색 + 테두리.</summary>
         public Text CornerKey(Transform parent, string key) =>
             OutlinedLabel(parent, "KeyText", new Vector2(2, 0), new Vector2(12, 12), key, TextAnchor.UpperLeft, SmallSize, Gold);
