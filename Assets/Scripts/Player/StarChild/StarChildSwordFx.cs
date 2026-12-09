@@ -248,7 +248,7 @@ namespace AstralKin.Player.StarChild
         {
             var go = new GameObject(name);
             go.transform.SetParent(body.transform, false);
-            var r = go.AddComponent<SpriteRenderer>();
+            var r = AstralKin.Vfx.FxGlow.Apply(go.AddComponent<SpriteRenderer>());
             r.sprite = s;
             r.enabled = false;
             return r;
@@ -429,7 +429,8 @@ namespace AstralKin.Player.StarChild
                 if (mode == Mode.Basic)
                 {
                     if (!hitThisStep) { hitThisStep = true; lastKey = long.MinValue; }
-                    if (basicHit != null && basicBursts < 4) { basicBursts++; Burst(basicHit, 20f, at); }
+                    // 화면 생동감(ScreenJuice) 켬: 여러 마리를 한 번에 치면 큰 별이 겹쳐 하얀 덩어리가 되어 눈부셨다 → 한 타에 2개까지 (끄면 예전 4개).
+                    if (basicHit != null && basicBursts < (ScreenJuice.Enabled ? 2 : 4)) { basicBursts++; Burst(basicHit, 20f, at); }
                 }
                 // 1·2타가 맞으면 맞은 자리에 별을 하나씩 남긴다. 3타가 그 별과 칼끝을 이어 터뜨린다.
                 if (mode != Mode.Basic || step >= 3 || markedThisStep || marks.Count >= 2) return;

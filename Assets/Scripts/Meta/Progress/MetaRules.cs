@@ -30,6 +30,20 @@ namespace AstralKin.Meta
 
         public static string MapName(int map) => map >= LastMap ? "블랙홀" : map + "맵";
 
+        // ---- 재화 설명 (12/9 NK: 별빛에 마우스를 올리면 뜬다) ----
+        public const string CurrencyTipTitle = Currency + " · 영구 성장 재화";
+
+        /// <summary>별빛 설명 글. 숫자는 위 상수에서 읽어서 값이 바뀌어도 맞는다 (값 자체는 TEMP).</summary>
+        public static string CurrencyTip()
+        {
+            var maps = new System.Text.StringBuilder();
+            for (int m = BaseOpenMaps + 1; m <= LastMap; m++)
+                maps.Append(m > BaseOpenMaps + 1 ? "·" : "").Append(MapName(m));
+            return $"판이 끝나면 진행한 만큼 받고, 판이 끝나도 사라지지 않는다.\n" +
+                   $"맵 클리어 +{PerMapClear}, 보스 처치 +{PerBossKill}, 보스 첫 처치 +{FirstBossKill}, 블랙홀 클리어 +{BlackHoleClear}\n" +
+                   $"별빛 나무에서 영구 강화를 사고, {maps} 열기에 쓴다.";
+        }
+
         // ---- 승천 (Q29, 16-3) ----
         public const int MaxAscension = 20;
         /// <summary>진짜 엔딩이 나오는 승천 단계 (Q30).</summary>

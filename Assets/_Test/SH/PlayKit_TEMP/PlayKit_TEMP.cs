@@ -9,6 +9,7 @@ namespace AstralKin.TestSH
     /// TEMP: 실제 플레이 흐름(타이틀 → 마을 → 던전, 멀티 시험용)에서 시험 씬(RunTest_TEMP)과 같은 조작감과 공격·구르기 시간을 쓴다.
     /// - 시험 씬에서 확인한 조작감 옵션(입력 기억, 뒷동작 끊기, 구르기 0.3초, 내 쪽만 멈추는 히트스톱, 이동 반응)을 켠다.
     /// - 내 플레이어의 수치 복사본에서 공격 간격·대시 시간을 바꾼다 (원본 수치 에셋은 그대로).
+    /// - L: 화면 생동감 1~4번(ScreenJuice: 하얀 피격 번쩍, 발광 부분만 블룸, 타격 빛, 픽셀 입자)을 켜고 끈다. 비교용.
     /// 별의 아이 그림과 이펙트는 이제 플레이어 프리팹(StarChildKit)이 붙인다. 이 파일은 조작감이 정식으로 정해지면 지운다.
     /// 수치는 Resources/PlayKitRefs_TEMP.asset에서 읽는다. RunTest_TEMP가 있는 씬에서는 그쪽이 같은 일을 하므로 쉰다.
     /// </summary>
@@ -25,6 +26,7 @@ namespace AstralKin.TestSH
         bool settingsApplied;
         float knockbackScale = -1f;
         float knockbackLabelUntil;
+        float juiceLabelUntil;
         GUIStyle labelStyle;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -74,6 +76,16 @@ namespace AstralKin.TestSH
             ApplyConfig();
             ApplyControlFeel();
             ApplyKnockback();
+            ApplyJuiceToggle();
+        }
+
+        // TEMP: L로 화면 생동감 1~4번을 켜고 끈다 (이 PR 전 화면과 비교용).
+        void ApplyJuiceToggle()
+        {
+            var kb = UnityEngine.InputSystem.Keyboard.current;
+            if (kb == null || !kb.lKey.wasPressedThisFrame) return;
+            AstralKin.Vfx.ScreenJuice.Enabled = !AstralKin.Vfx.ScreenJuice.Enabled;
+            juiceLabelUntil = Time.unscaledTime + 2f;
         }
 
         // TEMP: 적 넉백 배율. K로 1 → 0.35(아주 살짝) → 0(없음)을 돌리고, 바꾸면 화면 위에 잠깐 글자로 알린다.
@@ -91,9 +103,12 @@ namespace AstralKin.TestSH
 
         void OnGUI()
         {
-            if (sceneHasRunTest || Time.unscaledTime >= knockbackLabelUntil) return;
+            if (sceneHasRunTest) return;
+            bool kb = Time.unscaledTime < knockbackLabelUntil, juice = Time.unscaledTime < juiceLabelUntil;
+            if (!kb && !juice) return;
             labelStyle ??= new GUIStyle(GUI.skin.label) { fontSize = 14, alignment = TextAnchor.MiddleCenter, normal = { textColor = Color.white } };
-            GUI.Label(new Rect(0f, 40f, Screen.width, 24f), "[K] 적 넉백 (TEMP): " + RunTest_TEMP.KnockbackName_TEMP(knockbackScale), labelStyle);
+            if (kb) GUI.Label(new Rect(0f, 40f, Screen.width, 24f), "[K] 적 넉백 (TEMP): " + RunTest_TEMP.KnockbackName_TEMP(knockbackScale), labelStyle);
+            if (juice) GUI.Label(new Rect(0f, 64f, Screen.width, 24f), "[L] 화면 생동감 1~4번 (TEMP): " + (AstralKin.Vfx.ScreenJuice.Enabled ? "켬" : "끔 (예전 화면)"), labelStyle);
         }
 
         // 공격 간격과 구르기 시간은 NK 설정 에셋을 건드리지 않고 복사본만 바꾼다 (진화하면 원래 수치로 돌아간다).

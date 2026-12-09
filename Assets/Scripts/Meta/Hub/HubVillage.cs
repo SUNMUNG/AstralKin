@@ -60,6 +60,7 @@ namespace AstralKin.Meta
             BuildUi();
             gameObject.AddComponent<HubVillagers>(); // 길을 걷는 마을 주민 (꾸밈)
             gameObject.AddComponent<HubMoodLighting>(); // 밤 조명 (등불·모닥불·창문 빛, 소품 그림자)
+            gameObject.AddComponent<HubWalls>(); // 12/9 NK: 가장자리·물을 못 지나가게 막는 벽 (막힌 칸 타일이 충돌을 못 만들어서)
         }
 
         void OnEnable()
@@ -181,7 +182,10 @@ namespace AstralKin.Meta
         /// </summary>
         void OnRunEnded(RunDirector run)
         {
+            // 12/9 NK "던전을 다 돌고 마을로 오면 초기화가 제대로 안 된다": 날아오던 재화가 초기화 뒤에 더해지지 않게 먼저 치운다
+            AstralKin.Shop.CurrencyPickup.ClearAll();
             AstralKin.Shop.RunCurrency.ResetRun();
+            CloseRunChoices();
             var me = PlayerNetwork.LocalPlayer;
             if (me != null)
             {
@@ -195,6 +199,21 @@ namespace AstralKin.Meta
             if (session != null) session.SpawnPoint = SpawnPoint;
             foreach (var p in PlayerNetwork.All) p.ServerResetFull(true);
             Say("마을로 돌아왔다.");
+        }
+
+        /// <summary>
+        /// 판 안에서 뜬 고르기 카드(보상 상자·시작 아이템)가 남아 있으면 닫고, 그 카드 때문에 멈춰 있던 내 캐릭터를 다시 움직이게 한다.
+        /// 12/9 NK: 최종 보스 보상 카드가 마을까지 남아 마을에서 골라졌다. 판 결과 화면이 카드를 닫을 때 움직임은 되돌리지 않아서
+        /// 마을에서 못 움직이는 일도 있었다. 일시 정지·별빛 나무·제단 화면이 열려 있으면 그 화면이 닫을 때 되돌리므로 건드리지 않는다.
+        /// </summary>
+        static void CloseRunChoices()
+        {
+            var choice = ChoiceView.Instance;
+            if (choice != null && choice.IsOpen) choice.Hide();
+            var motor = PlayerMotor.Local;
+            if (motor == null || motor.InputEnabled || motor.IsDowned) return;
+            if (PauseMenu.IsOpen || MetaTreeView.IsOpen || MetaAltarView.IsOpen) return;
+            motor.InputEnabled = true;
         }
 
         /// <summary>
@@ -228,6 +247,7 @@ namespace AstralKin.Meta
             message = kit.Label(messageBack.transform, "Message", new Vector2(14, 5), new Vector2(172, 12), "", TextAnchor.MiddleCenter, MenuKit.FontSize, MenuKit.Yellow);
             messageBack.gameObject.SetActive(false);
             characterSelect = new CharacterSelectView(kit, root, StartDungeons);
+            gameObject.AddComponent<HubMinimap>(); // 12/9 NK: 오른쪽 위 마을 미니맵 + M 큰 지도
         }
 
         /// <summary>화면 아래에 잠깐 글을 띄운다.</summary>

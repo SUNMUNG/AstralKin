@@ -67,7 +67,9 @@ namespace AstralKin.Enemies
                 return;
             }
 
-            if (dist <= config.attackRange && Time.time >= nextAttack)
+            // 벽 너머에 있으면 때리지 않고 돌아서 다가간다 (NK 12/9).
+            bool inSight = TargetInSight();
+            if (dist <= config.attackRange && Time.time >= nextAttack && inSight)
             {
                 windupUntil = Time.time + config.windup;
                 body.linearVelocity = Vector2.zero;
@@ -75,7 +77,7 @@ namespace AstralKin.Enemies
                 return;
             }
 
-            body.linearVelocity = dist > config.attackRange * 0.8f ? dir * (config.moveSpeed * AstralKin.Shared.RunModifiers.EnemyMoveSpeedMultiplier) : Vector2.zero;
+            body.linearVelocity = dist > config.attackRange * 0.8f || !inSight ? ChaseDirection() * (config.moveSpeed * AstralKin.Shared.RunModifiers.EnemyMoveSpeedMultiplier) : Vector2.zero;
         }
 
         void Strike(Vector2 dir)

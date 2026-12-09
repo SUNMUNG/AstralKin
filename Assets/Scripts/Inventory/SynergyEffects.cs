@@ -469,7 +469,7 @@ namespace AstralKin.Inventory
         OrbitStar MakeStar()
         {
             var go = new GameObject("SynergyStar");
-            var sr = go.AddComponent<SpriteRenderer>();
+            var sr = AstralKin.Vfx.FxGlow.Apply(go.AddComponent<SpriteRenderer>());
             sr.sprite = ProceduralSprites.Star(11);
             sr.color = PlayerCombat.FxColorOf(PlayerCombat.FxColor.Star);
             sr.sortingOrder = 5000;

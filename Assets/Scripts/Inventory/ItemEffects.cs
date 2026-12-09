@@ -649,7 +649,7 @@ namespace AstralKin.Inventory
             if (orb == null)
             {
                 var go = new GameObject("NebulaOrb");
-                var sr = go.AddComponent<SpriteRenderer>();
+                var sr = AstralKin.Vfx.FxGlow.Apply(go.AddComponent<SpriteRenderer>());
                 sr.sprite = ProceduralSprites.Disc(16);
                 sr.color = PlayerCombat.FxColorOf(PlayerCombat.FxColor.Nebula);
                 sr.sortingOrder = 5000;

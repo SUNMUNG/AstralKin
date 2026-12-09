@@ -35,7 +35,27 @@ namespace AstralKin.Shop
         float autoSpeed;
         bool collected;
 
+        /// <summary>이 PC에 있는 재화 전부.</summary>
+        static readonly System.Collections.Generic.List<CurrencyPickup> All = new System.Collections.Generic.List<CurrencyPickup>();
+
         void Awake() => spawnTime = Time.time;
+        void OnEnable() => All.Add(this);
+        void OnDisable() => All.Remove(this);
+
+        /// <summary>
+        /// 바닥에 남거나 날아오던 재화를 모두 없앤다 (판이 끝나 마을로 돌아올 때, 12/9 NK).
+        /// 안 치우면 날아오던 재화가 판 재화를 비운 뒤에 더해지고, 던전 자리에 남은 재화는 다음 판 같은 자리에서 주워졌다.
+        /// </summary>
+        public static void ClearAll()
+        {
+            foreach (var pickup in All.ToArray())
+                if (pickup != null)
+                {
+                    pickup.collected = true;
+                    Destroy(pickup.gameObject);
+                }
+            All.Clear();
+        }
 
         void Update()
         {

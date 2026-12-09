@@ -42,7 +42,7 @@ namespace AstralKin.Combat
             var go = new GameObject("IceShard");
             go.transform.position = position;
             go.transform.rotation = Quaternion.Euler(0, 0, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg);
-            var sr = go.AddComponent<SpriteRenderer>();
+            var sr = AstralKin.Vfx.FxGlow.Apply(go.AddComponent<SpriteRenderer>());
             sr.sprite = ProceduralSprites.Diamond(14, 6);
             sr.color = IceColor;
             sr.sortingOrder = 5000;

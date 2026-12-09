@@ -28,11 +28,16 @@ namespace AstralKin.Enemies
         {
             Vector2 dir = ToTarget(out float dist);
 
+            // 벽·장애물 너머에 있으면 쏘지 않고, 플레이어가 보이는 곳까지 돌아서 다가간다 (NK 12/9).
+            bool inSight = TargetInSight(0.15f);
             Vector2 move = Vector2.zero;
-            if (dist < config.keepDistance - config.distanceSlack) move = -dir;
-            else if (dist > config.keepDistance + config.distanceSlack) move = dir;
+            if (!inSight) move = ChaseDirection();
+            else if (dist < config.keepDistance - config.distanceSlack) move = -dir;
+            else if (dist > config.keepDistance + config.distanceSlack) move = ChaseDirection();
             body.linearVelocity = move * (config.moveSpeed * AstralKin.Shared.RunModifiers.EnemyMoveSpeedMultiplier);
 
+            // 안 보이는 동안은 쏠 차례를 미룬다 (보이게 된 뒤 예고 시간을 거쳐 쏜다).
+            if (!inSight && Time.time >= nextFire - aimTime) nextFire = Time.time + aimTime + 0.1f;
             bool aimNow = aimTime > 0f && Time.time >= nextFire - aimTime;
             if (aimNow != aiming)
             {

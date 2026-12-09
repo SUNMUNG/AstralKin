@@ -127,6 +127,7 @@ namespace AstralKin.Enemies
             body.freezeRotation = true;
             if (visual == null) visual = GetComponentInChildren<SpriteRenderer>();
             if (hitFlash == null) hitFlash = GetComponent<HitFlash>();
+            if (hitFlash != null) hitFlash.WhiteOnHit = true; // 적은 흰 실루엣으로 번쩍 (ScreenJuice 1번)
             if (TryGetComponent<CircleCollider2D>(out var bodyCollider)) bodyCollider.radius = config.bodyRadius;
             maxHealth = config.maxHealth;
             health = maxHealth;
@@ -599,6 +600,33 @@ namespace AstralKin.Enemies
             Vector2 to = (Vector2)target.position - (Vector2)transform.position;
             distance = to.magnitude;
             return distance > 0.001f ? to / distance : Vector2.zero;
+        }
+
+        // ---- 길찾기 (NK 12/9: 벽이 사이에 있으면 몹이 오지 못했다. 몹 전용, 보스는 쓰지 않는다) ----
+
+        EnemyNav.Agent nav;
+
+        /// <summary>
+        /// 방장·혼자일 때: 노리는 플레이어 쪽으로 걸어갈 방향 (길이 1). 곧게 갈 수 있으면 곧장, 벽·장애물이 막으면 돌아가는 길로.
+        /// </summary>
+        protected Vector2 ChaseDirection() => target != null ? PathDirectionTo(target.position) : Vector2.zero;
+
+        /// <summary>방장·혼자일 때: goal 쪽으로 걸어갈 방향 (길이 1). 벽·장애물이 막으면 돌아가는 길로.</summary>
+        protected Vector2 PathDirectionTo(Vector2 goal)
+        {
+            nav ??= new EnemyNav.Agent();
+            return nav.DirectionTo(transform.position, goal, EnemyNav.AgentRadius(config.bodyRadius));
+        }
+
+        /// <summary>
+        /// 노리는 플레이어까지 벽·장애물 없이 곧게 보이는지 (두께 thickness의 선). 벽 너머로 공격을 시작하지 않는 데 쓴다.
+        /// 방 밖이라 칸 지도가 없으면 보인다고 본다 (예전 그대로).
+        /// </summary>
+        protected bool TargetInSight(float thickness = 0.1f)
+        {
+            if (target == null) return false;
+            var grid = EnemyNav.GridAt(transform.position);
+            return grid == null || EnemyNav.LineClear(grid, transform.position, target.position, thickness);
         }
 
         /// <summary>이 PC에서 조종하는 플레이어의 체력 (없으면 null). 적의 공격은 맞는 사람 PC에서 판정한다.</summary>

@@ -111,6 +111,7 @@ namespace AstralKin.GameUI
             // 일시 정지·확인
             { "일시 정지", "Paused" },
             { "계속하기", "Resume" },
+            { "도감", "Codex" }, // 12/9 NK: ESC 메뉴 도감 버튼
             { "마을로 돌아가기", "Return to Village" },
             { "타이틀로", "To Title" },
             { "같이 하는 중이라 게임은 계속 흐른다", "The game keeps running in co-op" },

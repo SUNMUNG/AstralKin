@@ -38,6 +38,13 @@ namespace AstralKin.Enemies
                 }
                 return;
             }
+            // 벽 너머에 있으면 달려들지도 맴돌지도 않고, 돌아서 다가간다 (NK 12/9).
+            bool inSight = TargetInSight(config.bodyRadius);
+            if (!inSight)
+            {
+                body.linearVelocity = ChaseDirection() * (config.moveSpeed * AstralKin.Shared.RunModifiers.EnemyMoveSpeedMultiplier);
+                return;
+            }
             if (Time.time >= nextDash && dist < config.orbitRadius * 2.5f)
             {
                 dashDir = dir;

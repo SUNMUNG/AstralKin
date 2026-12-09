@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using AstralKin.Combat;
 using AstralKin.Shared;
+using AstralKin.Vfx;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -15,6 +16,7 @@ namespace AstralKin.Player
     /// - 쓰러짐·일으키기: 동료가 옆에서 F를 누르고 있으면 방장이 시간을 재고, 다 차면 일으킨다
     /// - 형태(진화): 조종하는 사람이 형태 번호를 올리고 나머지가 같은 형태로 바꾼다
     /// - 자리 번호(P1~P4): 방장이 들어온 순서대로 정한다
+    /// - 핑: 조종하는 사람이 마우스 휠을 클릭하면 그 자리를 보내고, 모든 PC에서 찍은 사람의 자리 색으로 핑을 띄운다
     /// - 적 상태 이상(아이템 효과의 느리게·기절·끌어당기기): 참가자가 걸면 방장에게 보낸다 (적은 방장이 움직인다)
     /// </summary>
     [RequireComponent(typeof(NetworkObject))]
@@ -180,6 +182,14 @@ namespace AstralKin.Player
             if (moving != netMoving.Value) netMoving.Value = moving;
             if (motor.HiddenFromEnemies != netHidden.Value) netHidden.Value = motor.HiddenFromEnemies;
 
+            // 마우스 휠 클릭: 핑. 인벤토리·메뉴·상점 같은 창이 열려 있으면 입력이 꺼져 있어서 찍히지 않는다.
+            if (motor.InputEnabled && motor.Input.PingPressed && PingMarkers.TryConsumeLocalCooldown())
+            {
+                Vector2 at = motor.Input.AimWorld;
+                PingMarkers.Show(at, Slot, SlotColor);
+                PingRpc(at);
+            }
+
             // F를 누르고 있는 동안 가까운 쓰러진 동료를 일으킨다
             PlayerNetwork want = null;
             if (!health.IsDown && motor.InputEnabled && motor.Input.ReviveHeld)
@@ -238,6 +248,12 @@ namespace AstralKin.Player
         void PlayActionRpc(PlayerAction action, Vector2 facing, float duration)
         {
             motor.PlayRemoteAction(action, facing, duration);
+        }
+
+        [Rpc(SendTo.NotOwner, InvokePermission = RpcInvokePermission.Owner)]
+        void PingRpc(Vector2 position)
+        {
+            PingMarkers.Show(position, Slot, SlotColor);
         }
 
         // ---- 피해 숫자: 내가 맞은 양을 다른 PC에도 띄운다 (체력 동기화로 추측하면 공허 대가·진화도 피해처럼 보여서 따로 보낸다) ----
@@ -399,6 +415,7 @@ namespace AstralKin.Player
         {
             if (resetForm && form != null) form.ResetToBase();
             health.ResetFull();
+            if (resetForm && combat != null) combat.ResetRun(); // R 게이지·대기시간 (12/9 NK)
             if (resetForm) RunReset?.Invoke();
         }
 

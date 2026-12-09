@@ -36,6 +36,10 @@ namespace AstralKin.Shop
         int currencyMin, currencyMax;
         string label = "상자";
         bool opened, choosing, warned;
+        /// <summary>고르기 화면을 띄운 플레이어 (고르는 동안 움직이지 못하게 했다가 되돌린다).</summary>
+        PlayerMotor chooser;
+        /// <summary>고르기 상자가 뽑아 둔 선택지.</summary>
+        List<ItemData> rolled;
 
         /// <summary>이 PC에 있는 보상 상자 전부 (테스트 봇이 찾아간다).</summary>
         public static readonly List<RewardChest> All = new List<RewardChest>();
@@ -43,7 +47,46 @@ namespace AstralKin.Shop
         public bool Opened => opened;
 
         void OnEnable() => All.Add(this);
-        void OnDisable() => All.Remove(this);
+
+        void OnDisable()
+        {
+            All.Remove(this);
+            // 고르는 중에 상자가 사라지면 (판이 끝나 방이 치워짐 등) 카드를 닫고 움직임을 되돌린다.
+            // 예전에는 카드가 마을까지 남아서 마을에서 보상을 고를 수 있었다 (12/9 NK).
+            CancelChoice();
+        }
+
+        /// <summary>판이 끝났는지 (최종 보스를 깼거나, 판을 끝내고 마을로 돌아옴). 이때부터는 상자를 열 수 없다.</summary>
+        static bool RunOver
+        {
+            get
+            {
+                var run = AstralKin.Map.RunDirector.Instance;
+                return run != null && run.CurrentPhase == AstralKin.Map.RunDirector.Phase.RunCleared;
+            }
+        }
+
+        /// <summary>
+        /// 열지 않은 상자를 치운다 (판이 끝났을 때 RoomReward가 부른다). 고르는 중이면 카드를 닫고 아무것도 주지 않는다.
+        /// 판이 끝나면 마을에서 모든 것이 처음으로 돌아가므로, 그 뒤에 받는 보상은 쓸 데가 없다.
+        /// </summary>
+        public void Discard()
+        {
+            if (opened) return;
+            CancelChoice();
+            opened = true;
+            Destroy(gameObject);
+        }
+
+        void CancelChoice()
+        {
+            if (!choosing) return;
+            choosing = false;
+            var view = ChoiceView.Instance;
+            if (view != null && view.IsOpen) view.Hide();
+            if (chooser != null && !chooser.IsDowned) chooser.InputEnabled = true;
+            chooser = null;
+        }
 
         /// <summary>RoomReward가 만든 직후에 부른다.</summary>
         public void Setup(Mode mode, DropSource source, int currencyMin, int currencyMax, string label)
@@ -63,7 +106,15 @@ namespace AstralKin.Shop
 
         void Update()
         {
-            if (opened || choosing) return;
+            if (opened) return;
+            if (RunOver) { Discard(); return; }
+            if (choosing)
+            {
+                // 다른 곳에서 카드를 닫았으면 (판 결과 화면이 뜰 때 등) 고르기를 그만두고 움직임을 되돌린다. 상자는 그대로 둔다.
+                var view = ChoiceView.Instance;
+                if (view == null || !view.IsOpen) CancelChoice();
+                return;
+            }
             var motor = PlayerMotor.Local;
             if (motor == null || motor.IsDowned) return;
             if (Vector2.Distance(motor.transform.position, transform.position) > openRadius) return;
@@ -90,7 +141,9 @@ namespace AstralKin.Shop
 
         void OpenChoice(PlayerMotor motor, PlayerInventory inventory)
         {
-            var items = RollDistinct(choiceCount);
+            // 카드가 중간에 닫혔다가 다시 열려도 같은 선택지를 보여 준다 (다시 열어 새로 뽑는 것을 막는다)
+            if (rolled == null) rolled = RollDistinct(choiceCount);
+            var items = rolled;
             if (items.Count == 0) { MarkOpened(); return; }
             var view = ChoiceView.Instance;
             if (view == null)
@@ -103,10 +156,13 @@ namespace AstralKin.Shop
             var cards = new List<ChoiceView.Card>();
             foreach (var it in items) cards.Add(ToCard(it));
             choosing = true;
+            chooser = motor;
             motor.InputEnabled = false;
             view.ShowCards($"{label}: 아이템 하나를 고르세요", cards, index =>
             {
+                if (!choosing) return; // 이미 취소된 고르기
                 choosing = false;
+                chooser = null;
                 if (motor != null && !motor.IsDowned) motor.InputEnabled = true;
                 if (index < 0 || index >= items.Count) return;
                 var pick = items[index];

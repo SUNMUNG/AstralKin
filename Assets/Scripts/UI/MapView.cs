@@ -155,11 +155,13 @@ namespace AstralKin.GameUI
             string floorName = run.IsBlackHole ? "블랙홀" : $"{run.Floor}맵";
             string nodeName = node != null ? FloorMap.NameOf(node.Value) : room.DisplayName;
             string themePart = theme != null && !run.IsBlackHole ? $" · {theme.displayName}" : "";
-            titleText.text = $"{floorName} · {nodeName}{themePart} · {RunDirector.FormatTime(run.RunElapsed)}";
+            titleText.text = run.InRestStop
+                ? $"대기방 · {floorName} 클리어 · 다음 {NextFloorName(run)} · {RunDirector.FormatTime(run.RunElapsed)}"
+                : $"{floorName} · {nodeName}{themePart} · {RunDirector.FormatTime(run.RunElapsed)}";
             hintText.text = Hint(run);
             hintText.color = run.GatherKind == RunDirector.Gather.BossDoor ? Danger : TextColor;
             bigText.text = phase == RunDirector.Phase.RunCleared ? $"판 클리어! {RunDirector.FormatTime(run.RunElapsed)}"
-                : phase == RunDirector.Phase.FloorCleared ? $"{floorName} 클리어!" : "";
+                : phase == RunDirector.Phase.FloorCleared && !run.InRestStop ? $"{floorName} 클리어!" : "";
             bool cleared = !string.IsNullOrEmpty(bigText.text);
             if (clearBand.gameObject.activeSelf != cleared) clearBand.gameObject.SetActive(cleared);
 
@@ -177,11 +179,19 @@ namespace AstralKin.GameUI
                 case RunDirector.Gather.BossDoor:
                     return run.NeededAtDoor > 1 ? $"보스 방: 모두 문 앞에 모이면 들어간다 ({run.AtDoorCount}/{run.NeededAtDoor})" : "보스 방에 들어간다…";
                 case RunDirector.Gather.Portal:
-                    return run.NeededAtDoor > 1 ? $"포털: 모두 모이면 다음 맵으로 ({run.AtDoorCount}/{run.NeededAtDoor})" : "다음 맵으로 간다…";
+                    // 보스 방 포털은 대기방으로, 대기방 포털은 다음 맵으로 간다 (12/9 NK)
+                    string to = run.InRestStop ? NextFloorName(run) : "대기방";
+                    return run.NeededAtDoor > 1 ? $"포털: 모두 모이면 {to}{Ro(to)} ({run.AtDoorCount}/{run.NeededAtDoor})" : $"{to}{Ro(to)} 간다…";
             }
-            if (run.CurrentPhase == RunDirector.Phase.FloorCleared) return "포털로 가면 다음 맵 · M 지도";
+            if (run.CurrentPhase == RunDirector.Phase.FloorCleared)
+                return run.InRestStop ? $"상점에 들렀다가 포털로 가면 {NextFloorName(run)}" : "포털로 가면 대기방 · M 지도";
             return run.CurrentPhase == RunDirector.Phase.InRoom ? "M 지도" : "";
         }
+
+        /// <summary>'~으로/~로' (블랙홀은 받침이 ㄹ이라 '로').</summary>
+        static string Ro(string place) => place.EndsWith("홀") ? "로" : "으로";
+
+        static string NextFloorName(RunDirector run) => FloorLayout.IsBlackHole(run.NextFloorNumber) ? "블랙홀" : $"{run.NextFloorNumber}맵";
 
         /// <summary>그 방의 i번째 문 너머 방을 누가 가 봤는지 (문 순서는 층 배치의 문 순서와 같다).</summary>
         static bool DoorTargetVisited(Room room, int door)

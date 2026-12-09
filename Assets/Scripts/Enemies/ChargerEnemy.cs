@@ -54,13 +54,15 @@ namespace AstralKin.Enemies
             switch (mode)
             {
                 case Mode.Approach:
-                    if (dist <= config.chargeRange && Time.time >= nextCharge)
+                    // 돌진 길이 벽에 막혀 있으면 돌진하지 않고 돌아서 다가간다 (NK 12/9).
+                    bool clearLane = TargetInSight(config.bodyRadius * 0.8f);
+                    if (dist <= config.chargeRange && Time.time >= nextCharge && clearLane)
                     {
                         chargesLeft = Mathf.Max(1, config.chargeCount);
                         BeginWindup();
                         return;
                     }
-                    body.linearVelocity = dist > config.chargeRange * 0.6f ? dir * (config.moveSpeed * AstralKin.Shared.RunModifiers.EnemyMoveSpeedMultiplier) : Vector2.zero;
+                    body.linearVelocity = dist > config.chargeRange * 0.6f || !clearLane ? ChaseDirection() * (config.moveSpeed * AstralKin.Shared.RunModifiers.EnemyMoveSpeedMultiplier) : Vector2.zero;
                     break;
 
                 case Mode.Windup:

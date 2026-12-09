@@ -23,8 +23,9 @@ namespace AstralKin.Map
     /// - 보스 방(Q20): 찾으면 바로 도전할 수 있다. 다만 보스 문 앞에 쓰러지지 않은 모두가 모여야 들어간다.
     ///   보스 문은 크고 붉게 깜박여서 누가 봐도 보스 방이다.
     /// - 방을 깨면 쓰러진 동료가 체력 30%로 일어난다 (Q31).
-    /// - 보스를 깨면 보스 방에 포털이 열린다. 모두 포털에 모이면 다음 맵으로 간다. 1~5맵 다음은 블랙홀(방 5개: 전투 3, 휴식·상점 1, 최종 보스)이고,
-    ///   블랙홀 보스를 깨면 판 클리어(RunCleared)다.
+    /// - 보스를 깨면 보스 방에 포털이 열린다. 모두 포털에 모이면 대기방으로 간다 (12/9 NK). 대기방은 상점 방 하나뿐이고(FloorLayout.RestStop),
+    ///   그 방의 포털에 모두 모이면 다음 맵으로 간다. 1~5맵 다음은 블랙홀(방 5개: 전투 3, 휴식·상점 1, 최종 보스)이고,
+    ///   블랙홀 보스를 깨면 판 클리어(RunCleared)다. 열린 마지막 맵을 깨면 대기방 없이 판이 끝난다.
     /// - 맵이 오를수록 적 체력·피해가 는다 (16-3 "맵별 적 체력·피해").
     /// - 3·4맵의 히든 맵 (12/3): 들어가는 문은 숨겨진 벽이다 (Rooms.HiddenWall). 금 간 벽은 몇 번 때리면 부서지고,
     ///   봉인된 벽은 특정 아이템(TEMP: 진화의 돌)을 가진 사람이 F를 누르면 열린다. 누가 열든 모두에게 열린다.
@@ -109,6 +110,8 @@ namespace AstralKin.Map
         readonly NetworkVariable<bool> netHiddenOpen = new NetworkVariable<bool>(false);
         /// <summary>이번 판의 승천 단계 (방장이 고른 값, Q29). 단계 N이면 규칙 1~N이 켜진다.</summary>
         readonly NetworkVariable<int> netAscension = new NetworkVariable<int>(0);
+        /// <summary>맵을 깨고 대기방에 있는지 (netFloor는 방금 깬 맵 그대로다).</summary>
+        readonly NetworkVariable<bool> netRest = new NetworkVariable<bool>(false);
 
         public static RunDirector Instance { get; private set; }
 
@@ -170,6 +173,10 @@ namespace AstralKin.Map
         /// <summary>방장만: 이번 판이 끝나는 맵 (방장에게 열린 마지막 맵. 시험용으로 더 뒤에서 시작했으면 그 맵).</summary>
         int lastOpenFloor = FloorLayout.LastFloor;
         public bool IsBlackHole => FloorLayout.IsBlackHole(netFloor.Value);
+        /// <summary>맵을 깨고 다음 맵으로 가기 전 대기방에 있는지 (Floor는 방금 깬 맵).</summary>
+        public bool InRestStop => netRest.Value;
+        /// <summary>대기방 포털로 갈 다음 맵 번호 (6은 블랙홀).</summary>
+        public int NextFloorNumber => Mathf.Min(FloorLayout.LastFloor, netFloor.Value + 1);
         public Vector2 Origin => netOrigin.Value;
         /// <summary>지금 맵의 던전 테마 번호 (1맵 = 0번 … 블랙홀 = 5번).</summary>
         public int CurrentTheme => Mathf.Clamp(netFloor.Value - 1, 0, FloorLayout.LastFloor - 1);
@@ -237,7 +244,9 @@ namespace AstralKin.Map
             get
             {
                 if (layout == null) return netOrigin.Value;
-                return RoomCenter(layout.Rooms[layout.BossIndex]) + Vector2.up * 3f;
+                // 대기방은 보스 방이 없어서 그 방(0번) 가운데 위에 연다. 상점 주인(왼쪽 위)·시작 자리(아래)와 겹치지 않는다
+                int at = layout.BossIndex >= 0 ? layout.BossIndex : FloorLayout.StartIndex;
+                return RoomCenter(layout.Rooms[at]) + Vector2.up * 3f;
             }
         }
 
@@ -254,6 +263,7 @@ namespace AstralKin.Map
             netSeed.OnValueChanged += OnMapChanged;
             netFloor.OnValueChanged += OnMapChanged;
             netPhase.OnValueChanged += OnPhaseChanged;
+            netRest.OnValueChanged += OnRestChanged;
             Room.Spawned += OnRoomSpawned;
             EvolutionRoom.RewardRequested += OnEvolutionReward;
             DungeonSkin.ThemeOf = ThemeOfRoom;
@@ -271,6 +281,7 @@ namespace AstralKin.Map
             netSeed.OnValueChanged -= OnMapChanged;
             netFloor.OnValueChanged -= OnMapChanged;
             netPhase.OnValueChanged -= OnPhaseChanged;
+            netRest.OnValueChanged -= OnRestChanged;
             Room.Spawned -= OnRoomSpawned;
             EvolutionRoom.RewardRequested -= OnEvolutionReward;
             if (DungeonSkin.ThemeOf == (Func<Room, int>)ThemeOfRoom) DungeonSkin.ThemeOf = null;
@@ -296,7 +307,13 @@ namespace AstralKin.Map
 
         void OnPhaseChanged(Phase previous, Phase current) => ApplyScaling();
 
-        void RebuildLayout() => layout = netSeed.Value != 0 ? FloorLayout.Generate(netFloor.Value, netSeed.Value) : null;
+        void OnRestChanged(bool previous, bool current) => OnMapChanged(netFloor.Value, netFloor.Value);
+
+        void RebuildLayout()
+        {
+            if (netSeed.Value == 0) layout = null;
+            else layout = netRest.Value ? FloorLayout.RestStop(netFloor.Value, netSeed.Value) : FloorLayout.Generate(netFloor.Value, netSeed.Value);
+        }
 
         /// <summary>맵별 적 피해 배율을 이 PC에 넣는다 (맞는 사람 PC에서 피해를 계산하므로 모든 PC에서 한다).</summary>
         void ApplyScaling()
@@ -343,6 +360,7 @@ namespace AstralKin.Map
             lastOpenFloor = Mathf.Clamp(Mathf.Max(netFloor.Value, Meta.MetaSave.OpenMaps), 1, FloorLayout.LastFloor);
             netAscension.Value = Meta.MetaSave.RunAscension;
             netSeed.Value = seed;
+            netRest.Value = false;
             netRunStartedAt.Value = NetworkManager.ServerTime.Time;
             foreach (var p in PlayerNetwork.All) p.ServerResetFull(true);
             RunStartedRpc();
@@ -358,6 +376,7 @@ namespace AstralKin.Map
             SetGather(Gather.None, 0, 0);
             netPortal.Value = false;
             netHiddenOpen.Value = false;
+            netRest.Value = false;
             netVisited.Clear();
             netPhase.Value = Phase.Idle;
             ApplyScaling();
@@ -397,7 +416,7 @@ namespace AstralKin.Map
                 doorList.Clear();
                 foreach (var d in r.Doors)
                     doorList.Add(new Room.FloorDoor { side = (Room.Side)d.Side, offset = d.Offset, tag = (byte)layout.Rooms[d.Target].Type });
-                byte flags = r.Type == NodeType.Start ? Room.FlagPeaceful : r.Type == NodeType.Boss ? Room.FlagSealed : (byte)0;
+                byte flags = r.Type == NodeType.Start || layout.IsRestStop ? Room.FlagPeaceful : r.Type == NodeType.Boss ? Room.FlagSealed : (byte)0;
                 int area = r.W * r.H;
                 float count = area <= 1 ? 1f : area == 2 ? wideRoomCount : bigRoomCount;
 
@@ -434,6 +453,12 @@ namespace AstralKin.Map
             // 모든 맵의 첫 방은 전투 방이다 (12/3: 첫 방은 전투로 고정, 그 방이 시작 방). 누가 들어오면 다른 방처럼 싸움이 시작된다.
             // 싸움 없는 시작 방(NodeType.Start)은 지금 배치에 없다. 있으면 적이 없어서 바로 깬 방이 된다.
             if (rooms.Count > 0 && rooms[0] != null && rooms[0].Peaceful) rooms[0].StartFight();
+            if (layout.IsRestStop)
+            {
+                // 대기방: 싸움이 없고 다음 맵으로 가는 포털이 처음부터 열려 있다
+                netPhase.Value = Phase.FloorCleared;
+                netPortal.Value = true;
+            }
             FloorBuiltRpc();
         }
 
@@ -537,9 +562,18 @@ namespace AstralKin.Map
             }
         }
 
+        /// <summary>맵을 깬 뒤 보스 방 포털에 모두 모였다: 상점이 있는 대기방으로 간다 (12/9 NK).</summary>
+        void EnterRestStop()
+        {
+            netRest.Value = true;
+            BuildFloor();
+            Debug.Log($"[RunDirector] {netFloor.Value}맵을 깨고 대기방으로 감 (다음: {(FloorLayout.IsBlackHole(NextFloorNumber) ? "블랙홀" : NextFloorNumber + "맵")})");
+        }
+
         void NextFloor()
         {
-            netFloor.Value = Mathf.Min(FloorLayout.LastFloor, netFloor.Value + 1);
+            netRest.Value = false;
+            netFloor.Value = NextFloorNumber;
             BuildFloor();
         }
 
@@ -575,7 +609,7 @@ namespace AstralKin.Map
             if (room != null && room.IsFloorRoom) room.ForceClear();
         }
 
-        /// <summary>다음 맵으로 바로 넘어간다 (블랙홀이 마지막).</summary>
+        /// <summary>다음 맵으로 바로 넘어간다 (블랙홀이 마지막). 대기방은 건너뛴다.</summary>
         public void CheatNextFloor()
         {
             if (!IsServer || layout == null || netPhase.Value == Phase.Idle || IsBlackHole) return;
@@ -672,10 +706,17 @@ namespace AstralKin.Map
             return n;
         }
 
+        /// <summary>
+        /// 방장: 그 자리가 어느 방의 걸어 다니는 곳(벽 안쪽, InnerRect) 안인지. 벽·문턱 위면 -1이다 (부르는 쪽은 앞 방을 그대로 둔다).
+        /// 12/9 NK 버그 "친구가 방을 먼저 넘어가면 내가 안 넘어갈 때가 있다": 예전에는 벽까지 포함한 방 전체(WorldRect)로 셌다.
+        /// 위쪽 방에서 내려가다 닫힌 문에 막히면 발이 두 방의 경계선에 딱 붙어서, 물리 오차 몇 밀리 차이로 "이미 싸우는 방 안"으로 세어질 수 있었다.
+        /// 그러면 따라가기가 그 사람을 "이미 안에 있다"며 건너뛰고, 안에 있는 사람 수도 다 찬 것으로 보여서 다시 걸리지도 않았다 (싸움이 끝날 때까지 밖에 갇힘).
+        /// 벽 안쪽으로만 세면 닫힌 문 앞(벽 띠)에 선 사람은 늘 원래 방에 있는 것으로 센다.
+        /// </summary>
         int ServerRoomIndexAt(Vector2 pos)
         {
             foreach (var room in rooms)
-                if (room != null && room.WorldRect.Contains(pos)) return room.FloorIndex;
+                if (room != null && room.InnerRect.Contains(pos)) return room.FloorIndex;
             return -1;
         }
 
@@ -859,11 +900,14 @@ namespace AstralKin.Map
             var room = roomIndex < rooms.Count ? rooms[roomIndex] : null;
             if (room == null) return;
             int slot = 0;
+            Rect inner = room.InnerRect;
             foreach (var p in PlayerNetwork.All)
             {
                 if (p == null) continue;
                 int mySlot = slot++;
-                if (onlyOutside && roomOf.TryGetValue(p.OwnerClientId, out int at) && at == roomIndex) continue;
+                // 이미 안에 있는지는 기록(roomOf)이 아니라 지금 자리로 본다: 기록은 앞 방을 그대로 두는 경우가 있어서 늦을 수 있다
+                if (onlyOutside && inner.Contains(p.transform.position)) continue;
+                Debug.Log($"[RunDirector] 따라가기: P{p.Slot + 1}을(를) {roomIndex}번 방으로 옮김");
                 PullRpc(p.OwnerClientId, room.FloorDoorInside(door, mySlot));
             }
         }
@@ -874,8 +918,9 @@ namespace AstralKin.Map
             Gather kind = Gather.None;
             Vector2 spot = default;
             float radius = gatherRadius;
-            var bossLayout = layout.Rooms[layout.BossIndex];
-            var boss = layout.BossIndex < rooms.Count ? rooms[layout.BossIndex] : null;
+            // 대기방은 보스 방이 없다 (BossIndex -1)
+            var bossLayout = layout.BossIndex >= 0 ? layout.Rooms[layout.BossIndex] : null;
+            var boss = bossLayout != null && layout.BossIndex < rooms.Count ? rooms[layout.BossIndex] : null;
             if (netPhase.Value == Phase.InRoom && boss != null && boss.CurrentState == Room.State.Idle && bossLayout.Doors.Count > 0)
             {
                 var link = bossLayout.Doors[0];
@@ -911,7 +956,8 @@ namespace AstralKin.Map
             if (gatherTimer < gatherTime) return;
             gatherTimer = 0f;
             if (kind == Gather.BossDoor) EnterBoss();
-            else NextFloor();
+            else if (netRest.Value) NextFloor();
+            else EnterRestStop();
         }
 
         void SetGather(Gather kind, int at, int needed)
