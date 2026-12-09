@@ -100,8 +100,8 @@ CircleCollider2D:
   m_UsedByEffector: 0
   m_CompositeOperation: 0
   m_CompositeOrder: 0
-  m_Offset: {x: 0, y: 0.9}
-  m_Radius: 0.3
+  m_Offset: {x: 0, y: 1.14}
+  m_Radius: 0.8
 --- !u!114 &4233569418386899133
 MonoBehaviour:
   m_ObjectHideFlags: 0
