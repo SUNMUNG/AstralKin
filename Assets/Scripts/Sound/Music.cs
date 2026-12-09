@@ -13,12 +13,12 @@ namespace AstralKin.Sound
     /// - 곡 파일은 Assets/Audio/BGM/Resources/Bgm/bgm_이름.mp3 에서 처음 쓸 때 읽는다. 파일이 없으면 조용히 넘어간다 (경고는 이름마다 한 번).
     /// - 어디서 어느 곡을 트는지 (12/9 NK가 넣은 곡 14개, 파일 이름 그대로):
     ///   타이틀 씬 = title, 마을(판 밖) = hub, 1~5맵 = map1~map5, 블랙홀(6맵) = map6,
-    ///   보스 방에서 싸우는 동안 = 그 맵의 _boss 곡, 대기방 = hub, 결과 화면 = hub (결과 창은 마을 위에 뜬다).
+    ///   보스 방에서 싸우는 동안 = 그 맵의 _boss 곡, 대기방 = 방금 깬 맵의 곡 (1맵 다음 대기방은 map1, 12/9 NK), 결과 화면 = hub (결과 창은 마을 위에 뜬다).
     /// - 곡이 바뀔 때는 앞 곡을 줄이면서 새 곡을 키운다 (교차). 일시정지·시간 멈춤에도 그대로 흐른다.
     /// - 크기는 "곡마다 정한 크기 × 옵션의 배경음 크기"다 (전체 음량은 AudioListener.volume이 따로 곱한다). 옵션을 바꾸면 바로 따른다.
     /// - 판 상태(맵 번호·대기방·보스 싸움)는 네트워크로 모든 PC에 같으니, PC마다 스스로 골라 튼다.
     /// 곡을 바꾸려면 같은 이름의 파일로 덮어쓴다. 시험 창(F4)에서 곡을 하나씩 골라 들어 볼 수 있다 (Preview).
-    /// TEMP (12/9 NK): 어디서 어느 곡을 틀지, 곡마다 크기, 교차 시간은 기획서에 없어서 임시로 정했다. 대기방·결과 화면 전용 곡은 없어서 마을 곡을 쓴다.
+    /// TEMP (12/9 NK): 어디서 어느 곡을 틀지, 곡마다 크기, 교차 시간은 기획서에 없어서 임시로 정했다. 결과 화면 전용 곡은 없어서 마을 곡을 쓴다.
     /// </summary>
     public class Music : MonoBehaviour
     {
@@ -40,7 +40,7 @@ namespace AstralKin.Sound
         static readonly Dictionary<string, Def> defs = new Dictionary<string, Def>
         {
             { "title", new Def("타이틀 화면", 0.6f) },
-            { "hub", new Def("마을 · 대기방 · 결과 화면", 0.6f) },
+            { "hub", new Def("마을 · 결과 화면", 0.6f) },
             { "map1", new Def("1맵", 0.6f) },
             { "map1_boss", new Def("1맵 보스", 0.6f) },
             { "map2", new Def("2맵", 0.6f) },
@@ -124,7 +124,8 @@ namespace AstralKin.Sound
         {
             if (SceneManager.GetActiveScene().name == TitleScene) return "title";
             var run = RunDirector.Instance;
-            if (run == null || run.CurrentPhase == RunDirector.Phase.Idle || run.InRestStop) return "hub";
+            if (run == null || run.CurrentPhase == RunDirector.Phase.Idle) return "hub";
+            // 대기방에서는 Floor가 방금 깬 맵 그대로라서 그 맵 곡이 이어진다 (보스 방이 없으니 보스 곡은 안 나온다)
             int map = Mathf.Clamp(run.Floor, 1, FloorLayout.LastFloor);
             var room = Room.Current;
             bool bossFight = room != null && room.CurrentState == Room.State.Fighting && run.CurrentNode == NodeType.Boss;
