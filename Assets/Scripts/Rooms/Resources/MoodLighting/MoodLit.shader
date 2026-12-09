@@ -57,7 +57,16 @@ Shader "AstralKin/Rooms/MoodLit"
 
             TEXTURE2D(_MainTex);
             SAMPLER(sampler_MainTex);
-            float4 _MainTex_TexelSize;
+            // 그림 크기는 _MainTex_TexelSize가 아니라 텍스처에서 직접 읽는다 (12/9 마을 그림 바뀜 버그).
+            // _MainTex_TexelSize를 UnityPerMaterial 밖에 두면 셰이더가 SRP Batcher 비호환이 되고, 그 경로에서는 재질 하나를 나눠 쓰는
+            // 스프라이트들 사이에 그림(_MainTex)이 다시 묶이지 않아 소품이 앞서 그린 다른 소품 그림으로 그려졌다.
+            float4 MainTexelSize()
+            {
+                uint w, h;
+                _MainTex.GetDimensions(w, h);
+                return float4(1.0 / w, 1.0 / h, w, h);
+            }
+            #define _MainTex_TexelSize MainTexelSize()
 
             CBUFFER_START(UnityPerMaterial)
                 float4 _Ambient;
