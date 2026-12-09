@@ -24,6 +24,8 @@ namespace AstralKin.Player
         public bool ReviveHeld { get; protected set; }
         /// <summary>숫자 키 1·2·3·4: 그 소모품 칸(0~3)을 쓴다. 누르지 않았으면 -1.</summary>
         public int ConsumableSlotPressed { get; protected set; } = -1;
+        /// <summary>마우스 휠 클릭: 마우스가 가리키는 자리에 핑을 찍는다.</summary>
+        public bool PingPressed { get; protected set; }
 
         public virtual void Read(Camera cam)
         {
@@ -54,6 +56,7 @@ namespace AstralKin.Player
                 HeavyPressed = mouse.rightButton.wasPressedThisFrame;
                 HeavyHeld = mouse.rightButton.isPressed;
                 HeavyReleased = mouse.rightButton.wasReleasedThisFrame;
+                PingPressed = mouse.middleButton.wasPressedThisFrame;
                 if (cam != null)
                 {
                     Vector3 sp = mouse.position.ReadValue();
