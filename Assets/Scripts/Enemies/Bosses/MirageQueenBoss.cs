@@ -28,21 +28,17 @@ namespace AstralKin.Enemies
 
         protected override float HitHeight => 1.3f;
 
-        protected override float NextPattern(int step)
+        protected override void DefinePatterns()
         {
-            switch (step % 4)
-            {
-                case 0: Shuffle(); return 0.6f;
-                case 1: Volley(); return 0.8f;
-                case 2: Mirrors(); return 1.2f;
-                default:
-                    if (clonesOn && clonePositions.Count > 0) Swap();
-                    else Volley();
-                    return 0.8f;
-            }
+            // 처음엔 분신부터 세운다. 분신이 서 있으면 자리 바꾸기도 쓴다.
+            Add("분신", Shuffle).Cooldown(9f).NoChain().Priority().When(() => !clonesOn);
+            Add("분신", Shuffle).Cooldown(9f).NoChain().Weight(0.7f).When(() => clonesOn);
+            Add("부채 탄", Volley).Weight(1.5f);
+            Add("거울 조각", Mirrors);
+            Add("자리 바꾸기", Swap).Cooldown(7f).Target(Aim.Random).When(() => clonesOn && clonePositions.Count > 0 && PlayerNetwork.All.Count > 0);
         }
 
-        void Shuffle()
+        float Shuffle()
         {
             Rect r = Area();
             var spots = new List<Vector2>();
@@ -58,6 +54,7 @@ namespace AstralKin.Enemies
             var arr = spots.ToArray();
             if (IsSpawned) ClonesRpc(arr);
             else SetClones(arr);
+            return 0.4f;
         }
 
         [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
@@ -69,25 +66,28 @@ namespace AstralKin.Enemies
             clonePositions.AddRange(spots);
         }
 
-        void Volley()
+        float Volley()
         {
             Fan(HitPoint, AngleOf(TargetPos - HitPoint), fanBullets, fanSpread);
-            if (!clonesOn) return;
+            if (!clonesOn) return 0.3f;
             foreach (var c in clonePositions)
             {
                 Vector2 from = c + Vector2.up * HitHeight;
                 Fan(from, AngleOf(TargetPos - from), fanBullets - 2, fanSpread * 0.7f, 0.9f, 0.7f);
             }
+            return 0.3f;
         }
 
-        void Mirrors()
+        float Mirrors()
         {
+            float longest = 0f;
             for (int i = 0; i < mirrorCount + (Enraged ? 1 : 0); i++)
             {
                 Vector2 mirror = RandomPoint(2f);
                 Vector2 from = HitPoint;
                 float dist = (mirror - from).magnitude;
                 float travel = dist / Mathf.Max(0.1f, config.projectileSpeed * SpeedMul);
+                longest = Mathf.Max(longest, travel);
                 Marks(new[] { mirror }, 0.6f, travel + 0.2f, new Color(0.75f, 0.93f, 1f, 0.45f)); // 거울 자리 표시 (피해 없음)
                 Shots(from, new[] { AngleOf(mirror - from) }, new[] { 1f });
                 After(travel, () =>
@@ -99,13 +99,14 @@ namespace AstralKin.Enemies
                     Fan(mirror, AngleOf(best - mirror), 3, 20f, 1.2f);
                 });
             }
+            return longest + 0.3f;
         }
 
-        void Swap()
+        float Swap()
         {
             var players = new List<PlayerNetwork>();
-            foreach (var p in PlayerNetwork.All) if (p != null && !p.IsDown) players.Add(p);
-            if (players.Count == 0) { Volley(); return; }
+            foreach (var p in PlayerNetwork.All) if (p != null && !p.IsDown && !p.HiddenFromEnemies) players.Add(p);
+            if (players.Count == 0) return Volley();
             var who = players[Random.Range(0, players.Count)];
             int ci = Random.Range(0, clonePositions.Count);
             Vector2 clonePos = clonePositions[ci];
@@ -119,6 +120,7 @@ namespace AstralKin.Enemies
                 if (IsSpawned) SwapRpc(who.OwnerClientId, clonePos, arr);
                 else { SetClones(arr); AstralKin.Map.RunDirector.TeleportLocal(clonePos); }
             });
+            return 0.9f;
         }
 
         [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]

@@ -34,20 +34,20 @@ namespace AstralKin.Enemies
             body.linearVelocity = to.normalized * glideSpeed;
         }
 
-        protected override float NextPattern(int step)
+        protected override void DefinePatterns()
         {
-            switch (step % 3)
-            {
-                case 0:
-                case 2:
-                    busy = true;
-                    int n = Enraged ? 2 : 1;
-                    float t = 0f;
-                    for (int i = 0; i < n; i++) { After(t, Glide); t += 1.6f; }
-                    After(t + 0.2f, () => busy = false);
-                    return 0.6f;
-                default: Bolts(); return 0.8f;
-            }
+            Add("활강 돌진", Glides).Weight(2f);
+            Add("낙뢰", Bolts).Cooldown(2.5f);
+        }
+
+        float Glides()
+        {
+            busy = true;
+            int n = Enraged ? 2 : 1;
+            float t = 0f;
+            for (int i = 0; i < n; i++) { After(t, Glide); t += 1.6f; }
+            After(t + 0.2f, () => busy = false);
+            return t + 0.6f; // 마지막 번개 줄이 터질 때까지
         }
 
         void Glide()
@@ -61,12 +61,13 @@ namespace AstralKin.Enemies
             After(1.1f, () => Line(start, end, glideWidth * 0.7f, trailDelay, 0.25f, trailDamage));
         }
 
-        void Bolts()
+        float Bolts()
         {
             var pts = PlayerPositions();
             while (pts.Count < (Enraged ? 5 : 3)) pts.Add(RandomPoint(1f));
             Circles(pts.ToArray(), boltRadius, 1.0f, 0.2f, boltDamage);
             if (Enraged) After(0.5f, () => Ring(HitPoint, 10, Random.Range(0f, 360f), 0.8f));
+            return 1.2f;
         }
     }
 }

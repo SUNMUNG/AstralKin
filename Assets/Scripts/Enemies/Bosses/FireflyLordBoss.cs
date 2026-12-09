@@ -48,28 +48,36 @@ namespace AstralKin.Enemies
             body.linearVelocity = (driftTo - pos).normalized * driftSpeed;
         }
 
-        protected override float NextPattern(int step)
+        protected override void DefinePatterns()
         {
-            switch (step % 3)
+            Add("빛 고리", Rings).Weight(1.5f);
+            Add("나선 빛", Spiral);
+            Add("반딧별 부르기", Summon).Cooldown(8f).NoChain().When(() => minionPrefab != null && AliveAdds(minionPrefab) < maxMinions);
+        }
+
+        float Rings()
+        {
+            int n = ringBullets + (Enraged ? 4 : 0);
+            Ring(HitPoint, n, Random.Range(0f, 360f), 0.7f);
+            After(0.7f, () => Ring(HitPoint, n, Random.Range(0f, 360f), 0.7f));
+            return 1.0f;
+        }
+
+        float Spiral()
+        {
+            float start = Random.Range(0f, 360f);
+            for (int s = 0; s < 14; s++)
             {
-                case 0:
-                    Ring(HitPoint, ringBullets + (Enraged ? 4 : 0), Random.Range(0f, 360f), 0.7f);
-                    After(0.7f, () => Ring(HitPoint, ringBullets + (Enraged ? 4 : 0), Random.Range(0f, 360f), 0.7f));
-                    return 1.2f;
-                case 1:
-                    float start = Random.Range(0f, 360f);
-                    for (int s = 0; s < 14; s++)
-                    {
-                        float a = start + s * 22f;
-                        After(s * 0.15f, () => Shots(HitPoint, new[] { a, a + 180f }, new[] { 0.65f, 0.65f }));
-                    }
-                    return 1.8f;
-                default:
-                    if (minionPrefab != null && AliveAdds(minionPrefab) < maxMinions)
-                        for (int i = 0; i < summonCount; i++) SpawnAdd(minionPrefab, (Vector2)transform.position + Random.insideUnitCircle * 3f + Vector2.down * 2f);
-                    else Ring(HitPoint, ringBullets, Random.Range(0f, 360f), 0.7f);
-                    return 0.8f;
+                float a = start + s * 22f;
+                After(s * 0.15f, () => Shots(HitPoint, new[] { a, a + 180f }, new[] { 0.65f, 0.65f }));
             }
+            return 14 * 0.15f;
+        }
+
+        float Summon()
+        {
+            for (int i = 0; i < summonCount; i++) SpawnAdd(minionPrefab, (Vector2)transform.position + Random.insideUnitCircle * 3f + Vector2.down * 2f);
+            return 0.4f;
         }
 
         protected override void ClientTick()

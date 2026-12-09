@@ -22,20 +22,21 @@ namespace AstralKin.Enemies
         float HealthFrac => MaxHealth > 0f ? Health / MaxHealth : 1f;
         protected override float HitHeight => 1.4f * Mathf.Lerp(minScale, 1f, HealthFrac);
 
-        protected override float NextPattern(int step)
+        /// <summary>작아질수록 빨라진다 (빈틈이 짧아짐).</summary>
+        protected override float TempoMul => Mathf.Lerp(0.5f, 1f, HealthFrac);
+
+        protected override void DefinePatterns()
         {
-            float haste = Mathf.Lerp(0.5f, 1f, HealthFrac); // 작아질수록 빨라진다
-            switch (step % 3)
-            {
-                case 0:
-                case 1:
-                    HeatRing();
-                    if (Enraged) After(0.6f * haste, HeatRing);
-                    return step % 3 == 0 ? 0.3f * haste : 1.0f * haste;
-                default:
-                    Flare();
-                    return 1.0f * haste;
-            }
+            Add("열 고리", HeatRings).Weight(2f);
+            Add("플레어", Flare);
+        }
+
+        float HeatRings()
+        {
+            HeatRing();
+            if (!Enraged) return 0.3f;
+            After(0.6f * TempoMul, HeatRing);
+            return 0.6f * TempoMul + 0.3f;
         }
 
         void HeatRing()
@@ -55,7 +56,7 @@ namespace AstralKin.Enemies
             Shots(HitPoint, arr, sp);
         }
 
-        void Flare()
+        float Flare()
         {
             Vector2 from = transform.position;
             float baseA = AngleOf(TargetPos - from);
@@ -70,6 +71,7 @@ namespace AstralKin.Enemies
                     After(delay, () => Circle(p, flareRadius, 0.7f, 0.25f, flareDamage));
                 }
             }
+            return flareSteps * 0.12f + 0.95f;
         }
 
         protected override void ServerTick() => SetVisualScale(Mathf.Lerp(minScale, 1f, HealthFrac));
