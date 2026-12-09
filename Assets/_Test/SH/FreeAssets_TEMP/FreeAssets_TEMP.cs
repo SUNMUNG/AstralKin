@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using AstralKin.Enemies;
+using AstralKin.GameUI;
 using AstralKin.Inventory;
 using AstralKin.Map;
 using AstralKin.Meta;
@@ -21,6 +22,7 @@ namespace AstralKin.TestSH
     ///   sfx   이벤트  소리  음량
     ///   music 상태(run|boss)  소리  음량
     /// 최종 소리가 나오면 이 폴더째 지운다.
+    /// 12/9 NK: 효과음은 PixelLab으로 만든 소리로 바꾸고 Assets/Scripts/Sound(Sfx, SfxHooks)가 튼다. skins_TEMP.txt에서 sfx 줄을 뺐으므로 여기 효과음 코드는 아무 소리도 내지 않고, 배경 음악만 튼다.
     /// </summary>
     public class FreeAssets_TEMP : MonoBehaviour
     {
@@ -173,7 +175,12 @@ namespace AstralKin.TestSH
                 bool bossFight = room != null && room.CurrentState == Room.State.Fighting && run.CurrentNode == NodeType.Boss;
                 want = bossFight && music.ContainsKey("boss") ? "boss" : "run";
             }
-            if (want == musicState) return;
+            if (want == musicState)
+            {
+                // 옵션의 배경음 크기를 바로 따른다 (12/9 NK)
+                if (want.Length > 0 && music.TryGetValue(want, out var playing)) musicSource.volume = playing.Volume * GameSettings.MusicVolume;
+                return;
+            }
             musicState = want;
             if (want.Length == 0 || !music.TryGetValue(want, out var m))
             {
@@ -181,7 +188,7 @@ namespace AstralKin.TestSH
                 return;
             }
             musicSource.clip = m.Clip;
-            musicSource.volume = m.Volume;
+            musicSource.volume = m.Volume * GameSettings.MusicVolume;
             musicSource.Play();
         }
 

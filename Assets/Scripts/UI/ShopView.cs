@@ -260,6 +260,7 @@ namespace AstralKin.GameUI
             slotSpinning = true;
             for (int i = 0; i < 3; i++) reelStopAt[i] = Time.unscaledTime + ReelStopDelay[i];
             Say("슬롯머신이 돌아가요…", false);
+            AstralKin.Sound.Sfx.Play("slot_spin");
         }
 
         void TickSlot()
@@ -268,6 +269,7 @@ namespace AstralKin.GameUI
             if (Time.unscaledTime >= reelStopAt[2])
             {
                 slotSpinning = false;
+                AstralKin.Sound.Sfx.Play("slot_stop");
                 Say($"{GradeNames[Mathf.Clamp((int)slotItem.grade, 0, 3)]} 등급 {slotItem.displayName}이(가) 나왔어요!", false);
             }
             ShowReels();
@@ -363,6 +365,7 @@ namespace AstralKin.GameUI
             message = text;
             messageWarn = warn;
             dirty = true;
+            if (warn) AstralKin.Sound.Sfx.Play("deny");
         }
 
         void SetTab(Tab t)
