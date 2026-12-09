@@ -1548,6 +1548,7 @@ namespace AstralKin.Inventory
             bar.anchorMax = Vector2.one;
             bar.offsetMin = bar.offsetMax = Vector2.zero;
             quickBar = bar.gameObject;
+            AstralKin.GameUI.HudFade.Add(quickBar); // 옵션 'HUD 진하기' (12/9). 인벤토리 화면 자체는 그대로.
             // 12/7 HUD 시안 D: 오른쪽 아래 Q·E·R 큰 칸(높이 10~44) 바로 위에, 오른쪽 끝을 R 칸과 맞춰 둔다.
             const float quickY = 54f;
             float x0 = RefWidth - 8 - PlayerInventory.ConsumableSlots * (QuickCell + 4) + 4;

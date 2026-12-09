@@ -16,7 +16,8 @@ namespace AstralKin.Vfx
     /// 2) 캐릭터 주변광: 바닥·소품은 MoodLit 재질로 조명을 받지만 캐릭터·적(Sprite-Lit-Default)은 원래 밝기라 붙여 놓은 듯 떠 보였다.
     ///    URP 2D 전역 빛을 조금 밤색으로 물들이고(0.86 아래로는 안 내려감), 가까운 분위기 조명(MoodLight) 자리에 약한 Light2D를 둬서
     ///    등불 옆을 지나면 따뜻한 빛을 받게 한다. 바닥·소품(MoodLit)은 Light2D를 안 받으므로 두 번 밝아지지 않는다.
-    /// 수치는 모두 TEMP. Strength를 0으로 두면 둘 다 꺼진다 (옵션 화면에는 아직 연결 안 함).
+    /// 수치는 모두 TEMP. Strength를 0으로 두면 둘 다 꺼진다 (옵션 '효과 > 후처리 효과', 12/9).
+    /// 4) 옵션 (12/9): 빛 번짐 배수, 비네트 켜기/끄기, 밝기(노출), 색약 보정(채널 믹서). 밝기·색약 보정은 후처리를 꺼도 적용된다.
     /// 3) 발광 부분만 블룸 (SH 12/9 "화면 생동감" 2번, ScreenJuice.Enabled일 때): 블룸 기준을 밝기 1 위로 올리고,
     ///    맵의 발광 픽셀(_AKMoodGlow → MoodLit)과 이펙트의 밝은 심(_AKFxGlow → FxGlow)만 1보다 밝게 내게 한다.
     ///    흰 머리처럼 원래 밝은 그림은 1을 넘지 않아 번지지 않는다. 꺼져 있으면 예전 값(밝기 0.65 기준)으로 돌아간다.
@@ -24,8 +25,31 @@ namespace AstralKin.Vfx
     [DefaultExecutionOrder(210)] // MoodLighting(200) 뒤
     public class PostFx : MonoBehaviour
     {
-        /// <summary>0 = 끔 (예전 화면), 1 = 켬.</summary>
+        /// <summary>0 = 끔 (예전 화면), 1 = 켬. 옵션 '효과 > 후처리 효과'가 바꾼다.</summary>
         public static float Strength = 1f;
+
+        // ---- 옵션 (12/9 옵션 화면, GameSettings가 넣는다. 각자 화면에서만 적용된다) ----
+        /// <summary>빛 번짐(블룸) 세기 배수. 0 = 블룸 끔, 1 = 원래 세기.</summary>
+        public static float BloomOption = 1f;
+        /// <summary>화면 가장자리 어둡게(비네트).</summary>
+        public static bool VignetteOption = true;
+        /// <summary>밝기 (노출, EV). 0 = 원래 밝기. 옵션 슬라이더 50%가 0이다.</summary>
+        public static float BrightnessEv = 0f;
+        /// <summary>색약 보정 필터 (끔 / 적색약 / 녹색약 / 청색약).</summary>
+        public enum ColorFilter { None, Protan, Deutan, Tritan }
+        public static ColorFilter ColorFilterOption = ColorFilter.None;
+        /// <summary>번쩍임 줄이기(접근성)일 때 블룸에 곱하는 값. TEMP.</summary>
+        public const float ReducedFlashBloom = 0.5f;
+
+        // 색약 보정 행렬 (Machado 2009 색각 이상 흉내 + Fidaner 오차 옮기기, 행 = 출력 R/G/B, 값 = 퍼센트).
+        // 구분이 어려운 색 차이를 다른 채널로 옮겨서 구분되게 한다. 흰색·회색은 그대로다 (행 합 = 100). TEMP: 세기 조절 없음.
+        static readonly int[][,] FilterMatrix =
+        {
+            null,
+            new int[,] { { 100, 0, 0 }, { 48, 48, 4 }, { 60, -69, 109 } },
+            new int[,] { { 144, -63, 19 }, { 0, 100, 0 }, { -18, 19, 100 } },
+            new int[,] { { 74, -41, 67 }, { 8, 59, 34 }, { 0, 0, 100 } },
+        };
 
         struct Preset
         {
@@ -76,6 +100,7 @@ namespace AstralKin.Vfx
         Bloom bloom;
         Vignette vignette;
         ColorAdjustments color;
+        ChannelMixer mixer;
         Light2D global;     // 씬에 있는 전역 빛 (마을 씬 등)
         Light2D ownLight;   // 씬에 전역 빛이 없을 때만 쓰는 대신 빛 (이 오브젝트에 붙어 있다)
         bool rescan = true;
@@ -98,6 +123,8 @@ namespace AstralKin.Vfx
             bloom = profile.Add<Bloom>(true);
             vignette = profile.Add<Vignette>(true);
             color = profile.Add<ColorAdjustments>(true);
+            mixer = profile.Add<ChannelMixer>(true);
+            mixer.active = false;
             bloom.highQualityFiltering.Override(false);
             vignette.smoothness.Override(0.45f);
             vignette.color.Override(new Color(0.01f, 0.01f, 0.06f));
@@ -117,20 +144,40 @@ namespace AstralKin.Vfx
             Shader.SetGlobalFloat(MoodGlowId, p.moodGlow * s * (juice ? MoodGlowTune_TEMP : 1f));
             Shader.SetGlobalFloat(FxGlowId, p.fxGlow * s * (juice ? FxGlowTune_TEMP : 1f));
 
+            // 후처리를 꺼도(세기 0) 밝기·색약 보정은 후처리로 하므로 그때는 카메라 후처리를 켜 둔다.
+            bool filter = ColorFilterOption != ColorFilter.None;
+            bool post = s > 0f || filter || Mathf.Abs(BrightnessEv) > 0.001f;
             if (cam != null)
             {
                 var data = cam.GetUniversalAdditionalCameraData();
-                if (data != null && data.renderPostProcessing != (s > 0f)) data.renderPostProcessing = s > 0f;
+                if (data != null && data.renderPostProcessing != post) data.renderPostProcessing = post;
             }
-            bloom.intensity.Override(p.bloomIntensity * s * (juice ? BloomTune_TEMP : 1f));
+            float bloomOpt = Mathf.Clamp01(BloomOption) * (ScreenJuice.ReduceFlashing ? ReducedFlashBloom : 1f);
+            bloom.intensity.Override(p.bloomIntensity * s * bloomOpt * (juice ? BloomTune_TEMP : 1f));
             bloom.threshold.Override(p.bloomThreshold);
             bloom.scatter.Override(p.bloomScatter);
-            vignette.intensity.Override(p.vignette * s);
+            vignette.intensity.Override(VignetteOption ? p.vignette * s : 0f);
             color.contrast.Override(p.contrast * s);
             color.saturation.Override(p.saturation * s);
+            color.postExposure.Override(BrightnessEv);
+            UpdateColorFilter();
 
             UpdateGlobalLight(p, s);
             UpdateCharLights(cam, p, s);
+        }
+
+        ColorFilter appliedFilter = (ColorFilter)(-1);
+
+        void UpdateColorFilter()
+        {
+            if (appliedFilter == ColorFilterOption) return;
+            appliedFilter = ColorFilterOption;
+            var m = FilterMatrix[Mathf.Clamp((int)ColorFilterOption, 0, FilterMatrix.Length - 1)];
+            mixer.active = m != null;
+            if (m == null) return;
+            mixer.redOutRedIn.Override(m[0, 0]); mixer.redOutGreenIn.Override(m[0, 1]); mixer.redOutBlueIn.Override(m[0, 2]);
+            mixer.greenOutRedIn.Override(m[1, 0]); mixer.greenOutGreenIn.Override(m[1, 1]); mixer.greenOutBlueIn.Override(m[1, 2]);
+            mixer.blueOutRedIn.Override(m[2, 0]); mixer.blueOutGreenIn.Override(m[2, 1]); mixer.blueOutBlueIn.Override(m[2, 2]);
         }
 
         void OnEnable() => SceneManager.sceneLoaded += OnSceneLoaded;

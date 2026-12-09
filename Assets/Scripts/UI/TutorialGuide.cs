@@ -48,6 +48,14 @@ namespace AstralKin.GameUI
         /// <summary>안내를 다시 보이게 한다 (시험용).</summary>
         public static void ResetDone() => PlayerPrefs.DeleteKey(DoneKey);
 
+        /// <summary>옵션 '게임 > 키 안내 다시 보기' (12/9): 기록을 지우고 안내를 다시 만든다 (마을에 있을 때 보인다).</summary>
+        public static void ShowAgain()
+        {
+            ResetDone();
+            if (instance != null) { Destroy(instance.gameObject); instance = null; }
+            Boot();
+        }
+
         void Awake()
         {
             kit = new MenuKit();

@@ -61,6 +61,7 @@ namespace AstralKin.GameUI
 
         CanvasScaler scaler;
         RectTransform root, plates, mine;
+        CanvasGroup hudGroup;
         Sprite white;
         MenuKit kit;
         Image noticePlate, bossRibbon;
@@ -162,6 +163,8 @@ namespace AstralKin.GameUI
             canvas.sortingOrder = 100;
             scaler = gameObject.AddComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ConstantPixelSize;
+            // 옵션 '접근성 > HUD 진하기' (12/9): HUD 전체를 옅게 할 수 있다. 클릭은 그대로 받는다.
+            hudGroup = gameObject.AddComponent<CanvasGroup>();
 
             // 게임 화면(640×360)과 같은 크기의 판을 화면 가운데에 둔다.
             root = NewRect("Root", transform);
@@ -301,6 +304,7 @@ namespace AstralKin.GameUI
             if (pixelCamera == null) pixelCamera = FindAnyObjectByType<PixelPerfectCamera>();
             int scale = pixelCamera != null ? Mathf.Max(1, pixelCamera.pixelRatio) : 1;
             if (!Mathf.Approximately(scaler.scaleFactor, scale)) scaler.scaleFactor = scale;
+            if (hudGroup != null && !Mathf.Approximately(hudGroup.alpha, GameSettings.HudOpacity)) hudGroup.alpha = GameSettings.HudOpacity;
 
             UpdateBoss();
             string notice = AstralKin.Shared.Notice.Active ? AstralKin.Shared.Notice.Text : "";
