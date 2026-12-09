@@ -66,6 +66,7 @@ namespace AstralKin.GameUI
             Language = (GameLanguage)Mathf.Clamp(PlayerPrefs.GetInt(Prefix + "Language", 0), 0, 1);
             HitFlash.Enabled = GetBool("HitFlash", true);
             HitStop.Enabled = GetBool("HitStop", true);
+            CameraShake.Strength = Mathf.Clamp01(PlayerPrefs.GetFloat(Prefix + "ScreenShake", 1f));
             PlayerVisibility.RimLightOption = GetBool("RimLight", PlayerVisibility.RimLightOption);
             PlayerVisibility.SilhouetteEnabled = GetBool("Silhouette", PlayerVisibility.SilhouetteEnabled);
             OtherPlayerFx.Current = (OtherPlayerFx.Level)Mathf.Clamp(PlayerPrefs.GetInt(Prefix + "OtherFx", (int)OtherPlayerFx.Level.All), 0, 2);
@@ -119,6 +120,8 @@ namespace AstralKin.GameUI
 
         public static void SetHitFlash(bool on) { HitFlash.Enabled = on; SetBool("HitFlash", on); Apply(false); }
         public static void SetHitStop(bool on) { HitStop.Enabled = on; SetBool("HitStop", on); Apply(false); }
+        /// <summary>화면 흔들림 세기 (0 = 끔, 1 = 100%). 바로 적용된다.</summary>
+        public static void SetScreenShake(float v) { CameraShake.Strength = Mathf.Clamp01(v); PlayerPrefs.SetFloat(Prefix + "ScreenShake", CameraShake.Strength); if (CameraShake.Strength <= 0f) CameraShake.Clear(); Apply(false); }
         public static void SetRimLight(bool on) { PlayerVisibility.RimLightOption = on; SetBool("RimLight", on); Apply(false); }
         public static void SetSilhouette(bool on) { PlayerVisibility.SilhouetteEnabled = on; SetBool("Silhouette", on); Apply(false); }
 

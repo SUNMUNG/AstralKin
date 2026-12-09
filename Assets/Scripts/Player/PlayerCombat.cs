@@ -268,13 +268,15 @@ namespace AstralKin.Player
         }
 
         /// <summary>
-        /// 역경직. 보통은 게임 전체를 잠깐 멈춘다 (HitStop.Do).
-        /// TEMP(시험): HitStop.LocalOnly_TEMP가 켜져 있으면 게임은 멈추지 않고, 내 캐릭터의 동작만 멈추고 맞은 대상의 그림이 떤다.
+        /// 역경직. 혼자 할 때는 게임 전체를 잠깐 멈춘다 (HitStop.Do).
+        /// 같이 할 때, 또는 TEMP(시험) HitStop.LocalOnly_TEMP가 켜져 있으면 게임은 멈추지 않고, 내 캐릭터의 동작만 멈추고 맞은 대상의 그림이 떤다 (HitStop.LocalMode).
+        /// 강한 타격(강공격처럼 멈춤이 0.09초 이상)이면 화면도 흔든다 (내 PC에서만).
         /// </summary>
         void DoHitStop(float seconds, List<IDamageable> hit)
         {
-            bool local = HitStop.LocalOnly_TEMP;
+            bool local = HitStop.LocalMode;
             if (!local) HitStop.Do(seconds);
+            if (seconds >= StrongHitStop && hit != null && hit.Count > 0) CameraShake.Add(CameraShake.HeavyHit);
             if (!HitStop.Enabled || seconds <= 0f) return;
             if (local) motor.HitPause_TEMP(seconds);
             // 맞은 대상의 그림 떨림: 내 캐릭터만 멈추는 방식일 때, 또는 TEMP(시험) HitStop.ShakeMin_TEMP가 켜져 있을 때.
@@ -283,6 +285,9 @@ namespace AstralKin.Player
             foreach (var t in hit)
                 if (t is Component c && c != null) HitStop.Shake_TEMP(c.gameObject, shake);
         }
+
+        /// <summary>TEMP(미정이라 임시값): 이 시간(초) 이상 멈추는 타격은 화면도 흔든다 (강공격 0.1초. 기본 공격 0.05초·궁극기 0.04초는 안 흔든다).</summary>
+        const float StrongHitStop = 0.09f;
 
         /// <summary>TEMP(시험): 조작감 옵션이 켜져 있을 때, 다음 기본 공격이 나갈 수 있는 시각을 seconds만큼 당긴다 (3타의 마무리 장을 다음 공격으로 끊을 수 있게, 별자리 검 컴포넌트가 부른다).</summary>
         public void ShortenAttackLock_TEMP(float seconds)
