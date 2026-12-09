@@ -1,0 +1,10 @@
+A_off_hit1_R_f00_000ms.png t=492.39 aim=(1.00, 0.00) step=1 cw=False bodyPx=(902, 278, 10) rimFx1.6Px=(1056, 278, 10) reach2.1Px=(1104, 278, 10) pxPerUnit=96.0 fx=
+A_off_hit1_R_f02_080ms.png t=492.47 aim=(1.00, 0.00) step=1 cw=False bodyPx=(902, 278, 10) rimFx1.6Px=(1056, 278, 10) reach2.1Px=(1104, 278, 10) pxPerUnit=96.0 fx=
+A_off_hit1_R_f04_160ms.png t=492.55 aim=(1.00, 0.00) step=1 cw=False bodyPx=(902, 278, 10) rimFx1.6Px=(1056, 278, 10) reach2.1Px=(1104, 278, 10) pxPerUnit=96.0 fx=
+A_off_hit2_UL_f00_000ms.png t=492.87 aim=(-0.71, 0.71) step=2 cw=False bodyPx=(902, 278, 10) rimFx1.6Px=(794, 387, 10) reach2.1Px=(760, 421, 10) pxPerUnit=96.0 fx=
+A_off_hit2_UL_f02_080ms.png t=492.95 aim=(-0.71, 0.71) step=2 cw=False bodyPx=(902, 278, 10) rimFx1.6Px=(794, 387, 10) reach2.1Px=(760, 421, 10) pxPerUnit=96.0 fx=
+A_off_hit2_UL_f04_160ms.png t=493.03 aim=(-0.71, 0.71) step=2 cw=False bodyPx=(902, 278, 10) rimFx1.6Px=(794, 387, 10) reach2.1Px=(760, 421, 10) pxPerUnit=96.0 fx=
+A_off_hit3_D_f00_000ms.png t=493.35 aim=(0.00, -1.00) step=3 cw=False bodyPx=(902, 278, 10) rimFx1.6Px=(902, 125, 10) reach2.1Px=(902, 77, 10) pxPerUnit=96.0 fx=
+A_off_hit3_D_f02_080ms.png t=493.43 aim=(0.00, -1.00) step=3 cw=False bodyPx=(902, 278, 10) rimFx1.6Px=(902, 125, 10) reach2.1Px=(902, 77, 10) pxPerUnit=96.0 fx=
+A_off_hit3_D_f04_160ms.png t=493.51 aim=(0.00, -1.00) step=3 cw=False bodyPx=(902, 278, 10) rimFx1.6Px=(902, 125, 10) reach2.1Px=(902, 77, 10) pxPerUnit=96.0 fx=
+needle enabled=False drawnAngle=-166 cursorSet=False cursorScale=2 aim=(0.00, -1.00) screen=1920x1080
