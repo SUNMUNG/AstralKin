@@ -246,6 +246,7 @@ namespace AstralKin.Meta
             message = kit.Label(messageBack.transform, "Message", new Vector2(14, 5), new Vector2(172, 12), "", TextAnchor.MiddleCenter, MenuKit.FontSize, MenuKit.Yellow);
             messageBack.gameObject.SetActive(false);
             characterSelect = new CharacterSelectView(kit, root, StartDungeons);
+            gameObject.AddComponent<HubMinimap>(); // 12/9 NK: 오른쪽 위 마을 미니맵 + M 큰 지도
         }
 
         /// <summary>화면 아래에 잠깐 글을 띄운다.</summary>
