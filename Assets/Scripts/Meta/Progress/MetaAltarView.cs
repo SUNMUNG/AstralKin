@@ -198,6 +198,7 @@ namespace AstralKin.Meta
             // 금빛 창 + 리본 제목. 창 안 좌표는 창의 왼쪽 아래 기준 (창 632×344, 테두리 14).
             mapsPage = kit.Window(root, "MapsWindow", new Vector2(4, 4), new Vector2(632, 344), "맵과 승천");
             starlightLabel = Label(mapsPage, "Starlight", new Vector2(16, 300), new Vector2(140, 14), "", TextAnchor.MiddleLeft, Body, MenuKit.Cyan);
+            HoverTip.Add(kit, starlightLabel, root, MetaRules.CurrencyTipTitle, MetaRules.CurrencyTip); // 12/9 NK: 마우스를 올리면 별빛 설명
             noteLabel = Label(mapsPage, "Note", new Vector2(300, 300), new Vector2(222, 14), "", TextAnchor.MiddleRight, Small, Warn);
             kit.Button(mapsPage, "Close", new Vector2(530, 297), new Vector2(86, 20), "닫기 (ESC)", () => SetOpen(false));
             kit.DotLine(mapsPage, "HeadLine", new Vector2(16, 292), 600);
