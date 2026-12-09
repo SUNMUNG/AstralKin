@@ -68,7 +68,7 @@ namespace AstralKin.Enemies
                 {
                     Vector2 p = ClampToArea(from + Dir(a) * (i * 1.6f));
                     float delay = i * 0.12f;
-                    After(delay, () => Circle(p, flareRadius, 0.7f, 0.25f, flareDamage));
+                    After(delay, () => { Circle(p, flareRadius, 0.7f, 0.25f, flareDamage); PatternFx("giant_flare", p, 0.7f); });
                 }
             }
             return flareSteps * 0.12f + 0.95f;

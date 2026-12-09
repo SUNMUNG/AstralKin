@@ -813,6 +813,31 @@ namespace AstralKin.Enemies
         protected void Marks(Vector2[] points, float radius, float seconds, Color color) =>
             SlowZones(points, radius, seconds, 1f, false, color);
 
+        // ---- 패턴 이펙트 그림 (모든 PC, 보기만 한다. 12/9 임시 적용) ----
+
+        /// <summary>BossPatternFx 이펙트를 points마다 재생한다. impactIn = 지금부터 장판이 터질 때까지(초), loopSeconds = 반복 이펙트가 도는 시간.</summary>
+        protected void PatternFx(string key, Vector2[] points, float impactIn, float loopSeconds = 0f, bool flipX = false)
+        {
+            if (points == null || points.Length == 0) return;
+            var k = new Unity.Collections.FixedString32Bytes(key);
+            if (IsSpawned) PatternFxRpc(k, points, impactIn, loopSeconds, flipX);
+            else ShowPatternFx(key, points, impactIn, loopSeconds, flipX);
+        }
+
+        protected void PatternFx(string key, Vector2 at, float impactIn, float loopSeconds = 0f, bool flipX = false) =>
+            PatternFx(key, new[] { at }, impactIn, loopSeconds, flipX);
+
+        [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Server)]
+        void PatternFxRpc(Unity.Collections.FixedString32Bytes key, Vector2[] points, float impactIn, float loopSeconds, bool flipX) =>
+            ShowPatternFx(key.ToString(), points, impactIn, loopSeconds, flipX);
+
+        void ShowPatternFx(string key, Vector2[] points, float impactIn, float loopSeconds, bool flipX)
+        {
+            int layer = visual != null ? visual.sortingLayerID : 0;
+            int order = visual != null ? visual.sortingOrder : 0;
+            foreach (var p in points) BossPatternFx.Play(key, p, impactIn, loopSeconds, flipX, layer, order);
+        }
+
         protected static readonly Color MarkColor = new Color(0.93f, 0.59f, 0.49f, 0.35f); // 예고 색 #ed967d
 
         // ---- 졸개·물체 ----

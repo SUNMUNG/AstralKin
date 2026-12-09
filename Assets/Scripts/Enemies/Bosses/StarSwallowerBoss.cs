@@ -219,6 +219,7 @@ namespace AstralKin.Enemies
         float VoidSpiral()
         {
             float start = Random.Range(0f, 360f);
+            PatternFx("swallower_void", HitPoint, 0f, 16 * 0.09f + 0.3f);
             for (int s = 0; s < 16; s++)
             {
                 float a = start + s * 19f;

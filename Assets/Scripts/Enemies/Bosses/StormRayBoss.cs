@@ -65,7 +65,9 @@ namespace AstralKin.Enemies
         {
             var pts = PlayerPositions();
             while (pts.Count < (Enraged ? 5 : 3)) pts.Add(RandomPoint(1f));
-            Circles(pts.ToArray(), boltRadius, 1.0f, 0.2f, boltDamage);
+            var spots = pts.ToArray();
+            Circles(spots, boltRadius, 1.0f, 0.2f, boltDamage);
+            PatternFx("ray_bolt", spots, 1.0f);
             if (Enraged) After(0.5f, () => Ring(HitPoint, 10, Random.Range(0f, 360f), 0.8f));
             return 1.2f;
         }

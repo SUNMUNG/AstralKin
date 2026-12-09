@@ -52,6 +52,7 @@ namespace AstralKin.Enemies
             if (players.Count > 0) points.Add(players[Random.Range(0, players.Count)]);
             for (int i = 0; i < webCount; i++) points.Add(RandomPoint(1.5f));
             SlowZones(points.ToArray(), webRadius, webTime, 0.35f, true, new Color(0.75f, 0.93f, 1f, 0.22f));
+            PatternFx("spider_web", points.ToArray(), 0f, webTime);
             return 0.3f;
         }
 

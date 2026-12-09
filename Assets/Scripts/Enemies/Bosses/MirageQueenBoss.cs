@@ -89,6 +89,7 @@ namespace AstralKin.Enemies
                 float travel = dist / Mathf.Max(0.1f, config.projectileSpeed * SpeedMul);
                 longest = Mathf.Max(longest, travel);
                 Marks(new[] { mirror }, 0.6f, travel + 0.2f, new Color(0.75f, 0.93f, 1f, 0.45f)); // 거울 자리 표시 (피해 없음)
+                PatternFx("mirage_mirror", mirror, 0f);
                 Shots(from, new[] { AngleOf(mirror - from) }, new[] { 1f });
                 After(travel, () =>
                 {

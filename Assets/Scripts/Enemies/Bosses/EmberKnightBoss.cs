@@ -61,6 +61,7 @@ namespace AstralKin.Enemies
                     else
                     {
                         Lines(pos, new[] { AngleOf(dir) }, fireLength * Range, fireWidth * Range, 0.7f, 0.15f, slashDamage);
+                        PatternFx("knight_plant", pos, 0.7f); // 대검을 꽂는 자리 (불길 줄 시작점)
                         After(0.85f, () => Lines(pos, new[] { AngleOf(dir) }, fireLength * Range, fireWidth * Range, 0f, 3f, fireTick, 0.5f));
                     }
                 });

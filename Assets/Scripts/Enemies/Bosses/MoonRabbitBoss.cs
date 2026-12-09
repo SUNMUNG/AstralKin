@@ -102,6 +102,7 @@ namespace AstralKin.Enemies
             Vector2 aim = TargetPos;
             Vector2 land = ClampBody(aim + (from - aim).normalized * 1.4f);
             Circle(Vector2.Lerp(land, aim, 0.5f), leapRadius, leapAirTime, 0.2f, leapDamage);
+            PatternFx("rabbit_leap", Vector2.Lerp(land, aim, 0.5f), leapAirTime);
             After(leapAirTime * 0.6f, () => { transform.position = land; body.position = land; });
             After(leapAirTime, () =>
             {

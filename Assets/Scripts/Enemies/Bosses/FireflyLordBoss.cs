@@ -59,7 +59,8 @@ namespace AstralKin.Enemies
         {
             int n = ringBullets + (Enraged ? 4 : 0);
             Ring(HitPoint, n, Random.Range(0f, 360f), 0.7f);
-            After(0.7f, () => Ring(HitPoint, n, Random.Range(0f, 360f), 0.7f));
+            PatternFx("firefly_ring", HitPoint, 0f);
+            After(0.7f, () => { Ring(HitPoint, n, Random.Range(0f, 360f), 0.7f); PatternFx("firefly_ring", HitPoint, 0f); });
             return 1.0f;
         }
 

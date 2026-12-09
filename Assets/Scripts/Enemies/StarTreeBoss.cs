@@ -71,6 +71,7 @@ namespace AstralKin.Enemies
         float Swing()
         {
             Circle(transform.position, swingRadius, 0.7f, 0.2f, swingDamage);
+            PatternFx("tree_circle", transform.position, 0.7f);
             return 0.9f;
         }
 
