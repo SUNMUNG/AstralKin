@@ -33,6 +33,9 @@ namespace AstralKin.Vfx
 
         static PixelParticles instance;
 
+        /// <summary>옵션 '효과 > 픽셀 입자' (12/9): 1 = 전부, 0.5 = 줄임(불꽃 절반, 발먼지 1점), 0 = 끔. 각자 화면에서만.</summary>
+        public static float Amount = 1f;
+
         struct P
         {
             public SpriteRenderer sr;
@@ -72,7 +75,8 @@ namespace AstralKin.Vfx
         /// <summary>at에서 타격 불꽃을 count개 튀긴다. order = 맞은 몸의 정렬 순서 (그 위에 그린다).</summary>
         public static void Sparks(Vector2 at, int count, int sortingLayerId, int order, float power = 1f)
         {
-            if (instance == null || !ScreenJuice.Enabled) return;
+            if (instance == null || !ScreenJuice.Enabled || Amount <= 0f) return;
+            count = Mathf.CeilToInt(count * Mathf.Clamp01(Amount));
             for (int i = 0; i < count; i++)
             {
                 float a = Random.value * Mathf.PI * 2f;
@@ -111,7 +115,7 @@ namespace AstralKin.Vfx
         void Update()
         {
             float dt = Time.deltaTime;
-            if (ScreenJuice.Enabled) UpdateDust(dt);
+            if (ScreenJuice.Enabled && Amount > 0f) UpdateDust(dt);
 
             for (int i = 0; i < pool.Count; i++)
             {
@@ -171,7 +175,8 @@ namespace AstralKin.Vfx
                     r.timer = DustInterval;
                     // 움직이는 반대쪽(발 뒤)으로 조금 밀려나며 떠오른다
                     Vector2 back = (r.last - now).normalized * 0.6f;
-                    for (int d = 0; d < DustPerPuff; d++)
+                    int puff = Amount >= 1f ? DustPerPuff : 1;
+                    for (int d = 0; d < puff; d++)
                     {
                         var at = now + new Vector2(Random.Range(-4, 5) / PPU, Random.Range(-1, 2) / PPU);
                         var vel = back + new Vector2(Random.Range(-0.3f, 0.3f), Random.Range(0.2f, 0.55f));

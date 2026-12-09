@@ -17,6 +17,12 @@ namespace AstralKin.Vfx
         /// <summary>1~4번 전체 켜기/끄기. 끄면 예전 블룸(밝기 0.65 기준)과 반투명 깜빡임으로 돌아간다.</summary>
         public static bool Enabled = true;
 
+        /// <summary>
+        /// 옵션 '접근성 > 번쩍임 줄이기' (12/9). 켜면 하얀 피격 번쩍 대신 예전 반투명 깜빡임, 타격 빛 없음, 블룸 절반.
+        /// 각자 화면에서만 적용된다. GameSettings가 넣는다 (저장값이 static에 남도록 여기서는 초기화하지 않는다).
+        /// </summary>
+        public static bool ReduceFlashing;
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics() => Enabled = true;
     }

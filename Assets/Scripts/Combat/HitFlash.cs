@@ -41,7 +41,8 @@ namespace AstralKin.Combat
         public void Flash(float seconds)
         {
             if (!Enabled || target == null) return;
-            if (WhiteOnHit && ScreenJuice.Enabled && FxGlow.FlashMaterial != null)
+            // 옵션 '번쩍임 줄이기'면 흰 번쩍 대신 반투명 깜빡임 (12/9)
+            if (WhiteOnHit && ScreenJuice.Enabled && !ScreenJuice.ReduceFlashing && FxGlow.FlashMaterial != null)
             {
                 whiteUntil = Time.unscaledTime + WhiteTime;
                 return;
