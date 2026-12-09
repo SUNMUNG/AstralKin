@@ -14,7 +14,7 @@ namespace AstralKin.Enemies
     /// - 12/9: 보스 공통 AI(BossBase)로 옮겼다. 예고 동작 → 공격 → 빈틈, 페이즈 전환, 멀티 노릴 사람 고르기는 BossBase.
     /// - 넉백 없음 (12/2 규칙): 장판·탄의 밀어내기는 모두 0.
     /// 멀티: 패턴·구역은 방장이 정해서 보내고, 맞았는지는 각자 화면에서 정한다 (EnemyHazard, EnemyProjectile).
-    /// 그림: 보스 시안 128px을 그대로 쓴 임시 그림 (boss_eclipse_golem_TEMP.png). 최종 그림과 동작은 따로 만든다.
+    /// 그림: 보스 시안 128px 그대로 확정 (boss_eclipse_golem.png, 2026-12-09 SH). 동작(애니메이션)은 따로 만든다.
     /// </summary>
     public class EclipseGolemBoss : BossBase
     {
