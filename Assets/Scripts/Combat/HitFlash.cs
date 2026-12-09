@@ -87,7 +87,8 @@ namespace AstralKin.Combat
             white.flipY = target.flipY;
             white.sortingLayerID = target.sortingLayerID;
             white.sortingOrder = target.sortingOrder + 1;
-            white.color = Color.white;
+            // 몸이 반투명(소환 중 페이드, 은신 등)이면 흰 실루엣도 그만큼만 (원래 색 기준, 깜빡임 알파 말고)
+            white.color = new Color(1f, 1f, 1f, baseColor.a);
             white.enabled = true;
         }
 

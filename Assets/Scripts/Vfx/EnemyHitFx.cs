@@ -29,8 +29,8 @@ namespace AstralKin.Vfx
         const float ClaimRadius = 0.35f, ClaimTime = 0.1f;
         const int MaxHits = 24, MaxDeaths = 12;
         // 타격 빛 (TEMP): 별빛 하늘색. sRGB 배수라 바탕 밝기(약 0.57)에 더해진다. 보스는 더 넓게.
-        static readonly Vector3 HitLightColor = new Vector3(0.42f, 0.62f, 0.8f);
-        const float HitLightRadius = 2.4f, BossHitLightRadius = 3.6f, HitLightTime = 0.22f;
+        static readonly Vector3 HitLightColor = new Vector3(0.5f, 0.72f, 0.9f);
+        const float HitLightRadius = 2.6f, BossHitLightRadius = 3.6f, HitLightTime = 0.25f;
         const int HitSparks = 9, BossHitSparks = 16;
 
         static EnemyHitFx instance;
