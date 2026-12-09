@@ -84,7 +84,7 @@ namespace AstralKin.Player
         {
             var go = new GameObject(name);
             go.transform.SetParent(body.transform, false);
-            var r = go.AddComponent<SpriteRenderer>();
+            var r = AstralKin.Vfx.FxGlow.Apply(go.AddComponent<SpriteRenderer>());
             r.enabled = false;
             return r;
         }

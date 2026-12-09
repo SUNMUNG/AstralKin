@@ -20,7 +20,7 @@ namespace AstralKin.Combat
             go.transform.rotation = Quaternion.Euler(0, 0, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg);
             go.transform.localScale = new Vector3(length, width, 1f);
             var v = go.AddComponent<LineVfx>();
-            v.sr = go.AddComponent<SpriteRenderer>();
+            v.sr = AstralKin.Vfx.FxGlow.Apply(go.AddComponent<SpriteRenderer>());
             v.sr.sprite = ProceduralSprites.Bar();
             v.sr.color = color;
             v.sr.sortingOrder = 5000;

@@ -22,7 +22,7 @@ namespace AstralKin.Combat
             go.transform.rotation = Quaternion.Euler(0, 0, angle);
             go.transform.localScale = Vector3.one * scale;
             var v = go.AddComponent<SlashVfx>();
-            v.sr = go.AddComponent<SpriteRenderer>();
+            v.sr = AstralKin.Vfx.FxGlow.Apply(go.AddComponent<SpriteRenderer>());
             v.sr.sortingOrder = 5000;
             v.frames = frames;
             v.fps = fps;

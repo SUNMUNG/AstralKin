@@ -15,6 +15,9 @@ namespace AstralKin.Vfx
     ///    URP 2D 전역 빛을 조금 밤색으로 물들이고(0.86 아래로는 안 내려감), 가까운 분위기 조명(MoodLight) 자리에 약한 Light2D를 둬서
     ///    등불 옆을 지나면 따뜻한 빛을 받게 한다. 바닥·소품(MoodLit)은 Light2D를 안 받으므로 두 번 밝아지지 않는다.
     /// 수치는 모두 TEMP. Strength를 0으로 두면 둘 다 꺼진다 (옵션 화면에는 아직 연결 안 함).
+    /// 3) 발광 부분만 블룸 (SH 12/9 "화면 생동감" 2번, ScreenJuice.Enabled일 때): 블룸 기준을 밝기 1 위로 올리고,
+    ///    맵의 발광 픽셀(_AKMoodGlow → MoodLit)과 이펙트의 밝은 심(_AKFxGlow → FxGlow)만 1보다 밝게 내게 한다.
+    ///    흰 머리처럼 원래 밝은 그림은 1을 넘지 않아 번지지 않는다. 꺼져 있으면 예전 값(밝기 0.65 기준)으로 돌아간다.
     /// </summary>
     [DefaultExecutionOrder(210)] // MoodLighting(200) 뒤
     public class PostFx : MonoBehaviour
@@ -27,6 +30,8 @@ namespace AstralKin.Vfx
             public float bloomIntensity, bloomThreshold, bloomScatter, vignette, contrast, saturation;
             public Color ambient;      // 캐릭터가 받는 전역 빛 색 (1 = 원래 밝기)
             public float lightShare;   // 분위기 조명 세기를 캐릭터 빛으로 옮기는 비율
+            public float moodGlow;     // 맵 발광 픽셀을 1보다 밝게 내는 양 (MoodLit _AKMoodGlow)
+            public float fxGlow;       // 이펙트 밝은 심을 1보다 밝게 내는 양 (FxGlow _AKFxGlow)
         }
 
         // TEMP 값 (미리보기 /mnt/project-files/hub-redraw/post/ 로 고름)
@@ -40,6 +45,20 @@ namespace AstralKin.Vfx
             bloomIntensity = 0.85f, bloomThreshold = 0.68f, bloomScatter = 0.62f, vignette = 0.12f, contrast = 3f, saturation = 4f,
             ambient = new Color(0.93f, 0.94f, 1f), lightShare = 0.7f,
         };
+
+        // 발광 부분만 블룸 (ScreenJuice 켜짐, TEMP): 기준 1.05(감마) ≈ 1.11(Linear). 캐릭터는 전역 빛 0.93 + 주변광 최대 0.6이라 흰 머리도 이 아래.
+        static readonly Preset HubJuice = new Preset
+        {
+            bloomIntensity = 2.4f, bloomThreshold = 1.05f, bloomScatter = 0.7f, vignette = 0.16f, contrast = 3f, saturation = 6f,
+            ambient = new Color(0.86f, 0.88f, 1f), lightShare = 0.7f, moodGlow = 0.9f, fxGlow = 1.0f,
+        };
+        static readonly Preset DungeonJuice = new Preset
+        {
+            bloomIntensity = 2.0f, bloomThreshold = 1.05f, bloomScatter = 0.68f, vignette = 0.12f, contrast = 3f, saturation = 4f,
+            ambient = new Color(0.93f, 0.94f, 1f), lightShare = 0.7f, moodGlow = 0.8f, fxGlow = 1.0f,
+        };
+        static readonly int MoodGlowId = Shader.PropertyToID("_AKMoodGlow");
+        static readonly int FxGlowId = Shader.PropertyToID("_AKFxGlow");
 
         const int MaxCharLights = 8;
         const float MinAmbient = 0.86f;
@@ -85,7 +104,10 @@ namespace AstralKin.Vfx
             var cam = UnityEngine.Camera.main;
             float s = Mathf.Clamp01(Strength);
             bool inHub = cam != null && HubVillage.Instance != null && HubVillage.Instance.Bounds.Contains((Vector2)cam.transform.position);
-            var p = inHub ? Hub : Dungeon;
+            bool juice = ScreenJuice.Enabled;
+            var p = juice ? (inHub ? HubJuice : DungeonJuice) : (inHub ? Hub : Dungeon);
+            Shader.SetGlobalFloat(MoodGlowId, p.moodGlow * s);
+            Shader.SetGlobalFloat(FxGlowId, p.fxGlow * s);
 
             if (cam != null)
             {
@@ -180,6 +202,8 @@ namespace AstralKin.Vfx
 
         void OnDestroy()
         {
+            Shader.SetGlobalFloat(MoodGlowId, 0f);
+            Shader.SetGlobalFloat(FxGlowId, 0f);
             if (global != null && !ownGlobal) { global.color = Color.white; global.intensity = 1f; }
         }
     }

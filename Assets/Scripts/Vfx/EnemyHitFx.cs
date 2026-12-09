@@ -8,6 +8,7 @@ namespace AstralKin.Vfx
     /// 몹이 맞을 때의 작은 별 스파크(H1)와 죽을 때의 성운 펑(D2). 모든 적, 모든 PC에 공통으로 나온다.
     /// 그림: Assets/Art/Effects/Enemy/Resources/EnemyFx/ (README 참고).
     /// 캐릭터 전용 명중 그림이 같은 자리에 나왔으면(Claim) 공통 스파크는 그 자리에서 쉰다.
+    /// 화면 생동감 3·4번(ScreenJuice): 맞을 때마다 바닥을 비추는 짧은 빛과 1픽셀 불꽃도 낸다. 이건 Claim과 상관없이 나온다.
     /// </summary>
     public class EnemyHitFx : MonoBehaviour
     {
@@ -27,6 +28,10 @@ namespace AstralKin.Vfx
         // 캐릭터 전용 명중 그림이 이만큼 가까이, 이만큼 최근에 나왔으면 공통 스파크를 건너뛴다.
         const float ClaimRadius = 0.35f, ClaimTime = 0.1f;
         const int MaxHits = 24, MaxDeaths = 12;
+        // 타격 빛 (TEMP): 별빛 하늘색. sRGB 배수라 바탕 밝기(약 0.57)에 더해진다. 보스는 더 넓게.
+        static readonly Vector3 HitLightColor = new Vector3(0.42f, 0.62f, 0.8f);
+        const float HitLightRadius = 2.4f, BossHitLightRadius = 3.6f, HitLightTime = 0.22f;
+        const int HitSparks = 9, BossHitSparks = 16;
 
         static EnemyHitFx instance;
         static readonly List<(Vector2 at, float time)> claims = new List<(Vector2, float)>();
@@ -123,8 +128,13 @@ namespace AstralKin.Vfx
                 var enemy = pending[i];
                 if (enemy == null || enemy.IsDead) continue;
                 Vector2 at = enemy.HitPoint;
-                if (Claimed(at)) continue;
                 var body = MainRenderer(enemy);
+                if (ScreenJuice.Enabled)
+                {
+                    AstralKin.Rooms.MoodLighting.Flash(at, HitLightColor, enemy.IsBoss ? BossHitLightRadius : HitLightRadius, HitLightTime);
+                    PixelParticles.Sparks(at, enemy.IsBoss ? BossHitSparks : HitSparks, body != null ? body.sortingLayerID : 0, body != null ? body.sortingOrder : 0, enemy.IsBoss ? 1.3f : 1f);
+                }
+                if (Claimed(at)) continue;
                 var fb = Take(hits, MaxHits, "EnemyFx hit");
                 if (fb == null) break;
                 // 매번 같은 자리에 겹치지 않게 1~2픽셀 흔든다.
