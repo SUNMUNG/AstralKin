@@ -230,6 +230,8 @@ namespace AstralKin.Inventory
         static readonly Color CoreLineColor = new Color(0.57f, 0.91f, 0.98f, 0.95f);
         static readonly Color PairLineColor = new Color(0.95f, 0.63f, 0.78f, 0.95f);
         UI.Text stashHint;
+        /// <summary>TEMP: 별자리 화살표 그림 (픽셀랩 16px, 위를 가리킨다. 태그 색을 곱한다). 없으면 코드 도형으로 그린다.</summary>
+        Sprite arrowSprite;
         UI.Text stashTitle, messageText, stoneText, quickStoneText;
         ButtonWidget dismantleButton, dropButton;
         SlotWidget ghost;
@@ -1371,6 +1373,7 @@ namespace AstralKin.Inventory
             ringDragArea = dragArea.rectTransform;
             dragArea.gameObject.AddComponent<RingDragSource>().View = this;
             // 별자리 잇기 (12/9 NK 시험): 칸과 칸 사이에 화살표 끝과 이어진 선을 그린다 (칸을 다 만든 뒤 칸 위로 올린다)
+            arrowSprite = Resources.Load<Sprite>("UI_Orbit_Arrow_TEMP");
             constellationLayer = NewRect("Constellations", parent);
             constellationLayer.anchorMin = constellationLayer.anchorMax = Vector2.zero;
             constellationLayer.pivot = Vector2.zero;
@@ -1383,9 +1386,19 @@ namespace AstralKin.Inventory
                 for (int s = 0; s < OrbitInventory.Spokes; s++)
                 {
                     arrowStubs[r][s] = Box(constellationLayer, $"Arrow_{r}_{s}", Center, new Vector2(2, 1), Color.white);
-                    arrowHeads[r][s] = Box(constellationLayer, $"ArrowHead_{r}_{s}", Center, new Vector2(4, 4), Color.white);
-                    arrowHeads[r][s].rectTransform.pivot = new Vector2(0.5f, 0.5f);
-                    arrowHeads[r][s].rectTransform.localRotation = Quaternion.Euler(0, 0, 45f);
+                    if (arrowSprite != null)
+                    {
+                        // 픽셀랩 화살표: 원래 크기(1픽셀 = 게임 1픽셀) 그대로 가리키는 쪽으로 돌린다
+                        arrowHeads[r][s] = Box(constellationLayer, $"ArrowHead_{r}_{s}", Center, arrowSprite.rect.size, Color.white);
+                        arrowHeads[r][s].sprite = arrowSprite;
+                        arrowHeads[r][s].rectTransform.pivot = new Vector2(0.5f, 0.5f);
+                    }
+                    else
+                    {
+                        arrowHeads[r][s] = Box(constellationLayer, $"ArrowHead_{r}_{s}", Center, new Vector2(4, 4), Color.white);
+                        arrowHeads[r][s].rectTransform.pivot = new Vector2(0.5f, 0.5f);
+                        arrowHeads[r][s].rectTransform.localRotation = Quaternion.Euler(0, 0, 45f);
+                    }
                 }
             }
             constellationLayer.gameObject.SetActive(false);
@@ -1553,12 +1566,23 @@ namespace AstralKin.Inventory
                         : nr >= OrbitInventory.Rings ? Center
                         : CellCenter(new Vector2Int(nr, ((s + ds) % OrbitInventory.Spokes + OrbitInventory.Spokes) % OrbitInventory.Spokes));
                     Vector2 dir = (to - from).normalized;
-                    Vector2 tip = from + dir * (SlotSize * 0.5f + 6f);
                     Color color = MenuKit.TagColors[Mathf.Clamp((int)item.tag, 0, MenuKit.TagColors.Length - 1)];
-                    SetLine(stub, from + dir * (SlotSize * 0.5f + 1f), tip, 2f, color);
-                    head.rectTransform.anchoredPosition = tip;
                     head.color = color;
                     head.enabled = true;
+                    if (arrowSprite != null)
+                    {
+                        // 칸 가장자리 바로 밖에 화살표 그림 하나 (가리키는 칸 쪽으로 돌린다)
+                        stub.enabled = false;
+                        var rt = head.rectTransform;
+                        rt.anchoredPosition = Round(from + dir * (SlotSize * 0.5f + 5f));
+                        rt.localRotation = Quaternion.Euler(0, 0, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg - 90f);
+                    }
+                    else
+                    {
+                        Vector2 tip = from + dir * (SlotSize * 0.5f + 6f);
+                        SetLine(stub, from + dir * (SlotSize * 0.5f + 1f), tip, 2f, color);
+                        head.rectTransform.anchoredPosition = tip;
+                    }
                 }
         }
 
