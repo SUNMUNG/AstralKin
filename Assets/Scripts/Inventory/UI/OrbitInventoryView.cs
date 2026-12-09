@@ -1370,7 +1370,7 @@ namespace AstralKin.Inventory
             dragArea.raycastTarget = true;
             ringDragArea = dragArea.rectTransform;
             dragArea.gameObject.AddComponent<RingDragSource>().View = this;
-            // 별자리 잇기 (12/9 NK 시험): 칸 밑에 화살표 끝과 이어진 선을 그린다. 칸이 덮어서 칸 사이만 보인다
+            // 별자리 잇기 (12/9 NK 시험): 칸과 칸 사이에 화살표 끝과 이어진 선을 그린다 (칸을 다 만든 뒤 칸 위로 올린다)
             constellationLayer = NewRect("Constellations", parent);
             constellationLayer.anchorMin = constellationLayer.anchorMax = Vector2.zero;
             constellationLayer.pivot = Vector2.zero;
@@ -1417,6 +1417,7 @@ namespace AstralKin.Inventory
                     orbitSlots[r][s] = w;
                 }
             }
+            if (constellationLayer != null) constellationLayer.SetAsLastSibling(); // 별자리 선은 칸 위 (칸 사이에만 긋는다)
             // 12/9 시안 B: 줄기 끝 = 일반 시너지 꼬리표 (아이콘 + 단계 숫자, 누르면·올리면 설명) + 작은 자물쇠 (줄기 잠금)
             for (int s = 0; s < OrbitInventory.Spokes; s++)
             {
@@ -1522,7 +1523,12 @@ namespace AstralKin.Inventory
             {
                 Color color = c.Pair ? PairLineColor : c.ReachesCore ? CoreLineColor : ChainLineColor;
                 for (int i = 0; i + 1 < c.Cells.Count; i++)
-                    SetLine(ChainLine(used++), CellCenter(c.Cells[i]), CellCenter(c.Cells[i + 1]), 3f, color);
+                {
+                    // 칸 그림을 가리지 않게 칸 가장자리 사이만 긋는다
+                    Vector2 a = CellCenter(c.Cells[i]), b = CellCenter(c.Cells[i + 1]);
+                    Vector2 d = (b - a).normalized * (SlotSize * 0.5f + 1f);
+                    SetLine(ChainLine(used++), a + d, b - d, 3f, color);
+                }
             }
             for (int i = used; i < chainLines.Count; i++) chainLines[i].enabled = false;
 
@@ -1533,7 +1539,9 @@ namespace AstralKin.Inventory
                     var stub = arrowStubs[r][s];
                     var head = arrowHeads[r][s];
                     var item = orbit.Get((OrbitRing)r, s);
-                    if (item == null || item.tag == ItemTag.None || !item.WorksFor(orbit.Character))
+                    // 이어진 화살표는 선이 대신 보여 준다
+                    bool linked = orbit.ArrowTarget(r, s, out var target) && orbit.ConstellationPercent((OrbitRing)r, s) > 0f && IsLinkedInLine(orbit, new Vector2Int(r, s), target);
+                    if (item == null || item.tag == ItemTag.None || !item.WorksFor(orbit.Character) || linked)
                     {
                         stub.enabled = head.enabled = false;
                         continue;
@@ -1547,11 +1555,20 @@ namespace AstralKin.Inventory
                     Vector2 dir = (to - from).normalized;
                     Vector2 tip = from + dir * (SlotSize * 0.5f + 6f);
                     Color color = MenuKit.TagColors[Mathf.Clamp((int)item.tag, 0, MenuKit.TagColors.Length - 1)];
-                    SetLine(stub, from, tip, 2f, color);
+                    SetLine(stub, from + dir * (SlotSize * 0.5f + 1f), tip, 2f, color);
                     head.rectTransform.anchoredPosition = tip;
                     head.color = color;
                     head.enabled = true;
                 }
+        }
+
+        /// <summary>a → b가 이어진 별자리 선의 한 마디인지.</summary>
+        static bool IsLinkedInLine(OrbitInventory orbit, Vector2Int a, Vector2Int b)
+        {
+            foreach (var c in orbit.Constellations)
+                for (int i = 0; i + 1 < c.Cells.Count; i++)
+                    if (c.Cells[i] == a && c.Cells[i + 1] == b) return true;
+            return false;
         }
 
         /// <summary>칸 가운데 위치 (돌아가는 중이면 그 위치). (Rings, 0)은 핵.</summary>
