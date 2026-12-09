@@ -107,7 +107,7 @@ namespace AstralKin.Player.StarChild
         readonly List<Sprite> hitSprites = new List<Sprite>();
 
         // TEMP(시험, 공격 가시성 1·2번, AttackReadability): 진짜 판정 크기의 휘두르기·찌르기 그림과 작은 베기 불꽃.
-        // 명중 시점 1장(0.04초) 전에 몸 가운데(판정 기준점)에 띄워, 띠의 머리가 판정 순간 부채꼴 가운데를 지나게 한다.
+        // 명중 시점 2장(0.08초) 전에 몸 가운데(판정 기준점)에 띄운다 (1장 전이면 PC 캡처에서 검 그림보다 1~2장 늦게 지나갔다).
         const float BodyHeight = 0.6f;          // PlayerCombat.bodyHeight와 같은 값
         const int AttackFxOrder = -30985;       // 바닥 이펙트(-30990) 위, 캐릭터·적(y 정렬) 아래: 띠가 적의 흰 번쩍임을 가리지 않는다
         // 1타가 화면에서 시계 방향으로 도는가 (S, SE, E, NE, N; StarSwordData의 arc1 각도 a0 → a1). 좌우 뒤집힌 그림이면 반대, 2타는 1타의 반대.
@@ -390,7 +390,7 @@ namespace AstralKin.Player.StarChild
                     attackFxStep = step;
                     attackFxAim = facing.sqrMagnitude > 0.0001f ? facing.normalized : Vector2.down;
                     attackFxCw = curCw;
-                    attackFxAt = Time.time + Mathf.Max(0f, HitTick(step, Data.Atk[dirIdx]) * tlTick + 0.02f - 1f / AttackReadability.Fps);
+                    attackFxAt = Time.time + Mathf.Max(0f, HitTick(step, Data.Atk[dirIdx]) * tlTick + 0.02f - 2f / AttackReadability.Fps);
                 }
                 // TEMP(시험, 미정이라 임시값): 조작감 옵션이 켜져 있으면 3타는 터지는 장(9장째, 0.36초)까지만 붙잡고, 마무리 4장은 다음 공격으로 끊을 수 있다.
                 if (step == 3 && !motor.IsRemote) combat.ShortenAttackLock_TEMP(duration / 0.9f - Hit3LockTicks * tlTick);
