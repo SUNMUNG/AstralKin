@@ -36,7 +36,7 @@ namespace AstralKin.Enemies
             { "spider_web", new Def(120, 116, 16, 8, true, 60, 58, 0.0f, 48) },
             { "whale_drop", new Def(96, 156, 24, 20, false, 48, 120, 0.36f, 29) },
             { "mirage_mirror", new Def(96, 104, 24, 20, false, 48, 52, 0.0f, 0) },
-            { "ray_bolt", new Def(128, 220, 22, 20, false, 64, 172, 0.4f, 42) },
+            { "ray_bolt", new Def(128, 220, 22, 20, false, 64, 172, 0.5f, 42) }, // 번개 줄기가 땅에 닿는 장(10장째)에 맞춤 (PC 확인: 0.4초면 1~2장 늦게 닿음)
             { "obs_star", new Def(96, 160, 24, 20, false, 48, 134, 0.5f, 22) },
             { "warden_ring", new Def(160, 224, 24, 20, false, 80, 150, 0.48f, 58) },
             { "devourer_inhale", new Def(132, 104, 16, 12, true, 18, 52, 0.0f, 0) },
