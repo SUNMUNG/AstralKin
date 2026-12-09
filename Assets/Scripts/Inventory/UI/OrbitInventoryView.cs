@@ -589,7 +589,11 @@ namespace AstralKin.Inventory
 
         /// <summary>툴팁 칩: 시너지(패시브) 또는 종류 이름.</summary>
         static string TipChipLabel(ItemData item) =>
-            item.kind != ItemKind.Passive ? item.KindName : item.classOnly ? "와일드" : TagNames[(int)item.tag] + " 시너지";
+            item.kind != ItemKind.Passive ? item.KindName : SynergyName(item);
+
+        /// <summary>궤도 아이템이 어느 시너지로 세는지. 12/9 NK: 특수 시너지가 없는 일반 아이템(태그 없음)은 "- 시너지" 대신 "특수 시너지 없음"으로 적는다.</summary>
+        static string SynergyName(ItemData item) =>
+            item.classOnly ? "와일드" : item.tag == ItemTag.None ? "특수 시너지 없음" : TagNames[(int)item.tag] + " 시너지";
 
         static Color TipChipColor(ItemData item) =>
             item.kind != ItemKind.Passive ? MenuKit.LabelText : item.classOnly ? MenuKit.Gold : MenuKit.TagColor(item);
@@ -1336,7 +1340,7 @@ namespace AstralKin.Inventory
                 case ItemKind.EvolutionStone:
                     return head + "]\n" + item.SummaryText;
             }
-            string text = head + $" · {(item.classOnly ? "와일드" : TagNames[(int)item.tag] + " 시너지")} · 줄기 수치 +{item.value:0.#}]";
+            string text = head + $" · {SynergyName(item)} · 줄기 수치 +{item.value:0.#}]";
             if (item.classOnly)
             {
                 var character = item.requiredCharacter;
