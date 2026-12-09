@@ -399,6 +399,7 @@ namespace AstralKin.Player
         {
             if (resetForm && form != null) form.ResetToBase();
             health.ResetFull();
+            if (resetForm && combat != null) combat.ResetRun(); // R 게이지·대기시간 (12/9 NK)
             if (resetForm) RunReset?.Invoke();
         }
 
