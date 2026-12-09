@@ -51,6 +51,7 @@ namespace AstralKin.Enemies
         bool invulnerable;
         float visualScale = 1f, visualAlpha = 1f;
         Vector3 baseVisualScale = Vector3.one;
+        BossBodyAnim bodyAnim;
 
         bool deathHandled;
         readonly List<(float time, Action action)> scheduled = new List<(float, Action)>();
@@ -74,6 +75,7 @@ namespace AstralKin.Enemies
             base.Awake();
             body.bodyType = RigidbodyType2D.Kinematic; // 밀리지 않는다. 움직이는 보스도 속도로만 움직인다.
             if (visual != null) baseVisualScale = visual.transform.localScale;
+            bodyAnim = BossBodyAnim.TryCreate(visual); // 대기·시전 그림이 있으면 상태에 맞춰 바꾼다 (12/9)
             PlaceInside(); // 보스 방 자리가 그림보다 위에 있으면 머리가 윗벽에 가리므로 처음부터 안쪽에 둔다
             battleStartAt = Time.time + 1.8f;
             idleSince = Time.time;
@@ -497,6 +499,11 @@ namespace AstralKin.Enemies
                 c.a = alpha;
                 SetTint(c);
                 visual.transform.localScale = baseVisualScale * scale;
+                if (bodyAnim != null)
+                {
+                    var st = State;
+                    bodyAnim.Tick(st == BossState.Windup || st == BossState.Active || st == BossState.PhaseChange, Time.deltaTime);
+                }
             }
         }
 
