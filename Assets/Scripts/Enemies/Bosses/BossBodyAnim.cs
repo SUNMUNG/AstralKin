@@ -17,28 +17,44 @@ namespace AstralKin.Enemies
     /// </summary>
     public sealed class BossBodyAnim
     {
-        /// <summary>시전 띠의 장 구간: hold = 최고 자세가 시작되는 장, release = 내리기 시작하는 장, end = 이 장부터는 원래 자세와 같아 건너뜀.</summary>
-        struct Clip { public int hold, release, end; public Clip(int h, int r, int e) { hold = h; release = r; end = e; } }
+        /// <summary>
+        /// 시전 띠의 장 구간: hold = 최고 자세가 시작되는 장, release = 내리기 시작하는 장, end = 이 장부터는 원래 자세와 같아 건너뜀.
+        /// back = 내리기 때 보여 줄 장 목록 (없으면 release ~ end-1). 내리기 장이 1장뿐이라 원래 자세로 한 번에 튀던 보스는
+        /// 들기 장을 거꾸로 돌려 천천히 내린다 (12/9 감독 검사).
+        /// </summary>
+        struct Clip
+        {
+            public int hold, release, end; public int[] back;
+            public Clip(int h, int r, int e, params int[] b) { hold = h; release = r; end = e; back = b != null && b.Length > 0 ? b : null; }
+        }
 
         // 그림에서 잰 값 (TEMP). 키 = 몸 그림 이름.
         static readonly Dictionary<string, Clip> Clips = new Dictionary<string, Clip>
         {
             { "boss_star_tree", new Clip(6, 13, 16) },
-            { "boss_flower_queen", new Clip(5, 6, 12) },
+            { "boss_flower_queen", new Clip(6, 9, 12) },       // 12/9: 버티기를 흰 호가 있던 5번 한 장 → 6~8번
             { "boss_firefly_lord", new Clip(4, 8, 16) },
             { "boss_eclipse_golem", new Clip(4, 9, 16) },
-            { "boss_moon_rabbit", new Clip(2, 12, 13) },
-            { "boss_crystal_spider", new Clip(4, 13, 14) },
-            { "boss_nebula_whale", new Clip(3, 7, 8) },
+            { "boss_moon_rabbit", new Clip(2, 12, 13, 12, 1) }, // 12/9: 12번(창 세움) → 1번 → 대기
+            { "boss_crystal_spider", new Clip(4, 13, 14, 3, 2, 1) },
+            { "boss_nebula_whale", new Clip(3, 7, 8, 2, 1) },   // 12/9: 꼬리 모양이 다른 7번은 건너뜀
             { "boss_mirage_queen", new Clip(7, 13, 16) },
-            { "boss_storm_ray", new Clip(5, 13, 15) },
-            { "boss_observatory", new Clip(2, 4, 16) },
-            { "boss_ring_warden", new Clip(4, 15, 16) },
-            { "boss_devourer", new Clip(4, 15, 16) },
+            { "boss_storm_ray", new Clip(5, 13, 15, 4, 3, 2, 1) },
+            { "boss_observatory", new Clip(4, 13, 16) },       // 12/9: 완전히 조준한 4~12번을 공격 중에 (전에는 공격 뒤에 나옴)
+            { "boss_ring_warden", new Clip(4, 15, 16, 3, 2, 1) },
+            { "boss_devourer", new Clip(4, 15, 16, 3, 2, 1) },
             { "boss_dying_giant", new Clip(5, 15, 16) },
             { "boss_ember_knight", new Clip(4, 13, 16) },
             { "boss_star_beast", new Clip(3, 15, 16) },
             { "boss_star_swallower", new Clip(7, 13, 16) },
+        };
+
+        /// <summary>
+        /// 대기 반복에서 0번(원본 몸 그림)을 빼는 보스. 1~7번은 서로 매끄러운데 0번만 디테일이 달라 한 바퀴마다 깜빡였다 (12/9 감독 검사).
+        /// </summary>
+        static readonly HashSet<string> IdleSkipFirst = new HashSet<string>
+        {
+            "boss_moon_rabbit", "boss_nebula_whale", "boss_devourer", "boss_star_swallower", "boss_mirage_queen",
         };
 
         const float IdleFps = 8f;   // 시험 페이지와 같은 빠르기 (TEMP)
@@ -48,18 +64,26 @@ namespace AstralKin.Enemies
         readonly Sprite still;
         readonly Sprite[] idle, cast;
         readonly Clip clip;
+        readonly int[] back;      // 내리기 때 보여 줄 장 (cast 번호)
+        readonly int idleFrom;    // 대기 반복 시작 장 (0 또는 1)
 
         enum Phase { Idle, Rise, Hold, Release }
         Phase phase = Phase.Idle;
         float t;
 
-        BossBodyAnim(SpriteRenderer target, Sprite[] idle, Sprite[] cast, Clip clip)
+        BossBodyAnim(SpriteRenderer target, Sprite[] idle, Sprite[] cast, Clip clip, bool idleSkipFirst)
         {
             this.target = target;
             still = target.sprite;
             this.idle = idle;
             this.cast = cast;
             this.clip = clip;
+            idleFrom = idleSkipFirst && idle != null && idle.Length > 2 ? 1 : 0;
+            if (cast == null) { back = new int[0]; return; }
+            var list = new List<int>();
+            if (clip.back != null) { foreach (int f in clip.back) if (f >= 0 && f < cast.Length) list.Add(f); }
+            else for (int f = clip.release; f < clip.end; f++) list.Add(f);
+            back = list.ToArray();
         }
 
         /// <summary>몸 그림 이름에 맞는 애니메이션 그림이 있으면 만든다. 없으면 null (멈춘 그림 그대로).</summary>
@@ -80,7 +104,7 @@ namespace AstralKin.Enemies
                 c.hold = Mathf.Clamp(c.hold, 0, c.release - 1);
             }
             else c = default;
-            return new BossBodyAnim(visual, idle, cast, c);
+            return new BossBodyAnim(visual, idle, cast, c, IdleSkipFirst.Contains(name));
         }
 
         static Sprite[] Slice(Texture2D tex, Sprite body)
@@ -110,7 +134,12 @@ namespace AstralKin.Enemies
             {
                 case Phase.Idle:
                     if (casting && hasCast) { phase = Phase.Rise; t = 0f; goto case Phase.Rise; }
-                    Show(idle != null && idle.Length > 0 ? idle[(int)(t * IdleFps) % idle.Length] : still);
+                    if (idle != null && idle.Length > 0)
+                    {
+                        int n = idle.Length - idleFrom;
+                        Show(idle[idleFrom + (int)(t * IdleFps) % n]);
+                    }
+                    else Show(still);
                     break;
                 case Phase.Rise:
                 {
@@ -137,9 +166,9 @@ namespace AstralKin.Enemies
                 case Phase.Release:
                 {
                     if (casting) { phase = Phase.Hold; t = 0f; goto case Phase.Hold; } // 내리다가 다음 공격이 이어지면 (2페이즈 연속기) 최고 자세로 돌아간다
-                    int f = clip.release + (int)(t * CastFps);
-                    if (f >= clip.end) { phase = Phase.Idle; t = 0f; goto case Phase.Idle; }
-                    Show(cast[f]);
+                    int k = (int)(t * CastFps);
+                    if (k >= back.Length) { phase = Phase.Idle; t = 0f; goto case Phase.Idle; }
+                    Show(cast[back[k]]);
                     break;
                 }
             }
