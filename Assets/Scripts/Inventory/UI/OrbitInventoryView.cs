@@ -1023,7 +1023,7 @@ namespace AstralKin.Inventory
             bool cellLocked = picked != null && inventory.Orbit.IsCellLocked(selectedRing, selectedSpoke);
             string head = picked == null ? "뺄 칸을 누른다"
                 : cellLocked ? $"{picked.displayName}\n<color=#{ColorUtility.ToHtmlStringRGB(LockColor)}>잠긴 줄기라 못 뺀다</color>"
-                : $"<color=#{HighlightHex}>{picked.displayName}</color>";
+                : $"<color=#{ColorUtility.ToHtmlStringRGB(Highlight)}>{picked.displayName}</color>";
             string info = pickInfo != null ? pickInfo() : "";
             pickInfoText.text = string.IsNullOrEmpty(info) ? head : head + "\n" + info;
             SetButton(pickButton, picked != null && !cellLocked, pickButtonText);
