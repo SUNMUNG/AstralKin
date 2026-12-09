@@ -1259,6 +1259,25 @@ namespace AstralKin.Player
         /// <summary>스타더스트를 가득 채운다 (아이템 효과, 새 판).</summary>
         public void FillStardust() => stardust = StardustMax;
 
+        /// <summary>
+        /// 판이 시작하거나 끝날 때 (마을로 돌아옴): 스킬 상태를 처음으로 돌린다. 스타더스트 가득, R 게이지 0, R 검기 강화 끝,
+        /// Q·E 재사용 대기시간 없음, 모으던 강공격 취소. 12/9 NK "던전을 다 돌고 마을로 오면 초기화가 제대로 안 된다":
+        /// 예전에는 R 게이지와 대기시간이 마을과 다음 판까지 그대로 남았다.
+        /// </summary>
+        public void ResetRun()
+        {
+            stardust = StardustMax;
+            UltGauge = 0f;
+            ultBuffUntil = 0f;
+            ultPower = SkillPower.None;
+            qReadyAt = 0f;
+            eUsed = 0;
+            eRechargeLeft = 0f;
+            charging = false;
+            heavyWant = false;
+            qWantUntil = eWantUntil = ultWantUntil = attackWantUntil = heavyWantUntil = 0f;
+        }
+
         /// <summary>R 게이지를 최대치의 percent%만큼 채운다 (소모품). 이미 가득 차 있으면 false.</summary>
         public bool AddUltGaugePercent(float percent)
         {
