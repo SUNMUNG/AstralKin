@@ -213,7 +213,7 @@ namespace AstralKin.GameUI
 
         void BuildScreen(Transform p)
         {
-            ChoiceRow(p, 0, "화면 모드", "전체 화면 = 테두리 없는 창(창 전환이 빠름). 독점 = 윈도우에서 입력이 조금 빠를 수 있음.",
+            ChoiceRow(p, 0, "화면 모드", "전체 화면 = 창 전환이 빠름. 독점 = 입력이 조금 빠를 수 있음.",
                 ModeNames, () => (int)GameSettings.Mode, i => { GameSettings.SetDisplayMode((GameSettings.DisplayMode)i); RefreshScreen(); });
 
             var sizes = GameSettings.WindowSizes();
@@ -229,7 +229,7 @@ namespace AstralKin.GameUI
             monitor = ChoiceRow(p, 2, "모니터", "게임 창을 띄울 모니터.",
                 displayNames, () => shownDisplay, i => { shownDisplay = i; SettingsRuntime.MoveToDisplay(i, RefreshScreen); });
 
-            ToggleRow(p, 3, "수직 동기화", "모니터 주사율에 맞춰 화면 찢어짐을 막는다. 끄면 최대 프레임을 고를 수 있다.",
+            ToggleRow(p, 3, "수직 동기화", "화면 찢어짐을 막는다. 끄면 최대 프레임을 고를 수 있다.",
                 GameSettings.VSync, on => { GameSettings.SetVSync(on); RefreshScreen(); });
 
             var capNames = new string[GameSettings.FrameCaps.Length];
@@ -270,11 +270,11 @@ namespace AstralKin.GameUI
 
         void BuildEffects(Transform p)
         {
-            SliderRow(p, 0, "후처리 효과", "빛 번짐·가장자리 어둡게·색감·캐릭터 주변광 전체 세기. 0%면 예전 밋밋한 화면.", GameSettings.PostFxStrength, GameSettings.SetPostFx);
+            SliderRow(p, 0, "후처리 효과", "빛 번짐·비네트·색감·캐릭터 주변광 전체 세기. 0% = 끔.", GameSettings.PostFxStrength, GameSettings.SetPostFx);
             SliderRow(p, 1, "빛 번짐 (블룸)", "등불·이펙트의 빛나는 부분이 번지는 정도.", GameSettings.Bloom, GameSettings.SetBloom);
             ToggleRow(p, 2, "화면 가장자리 어둡게", "화면 네 귀퉁이를 살짝 어둡게 한다 (비네트).", GameSettings.Vignette, GameSettings.SetVignette);
             ToggleRow(p, 3, "타격 빛", "적을 때린 자리 바닥이 잠깐 밝아진다.", GameSettings.HitLight, GameSettings.SetHitLight);
-            ChoiceRow(p, 4, "픽셀 입자", "타격 불꽃과 달릴 때 발먼지. 줄이면 느린 컴퓨터에서 부드러워진다.",
+            ChoiceRow(p, 4, "픽셀 입자", "타격 불꽃과 발먼지. 줄이면 느린 PC에서 부드럽다.",
                 AmountNames, () => (int)GameSettings.Particles, i => GameSettings.SetParticles((GameSettings.ParticleLevel)i));
             ChoiceRow(p, 5, "다른 사람 이펙트", "같이 하는 사람의 공격·스킬 이펙트만 옅게 하거나 끈다.",
                 AmountNames, () => (int)Combat.OtherPlayerFx.Current, i => GameSettings.SetOtherPlayerFx((Combat.OtherPlayerFx.Level)i));
@@ -300,10 +300,10 @@ namespace AstralKin.GameUI
 
         void BuildGame(Transform p)
         {
-            SliderRow(p, 0, "화면 흔들림", "강공격·맞음·유성·보스 처치 때 화면이 흔들리는 세기. 0%면 끔.", Combat.CameraShake.Strength, GameSettings.SetScreenShake);
+            SliderRow(p, 0, "화면 흔들림", "강공격·맞음·유성·보스 처치 때 흔들림 세기. 0% = 끔.", Combat.CameraShake.Strength, GameSettings.SetScreenShake);
             ToggleRow(p, 1, "히트스톱", "세게 때릴 때 아주 잠깐 멈추는 연출.", Combat.HitStop.Enabled, GameSettings.SetHitStop);
             ToggleRow(p, 2, "피격 점멸", "맞은 캐릭터·적이 깜빡이거나 하얗게 번쩍인다.", Combat.HitFlash.Enabled, GameSettings.SetHitFlash);
-            ChoiceRow(p, 3, "피해 숫자", "'내 것만' = 내가 때리고 내가 맞은 숫자만. 동료 숫자는 '전부'일 때 옅게.",
+            ChoiceRow(p, 3, "피해 숫자", "'내 것만' = 내가 주고받은 피해만. '전부'면 동료 것도 옅게.",
                 DamageNumbersNames, () => (int)Combat.DamageNumbers.Current, i => GameSettings.SetDamageNumbers((Combat.DamageNumbers.Mode)i));
             // 12/8 SH ⑪: 언어. 바꾸면 다음에 여는 화면부터 바뀐다 (타이틀은 바로 다시 그린다)
             ChoiceRow(p, 4, "언어", "화면 글 언어. 이 창은 다시 열면 바뀐다.",
@@ -335,7 +335,7 @@ namespace AstralKin.GameUI
                 v => Percent(Mathf.Lerp(GameSettings.MinHudOpacity, 1f, v)));
             ToggleRow(p, 3, "캐릭터 윤곽 빛 (림라이트)", "캐릭터 테두리에 밝은 선을 그린다 (어두운 맵에서는 늘 켜진다).", PlayerVisibility.RimLightOption, GameSettings.SetRimLight);
             ToggleRow(p, 4, "가려질 때 실루엣", "벽·소품 뒤에 가려진 캐릭터를 실루엣으로 보여 준다.", PlayerVisibility.SilhouetteEnabled, GameSettings.SetSilhouette);
-            ToggleRow(p, 5, "발밑 고리", "캐릭터 발밑에 자기 색 고리를 그린다 (여럿이 할 때 내 캐릭터 찾기).", PlayerVisibility.FootRingEnabled, GameSettings.SetFootRing);
+            ToggleRow(p, 5, "발밑 고리", "발밑에 자기 색 고리를 그린다 (여럿이 할 때 내 캐릭터 찾기).", PlayerVisibility.FootRingEnabled, GameSettings.SetFootRing);
         }
 
         // ---- 조작 키 (12/9 NK: 바꿀 수 있게) ----
