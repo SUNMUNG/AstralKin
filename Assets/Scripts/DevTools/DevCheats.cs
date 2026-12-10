@@ -130,6 +130,12 @@ namespace AstralKin.DevTools
             if (GUILayout.Button("신화 1개")) GiveWhere(1, it => it.IsOrbitItem && it.grade == ItemGrade.Mythic);
             if (GUILayout.Button("일반 3개")) GiveWhere(3, it => it.IsOrbitItem && it.grade == ItemGrade.Common);
             GUILayout.EndHorizontal();
+            // 12/10 NK 시험: 아이템 등장 연출 (등급별로 하나씩 받아 보기, 끄고 켜기). 켜고 끄기는 이 PC에 저장된다
+            GUILayout.BeginHorizontal();
+            if (GUILayout.Button(AstralKin.Combat.ItemReveal.Enabled ? "등장 연출 끄기" : "등장 연출 켜기")) AstralKin.Combat.ItemReveal.Enabled = !AstralKin.Combat.ItemReveal.Enabled;
+            if (GUILayout.Button("희귀 1개")) GiveWhere(1, it => it.IsOrbitItem && it.grade == ItemGrade.Rare);
+            if (GUILayout.Button("전설 1개")) GiveWhere(1, it => it.IsOrbitItem && it.grade == ItemGrade.Legendary);
+            GUILayout.EndHorizontal();
             // 12/9 NK 시험: 궤도 방식 고르기 (이전 궤도 = 입구 칸 / 별자리 잇기 = 화살표로 이어진 선만큼 수치 상승). 이 PC에 저장된다
             GUILayout.BeginHorizontal();
             GUILayout.Label("궤도 방식: " + OrbitMode.Label(OrbitMode.Current), label);

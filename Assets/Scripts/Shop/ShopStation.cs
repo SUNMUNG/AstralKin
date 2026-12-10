@@ -111,6 +111,7 @@ namespace AstralKin.Shop
             var inventory = PlayerInventory.Local;
             var item = stock[index];
             if (inventory == null || !RunCurrency.TrySpend(config.PriceOf(item))) return false;
+            AstralKin.Combat.ItemReveal.SetSource(transform.position); // 12/10: 산 아이템이 상인 자리에서 나타난다
             inventory.Acquire(item);
             stock[index] = null; // 팔린 자리
             Debug.Log($"[Shop] 샀음: {item.displayName} ({config.PriceOf(item)})");
@@ -132,6 +133,7 @@ namespace AstralKin.Shop
                 return null;
             }
             GachaState.CountPull();
+            AstralKin.Combat.ItemReveal.SetSource(transform.position);
             inventory.Acquire(item);
             Debug.Log($"[Shop] 뽑기 {GachaState.Pulls}번째 ({cost}): {item.displayName} ({item.grade}), 다음 값 {GachaCost}");
             Changed?.Invoke();
