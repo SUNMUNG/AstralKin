@@ -56,7 +56,8 @@ namespace AstralKin.Enemies
             angle += spin * config.orbitSpeed * Time.fixedDeltaTime;
             Vector2 goal = (Vector2)Target.position + new Vector2(Mathf.Cos(angle * Mathf.Deg2Rad), Mathf.Sin(angle * Mathf.Deg2Rad)) * config.orbitRadius;
             Vector2 to = goal - (Vector2)transform.position;
-            body.linearVelocity = to.magnitude > 0.1f ? to.normalized * (config.moveSpeed * AstralKin.Shared.RunModifiers.EnemyMoveSpeedMultiplier) : Vector2.zero;
+            // 맴도는 점이 장애물 속·너머면 돌아서 간다 (벽에 비비지 않게)
+            body.linearVelocity = to.magnitude > 0.1f ? PathDirectionTo(goal) * (config.moveSpeed * AstralKin.Shared.RunModifiers.EnemyMoveSpeedMultiplier) : Vector2.zero;
         }
 
         protected override void OnInterrupted()
