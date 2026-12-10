@@ -20,6 +20,7 @@ namespace AstralKin.DevTools
     /// - 영구 진행: 별빛 +500, 맵 모두 열기(저장 안 됨), 승천 +1 열기, 아이템 묶음 모두 열기, 세이브 지우기 (각자)
     /// - 진화: 진화의 방 없이 다음 형태로 바로 진화, 히든 모두 해금, 진화의 돌 +1, 1단으로 되돌리기 (각자)
     /// TEMP: 테스트 기획 구현을 확인하는 도구다. 출시 빌드에는 들어가지 않는다 (Debug.isDebugBuild).
+    /// 12/10 NK: ESC 메뉴의 디버그 모드(DevMode)가 꺼져 있으면 F1이 열리지 않는다. 끄면 창을 닫고 무적·외형 미리보기를 되돌린다.
     /// </summary>
     public class DevCheats : MonoBehaviour
     {
@@ -42,10 +43,31 @@ namespace AstralKin.DevTools
             instance = go.AddComponent<DevCheats>();
         }
 
+        void OnEnable() => DevMode.Changed += OnDevModeChanged;
+        void OnDisable() => DevMode.Changed -= OnDevModeChanged;
+
+        /// <summary>디버그 모드를 끄면 창을 닫고 켜 둔 치트를 되돌린다.</summary>
+        void OnDevModeChanged(bool on)
+        {
+            if (on) return;
+            open = false;
+            god = false;
+            var meNet = PlayerNetwork.LocalPlayer;
+            var meAnim = meNet != null ? meNet.GetComponentInChildren<DirectionalSpriteAnimator>() : null;
+            var nebula = AstralKin.Player.NebulaChild.NebulaChildArt.T1;
+            if (meAnim != null && nebula != null && meAnim.AnimSet == nebula)
+            {
+                var form = meNet.Form;
+                meAnim.AnimSet = previewBackup != null ? previewBackup : form != null && form.Current != null ? form.Current.animSet : null;
+            }
+            previewBackup = null;
+        }
+
         static bool IsServer => NetworkManager.Singleton != null && NetworkManager.Singleton.IsServer;
 
         void Update()
         {
+            if (!DevMode.On) { open = false; god = false; return; }
             var kb = Keyboard.current;
             if (kb != null && kb.f1Key.wasPressedThisFrame) open = !open;
             if (god && PlayerMotor.Local != null) PlayerMotor.Local.AddInvulnerable(0.5f);
@@ -53,7 +75,7 @@ namespace AstralKin.DevTools
 
         void OnGUI()
         {
-            if (!open) return;
+            if (!open || !DevMode.On) return;
             label ??= new GUIStyle(GUI.skin.label) { fontSize = 13, normal = { textColor = Color.white } };
             var run = RunDirector.Instance;
             const float w = 330f;
