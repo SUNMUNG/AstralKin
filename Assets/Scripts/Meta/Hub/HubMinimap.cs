@@ -31,7 +31,7 @@ namespace AstralKin.Meta
         /// <summary>작은 지도에서 한 칸의 픽셀 수. TEMP (12/10: 2 → 3)</summary>
         const int MiniPx = 3;
         /// <summary>줄여 그릴 때 지도 1픽셀을 몇×몇 점으로 고르게 뽑아 섞을지 (큰 지도 / 작은 지도).</summary>
-        const int BigSamples = 4, MiniSamples = 8;
+        const int BigSamples = 3, MiniSamples = 8;
         /// <summary>작은 지도 점 크기 (테두리 빼고).</summary>
         const int MiniDot = 4;
 
@@ -328,6 +328,10 @@ namespace AstralKin.Meta
 
             // 큰 지도 (M을 누르고 있을 때): 화면 전체(640×360 바깥 여백까지)를 마을 그림으로 채운다. 그림은 BakeBig이 넣는다.
             bigPanel = kit.Stretch(go.transform, "HubBigMap");
+            // 화면을 다 덮으니 HUD(100)보다 위에 그린다 (M을 누르고 있는 동안만 보이고, 창이 열려 있으면 안 뜬다)
+            var bigCanvasComp = bigPanel.gameObject.AddComponent<Canvas>();
+            bigCanvasComp.overrideSorting = true;
+            bigCanvasComp.sortingOrder = 110;
             var back = bigPanel.gameObject.AddComponent<Image>();
             back.color = Back;
             back.raycastTarget = false;
@@ -376,18 +380,58 @@ namespace AstralKin.Meta
         /// <summary>큰 지도 그림이 (다시) 그려진 뒤 장소 점·이름 자리를 다시 잡는다.</summary>
         void LayoutBig()
         {
-            foreach (var m in spots) PlaceBigSpot(m);
+            foreach (var m in spots)
+                if (m.Spot != null) m.Big.anchoredPosition = Snap(ToBig(m.Spot.transform.position), 6);
+            for (int i = 0; i < spots.Count; i++) PlaceLabel(i);
         }
 
         void PlaceBigSpot(SpotMark m)
         {
             if (m.Spot == null) return;
+            m.Big.anchoredPosition = Snap(ToBig(m.Spot.transform.position), 6);
+            PlaceLabel(spots.IndexOf(m));
+        }
+
+        /// <summary>
+        /// 장소 이름 자리: 점 아래 → 위 → 오른쪽 → 왼쪽 → 더 아래 순서로, 다른 장소 점이나 앞서 놓은 이름과 겹치지 않는 첫 자리에 둔다
+        /// (출발 포털 바로 옆 승천 오브젝트처럼 장소가 붙어 있을 때 글자가 겹치지 않게).
+        /// </summary>
+        void PlaceLabel(int index)
+        {
+            if (index < 0) return;
+            var m = spots[index];
+            if (m.Spot == null) return;
             Vector2 at = ToBig(m.Spot.transform.position);
-            m.Big.anchoredPosition = Snap(at, 6);
             float lw = MenuKit.TextWidth(m.Label);
-            float lx = Mathf.Clamp(Mathf.Round(at.x - lw / 2f), 2f, Mathf.Max(2f, bigCanvas.x - lw - 2f));
+            float cx = Mathf.Round(at.x - lw / 2f), cy = Mathf.Round(at.y);
+            var tries = new[]
+            {
+                new Vector2(cx, cy - 16), new Vector2(cx, cy + 5),
+                new Vector2(Mathf.Round(at.x + 6), cy - 6), new Vector2(Mathf.Round(at.x - 6 - lw), cy - 6),
+                new Vector2(cx, cy - 28),
+            };
+            Vector2 pick = tries[0];
+            foreach (var t in tries)
+            {
+                var r = new Rect(ClampLabelX(t.x, lw), t.y, lw, 12);
+                if (!Blocked(r, index)) { pick = t; break; }
+            }
             m.Label.rectTransform.sizeDelta = new Vector2(lw, 12);
-            m.Label.rectTransform.anchoredPosition = new Vector2(lx, Mathf.Round(at.y) - 16);
+            m.Label.rectTransform.anchoredPosition = new Vector2(ClampLabelX(pick.x, lw), pick.y);
+        }
+
+        float ClampLabelX(float x, float w) => Mathf.Clamp(x, 2f, Mathf.Max(2f, bigCanvas.x - w - 2f));
+
+        bool Blocked(Rect r, int index)
+        {
+            for (int j = 0; j < spots.Count; j++)
+            {
+                var o = spots[j];
+                if (o.Spot == null) continue;
+                if (j != index && new Rect(o.Big.anchoredPosition, o.Big.sizeDelta).Overlaps(r)) return true;
+                if (j < index && new Rect(o.Label.rectTransform.anchoredPosition, o.Label.rectTransform.sizeDelta).Overlaps(r)) return true;
+            }
+            return false;
         }
 
         /// <summary>지도를 만든 뒤에 나타난 장소를 더한다 (코드로 만드는 승천 오브젝트, 12/9 NK). 이미 있으면 그대로 둔다. 점이 지도에 있으면 true.</summary>
