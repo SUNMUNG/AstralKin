@@ -10,9 +10,10 @@ namespace AstralKin.Inventory
     ///   바깥 고리 같은 줄기, 안쪽 고리 같은 줄기, 바깥 고리 시계 방향 다음 줄기, 안쪽 고리 시계 방향 다음 줄기,
     ///   바깥 고리 반시계 방향 다음 줄기, 안쪽 고리 반시계 방향 다음 줄기.
     ///   12/10 NK: 방향은 아이템을 궤도에 넣을 때마다 여섯 가지 중 무작위로 정한다 (예전: 태그로 정했다).
+    ///   바깥 고리는 바깥을 가리키면 이어질 곳이 없어서 안쪽 세 방향 중에서만 고른다.
     ///   태그가 없는 일반 아이템(C34~C63)과 인장도 화살표가 있다 (예전: 없었다). 핵 아이템만 화살표가 없다 (가리킴은 받는다).
     ///   정한 방향은 아이템을 따라간다 (고리를 돌려도, 암흑성이 옮겨도 그대로). 상점에서 뺐다가 다시 넣으면 새로 정한다.
-    ///   가장 안쪽 고리에서 안쪽을 가리키면 핵을 가리킨다. 바깥 고리에서 바깥을 가리키면 아무것도 없다.
+    ///   가장 안쪽 고리에서 안쪽을 가리키면 핵을 가리킨다.
     /// - 가리킨 칸에 아이템이 있으면 선으로 이어진다. 화살표를 따라가며 이어진 줄이 "별자리 선"이다.
     ///   선은 아무도 가리키지 않는 아이템에서 시작해 끊기는 곳(빈 칸, 핵, 이미 지난 칸)까지 간다.
     /// - 선 위 아이템(핵 제외)의 수치가 오른다: 길이 2 +10%, 3 +20%, 4 +35%, 5 이상 +50%, 핵까지 닿으면 +15% 더 (OrbitConfig, TEMP).
@@ -69,7 +70,20 @@ namespace AstralKin.Inventory
         void RollArrow(int ring, int spoke)
         {
             if (ring < 0 || ring >= Rings) return;
-            arrowDir[ring][spoke] = Random.Range(0, ArrowDirs.Length);
+            arrowDir[ring][spoke] = RandomArrowDir(ring);
+        }
+
+        /// <summary>
+        /// 고리에 맞는 무작위 방향 번호. 바깥 고리는 바깥(아무것도 없음)을 가리키지 않게 안쪽 세 방향 중에서만 고른다 (12/10 NK).
+        /// 아이템은 고리를 옮기지 않으므로(돌리기·암흑성은 같은 고리 안) 넣을 때 한 번만 보면 된다.
+        /// </summary>
+        static int RandomArrowDir(int ring)
+        {
+            if (ring != (int)OrbitRing.Outer) return Random.Range(0, ArrowDirs.Length);
+            int pick = Random.Range(0, 3), seen = 0;
+            for (int i = 0; i < ArrowDirs.Length; i++)
+                if (ArrowDirs[i].x > 0 && seen++ == pick) return i;
+            return 1;
         }
 
         /// <summary>그 칸의 화살표를 지운다 (아이템을 뺄 때).</summary>
@@ -164,7 +178,7 @@ namespace AstralKin.Inventory
             if (index < 0)
             {
                 // 넣을 때 정하지 못한 아이템(다른 길로 들어온 것)은 처음 볼 때 정한다
-                index = Random.Range(0, ArrowDirs.Length);
+                index = RandomArrowDir(ring);
                 arrowDir[ring][spoke] = index;
             }
             dr = ArrowDirs[index].x;
