@@ -580,13 +580,14 @@ namespace AstralKin.Inventory
                             : "지금은 넣을 수 있는 칸이 없다");
                     else if (item.kind == ItemKind.Consumable) lines.Add("끌어다 소모품 칸에 놓으면 들어간다");
                     if (item.IsOrbitItem && orbit.UsesConstellation) lines.Add(ArrowHint(item));
-                    lines.Add("G: 버리기 (발밑에 놓는다)");
                     break;
                 default:
                     lines.Add($"소모품 {h.Index + 1}번 칸, {inventory.ConsumableCount(h.Index)}개. 숫자 키 {h.Index + 1}로 쓴다");
-                    lines.Add("G: 하나 버리기 (발밑에 놓는다)");
                     break;
             }
+            // 12/10 NK: 보관함·소모품 칸은 G로 버릴 수 있다
+            if (h.Kind == 1) lines.Add("G: 버리기 (발밑에 놓는다)");
+            else if (h.Kind == 2) lines.Add("G: 하나 버리기 (발밑에 놓는다)");
             return string.Join("\n", lines);
         }
 
@@ -1266,7 +1267,7 @@ namespace AstralKin.Inventory
                 }
             }
             if (stashHint != null)
-                stashHint.text = (orbit.UsesEntryGate ? "보관함 아이템은 효과 없음.\n입구 칸(금빛)에 끌어 넣는다." : "보관함 아이템은 효과 없음.\n궤도의 빈 칸에 끌어 넣는다.") + "\n마우스를 올리고 G: 버리기";
+                stashHint.text = orbit.UsesEntryGate ? "보관함 아이템은 효과 없음.\n입구 칸(금빛)에 끌어 넣는다." : "보관함 아이템은 효과 없음.\n궤도의 빈 칸에 끌어 넣는다.";
             if (selectedStash >= inventory.Stash.Count) selectedStash = -1;
             if (selectedConsumable >= 0 && inventory.ConsumableAt(selectedConsumable) == null) selectedConsumable = -1;
             if (dragIndex >= inventory.Stash.Count) EndDrag();
@@ -1518,7 +1519,7 @@ namespace AstralKin.Inventory
                 Box(panelRect, "Back", new Vector2(16, 10), new Vector2(608, 340), PanelColor);
             }
             if (!goldWindow)
-                Label(panelRect, "Title", windowArt ? new Vector2(36, 332) : new Vector2(24, 334), new Vector2(300, 12), TextAnchor.MiddleLeft).text = "궤도 인벤토리   닫기";
+                Label(panelRect, "Title", windowArt ? new Vector2(36, 332) : new Vector2(24, 334), new Vector2(300, 12), TextAnchor.MiddleLeft).text = "궤도 인벤토리   [I] 닫기";
 
             BuildOrbit(panelRect);
             BuildStash(panelRect);
@@ -1743,11 +1744,16 @@ namespace AstralKin.Inventory
             dismantleButton = Button(parent, "Dismantle", new Vector2(x0 + 1, 96), new Vector2(70, 13), "분해", ClickDismantle, true);
             dropButton = Button(parent, "Drop", new Vector2(x0 + 76, 96), new Vector2(77, 13), "동료에게 주기", ClickDrop, true);
 
-            var hint = Label(parent, "StashHint", new Vector2(x0, 40), new Vector2(154, 44), TextAnchor.UpperLeft);
+            var hint = Label(parent, "StashHint", new Vector2(x0, 54), new Vector2(154, 30), TextAnchor.UpperLeft);
             hint.horizontalOverflow = HorizontalWrapMode.Wrap;
             hint.color = MenuKit.DimText;
-            hint.text = "보관함 아이템은 효과 없음.\n입구 칸(금빛)에 끌어 넣는다.\n마우스를 올리고 G: 버리기";
+            hint.text = "보관함 아이템은 효과 없음.\n입구 칸(금빛)에 끌어 넣는다.";
             stashHint = hint;
+
+            // 12/10 NK: G 버리기 안내 (위 안내 두 줄 아래)
+            var dropHint = Label(parent, "DropHint", new Vector2(x0, 40), new Vector2(154, 12), TextAnchor.UpperLeft);
+            dropHint.color = MenuKit.DimText;
+            dropHint.text = "칸에 마우스를 올리고 G: 버리기";
         }
 
         /// <summary>소모품 칸 하나: 칸 + 키 번호(왼쪽 위) + 쌓인 수(오른쪽 아래).</summary>
