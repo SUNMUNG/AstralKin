@@ -17,6 +17,9 @@ namespace AstralKin.Enemies
         readonly NetworkVariable<bool> netAiming = new NetworkVariable<bool>(false);
         float nextFire;
         bool aiming;
+        bool inSight = true;
+        float sightHoldUntil;
+        const float SightHold = 0.3f;
 
         protected override void Awake()
         {
@@ -29,10 +32,22 @@ namespace AstralKin.Enemies
             Vector2 dir = ToTarget(out float dist);
 
             // 벽·장애물 너머에 있으면 쏘지 않고, 플레이어가 보이는 곳까지 돌아서 다가간다 (NK 12/9).
-            bool inSight = TargetInSight(0.15f);
+            // 시야선이 모서리를 아슬아슬하게 스치면 보임/안 보임이 프레임마다 바뀌어 제자리에서 떨고 못 쐈다 (12/10 시험).
+            // 그래서 판정이 바뀐 뒤 SightHold초 동안은 그대로 둔다.
+            bool seenNow = TargetInSight(0.15f);
+            if (seenNow != inSight && Time.time >= sightHoldUntil)
+            {
+                inSight = seenNow;
+                sightHoldUntil = Time.time + SightHold;
+            }
             Vector2 move = Vector2.zero;
             if (!inSight) move = ChaseDirection();
-            else if (dist < config.keepDistance - config.distanceSlack) move = -dir;
+            else if (dist < config.keepDistance - config.distanceSlack)
+            {
+                // 뒤에 벽이 있으면 옆으로 비켜 물러난다. 물러난 자리에서 플레이어가 안 보이게 되면 물러나지 않고 그 자리에서 쏜다.
+                move = SteerClear(-dir);
+                if (move != Vector2.zero && !TargetInSightFrom(BodyCenter + move * 0.6f, 0.15f)) move = Vector2.zero;
+            }
             else if (dist > config.keepDistance + config.distanceSlack) move = ChaseDirection();
             body.linearVelocity = move * (config.moveSpeed * AstralKin.Shared.RunModifiers.EnemyMoveSpeedMultiplier);
 
