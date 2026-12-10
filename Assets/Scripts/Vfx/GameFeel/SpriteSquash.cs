@@ -153,6 +153,22 @@ namespace AstralKin.Vfx
                 int lum = c.r * 3 + c.g * 6 + c.b;
                 if (lum < best) { best = lum; dark = c; }
             }
+            // 아래쪽이 거의 테두리(어두운 색)뿐인 그림(1맵 파란 버섯 등)은 밑동이 색 없는 자국처럼 보인다 (12/10 PC 확인).
+            // 남는 줄 안에 색 있는 픽셀이 충분해질 때까지 조금 더 남긴다 (최대 높이의 절반).
+            while (baseRows < h0 / 2)
+            {
+                int solid = 0, dim = 0;
+                for (int y = src.y0; y < src.y0 + baseRows; y++)
+                    for (int x = src.x0; x <= src.x1; x++)
+                    {
+                        var c = src.px[y * src.w + x];
+                        if (c.a < 128) continue;
+                        solid++;
+                        if (Mathf.Max(c.r, Mathf.Max(c.g, c.b)) < 100) dim++;
+                    }
+                if (solid == 0 || dim * 100 < solid * 85) break;
+                baseRows++;
+            }
             int W = src.w + Pad * 2, H = src.h + Pad * 2;
             var dst = new Color32[W * H];
             for (int x = src.x0; x <= src.x1; x++)

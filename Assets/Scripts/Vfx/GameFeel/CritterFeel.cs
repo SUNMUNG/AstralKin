@@ -57,12 +57,15 @@ namespace AstralKin.Vfx
 
         static readonly Dictionary<string, Sprite[]> frameCache = new Dictionary<string, Sprite[]>();
         static readonly HashSet<string> missing = new HashSet<string>();
+        static readonly Dictionary<Material, Material> unlitCopies = new Dictionary<Material, Material>();
+        static readonly int EmisLoId = Shader.PropertyToID("_EmisLo"), EmisHiId = Shader.PropertyToID("_EmisHi");
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
         {
             frameCache.Clear();
             missing.Clear();
+            unlitCopies.Clear();
         }
 
         Species sp;
@@ -84,6 +87,7 @@ namespace AstralKin.Vfx
             if (theme == null || layer == null || !ByTheme.TryGetValue(theme.name, out var sp)) return;
             var frames = Frames(sp);
             if (frames == null) return;
+            material = NoGlow(material);
             var rng = new System.Random(seed ^ 0x51c7);
             float screens = (w * h) / (640f * 360f);
             int count = Mathf.Clamp(Mathf.RoundToInt(PerScreen * screens + (float)rng.NextDouble() - 0.5f), 0, 6);
@@ -114,9 +118,23 @@ namespace AstralKin.Vfx
                 c.sr.sprite = frames[0];
                 if (material != null) c.sr.sharedMaterial = material;
                 c.faceLeft = rng.Next(2) == 0;
+                c.animTime = (float)rng.NextDouble() * 4f; // 같은 방의 나비들이 똑같이 날갯짓하지 않게
                 c.Rest(1f + (float)rng.NextDouble() * 3f);
                 c.Place();
             }
+        }
+
+        // 맵 소품 재질(MoodLit)은 밝고 채도 높은 픽셀을 '스스로 빛나는 부분'으로 보고 어둡게 하지 않고 블룸까지 건다.
+        // 생물(분홍 게, 하늘색 나비)이 그 판정에 걸려 하얗게 빛나 보여서 (12/10 PC 확인), 생물용 복사본에서는 그 판정을 끈다.
+        static Material NoGlow(Material src)
+        {
+            if (src == null || !src.HasProperty(EmisLoId)) return src;
+            if (unlitCopies.TryGetValue(src, out var got) && got != null) return got;
+            var m = new Material(src) { name = src.name + " (작은 생물)" };
+            m.SetFloat(EmisLoId, 1f);
+            m.SetFloat(EmisHiId, 1.01f);
+            unlitCopies[src] = m;
+            return m;
         }
 
         static Sprite[] Frames(Species s)
@@ -169,7 +187,9 @@ namespace AstralKin.Vfx
                     comeBackAt = -1f;
                     if (mode != Mode.Hidden) FleeTo(NearestWallDirection(), 2.5f);
                 }
-                if (mode != Mode.Hidden && now - fightSeenAt > HideAfter) Hide();
+                // 달아나다 멈춘 자리(벽 쪽이나 막힌 곳)에서 숨는다. 바닥 한가운데서 사라지지 않게, 멈출 때까지 최대 2.5초 기다린다.
+                float since = now - fightSeenAt;
+                if (mode != Mode.Hidden && since > HideAfter && ((goal - pos).sqrMagnitude < 0.01f || since > 2.5f)) Hide();
             }
             else if (fightSeenAt >= 0f)
             {
@@ -281,6 +301,8 @@ namespace AstralKin.Vfx
         void Hide()
         {
             mode = Mode.Hidden;
+            // 땅에 사는 것은 작은 먼지를 남기고 숨는다 (구멍·풀숲으로 들어간 느낌). 나는 것은 그냥 날아가 버린 걸로 둔다.
+            if (!sp.Flies && sr.enabled && ScreenJuice.Enabled) FeelFxArt.Play(FeelFxArt.StepDust, transform.position, sr.sortingLayerID, sr.sortingOrder - 1);
             sr.enabled = false;
         }
 
