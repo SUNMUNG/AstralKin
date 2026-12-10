@@ -24,6 +24,7 @@ namespace AstralKin.Combat
         float until;
         float whiteUntil;
         Color baseColor = Color.white;
+        Color flashTint = Color.white;
         SpriteRenderer white;
 
         void Awake()
@@ -38,9 +39,17 @@ namespace AstralKin.Combat
             baseColor = color;
         }
 
+        /// <summary>흰색 대신 다른 색으로 몸을 덮어 번쩍인다 (몹 공격 예고의 경고색 등). 피격 번쩍임과 구분하려는 용도.</summary>
+        public void Flash(float seconds, Color tint)
+        {
+            Flash(seconds);
+            flashTint = tint;
+        }
+
         public void Flash(float seconds)
         {
             if (!Enabled || target == null) return;
+            flashTint = Color.white;
             // 옵션 '번쩍임 줄이기'면 흰 번쩍 대신 반투명 깜빡임 (12/9)
             if (WhiteOnHit && ScreenJuice.Enabled && !ScreenJuice.ReduceFlashing && FxGlow.FlashMaterial != null)
             {
@@ -89,7 +98,7 @@ namespace AstralKin.Combat
             white.sortingLayerID = target.sortingLayerID;
             white.sortingOrder = target.sortingOrder + 1;
             // 몸이 반투명(소환 중 페이드, 은신 등)이면 흰 실루엣도 그만큼만 (원래 색 기준, 깜빡임 알파 말고)
-            white.color = new Color(1f, 1f, 1f, baseColor.a);
+            white.color = new Color(flashTint.r, flashTint.g, flashTint.b, baseColor.a);
             white.enabled = true;
         }
 

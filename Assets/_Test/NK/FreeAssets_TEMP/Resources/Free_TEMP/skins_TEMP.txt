@@ -4,6 +4,7 @@
 # 효과음: 12/9 NK가 PixelLab으로 만든 소리로 바꿨다. 이제 Assets/Scripts/Sound(Sfx, SfxHooks)가 Assets/Audio/SFX/Resources/Sfx_TEMP의 소리를 튼다.
 # 여기에 sfx 줄을 다시 넣으면 두 소리가 겹쳐 난다.
 
-# 음악: 판 진행 중(run), 보스와 싸우는 중(boss)
-music  run   music_run_TEMP   0.45
-music  boss  music_boss_TEMP  0.5
+# 음악: 12/9 NK가 Suno로 만든 곡으로 바꿨다. 이제 Assets/Scripts/Sound/Music.cs가 Assets/Audio/BGM/Resources/Bgm의 곡을 튼다.
+# 아래 줄을 다시 켜면 두 곡이 겹쳐 난다.
+# music  run   music_run_TEMP   0.45
+# music  boss  music_boss_TEMP  0.5
