@@ -6,11 +6,13 @@ namespace AstralKin.Inventory
 {
     /// <summary>
     /// 별자리 잇기 (12/9 NK 시험, 기획 페이지 "별자리 잇기 기획"). OrbitMode가 Constellation일 때만 켜진다.
-    /// - 고리 칸 아이템마다 화살표가 하나 있다. 화살표는 늘 이웃 고리의 칸을 가리키고, 방향은 태그로 정한다:
-    ///   별 = 바깥 고리 같은 줄기, 달 = 안쪽 고리 같은 줄기, 오로라 = 바깥 고리 시계 방향 다음 줄기,
-    ///   성운 = 안쪽 고리 시계 방향 다음 줄기, 태양 = 바깥 고리 반시계 방향 다음 줄기, 공허 = 안쪽 고리 반시계 방향 다음 줄기.
+    /// - 고리 칸 아이템마다 화살표가 하나 있다. 화살표는 늘 이웃 고리의 칸을 가리키고, 방향은 여섯 가지다:
+    ///   바깥 고리 같은 줄기, 안쪽 고리 같은 줄기, 바깥 고리 시계 방향 다음 줄기, 안쪽 고리 시계 방향 다음 줄기,
+    ///   바깥 고리 반시계 방향 다음 줄기, 안쪽 고리 반시계 방향 다음 줄기.
+    ///   12/10 NK: 방향은 아이템을 궤도에 넣을 때마다 여섯 가지 중 무작위로 정한다 (예전: 태그로 정했다).
+    ///   태그가 없는 일반 아이템(C34~C63)과 인장도 화살표가 있다 (예전: 없었다). 핵 아이템만 화살표가 없다 (가리킴은 받는다).
+    ///   정한 방향은 아이템을 따라간다 (고리를 돌려도, 암흑성이 옮겨도 그대로). 상점에서 뺐다가 다시 넣으면 새로 정한다.
     ///   가장 안쪽 고리에서 안쪽을 가리키면 핵을 가리킨다. 바깥 고리에서 바깥을 가리키면 아무것도 없다.
-    ///   태그가 없는 아이템(인장 등)과 핵 아이템은 화살표가 없다 (가리킴은 받는다).
     /// - 가리킨 칸에 아이템이 있으면 선으로 이어진다. 화살표를 따라가며 이어진 줄이 "별자리 선"이다.
     ///   선은 아무도 가리키지 않는 아이템에서 시작해 끊기는 곳(빈 칸, 핵, 이미 지난 칸)까지 간다.
     /// - 선 위 아이템(핵 제외)의 수치가 오른다: 길이 2 +10%, 3 +20%, 4 +35%, 5 이상 +50%, 핵까지 닿으면 +15% 더 (OrbitConfig, TEMP).
@@ -18,7 +20,7 @@ namespace AstralKin.Inventory
     /// - 같은 고리 안의 이웃은 돌려도 그대로지만, 화살표는 늘 다른 고리를 가리키므로 고리를 돌리면 선이 이어지고 끊긴다.
     /// - 12/9 NK: 별자리를 많이 이을수록 기본 스탯도 오른다. 이음 수 = 선마다 (아이템 수 - 1), 핵까지 닿은 선은 +1, 쌍성은 1.
     ///   이음 하나마다 최대 체력 +2%, 물리·마법 공격력 +1.5%, 방어 +1 (OrbitConfig, TEMP. 공격력은 12/9 밸런스로 2 → 1.5). PlayerInventory가 플레이어 보너스에 넣는다.
-    /// TEMP: 방향 규칙, 수치 모두 기획서에 없는 시험값이다.
+    /// TEMP: 방향 규칙(무작위 포함), 수치 모두 기획서에 없는 시험값이다.
     /// </summary>
     public partial class OrbitInventory
     {
@@ -37,6 +39,66 @@ namespace AstralKin.Inventory
         }
 
         readonly List<Constellation> constellations = new List<Constellation>();
+
+        /// <summary>화살표 방향 여섯 가지 (dr, ds). dr -1 = 바깥 고리로, +1 = 안쪽 고리로. ds +1 = 시계 방향 다음 줄기.</summary>
+        static readonly Vector2Int[] ArrowDirs =
+        {
+            new Vector2Int(-1, 0), new Vector2Int(1, 0),
+            new Vector2Int(-1, 1), new Vector2Int(1, 1),
+            new Vector2Int(-1, -1), new Vector2Int(1, -1),
+        };
+
+        /// <summary>화살표 방향 가짓수.</summary>
+        public static int ArrowDirCount => ArrowDirs.Length;
+
+        // 고리 칸마다 화살표 방향 번호 (ArrowDirs, -1 = 없음). 넣을 때 정하고 아이템과 같이 움직인다 (12/10 NK).
+        readonly int[][] arrowDir = NewArrowGrid();
+
+        static int[][] NewArrowGrid()
+        {
+            var grid = new int[Rings][];
+            for (int r = 0; r < Rings; r++)
+            {
+                grid[r] = new int[Spokes];
+                for (int s = 0; s < Spokes; s++) grid[r][s] = -1;
+            }
+            return grid;
+        }
+
+        /// <summary>그 칸의 화살표 방향을 무작위로 정한다 (아이템을 넣을 때). 핵은 화살표가 없다.</summary>
+        void RollArrow(int ring, int spoke)
+        {
+            if (ring < 0 || ring >= Rings) return;
+            arrowDir[ring][spoke] = Random.Range(0, ArrowDirs.Length);
+        }
+
+        /// <summary>그 칸의 화살표를 지운다 (아이템을 뺄 때).</summary>
+        void ClearArrow(int ring, int spoke)
+        {
+            if (ring < 0 || ring >= Rings) return;
+            arrowDir[ring][spoke] = -1;
+        }
+
+        /// <summary>from 칸의 화살표를 to 칸으로 옮기고 from은 지운다 (암흑성이 아이템을 옮길 때).</summary>
+        void MoveArrow(int ring, int from, int to)
+        {
+            arrowDir[ring][to] = arrowDir[ring][from];
+            arrowDir[ring][from] = -1;
+        }
+
+        void ClearArrows()
+        {
+            foreach (var row in arrowDir) for (int s = 0; s < row.Length; s++) row[s] = -1;
+        }
+
+        /// <summary>시험·치트용: 그 칸 화살표 방향을 정해 준다 (0 ~ ArrowDirCount-1). 빈 칸이나 핵이면 false.</summary>
+        public bool SetArrowDirection(int ring, int spoke, int dirIndex)
+        {
+            if (ring < 0 || ring >= Rings || spoke < 0 || spoke >= Spokes || slots[ring][spoke] == null) return false;
+            arrowDir[ring][spoke] = ((dirIndex % ArrowDirs.Length) + ArrowDirs.Length) % ArrowDirs.Length;
+            AfterChange();
+            return true;
+        }
         readonly float[][] constellationBonus =
         {
             new float[Spokes], new float[Spokes], new float[Spokes], new float[Spokes]
@@ -82,9 +144,7 @@ namespace AstralKin.Inventory
         public bool ArrowTarget(int ring, int spoke, out Vector2Int target)
         {
             target = default;
-            var item = ActiveAt(ring, spoke);
-            if (item == null || item.tag == ItemTag.None) return false;
-            ArrowDirection(item.tag, out int dr, out int ds);
+            if (ActiveAt(ring, spoke) == null || !ArrowDirectionAt(ring, spoke, out int dr, out int ds)) return false;
             int nr = ring + dr;
             if (nr < 0) return false;
             if (nr >= Rings) { target = new Vector2Int(Rings, 0); return true; }
@@ -92,19 +152,24 @@ namespace AstralKin.Inventory
             return true;
         }
 
-        /// <summary>태그의 화살표 방향. dr -1 = 바깥 고리로, +1 = 안쪽 고리로. ds +1 = 시계 방향 다음 줄기.</summary>
-        public static void ArrowDirection(ItemTag tag, out int dr, out int ds)
+        /// <summary>
+        /// 그 칸 아이템의 화살표 방향 (넣을 때 무작위로 정한 것). dr -1 = 바깥 고리로, +1 = 안쪽 고리로. ds +1 = 시계 방향 다음 줄기.
+        /// 빈 칸, 핵이면 false.
+        /// </summary>
+        public bool ArrowDirectionAt(int ring, int spoke, out int dr, out int ds)
         {
-            switch (tag)
+            dr = ds = 0;
+            if (ring < 0 || ring >= Rings || spoke < 0 || spoke >= Spokes || slots[ring][spoke] == null) return false;
+            int index = arrowDir[ring][spoke];
+            if (index < 0)
             {
-                case ItemTag.Star: dr = -1; ds = 0; break;
-                case ItemTag.Moon: dr = 1; ds = 0; break;
-                case ItemTag.Aurora: dr = -1; ds = 1; break;
-                case ItemTag.Nebula: dr = 1; ds = 1; break;
-                case ItemTag.Sun: dr = -1; ds = -1; break;
-                case ItemTag.Void: dr = 1; ds = -1; break;
-                default: dr = 0; ds = 0; break;
+                // 넣을 때 정하지 못한 아이템(다른 길로 들어온 것)은 처음 볼 때 정한다
+                index = Random.Range(0, ArrowDirs.Length);
+                arrowDir[ring][spoke] = index;
             }
+            dr = ArrowDirs[index].x;
+            ds = ArrowDirs[index].y;
+            return true;
         }
 
         /// <summary>그 칸에 효과가 있는 아이템이 있는지 (핵 포함).</summary>

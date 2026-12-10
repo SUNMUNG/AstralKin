@@ -568,7 +568,7 @@ namespace AstralKin.Inventory
                         if (line != null && lineBoost > 0f)
                             lines.Add(line.Pair ? $"쌍성(서로 가리킴): 수치 +{lineBoost:0.#}%"
                                 : $"별자리 선 {line.Length}칸{(line.ReachesCore ? " (핵까지)" : "")}: 수치 +{lineBoost:0.#}%");
-                        lines.Add(ArrowHint(item));
+                        lines.Add(ArrowHint(orbit, h.Ring, h.Index));
                     }
                     if (item.IsPositionEffect) lines.Add("밝은 초록 테두리가 효과가 닿는 칸이다");
                     break;
@@ -579,7 +579,7 @@ namespace AstralKin.Inventory
                             : orbit.HasRoomAfterRotate(item) ? "입구 칸이 차 있다. 고리를 돌려 빈 칸을 입구로 가져온다"
                             : "지금은 넣을 수 있는 칸이 없다");
                     else if (item.kind == ItemKind.Consumable) lines.Add("끌어다 소모품 칸에 놓으면 들어간다");
-                    if (item.IsOrbitItem && orbit.UsesConstellation) lines.Add(ArrowHint(item));
+                    if (item.IsOrbitItem && orbit.UsesConstellation) lines.Add("화살표: 궤도에 넣을 때 방향이 무작위로 정해진다");
                     break;
                 default:
                     lines.Add($"소모품 {h.Index + 1}번 칸, {inventory.ConsumableCount(h.Index)}개. 숫자 키 {h.Index + 1}로 쓴다");
@@ -1776,7 +1776,7 @@ namespace AstralKin.Inventory
             }
             for (int i = used; i < chainLines.Count; i++) chainLines[i].enabled = false;
 
-            // 아이템마다 화살표 끝 (태그 색). 칸 가장자리 밖으로 조금 나온다
+            // 아이템마다 화살표 끝 (태그 색, 일반 아이템은 흰빛). 방향은 넣을 때 무작위로 정해진 것 (12/10 NK). 칸 가장자리 밖으로 조금 나온다
             for (int r = 0; r < OrbitInventory.Rings; r++)
                 for (int s = 0; s < OrbitInventory.Spokes; s++)
                 {
@@ -1785,19 +1785,18 @@ namespace AstralKin.Inventory
                     var item = orbit.Get((OrbitRing)r, s);
                     // 이어진 화살표는 선이 대신 보여 준다
                     bool linked = orbit.ArrowTarget(r, s, out var target) && orbit.ConstellationPercent((OrbitRing)r, s) > 0f && IsLinkedInLine(orbit, new Vector2Int(r, s), target);
-                    if (item == null || item.tag == ItemTag.None || !item.WorksFor(orbit.Character) || linked)
+                    if (item == null || !item.WorksFor(orbit.Character) || linked || !orbit.ArrowDirectionAt(r, s, out int dr, out int ds))
                     {
                         stub.enabled = head.enabled = false;
                         continue;
                     }
-                    OrbitInventory.ArrowDirection(item.tag, out int dr, out int ds);
                     Vector2 from = CellCenter(new Vector2Int(r, s));
                     int nr = r + dr;
                     Vector2 to = nr < 0 ? Polar(RingSlotRadius[0] + (RingSlotRadius[0] - RingSlotRadius[1]), s + ds + slotSpin[r][s])
                         : nr >= OrbitInventory.Rings ? Center
                         : CellCenter(new Vector2Int(nr, ((s + ds) % OrbitInventory.Spokes + OrbitInventory.Spokes) % OrbitInventory.Spokes));
                     Vector2 dir = (to - from).normalized;
-                    Color color = MenuKit.TagColors[Mathf.Clamp((int)item.tag, 0, MenuKit.TagColors.Length - 1)];
+                    Color color = MenuKit.TagColor(item);
                     head.color = color;
                     head.enabled = true;
                     if (arrowSprite != null)
@@ -1857,11 +1856,11 @@ namespace AstralKin.Inventory
             img.enabled = true;
         }
 
-        /// <summary>툴팁용: 이 아이템의 화살표가 가리키는 곳.</summary>
-        static string ArrowHint(ItemData item)
+        /// <summary>툴팁용: 그 칸 아이템의 화살표가 가리키는 곳 (넣을 때 무작위로 정해진 방향).</summary>
+        static string ArrowHint(OrbitInventory orbit, OrbitRing ringOfCell, int spoke)
         {
-            if (item.tag == ItemTag.None) return "화살표 없음 (다른 아이템의 화살표는 받는다)";
-            OrbitInventory.ArrowDirection(item.tag, out int dr, out int ds);
+            if (!orbit.ArrowDirectionAt((int)ringOfCell, spoke, out int dr, out int ds)) return "화살표 없음 (다른 아이템의 화살표는 받는다)";
+            if (ringOfCell == OrbitRing.Outer && dr < 0) return "화살표: 바깥을 가리켜 이어지지 않는다 (넣을 때 무작위로 정해졌다)";
             string ring = dr < 0 ? "바깥" : "안쪽";
             string turn = ds == 0 ? "같은 줄기" : ds > 0 ? "시계 방향 옆 줄기" : "반시계 방향 옆 줄기";
             return $"화살표: {ring} 고리의 {turn} 칸을 가리킨다";
