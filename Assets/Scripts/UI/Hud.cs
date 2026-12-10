@@ -123,6 +123,7 @@ namespace AstralKin.GameUI
         class Ally
         {
             public PlayerMotor Motor;
+            public PlayerNetwork Net;
             public PlayerHealth Health;
             public PlayerForm Form;
             public DirectionalSpriteAnimator Animator;
@@ -441,13 +442,16 @@ namespace AstralKin.GameUI
                 if (a == null) continue;
                 bool down = a.Health != null && a.Health.IsDown;
                 float hp = a.Health != null ? Ratio(a.Health.Health, a.Health.MaxHealth) : 0f;
-                string tag = $"P{i + 2}"; // TEMP: 스팀 이름은 아직 네트워크로 나누지 않아 번호로 부른다
+                // 12/10 NK: 핑과 맞춰 볼 수 있게 이름(스팀 이름, 없으면 실제 자리 P1~P4)과 자리 색을 쓴다.
+                // 예전에는 들어온 순서로 P2부터 붙여서 참가자 화면에서는 방장도 P2로 보였다.
+                string tag = a.Net != null ? a.Net.NameTag : $"P{i + 2}";
+                Color tint = a.Net != null ? a.Net.SlotColor : AllyColor;
                 card.Name.text = down ? tag + " 쓰러짐" : AllyLabel(a, tag);
-                card.Name.color = down ? DownColor : AllyColor;
+                card.Name.color = down ? DownColor : tint;
                 card.Fill.fillAmount = hp;
                 card.Fill.color = down ? DownBar : HealthColor;
                 SetPortrait(card.Portrait, a.Animator, a.Form, FaceSmall);
-                UpdatePlate(a, tag, hp, down);
+                UpdatePlate(a, tag, hp, down, tint);
             }
         }
 
@@ -476,6 +480,7 @@ namespace AstralKin.GameUI
                 var a2 = new Ally
                 {
                     Motor = m,
+                    Net = m.GetComponent<PlayerNetwork>(),
                     Health = m.GetComponent<PlayerHealth>(),
                     Form = m.GetComponent<PlayerForm>(),
                     Animator = m.GetComponentInChildren<DirectionalSpriteAnimator>(),
@@ -503,7 +508,7 @@ namespace AstralKin.GameUI
             a.PlateFill = Bar(rt, "Health", new Vector2(28, 1), new Vector2(24, 2), HealthColor, HealthBack);
         }
 
-        void UpdatePlate(Ally a, string label, float hp, bool down)
+        void UpdatePlate(Ally a, string label, float hp, bool down, Color tint)
         {
             if (a.Plate == null) return;
             var cam = Camera.main;
@@ -517,7 +522,7 @@ namespace AstralKin.GameUI
             RectTransformUtility.ScreenPointToLocalPointInRectangle(plates, screen, null, out var local);
             a.Plate.anchoredPosition = new Vector2(Mathf.Round(local.x), Mathf.Round(local.y) + 1f);
             a.PlateName.text = label;
-            a.PlateName.color = down ? DownColor : AllyColor;
+            a.PlateName.color = down ? DownColor : tint;
             a.PlateFill.fillAmount = hp;
             a.PlateFill.color = down ? DownBar : HealthColor;
         }
