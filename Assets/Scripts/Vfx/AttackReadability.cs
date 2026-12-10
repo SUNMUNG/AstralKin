@@ -18,12 +18,12 @@ namespace AstralKin.Vfx
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics() { Enabled = true; }
 
-        // 시트: 한 칸 150x150, 몸 가운데(판정 기준점)가 칸 한가운데. 8장 24fps.
+        // 시트: 한 칸 176x176 (PixelLab 이펙트 도구로 그림), 몸 가운데(판정 기준점)가 칸 한가운데. 8장 24fps.
         // fx_nsw: 10줄 = 시계 방향 휘두르기 5줄(오른쪽, 22.5, 45, 67.5, 위) + 반시계 5줄. fx_nth: 찌르기 5줄. fx_ncut: 32x32 5장.
         // 다른 방향은 좌우·상하 뒤집기로 만든다 (뒤집으면 도는 방향도 바뀐다). 그림의 판정 원 반지름 51px = 1.6유닛, 부채꼴 110도.
         public const float DrawnRange = 1.6f;
         public const float Fps = 24f;
-        const int Cell = 150, Frames = 8, Bases = 5;
+        const int Cell = 176, Frames = 8, Bases = 5;
         static Sprite[][] swing, thrust;
         static Sprite[] cut;
         static bool loaded;
