@@ -140,7 +140,8 @@ namespace AstralKin.Meta
                 art.sprite = sprite;
                 var rt = art.rectTransform;
                 rt.sizeDelta = new Vector2(sprite.rect.width, sprite.rect.height);
-                rt.anchoredPosition = new Vector2(Mathf.Round((68 - sprite.rect.width) / 2f), 2);
+                // 첫 카드의 별의 아이 그림(76px, 발이 아래에서 11px)과 발 높이를 맞춘다: 이 그림은 80px에 발이 14px라 3px 내린다.
+                rt.anchoredPosition = new Vector2(Mathf.Round((68 - sprite.rect.width) / 2f), -1);
                 kit.Label(card.transform, "Name", new Vector2(0, CardH - 104), new Vector2(CardW, 12), NebulaChildArt.DisplayName, TextAnchor.MiddleCenter, MenuKit.FontSize, MenuKit.TextColor, true);
                 kit.Label(card.transform, "Kind", new Vector2(0, CardH - 118), new Vector2(CardW, 10), NebulaChildArt.Kind, TextAnchor.MiddleCenter, MenuKit.SmallSize, MenuKit.DimText);
                 kit.Label(card.transform, "Soon", new Vector2(0, 12), new Vector2(CardW, 10), "준비 중", TextAnchor.MiddleCenter, MenuKit.SmallSize, MenuKit.DimText);
