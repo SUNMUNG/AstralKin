@@ -176,18 +176,18 @@ namespace AstralKin.GameUI
         {
             int here = run.LocalRoomIndex;
             if (run.FollowRoom >= 0 && run.FollowRoom != here)
-                return $"{Mathf.CeilToInt(run.FollowSecondsLeft)}초 뒤 동료가 들어간 방으로 옮겨진다";
+                return $"{Mathf.CeilToInt(run.FollowSecondsLeft)}초 뒤 동료 방으로 이동";
             switch (run.GatherKind)
             {
                 case RunDirector.Gather.BossDoor:
-                    return run.NeededAtDoor > 1 ? $"보스 방: 모두 문 앞에 모이면 들어간다 ({run.AtDoorCount}/{run.NeededAtDoor})" : "보스 방에 들어간다…";
+                    return run.NeededAtDoor > 1 ? $"보스 방: 모두 모이면 입장 ({run.AtDoorCount}/{run.NeededAtDoor})" : "보스 방에 들어간다…";
                 case RunDirector.Gather.Portal:
                     // 보스 방 포털은 대기방으로, 대기방 포털은 다음 맵으로 간다 (12/9 NK)
                     string to = run.InRestStop ? NextFloorName(run) : "대기방";
                     return run.NeededAtDoor > 1 ? $"포털: 모두 모이면 {to}{Ro(to)} ({run.AtDoorCount}/{run.NeededAtDoor})" : $"{to}{Ro(to)} 간다…";
             }
             if (run.CurrentPhase == RunDirector.Phase.FloorCleared)
-                return run.InRestStop ? $"상점에 들렀다가 포털로 가면 {NextFloorName(run)}" : "포털로 가면 대기방 · M 지도";
+                return run.InRestStop ? $"포털 → {NextFloorName(run)}" : "포털 → 대기방 · M 지도";
             return run.CurrentPhase == RunDirector.Phase.InRoom ? "M 지도" : "";
         }
 
