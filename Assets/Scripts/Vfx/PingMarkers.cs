@@ -348,11 +348,13 @@ namespace AstralKin.Vfx
             PingMarkers.SyncLabelScale();
             float up = (loop != null ? LabelHeightPx : LabelHeightFallbackPx) / 32f;
             var screen = cam.WorldToScreenPoint(transform.position + new Vector3(0f, up, 0f));
-            bool visible = screen.z >= 0f && screen.x >= 0f && screen.x <= Screen.width && screen.y >= 0f && screen.y <= Screen.height;
+            bool visible = screen.z >= 0f && cam.pixelRect.Contains(screen);
             label.enabled = visible;
             if (!visible) return;
             var parent = (RectTransform)label.rectTransform.parent;
-            RectTransformUtility.ScreenPointToLocalPointInRectangle(parent, screen, null, out var local);
+            var canvas = label.canvas;
+            var uiCam = canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay ? canvas.worldCamera : null;
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(parent, screen, uiCam, out var local);
             label.rectTransform.anchoredPosition = new Vector2(Mathf.Round(local.x), Mathf.Round(local.y));
         }
 
