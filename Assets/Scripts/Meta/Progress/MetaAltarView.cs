@@ -16,7 +16,7 @@ namespace AstralKin.Meta
     /// - 맵: 왼쪽은 맵 길(1~5맵, 블랙홀 메달)과 다음 맵 열기, 오른쪽은 마을 하늘 밝기.
     /// - 승천 (12/9 NK: 출발 포털 옆 오브젝트에서 연다. 승천 단계는 엔딩 뒤에 열린다): 왼쪽은 단계 고르기와 그 단계의 암흑성, 오른쪽은 규칙 20개.
     /// - 도감 (12/10 NK: 탭으로 나눈다): 맨 위에 탭(아이템 / 보스 첫 처치 / 히든 진화), 그 아래 기록 숫자.
-    ///   아이템 탭은 창 폭을 다 쓰는 아이템 칸(얻어 본 것만 그림이 보인다)과 아래 설명 칸. 칸을 누르면 설명이 나온다.
+    ///   아이템 탭은 창을 다 쓰는 아이템 칸(얻어 본 것만 그림이 보인다). 마우스를 칸에 올리면 설명 창이 뜬다 (12/10 NK: 아래 설명 칸은 없앴다).
     /// - 사는 것(맵 열기)과 승천 바꾸기는 판 밖에서만 된다. 판 중에는 보기만 한다.
     /// - 여는 곳: 맵은 마을 게시판(F), 승천은 출발 포털 옆 승천 오브젝트(F, HubAscensionAltar), 도감은 ESC 메뉴의 '도감' 버튼.
     /// - ESC나 F2로 닫는다 (F2는 MetaView가 받는다). ESC 메뉴에서 연 도감을 닫으면 ESC 메뉴로 돌아간다.
@@ -33,7 +33,7 @@ namespace AstralKin.Meta
         const int Body = UiFont.Body, Small = UiFont.Small;
         const float SlotStep = 34f;
         const int CodexColumns = 17; // 12/10 NK: 아이템 칸을 창 폭만큼 넓힌다 (예전 한 줄 10칸)
-        const float GridH = 170f; // 칸 5줄 (예전 4줄)
+        const float GridH = 204f; // 칸 6줄 (예전 4줄. 12/10 NK: 아래 설명 칸을 빼고 그만큼 늘린다)
         static readonly string[] CodexTabNames = { "아이템", "보스 첫 처치", "히든 진화" };
 
         static readonly Color Good = MenuKit.Hex(0x92E8FA);
@@ -48,7 +48,7 @@ namespace AstralKin.Meta
         MenuKit kit;
         CanvasScaler scaler;
         GameObject canvasGo;
-        RectTransform mapsPage, codexPage, ascPage;
+        RectTransform root, mapsPage, codexPage, ascPage;
         Text starlightLabel, noteLabel, ascNoteLabel;
         bool open;
         Page page;
@@ -82,9 +82,6 @@ namespace AstralKin.Meta
         Text hiddenSub;
         Text statRuns, statItems, statForms, statBosses;
         RectTransform hiddenList;
-        Image detailIcon;
-        Text detailName, detailText, detailNote;
-        ItemData selectedItem;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
@@ -200,7 +197,7 @@ namespace AstralKin.Meta
             kit = new MenuKit();
             canvasGo = new GameObject("AltarCanvas");
             canvasGo.transform.SetParent(transform, false);
-            var root = MenuKit.MakeCanvas(canvasGo, 500, out scaler); // HUD·인벤토리보다 위 (별빛 나무와 같은 층)
+            root = MenuKit.MakeCanvas(canvasGo, 500, out scaler); // HUD·인벤토리보다 위 (별빛 나무와 같은 층)
 
             var shade = kit.Box(root, "Shade", Vector2.zero, Vector2.zero, MenuKit.Shade, true);
             shade.rectTransform.anchorMin = new Vector2(-2f, -2f);
@@ -416,11 +413,13 @@ namespace AstralKin.Meta
         void BuildCodexItems(RectTransform tabRoot)
         {
             // 아이템 칸: 창 폭을 다 쓴다 (제목은 탭이 대신한다)
-            var panel = Panel(tabRoot, "ItemPanel", new Vector2(12, 72), new Vector2(608, 190)).transform;
+            // 12/10 NK: 아래 설명 칸을 없애고 그 자리까지 아이템 칸으로 쓴다. 설명은 마우스를 올리면 뜬다.
+            const float panelH = 246f;
+            var panel = Panel(tabRoot, "ItemPanel", new Vector2(12, 16), new Vector2(608, panelH)).transform;
             var items = CodexItems();
             int rows = Mathf.CeilToInt(items.Count / (float)CodexColumns);
             float gridW = CodexColumns * SlotStep;
-            var viewport = kit.Rect(panel, "Grid", new Vector2(Mathf.Floor((608 - gridW) / 2f), 10), new Vector2(gridW, GridH));
+            var viewport = kit.Rect(panel, "Grid", new Vector2(Mathf.Floor((608 - gridW) / 2f), Mathf.Floor((panelH - GridH) / 2f)), new Vector2(gridW, GridH));
             viewport.gameObject.AddComponent<RectMask2D>();
             var catcher = viewport.gameObject.AddComponent<Image>();
             catcher.color = Color.clear;
@@ -442,24 +441,21 @@ namespace AstralKin.Meta
                 w.Frame = kit.Skin(grid, "Slot_" + it.Id, pos, new Vector2(32, 32), Art("Slot"), MenuKit.Back, true);
                 w.Icon = kit.Picture(w.Frame.transform, "Icon", Vector2.zero, it.icon);
                 w.Icon.rectTransform.sizeDelta = new Vector2(32, 32);
-                var button = w.Frame.gameObject.AddComponent<Button>();
-                button.transition = Selectable.Transition.None;
-                button.navigation = new Navigation { mode = Navigation.Mode.None };
-                button.onClick.AddListener(() => { selectedItem = it; RefreshDetail(); RefreshSlots(); });
+                HoverTip.Add(kit, w.Frame, root, () => TipTitle(it), () => TipColor(it), () => TipBody(it));
                 slots.Add(w);
             }
-
-            // 아래: 고른 아이템 설명
-            var detail = Panel(tabRoot, "Detail", new Vector2(12, 16), new Vector2(608, 52)).transform;
-            var iconBack = kit.Skin(detail, "IconBack", new Vector2(10, 10), new Vector2(32, 32), Art("Slot"), MenuKit.Back);
-            detailIcon = kit.Picture(iconBack.transform, "Icon", Vector2.zero, null);
-            detailIcon.rectTransform.sizeDelta = new Vector2(32, 32);
-            detailName = Label(detail, "Name", new Vector2(50, 29), new Vector2(544, 14), "", TextAnchor.MiddleLeft, Body, MenuKit.Gold, true);
-            detailText = Label(detail, "Text", new Vector2(50, 9), new Vector2(544, 20), "", TextAnchor.MiddleLeft, Small);
-            detailText.horizontalOverflow = HorizontalWrapMode.Wrap;
-            detailText.verticalOverflow = VerticalWrapMode.Truncate; // 넘치면 이름 줄을 덮지 않고 자른다
-            detailNote = detailText; // 설명 한 줄짜리 칸이라 안내도 같은 줄에 쓴다
         }
+
+        static bool Seen(ItemData it) => MetaSave.Data.seenItems.Contains(it.Id);
+
+        static string TipTitle(ItemData it) =>
+            Seen(it) ? $"{it.displayName}  [{GradeNames[Mathf.Clamp((int)it.grade, 0, 3)]}]" : "???";
+
+        static Color TipColor(ItemData it) =>
+            Seen(it) ? MenuKit.Hex(GradeColors[Mathf.Clamp((int)it.grade, 0, 3)]) : MenuKit.DimText;
+
+        static string TipBody(ItemData it) =>
+            Seen(it) ? (it.SummaryText ?? "").Trim().Replace("\r", "") : "아직 얻지 못했다.";
 
         void BuildCodexBosses(RectTransform tabRoot)
         {
@@ -655,7 +651,6 @@ namespace AstralKin.Meta
                 b.State.color = killed ? Good : MenuKit.DimText;
             }
             RefreshHidden();
-            RefreshDetail();
         }
 
         void RefreshSlots()
@@ -667,7 +662,7 @@ namespace AstralKin.Meta
                 // 얻어 보지 않은 아이템은 어두운 실루엣만 보인다 (TEMP: 실루엣까지 숨길지는 미정)
                 w.Icon.enabled = w.Item.icon != null;
                 w.Icon.color = seen ? Color.white : Unseen;
-                w.Frame.color = w.Item == selectedItem ? MenuKit.Cyan : seen ? Color.white : new Color(0.65f, 0.65f, 0.78f);
+                w.Frame.color = seen ? Color.white : new Color(0.65f, 0.65f, 0.78f);
             }
         }
 
@@ -709,39 +704,6 @@ namespace AstralKin.Meta
                 var t = ListRow(hiddenList, "None");
                 t.text = "이 캐릭터의 히든 형태는 아직 없다.";
                 t.color = MenuKit.DimText;
-            }
-        }
-
-        void RefreshDetail()
-        {
-            var it = selectedItem;
-            if (it == null)
-            {
-                detailIcon.enabled = false;
-                detailName.text = "";
-                detailNote.text = "아이템 칸을 누르면 여기에 설명이 나온다. 얻어 본 아이템만 이름과 효과가 보인다.";
-                detailNote.color = MenuKit.DimText;
-                return;
-            }
-            bool seen = MetaSave.Data.seenItems.Contains(it.Id);
-            detailIcon.sprite = it.icon;
-            detailIcon.enabled = it.icon != null;
-            detailIcon.color = seen ? Color.white : Unseen;
-            int g = Mathf.Clamp((int)it.grade, 0, 3);
-            if (seen)
-            {
-                detailName.text = $"{it.displayName}   [{GradeNames[g]}]";
-                detailName.color = MenuKit.Hex(GradeColors[g]);
-                // 설명 칸이 두 줄뿐이라 여러 줄 요약을 한 줄로 잇는다
-                detailText.text = (it.SummaryText ?? "").Trim().Replace("\r", "").Replace("\n", " · ");
-                detailText.color = MenuKit.TextColor;
-            }
-            else
-            {
-                detailName.text = "???";
-                detailName.color = MenuKit.DimText;
-                detailText.text = "아직 얻어 보지 않은 아이템이다.";
-                detailText.color = MenuKit.DimText;
             }
         }
     }
