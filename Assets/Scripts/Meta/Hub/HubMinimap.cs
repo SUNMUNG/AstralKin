@@ -53,8 +53,8 @@ namespace AstralKin.Meta
         HubVillage village;
         Rect bounds;
         MenuKit kit;
-        CanvasScaler scaler;
-        RectTransform root, canvasRect, miniPanel, miniMarks, bigPanel, bigMarks, bigTitle;
+        CanvasScaler scaler, bigScaler;
+        RectTransform root, miniPanel, miniMarks, bigPanel, bigMarks, bigTitle;
         GameObject miniFrame;
         RawImage miniImage, bigImage;
         Texture2D bigTex, miniTex;
@@ -317,7 +317,6 @@ namespace AstralKin.Meta
             go.transform.SetParent(transform, false);
             // 마을 안내 글·캐릭터 선택 창(90)과 HUD(100) 아래에 깐다. 창이 열리면 창이 지도를 덮는다.
             root = MenuKit.MakeCanvas(go, 85, out scaler);
-            canvasRect = (RectTransform)go.transform;
 
             // 작은 지도 (금테 작은 판). 그림은 BakeMini가 넣는다.
             miniFrame = kit.Plate(root, "HubMinimapFrame", MiniPos - Vector2.one * 4, MiniSize + Vector2.one * 8).gameObject;
@@ -327,11 +326,11 @@ namespace AstralKin.Meta
             miniMarks = kit.Rect(miniPanel, "Marks", Vector2.zero, MiniSize);
 
             // 큰 지도 (M을 누르고 있을 때): 화면 전체(640×360 바깥 여백까지)를 마을 그림으로 채운다. 그림은 BakeBig이 넣는다.
-            bigPanel = kit.Stretch(go.transform, "HubBigMap");
-            // 화면을 다 덮으니 HUD(100)보다 위에 그린다 (M을 누르고 있는 동안만 보이고, 창이 열려 있으면 안 뜬다)
-            var bigCanvasComp = bigPanel.gameObject.AddComponent<Canvas>();
-            bigCanvasComp.overrideSorting = true;
-            bigCanvasComp.sortingOrder = 110;
+            // 화면을 다 덮으니 따로 캔버스를 두고 HUD(100)보다 위(110)에 그린다 (M을 누르고 있는 동안만 보이고, 창이 열려 있으면 안 뜬다)
+            var bigGo = new GameObject("HubBigMapUI");
+            bigGo.transform.SetParent(transform, false);
+            MenuKit.MakeCanvas(bigGo, 110, out bigScaler);
+            bigPanel = kit.Stretch(bigGo.transform, "HubBigMap");
             var back = bigPanel.gameObject.AddComponent<Image>();
             back.color = Back;
             back.raycastTarget = false;
@@ -480,6 +479,7 @@ namespace AstralKin.Meta
         {
             if (root == null) return;
             MenuKit.UpdateScale(scaler);
+            MenuKit.UpdateScale(bigScaler);
 
             var run = RunDirector.Instance;
             bool inVillage = (run == null || run.CurrentPhase == RunDirector.Phase.Idle) && Rooms.Room.Current == null;
