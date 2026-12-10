@@ -15,6 +15,7 @@ namespace AstralKin.Inventory
     ///   진화의 돌 → 보관함 (히든 진화를 열 때 보관함에서 하나 빠진다).
     /// - 소모품은 숫자 키 1·2·3·4로 그 칸을 쓴다 (NK 12/1 결정). 다른 화면이 열려 플레이어 입력이 꺼져 있으면 쓰지 않는다.
     /// - 보관함 아이템은 분해(재화)하거나, 발밑에 내려놓아 동료에게 줄 수 있다 (바닥 아이템은 SH의 WorldItem).
+    ///   12/10 NK: 화면에서 마우스를 올리고 G를 누르면 보관함 아이템·소모품 하나를 같은 방식으로 버린다 (DropForTeammate / DropConsumable).
     /// - 바닥 아이템을 주우면(WorldItem.LocalPickedUp) 위와 같이 들어온다.
     /// - 궤도에서 빼는 것은 상점에서만: 상점(SH)이 TryRemoveToStash를 부른다 (값과 횟수 제한은 상점 쪽). 잠긴 줄기의 아이템은 뺄 수 없다.
     /// - 6축 효과(빙고 배율 포함)와 아이템 능력치(ItemStat)는 바뀔 때마다 PlayerMotor.Bonuses에 넣는다.
@@ -352,6 +353,21 @@ namespace AstralKin.Inventory
             if (stashIndex < 0 || stashIndex >= stash.Count) return false;
             if (!WorldItem.DropFromLocalPlayer(stash[stashIndex].Id)) return false;
             stash.RemoveAt(stashIndex);
+            Changed?.Invoke();
+            return true;
+        }
+
+        /// <summary>
+        /// 소모품 칸에서 하나를 발밑에 내려놓는다 (12/10 NK: 인벤토리에서 마우스를 올리고 G로 버리기).
+        /// 바닥 아이템이 되므로 동료나 내가(한 번 멀어졌다 와서) 다시 주울 수 있다. 방에 접속해 있지 않으면 false.
+        /// </summary>
+        public bool DropConsumable(int slot)
+        {
+            var item = ConsumableAt(slot);
+            if (item == null) return false;
+            if (!WorldItem.DropFromLocalPlayer(item.Id)) return false;
+            consumableCounts[slot]--;
+            if (consumableCounts[slot] <= 0) { consumables[slot] = null; consumableCounts[slot] = 0; }
             Changed?.Invoke();
             return true;
         }
