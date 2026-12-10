@@ -269,8 +269,8 @@ namespace AstralKin.Vfx
         const float FadeTime = 0.4f;
 
         /// <summary>이름 글씨의 아랫변: 핑 기준점(땅)에서 이만큼 위 (픽셀). 그림의 별 꼭대기 바로 위.</summary>
-        const float LabelHeightPx = 42f;
-        const float LabelHeightFallbackPx = 34f;
+        const float LabelHeightPx = 39f;
+        const float LabelHeightFallbackPx = 32f;
 
         Sprite[] appear, loop;
         SpriteRenderer sr;
