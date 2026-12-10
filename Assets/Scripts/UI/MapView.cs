@@ -158,7 +158,9 @@ namespace AstralKin.GameUI
             string floorName = run.IsBlackHole ? "블랙홀" : $"{run.Floor}맵";
             string nodeName = node != null ? FloorMap.NameOf(node.Value) : room.DisplayName;
             string themePart = theme != null && !run.IsBlackHole ? $" · {theme.displayName}" : "";
-            titleText.text = run.InRestStop
+            titleText.text = run.InStartRest
+                ? $"대기방 · 다음 {NextFloorName(run)} · {RunDirector.FormatTime(run.RunElapsed)}"
+                : run.InRestStop
                 ? $"대기방 · {floorName} 클리어 · 다음 {NextFloorName(run)} · {RunDirector.FormatTime(run.RunElapsed)}"
                 : $"{floorName} · {nodeName}{themePart} · {RunDirector.FormatTime(run.RunElapsed)}";
             hintText.text = Hint(run);
@@ -187,7 +189,8 @@ namespace AstralKin.GameUI
                     return run.NeededAtDoor > 1 ? $"포털: 모두 모이면 {to}{Ro(to)} ({run.AtDoorCount}/{run.NeededAtDoor})" : $"{to}{Ro(to)} 간다…";
             }
             if (run.CurrentPhase == RunDirector.Phase.FloorCleared)
-                return run.InRestStop ? $"상점에 들렀다가 포털로 가면 {NextFloorName(run)}" : "포털로 가면 대기방 · M 지도";
+                return run.InStartRest ? $"포털로 가면 {NextFloorName(run)}"
+                    : run.InRestStop ? $"상점에 들렀다가 포털로 가면 {NextFloorName(run)}" : "포털로 가면 대기방 · M 지도";
             return run.CurrentPhase == RunDirector.Phase.InRoom ? "M 지도" : "";
         }
 
