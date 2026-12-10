@@ -12,6 +12,8 @@ namespace AstralKin.Vfx
         Vector3 velocity;
 
         public bool Playing => frames != null && gameObject.activeSelf;
+        /// <summary>그리는 렌더러 (Play 뒤에 상하 뒤집기·색을 더 바꿀 때).</summary>
+        public SpriteRenderer Renderer => sr;
 
         public static VfxFlipbook Create(Transform parent, string name)
         {
