@@ -323,6 +323,9 @@ namespace AstralKin.GameUI
                 }
             }
             currencyChip.Set($"{RunCurrency.Amount:#,0}");
+            // 12/10 마을 미니맵이 커져서(112×64) 마을에서는 재화 판을 그 지도 판 왼쪽에 붙인다. 던전에서는 원래 자리 (던전 미니맵 왼쪽)
+            float hubMapLeft = AstralKin.Meta.HubMinimap.MiniLeft;
+            currencyChip.MoveAnchorX(hubMapLeft > 0f ? hubMapLeft - 4f : RefWidth - 96);
             UpdateAllies();
             bool bound = Bind();
             if (mine.gameObject.activeSelf != bound) mine.gameObject.SetActive(bound);

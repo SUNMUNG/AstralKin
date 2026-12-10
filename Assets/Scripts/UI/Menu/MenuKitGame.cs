@@ -196,6 +196,15 @@ namespace AstralKin.GameUI
                 rt.sizeDelta = new Vector2(w, ChipHeight);
                 rt.anchoredPosition = new Vector2(RightAligned ? AnchorX - w : AnchorX, rt.anchoredPosition.y);
             }
+
+            /// <summary>기준 x(오른쪽 맞춤이면 오른쪽 끝)를 옮긴다. 세로 자리는 그대로 둔다 (12/10 마을 미니맵이 커져서 재화 판을 옆으로 비킨다).</summary>
+            public void MoveAnchorX(float x)
+            {
+                if (Mathf.Approximately(AnchorX, x)) return;
+                AnchorX = x;
+                var rt = Back.rectTransform;
+                rt.anchoredPosition = new Vector2(RightAligned ? AnchorX - rt.sizeDelta.x : AnchorX, rt.anchoredPosition.y);
+            }
         }
 
         public const float ChipHeight = 20f;

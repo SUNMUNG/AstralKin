@@ -14,27 +14,36 @@ namespace AstralKin.Meta
 {
     /// <summary>
     /// 마을 미니맵 (12/9 NK "마을에 미니맵 추가해 줘").
-    /// - 오른쪽 위 작은 지도: 던전 미니맵과 같은 자리·크기(80×32)·금테 판. 내 캐릭터를 가운데 두고 마을 일부(40×16칸)를 보여 준다.
-    /// - M을 누르고 있으면 마을 전체를 큰 지도(금테 창, 리본 "마을")로 보여 주고, 장소(출발 포털·상점·관측소·게시판)에 이름을 붙인다.
+    /// - 오른쪽 위 작은 지도: 금테 판(112×64, 12/10 NK "미니맵 크기 좀 더 키워 줘"로 80×32에서 키움). 내 캐릭터를 가운데 두고 마을 일부(약 37×21칸)를 보여 준다.
+    ///   지도가 커져서 HUD 재화 판은 지도 판 왼쪽 끝에 붙여 옮긴다 (Hud가 MiniLeft를 본다).
+    /// - M을 누르고 있으면 마을 전체를 큰 지도로 보여 주고, 장소(출발 포털·상점·관측소·게시판)에 이름을 붙인다.
+    ///   12/10 NK "M 지도 빈 부분 없게 채워 줘": 창 테두리·빈 여백 없이 화면 전체를 마을 그림으로 채운다 (리본 "마을"은 왼쪽 위).
+    ///   마을(52×32칸)이 화면(16:9)보다 조금 납작해서, 화면 가로에 맞추고 위아래 끝 1칸 남짓(풀밭)은 잘린다.
     /// - 표시: 장소 = 색 점 (포털 하늘색, 상점 금색, 해금 보라, 게시판 주황), 나 = 깜빡이는 흰 점(큰 지도는 '지금 있는 곳' 아이콘), 동료 = 초록 점.
     ///   (작은 지도에서 금색 상점 점과 헷갈리지 않게 나는 흰색으로 깜빡인다.)
     /// 지도 그림은 따로 그리지 않고, 마을에 깔린 바닥 타일·풀밭 덧칠·소품 그림을 마을에 들어올 때 한 번 줄여 그린다.
     /// 그래서 SH가 마을 배치나 그림을 바꾸면 지도도 저절로 따라간다 (점·이름 색만 코드로 정한 임시 도형이다).
     /// 던전에 들어가 있는 동안에는 숨기고, 던전 미니맵(MapView)이 그 자리를 쓴다.
-    /// TEMP (NK 12/9): 지도 배율(작은 지도 한 칸 2px, 큰 지도 한 칸 8px), 보이는 범위, 점 색은 기획서에 없어서 임시로 정했다.
+    /// TEMP (NK 12/9·12/10): 지도 배율(작은 지도 한 칸 3px, 큰 지도는 화면을 채우는 배율), 작은 지도 크기, 점 색은 기획서에 없어서 임시로 정했다.
     /// </summary>
     public class HubMinimap : MonoBehaviour
     {
-        /// <summary>큰 지도에서 한 칸(1유닛)의 픽셀 수. TEMP</summary>
-        const int BigPx = 8;
-        /// <summary>작은 지도에서 한 칸의 픽셀 수. TEMP</summary>
-        const int MiniPx = 2;
-        /// <summary>줄여 그릴 때 큰 지도 1픽셀을 몇×몇 점으로 고르게 뽑아 섞을지.</summary>
-        const int Samples = 4;
+        /// <summary>작은 지도에서 한 칸의 픽셀 수. TEMP (12/10: 2 → 3)</summary>
+        const int MiniPx = 3;
+        /// <summary>줄여 그릴 때 지도 1픽셀을 몇×몇 점으로 고르게 뽑아 섞을지 (큰 지도 / 작은 지도).</summary>
+        const int BigSamples = 4, MiniSamples = 8;
+        /// <summary>작은 지도 점 크기 (테두리 빼고).</summary>
+        const int MiniDot = 4;
 
-        // 던전 미니맵(MapView)과 같은 자리·크기. 아래에는 HUD 재화 칩이 있다.
-        static readonly Vector2 MiniPos = new Vector2(MenuKit.RefWidth - 88, MenuKit.RefHeight - 40);
-        static readonly Vector2 MiniSize = new Vector2(80, 32);
+        // 오른쪽 위 (던전 미니맵과 같은 오른쪽·위 여백 8px). 12/10 NK: 80×32 → 112×64. TEMP
+        static readonly Vector2 MiniSize = new Vector2(112, 64);
+        static readonly Vector2 MiniPos = new Vector2(MenuKit.RefWidth - 8 - MiniSize.x, MenuKit.RefHeight - 8 - MiniSize.y);
+
+        /// <summary>
+        /// 작은 지도 금테 판의 왼쪽 끝 (화면 640×360 기준). 작은 지도가 안 보이면 -1.
+        /// HUD 재화 판이 이 왼쪽에 붙는다 (던전에서는 던전 미니맵 옆 원래 자리).
+        /// </summary>
+        public static float MiniLeft { get; private set; } = -1f;
 
         static readonly Color Back = MenuKit.Back;
         static readonly Color Outline = MenuKit.Ink;
@@ -45,16 +54,22 @@ namespace AstralKin.Meta
         Rect bounds;
         MenuKit kit;
         CanvasScaler scaler;
-        RectTransform root, miniPanel, miniMarks, bigPanel, bigMarks;
+        RectTransform root, canvasRect, miniPanel, miniMarks, bigPanel, bigMarks, bigTitle;
         GameObject miniFrame;
         RawImage miniImage, bigImage;
         Texture2D bigTex, miniTex;
         bool shownMini, shownBig;
 
+        // 큰 지도: 지금 그림이 어느 화면 크기(캔버스 단위)에 맞춰 그려졌는지, 마을의 어느 부분을 몇 배로 그렸는지
+        Vector2 bigCanvas;
+        Vector2 bigOrigin;
+        float bigScale = 8f;
+
         class SpotMark
         {
             public HubSpot Spot;
             public RectTransform Mini, Big;
+            public Text Label;
         }
         readonly List<SpotMark> spots = new List<SpotMark>();
         readonly List<RectTransform> miniPlayers = new List<RectTransform>();
@@ -66,22 +81,35 @@ namespace AstralKin.Meta
             village = GetComponent<HubVillage>();
             bounds = village != null ? village.Bounds : new Rect(-26, -16, 52, 32);
             kit = new MenuKit();
+            BuildUi();
             try
             {
-                Bake();
+                BakeMini();
+                BakeBig(CanvasSize());
             }
             catch (Exception e)
             {
                 // 지도 그림을 못 만들어도 마을은 그대로 돌아가게 한다 (점만 보인다)
                 Debug.LogWarning("[HubMinimap] 마을 지도 그림을 만들지 못했다: " + e);
             }
-            BuildUi();
+            finally
+            {
+                readCache.Clear();
+            }
         }
 
         void OnDestroy()
         {
             if (bigTex != null) Destroy(bigTex);
             if (miniTex != null) Destroy(miniTex);
+            MiniLeft = -1f;
+        }
+
+        /// <summary>지금 화면의 캔버스 크기 (UI 단위). 640×360 정배수 화면이면 딱 640×360이고, 아니면 조금 더 크다.</summary>
+        Vector2 CanvasSize()
+        {
+            float f = scaler != null && scaler.scaleFactor > 0f ? scaler.scaleFactor : 1f;
+            return new Vector2(Mathf.Max(MenuKit.RefWidth, Screen.width / f), Mathf.Max(MenuKit.RefHeight, Screen.height / f));
         }
 
         // ---- 지도 그림 (마을 그림을 줄여 그린다) ----
@@ -94,9 +122,55 @@ namespace AstralKin.Meta
 
         readonly Dictionary<Texture, Pixels> readCache = new Dictionary<Texture, Pixels>();
 
-        void Bake()
+        // 지금 그리는 지도: 지도 (0,0) 픽셀 = 월드 drawOrigin, 한 유닛 = drawScale 픽셀, 1픽셀당 drawSamples×drawSamples 점
+        Vector2 drawOrigin;
+        float drawScale;
+        int drawSamples;
+
+        /// <summary>작은 지도: 마을 전체를 한 칸 MiniPx 픽셀로.</summary>
+        void BakeMini()
         {
-            int w = Mathf.RoundToInt(bounds.width * BigPx), h = Mathf.RoundToInt(bounds.height * BigPx);
+            int w = Mathf.RoundToInt(bounds.width * MiniPx), h = Mathf.RoundToInt(bounds.height * MiniPx);
+            var buf = Render(bounds.min, MiniPx, MiniSamples, w, h);
+            if (miniTex != null) Destroy(miniTex);
+            miniTex = MakeTexture(buf, w, h, "HubMap_Mini");
+            if (miniImage != null)
+            {
+                miniImage.texture = miniTex;
+                miniImage.enabled = true;
+                miniImage.rectTransform.sizeDelta = new Vector2(w, h);
+            }
+        }
+
+        /// <summary>
+        /// 큰 지도: 화면(캔버스) 전체를 빈틈 없이 채우게 그린다. 마을을 화면 가로·세로 중 더 꽉 차는 쪽에 맞추고,
+        /// 넘치는 쪽(16:9 화면이면 위아래)은 가운데 기준으로 잘라 낸다. 화면 1단위 = 그림 1픽셀이라 픽셀이 고르게 보인다.
+        /// </summary>
+        void BakeBig(Vector2 canvas)
+        {
+            int w = Mathf.CeilToInt(canvas.x), h = Mathf.CeilToInt(canvas.y);
+            float scale = Mathf.Max(w / bounds.width, h / bounds.height);
+            var origin = bounds.center - new Vector2(w, h) / (2f * scale);
+            var buf = Render(origin, scale, BigSamples, w, h);
+            if (bigTex != null) Destroy(bigTex);
+            bigTex = MakeTexture(buf, w, h, "HubMap_Big");
+            bigCanvas = canvas;
+            bigOrigin = origin;
+            bigScale = scale;
+            if (bigImage != null)
+            {
+                bigImage.texture = bigTex;
+                bigImage.enabled = true;
+            }
+            LayoutBig();
+        }
+
+        /// <summary>마을 그림(바닥 타일맵 + 스프라이트)을 지도 버퍼에 줄여 그린다.</summary>
+        Color[] Render(Vector2 origin, float scale, int samples, int w, int h)
+        {
+            drawOrigin = origin;
+            drawScale = scale;
+            drawSamples = samples;
             var buf = new Color[w * h];
             for (int i = 0; i < buf.Length; i++) buf[i] = Back;
 
@@ -128,10 +202,7 @@ namespace AstralKin.Meta
                 DrawSprite(buf, w, h, sr.sprite, sr.transform.worldToLocalMatrix, sr.flipX, sr.flipY, sr.color,
                     new Rect(box.min.x, box.min.y, box.size.x, box.size.y));
             }
-            readCache.Clear();
-
-            bigTex = MakeTexture(buf, w, h, "HubMap_Big");
-            miniTex = MakeTexture(Shrink(buf, w, h, BigPx / MiniPx), w * MiniPx / BigPx, h * MiniPx / BigPx, "HubMap_Mini");
+            return buf;
         }
 
         void DrawTilemap(Color[] buf, int w, int h, Tilemap map)
@@ -153,7 +224,7 @@ namespace AstralKin.Meta
         }
 
         /// <summary>
-        /// 그림 하나를 지도 버퍼에 줄여 덧그린다. 큰 지도 1픽셀마다 Samples×Samples 점을 그림에서 뽑아 섞는다.
+        /// 그림 하나를 지도 버퍼에 줄여 덧그린다. 지도 1픽셀마다 drawSamples×drawSamples 점을 그림에서 뽑아 섞는다.
         /// toLocal = 월드 → 그림 기준점(pivot) 좌표 (유닛).
         /// </summary>
         void DrawSprite(Color[] buf, int w, int h, Sprite sprite, Matrix4x4 toLocal, bool flipX, bool flipY, Color tint, Rect world)
@@ -167,20 +238,22 @@ namespace AstralKin.Meta
             float baseY = tr.y - sprite.textureRectOffset.y + sprite.pivot.y;
             float m00 = toLocal.m00, m01 = toLocal.m01, m03 = toLocal.m03, m10 = toLocal.m10, m11 = toLocal.m11, m13 = toLocal.m13;
 
-            int x0 = Mathf.Max(0, Mathf.FloorToInt((world.xMin - bounds.x) * BigPx));
-            int y0 = Mathf.Max(0, Mathf.FloorToInt((world.yMin - bounds.y) * BigPx));
-            int x1 = Mathf.Min(w - 1, Mathf.CeilToInt((world.xMax - bounds.x) * BigPx));
-            int y1 = Mathf.Min(h - 1, Mathf.CeilToInt((world.yMax - bounds.y) * BigPx));
-            const float n = Samples * Samples;
+            float ox = drawOrigin.x, oy = drawOrigin.y, scale = drawScale;
+            int samples = Mathf.Max(1, drawSamples);
+            int x0 = Mathf.Max(0, Mathf.FloorToInt((world.xMin - ox) * scale));
+            int y0 = Mathf.Max(0, Mathf.FloorToInt((world.yMin - oy) * scale));
+            int x1 = Mathf.Min(w - 1, Mathf.CeilToInt((world.xMax - ox) * scale));
+            int y1 = Mathf.Min(h - 1, Mathf.CeilToInt((world.yMax - oy) * scale));
+            float n = samples * samples;
             for (int py = y0; py <= y1; py++)
             for (int px = x0; px <= x1; px++)
             {
                 float r = 0, g = 0, b = 0, a = 0;
-                for (int sy = 0; sy < Samples; sy++)
-                for (int sx = 0; sx < Samples; sx++)
+                for (int sy = 0; sy < samples; sy++)
+                for (int sx = 0; sx < samples; sx++)
                 {
-                    float wx = bounds.x + (px + (sx + 0.5f) / Samples) / BigPx;
-                    float wy = bounds.y + (py + (sy + 0.5f) / Samples) / BigPx;
+                    float wx = ox + (px + (sx + 0.5f) / samples) / scale;
+                    float wy = oy + (py + (sy + 0.5f) / samples) / scale;
                     float lx = m00 * wx + m01 * wy + m03;
                     float ly = m10 * wx + m11 * wy + m13;
                     if (flipX) lx = -lx;
@@ -228,26 +301,6 @@ namespace AstralKin.Meta
             return result;
         }
 
-        static Color[] Shrink(Color[] src, int w, int h, int f)
-        {
-            int sw = w / f, sh = h / f;
-            var dst = new Color[sw * sh];
-            float n = f * f;
-            for (int y = 0; y < sh; y++)
-            for (int x = 0; x < sw; x++)
-            {
-                float r = 0, g = 0, b = 0;
-                for (int j = 0; j < f; j++)
-                for (int i = 0; i < f; i++)
-                {
-                    var c = src[(y * f + j) * w + x * f + i];
-                    r += c.r; g += c.g; b += c.b;
-                }
-                dst[y * sw + x] = new Color(r / n, g / n, b / n, 1f);
-            }
-            return dst;
-        }
-
         static Texture2D MakeTexture(Color[] colors, int w, int h, string name)
         {
             var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { name = name, filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
@@ -264,24 +317,28 @@ namespace AstralKin.Meta
             go.transform.SetParent(transform, false);
             // 마을 안내 글·캐릭터 선택 창(90)과 HUD(100) 아래에 깐다. 창이 열리면 창이 지도를 덮는다.
             root = MenuKit.MakeCanvas(go, 85, out scaler);
+            canvasRect = (RectTransform)go.transform;
 
-            // 작은 지도 (던전 미니맵과 같은 금테 작은 판)
+            // 작은 지도 (금테 작은 판). 그림은 BakeMini가 넣는다.
             miniFrame = kit.Plate(root, "HubMinimapFrame", MiniPos - Vector2.one * 4, MiniSize + Vector2.one * 8).gameObject;
             miniPanel = kit.Box(root, "HubMinimap", MiniPos, MiniSize, Back).rectTransform;
             miniPanel.gameObject.AddComponent<RectMask2D>();
-            if (miniTex != null) miniImage = Raw(miniPanel, "Map", Vector2.zero, new Vector2(miniTex.width, miniTex.height), miniTex);
+            miniImage = Raw(miniPanel, "Map", Vector2.zero, new Vector2(bounds.width * MiniPx, bounds.height * MiniPx), null);
             miniMarks = kit.Rect(miniPanel, "Marks", Vector2.zero, MiniSize);
 
-            // 큰 지도 (M을 누르고 있을 때): 어두운 막 + 금테 창(리본 "마을") + 마을 전체 그림
-            var mapSize = new Vector2(Mathf.Round(bounds.width * BigPx), Mathf.Round(bounds.height * BigPx));
-            bigPanel = kit.Box(root, "HubBigMap", Vector2.zero, new Vector2(MenuKit.RefWidth, MenuKit.RefHeight), new Color(0.004f, 0.016f, 0.08f, 0.6f)).rectTransform;
-            const float pad = 12f, top = 22f;
-            var winSize = new Vector2(mapSize.x + pad * 2f, mapSize.y + pad + top);
-            var winPos = new Vector2(Mathf.Round((MenuKit.RefWidth - winSize.x) / 2f), Mathf.Round((MenuKit.RefHeight - winSize.y) / 2f) - 4);
-            var win = kit.Window(bigPanel, "Window", winPos, winSize, "마을");
-            var mapRect = kit.Box(win, "MapBack", new Vector2(pad, pad), mapSize, Back).rectTransform;
-            if (bigTex != null) bigImage = Raw(mapRect, "Map", Vector2.zero, mapSize, bigTex);
-            bigMarks = kit.Rect(mapRect, "Marks", Vector2.zero, mapSize);
+            // 큰 지도 (M을 누르고 있을 때): 화면 전체(640×360 바깥 여백까지)를 마을 그림으로 채운다. 그림은 BakeBig이 넣는다.
+            bigPanel = kit.Stretch(go.transform, "HubBigMap");
+            var back = bigPanel.gameObject.AddComponent<Image>();
+            back.color = Back;
+            back.raycastTarget = false;
+            bigImage = kit.Stretch(bigPanel, "Map").gameObject.AddComponent<RawImage>();
+            bigImage.raycastTarget = false;
+            bigImage.enabled = false;
+            bigMarks = kit.Stretch(bigPanel, "Marks");
+            // 리본 "마을": 가운데 위에는 별 관측소가 있어서 왼쪽 위 구석에 둔다
+            bigTitle = kit.Ribbon(bigPanel, "Title", 0f, 0f, "마을").rectTransform;
+            bigTitle.anchorMin = bigTitle.anchorMax = bigTitle.pivot = new Vector2(0f, 1f);
+            bigTitle.anchoredPosition = new Vector2(6f, -4f);
 
             // 장소 표시 (점 + 큰 지도 이름)
             var found = new List<HubSpot>(FindObjectsByType<HubSpot>());
@@ -289,7 +346,7 @@ namespace AstralKin.Meta
             foreach (var s in found)
                 if (s.gameObject.scene == gameObject.scene) AddSpotMark(s);
 
-            miniMe = Dot(miniMarks, "Me", 3, MenuKit.TextColor);
+            miniMe = Dot(miniMarks, "Me", MiniDot, MenuKit.TextColor);
             var here = kit.Art != null ? kit.Art.hereIcon : null;
             if (here != null)
             {
@@ -305,21 +362,32 @@ namespace AstralKin.Meta
             bigPanel.gameObject.SetActive(false);
         }
 
-        /// <summary>장소 하나의 점(작은 지도·큰 지도)과 큰 지도 이름을 만든다.</summary>
+        /// <summary>장소 하나의 점(작은 지도·큰 지도)과 큰 지도 이름을 만든다. 큰 지도 자리는 LayoutBig이 잡는다.</summary>
         void AddSpotMark(HubSpot s)
         {
-            var mapSize = new Vector2(Mathf.Round(bounds.width * BigPx), Mathf.Round(bounds.height * BigPx));
             var color = SpotColor(s.SpotKind);
-            var mark = new SpotMark { Spot = s, Mini = Dot(miniMarks, "Spot", 3, color) };
+            var mark = new SpotMark { Spot = s, Mini = Dot(miniMarks, "Spot", MiniDot, color) };
             mark.Big = Dot(bigMarks, "Spot", 6, color);
-            Vector2 at = ToBig(s.transform.position);
-            mark.Big.anchoredPosition = Snap(at, 6);
-            var label = kit.OutlinedLabel(bigMarks, "SpotName", Vector2.zero, new Vector2(0, 12), s.Title, TextAnchor.MiddleCenter, MenuKit.SmallSize, color);
-            float lw = MenuKit.TextWidth(label);
-            float lx = Mathf.Clamp(Mathf.Round(at.x - lw / 2f), 0f, mapSize.x - lw);
-            label.rectTransform.sizeDelta = new Vector2(lw, 12);
-            label.rectTransform.anchoredPosition = new Vector2(lx, Mathf.Round(at.y) - 16);
+            mark.Label = kit.OutlinedLabel(bigMarks, "SpotName", Vector2.zero, new Vector2(0, 12), s.Title, TextAnchor.MiddleCenter, MenuKit.SmallSize, color);
             spots.Add(mark);
+            PlaceBigSpot(mark);
+        }
+
+        /// <summary>큰 지도 그림이 (다시) 그려진 뒤 장소 점·이름 자리를 다시 잡는다.</summary>
+        void LayoutBig()
+        {
+            foreach (var m in spots) PlaceBigSpot(m);
+        }
+
+        void PlaceBigSpot(SpotMark m)
+        {
+            if (m.Spot == null) return;
+            Vector2 at = ToBig(m.Spot.transform.position);
+            m.Big.anchoredPosition = Snap(at, 6);
+            float lw = MenuKit.TextWidth(m.Label);
+            float lx = Mathf.Clamp(Mathf.Round(at.x - lw / 2f), 2f, Mathf.Max(2f, bigCanvas.x - lw - 2f));
+            m.Label.rectTransform.sizeDelta = new Vector2(lw, 12);
+            m.Label.rectTransform.anchoredPosition = new Vector2(lx, Mathf.Round(at.y) - 16);
         }
 
         /// <summary>지도를 만든 뒤에 나타난 장소를 더한다 (코드로 만드는 승천 오브젝트, 12/9 NK). 이미 있으면 그대로 둔다. 점이 지도에 있으면 true.</summary>
@@ -337,6 +405,7 @@ namespace AstralKin.Meta
             var raw = rt.gameObject.AddComponent<RawImage>();
             raw.texture = tex;
             raw.raycastTarget = false;
+            raw.enabled = tex != null; // 그림이 없으면 흰 네모 대신 바탕색이 보이게 끈다
             return raw;
         }
 
@@ -351,7 +420,7 @@ namespace AstralKin.Meta
         static Vector2 Snap(Vector2 center, int size) =>
             new Vector2(Mathf.Round(center.x - (size + 2) / 2f), Mathf.Round(center.y - (size + 2) / 2f));
 
-        Vector2 ToBig(Vector2 world) => (world - bounds.min) * BigPx;
+        Vector2 ToBig(Vector2 world) => (world - bigOrigin) * bigScale;
         Vector2 ToMini(Vector2 world) => (world - bounds.min) * MiniPx;
 
         static Color SpotColor(HubSpot.Kind kind) => kind switch
@@ -382,6 +451,14 @@ namespace AstralKin.Meta
                 miniFrame.SetActive(mini);
                 miniPanel.gameObject.SetActive(mini);
             }
+            MiniLeft = mini ? MiniPos.x - 4f : -1f;
+            if (big && CanvasSize() != bigCanvas)
+            {
+                // 화면 크기가 바뀌었으면 (창 크기·해상도 변경) 큰 지도를 새 크기에 맞춰 다시 그린다
+                try { BakeBig(CanvasSize()); }
+                catch (Exception e) { Debug.LogWarning("[HubMinimap] 큰 지도를 다시 그리지 못했다: " + e); bigCanvas = CanvasSize(); }
+                finally { readCache.Clear(); }
+            }
             if (shownBig != big)
             {
                 shownBig = big;
@@ -410,25 +487,25 @@ namespace AstralKin.Meta
             foreach (var s in spots)
             {
                 if (s.Spot == null) continue;
-                s.Mini.anchoredPosition = Snap(ToMini(s.Spot.transform.position) - origin, 3);
+                s.Mini.anchoredPosition = Snap(ToMini(s.Spot.transform.position) - origin, MiniDot);
             }
             int used = 0;
             foreach (var p in PlayerNetwork.All)
             {
                 if (p == null || IsMe(p, me)) continue;
-                if (used >= miniPlayers.Count) miniPlayers.Add(Dot(miniMarks, "Ally", 3, Ally));
+                if (used >= miniPlayers.Count) miniPlayers.Add(Dot(miniMarks, "Ally", MiniDot, Ally));
                 var d = miniPlayers[used++];
                 d.gameObject.SetActive(true);
-                d.anchoredPosition = Snap(ToMini(p.transform.position) - origin, 3);
+                d.anchoredPosition = Snap(ToMini(p.transform.position) - origin, MiniDot);
             }
             for (int i = used; i < miniPlayers.Count; i++) miniPlayers[i].gameObject.SetActive(false);
-            miniMe.anchoredPosition = Snap(c - origin, 3);
+            miniMe.anchoredPosition = Snap(c - origin, MiniDot);
             miniMe.SetAsLastSibling();
             bool blinkOn = Mathf.Repeat(Time.unscaledTime, 0.8f) < 0.55f; // 0.55초 보이고 0.25초 꺼진다. TEMP
             if (miniMe.gameObject.activeSelf != blinkOn) miniMe.gameObject.SetActive(blinkOn);
         }
 
-        /// <summary>큰 지도: 마을 전체. 장소 점·이름은 만들 때 자리를 잡았고, 사람만 옮긴다.</summary>
+        /// <summary>큰 지도: 화면을 채운 마을 전체. 장소 점·이름은 그릴 때 자리를 잡았고, 사람만 옮긴다.</summary>
         void UpdateBig(Vector2 mePos, PlayerMotor me)
         {
             int used = 0;
