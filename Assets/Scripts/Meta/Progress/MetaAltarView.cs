@@ -679,7 +679,7 @@ namespace AstralKin.Meta
             var character = me != null && me.Form != null ? me.Form.Character : null;
             hiddenSub.text = character != null
                 ? $"{character.displayName}의 히든 형태 · ●는 열림, ○는 아직 (모르는 형태는 ???)"
-                : "캐릭터를 고르면 그 캐릭터의 히든 형태가 보인다";
+                : ""; // 캐릭터가 없으면 아래 목록 줄이 안내한다
             if (character == null)
             {
                 var t = ListRow(hiddenList, "None");
