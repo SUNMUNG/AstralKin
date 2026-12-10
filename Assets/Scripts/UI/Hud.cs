@@ -66,6 +66,7 @@ namespace AstralKin.GameUI
         MenuKit kit;
         Image noticePlate, bossRibbon;
         MenuKit.Chip currencyChip;
+        HudFeel feel; // 체력바 흰 덩어리·재화 판 톡 (GameFeel 9·11번)
         string bossRibbonText;
         RectTransform bossRect;
 
@@ -188,6 +189,7 @@ namespace AstralKin.GameUI
             // 오른쪽 위, 지도 왼쪽 셋째 줄: 재화 (첫째·둘째 줄은 MapView의 판 정보와 안내)
             // 12/8 SH: 재화 판 (금테 판 + 픽셀랩 동전 아이콘 + 숫자). 오른쪽 끝을 지도 판 왼쪽에 맞춘다
             currencyChip = kit.CurrencyChip(mine, "Currency", RefWidth - 96, RefHeight - 54, true, kit.Art != null ? kit.Art.coinIcon : null, Gold);
+            feel = new HudFeel(healthFill, currencyChip != null && currencyChip.Back != null ? currencyChip.Back.rectTransform : null);
 
             // 위 가운데: 잠깐 뜨는 알림 (Notice). 글 길이에 맞춘 금테 알림판 위에 쓴다.
             noticePlate = kit.Toast(root, "NoticePlate", new Vector2(RefWidth / 2 - 60, RefHeight - 50), new Vector2(120, 20));
@@ -324,10 +326,15 @@ namespace AstralKin.GameUI
             UpdateAllies();
             bool bound = Bind();
             if (mine.gameObject.activeSelf != bound) mine.gameObject.SetActive(bound);
-            if (!bound) return;
+            if (!bound)
+            {
+                feel?.Tick(-1f, false, RunCurrency.Amount);
+                return;
+            }
             var cfg = motor.Config;
 
             MenuKit.SetBar(healthFill, Ratio(health.Health, health.MaxHealth));
+            feel?.Tick(Ratio(health.Health, health.MaxHealth), health.IsDown, RunCurrency.Amount);
             healthText.text = $"{Mathf.CeilToInt(health.Health)} / {Mathf.CeilToInt(health.MaxHealth)}";
             UpdateStardust(cfg);
 

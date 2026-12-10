@@ -33,6 +33,19 @@ namespace AstralKin.Vfx
         public static float BloomOption = 1f;
         /// <summary>화면 가장자리 어둡게(비네트).</summary>
         public static bool VignetteOption = true;
+        /// <summary>
+        /// 위험 표시 (0~1, GameFeel 11번): 체력이 낮을 때 HUD(HudFeel)가 매 프레임 넣는다. 화면 가장자리가 그만큼 붉어진다.
+        /// 옵션에서 비네트를 꺼도 이것은 보인다 (상태를 알려 주는 표시라서). TEMP.
+        /// </summary>
+        public static float Danger
+        {
+            get => dangerValue;
+            set { dangerValue = value; dangerFrame = Time.frameCount; }
+        }
+        static float dangerValue;
+        static int dangerFrame = -100;
+        static readonly Color VignetteColor = new Color(0.01f, 0.01f, 0.06f), DangerColor = new Color(0.62f, 0.04f, 0.09f);
+        const float DangerVignette = 0.38f; // 12/10 PC 확인: 0.2는 거의 안 보였다
         /// <summary>밝기 (노출, EV). 0 = 원래 밝기. 옵션 슬라이더 50%가 0이다.</summary>
         public static float BrightnessEv = 0f;
         /// <summary>색약 보정 필터 (끔 / 적색약 / 녹색약 / 청색약).</summary>
@@ -127,7 +140,7 @@ namespace AstralKin.Vfx
             mixer.active = false;
             bloom.highQualityFiltering.Override(false);
             vignette.smoothness.Override(0.45f);
-            vignette.color.Override(new Color(0.01f, 0.01f, 0.06f));
+            vignette.color.Override(VignetteColor);
             volume = gameObject.AddComponent<Volume>();
             volume.isGlobal = true;
             volume.priority = 10f;
@@ -146,7 +159,9 @@ namespace AstralKin.Vfx
 
             // 후처리를 꺼도(세기 0) 밝기·색약 보정은 후처리로 하므로 그때는 카메라 후처리를 켜 둔다.
             bool filter = ColorFilterOption != ColorFilter.None;
-            bool post = s > 0f || filter || Mathf.Abs(BrightnessEv) > 0.001f;
+            // HUD가 계속 넣어 주는 동안만 (HUD가 사라지면 저절로 꺼진다)
+            float danger = Time.frameCount - dangerFrame <= 2 ? Mathf.Clamp01(dangerValue) : 0f;
+            bool post = s > 0f || filter || Mathf.Abs(BrightnessEv) > 0.001f || danger > 0.001f;
             if (cam != null)
             {
                 var data = cam.GetUniversalAdditionalCameraData();
@@ -156,7 +171,8 @@ namespace AstralKin.Vfx
             bloom.intensity.Override(p.bloomIntensity * s * bloomOpt * (juice ? BloomTune_TEMP : 1f));
             bloom.threshold.Override(p.bloomThreshold);
             bloom.scatter.Override(p.bloomScatter);
-            vignette.intensity.Override(VignetteOption ? p.vignette * s : 0f);
+            vignette.intensity.Override((VignetteOption ? p.vignette * s : 0f) + DangerVignette * danger);
+            vignette.color.Override(Color.Lerp(VignetteColor, DangerColor, danger));
             color.contrast.Override(p.contrast * s);
             color.saturation.Override(p.saturation * s);
             color.postExposure.Override(BrightnessEv);

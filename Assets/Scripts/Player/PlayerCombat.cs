@@ -289,6 +289,11 @@ namespace AstralKin.Player
                 if (t is Component c && c != null) HitStop.Shake_TEMP(c.gameObject, shake);
         }
 
+        /// <summary>마지막으로 낸 기본 공격이 몇 타인지 (1~3, 아직 없으면 0). 보여 주기 전용.</summary>
+        public int BasicStep { get; private set; }
+        float lastBasicAt = -10f;
+        const float BasicStepReset = 0.8f; // TEMP: StarChildSwordFx.resetAfter와 같은 값
+
         /// <summary>TEMP(미정이라 임시값): 이 시간(초) 이상 멈추는 타격은 화면도 흔든다 (강공격 0.1초. 기본 공격 0.05초·궁극기 0.04초는 안 흔든다).</summary>
         const float StrongHitStop = 0.09f;
 
@@ -406,6 +411,9 @@ namespace AstralKin.Player
             motor.EndDash_TEMP(); // TEMP(시험): 구르기의 끝부분이면 구르기를 끝내고 바로 공격한다 (옵션이 꺼져 있으면 아무 일도 없다)
             float interval = Cfg.attackInterval * motor.Bonuses.AttackIntervalMultiplier * GiantSlow;
             nextAttack = Time.time + interval;
+            // 지금이 몇 타인지 (GameFeel 3번이 타마다 손맛을 다르게 하려고 읽는다. 별자리 검의 1~3타 세는 법과 같다: 0.8초 쉬면 1타부터)
+            BasicStep = BasicStep == 0 || Time.time - lastBasicAt > BasicStepReset ? 1 : BasicStep % 3 + 1;
+            lastBasicAt = Time.time;
             Hooks?.OnAttackUsed(false);
             Vector2 aim = motor.Aim;
             moveCancelFrom = Time.time + Cfg.attackHitDelay * GiantSlow + MoveCancelAfterHit_TEMP;
@@ -631,11 +639,13 @@ namespace AstralKin.Player
         void DealToTargets(List<IDamageable> list, float damage, DamageKind kind, float knockback, Vector2 aim, float hitStop, bool basic)
         {
             float dealt = 0f;
+            bool anyCrit = false;
             foreach (var t in list)
             {
                 Vector2 dir = t.HitPoint - Body;
                 MeleeHitLanded?.Invoke(t.HitPoint, basic);
                 float amount = CritTag(Outgoing(damage, kind) * (Hooks != null ? Hooks.MeleeTargetMultiplier(t) : 1f));
+                anyCrit |= LastOutgoingCrit;
                 dealt += amount;
                 Deal(t, new DamageInfo
                 {
@@ -649,7 +659,13 @@ namespace AstralKin.Player
             {
                 GainUlt(list.Count);
                 Lifesteal(dealt);
-                DoHitStop(hitStop, list);
+                // GameFeel 3·7번: 타마다 멈춤 시간을 다르게 하고, 맞았다는 것을 보여 주기 쪽(EnemyFeel)에 알린다. 꺼져 있으면 예전 그대로.
+                int step = basic ? BasicStep : 0;
+                DoHitStop(AstralKin.Vfx.GameFeel.TierHitStop(hitStop, basic, step, anyCrit), list);
+                AstralKin.Vfx.GameFeel.RaiseMeleeHit(new AstralKin.Vfx.GameFeel.MeleeHitInfo
+                {
+                    Origin = Body, Aim = aim, First = list[0] as Component, Count = list.Count, Basic = basic, Step = step, Crit = anyCrit
+                });
             }
         }
 

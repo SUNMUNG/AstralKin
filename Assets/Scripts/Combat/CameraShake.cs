@@ -28,6 +28,13 @@ namespace AstralKin.Combat
         public const float MeteorFullRadius = 2.6f;
         public const float BossDeath = 0.85f;
 
+        // ---- 방향 있는 밀림 (GameFeel 7번, 12/10): 때린 방향으로 화면이 툭 밀렸다가 돌아온다 ----
+        /// <summary>TEMP(미정이라 임시값): 밀림이 가장 클 때의 거리 (게임 화면 픽셀).</summary>
+        public const float MaxKickPixels = 6f;
+        // TEMP: 돌아오는 용수철 세기와 줄어드는 정도. 0.15초쯤에 한 번 살짝 넘어갔다가 멈춘다.
+        const float KickStiffness = 620f, KickDamping = 34f;
+        static Vector2 kickPos, kickVel;
+
         static float trauma;
         static float phase;
         static int sampledFrame = -1;
@@ -42,10 +49,21 @@ namespace AstralKin.Combat
             trauma = Mathf.Clamp01(trauma + amount);
         }
 
+        /// <summary>
+        /// 화면을 dir 방향으로 pixels만큼 툭 밀었다가 돌아오게 한다 (무작위 흔들림과 따로, 같이 더해진다).
+        /// 기본 공격처럼 자주 나는 타격에 쓴다. 옵션의 화면 흔들림 세기를 그대로 따른다.
+        /// </summary>
+        public static void Kick(Vector2 dir, float pixels)
+        {
+            if (Strength <= 0f || pixels <= 0f || dir.sqrMagnitude < 0.0001f) return;
+            kickPos = Vector2.ClampMagnitude(kickPos + dir.normalized * (pixels * Mathf.Clamp01(Strength)), MaxKickPixels);
+        }
+
         /// <summary>흔들림을 바로 멈춘다 (씬이 바뀔 때 등).</summary>
         public static void Clear()
         {
             trauma = 0f;
+            kickPos = kickVel = Vector2.zero;
             lastOffset = Vector2.zero;
         }
 
@@ -57,19 +75,36 @@ namespace AstralKin.Combat
         {
             if (sampledFrame == Time.frameCount) return lastOffset;
             sampledFrame = Time.frameCount;
+            float dt = Time.unscaledDeltaTime;
+            Vector2 kick = StepKick(dt);
             if (trauma <= 0f)
             {
-                lastOffset = Vector2.zero;
+                lastOffset = kick;
                 return lastOffset;
             }
-            float dt = Time.unscaledDeltaTime;
             trauma = Mathf.Max(0f, trauma - Decay * dt);
             phase += dt * 30f;
             float shake = trauma * trauma * Mathf.Clamp01(Strength);
             float x = 0.6f * Mathf.Sin(phase * 1.7f) + 0.4f * Mathf.Sin(phase * 3.1f + 1.3f);
             float y = 0.6f * Mathf.Sin(phase * 2.3f + 0.7f) + 0.4f * Mathf.Sin(phase * 3.7f + 2.1f);
-            lastOffset = new Vector2(x, y * 0.7f) * (MaxOffsetPixels * shake);
+            lastOffset = new Vector2(x, y * 0.7f) * (MaxOffsetPixels * shake) + kick;
             return lastOffset;
+        }
+
+        // 밀림을 용수철로 되돌린다. 프레임이 길게 끊겨도 튀지 않게 짧게 나눠 계산한다.
+        static Vector2 StepKick(float dt)
+        {
+            if (kickPos == Vector2.zero && kickVel == Vector2.zero) return Vector2.zero;
+            dt = Mathf.Min(dt, 0.05f);
+            while (dt > 0f)
+            {
+                float h = Mathf.Min(dt, 0.008f);
+                kickVel += (-KickStiffness * kickPos - KickDamping * kickVel) * h;
+                kickPos += kickVel * h;
+                dt -= h;
+            }
+            if (kickPos.sqrMagnitude < 0.04f && kickVel.sqrMagnitude < 4f) kickPos = kickVel = Vector2.zero;
+            return kickPos;
         }
     }
 }
