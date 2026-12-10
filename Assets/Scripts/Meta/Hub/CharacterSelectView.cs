@@ -1,6 +1,7 @@
 using System;
 using AstralKin.GameUI;
 using AstralKin.Player;
+using AstralKin.Player.NebulaChild;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
@@ -10,7 +11,7 @@ namespace AstralKin.Meta
     /// <summary>
     /// 캐릭터 선택 창 (12/8 SH ⑨, 시안 '캐릭터 선택').
     /// 마을 출발 포털에서 F를 누르면 연다. 금테 창 안에 카드 4장: 첫 장은 지금 내 캐릭터(전신 그림 + 이름 + "근접"),
-    /// 나머지 3장은 "???" 잠김. "이 캐릭터로"를 누르면 창을 닫고 판을 시작한다 (HubVillage가 넘겨 준 일).
+    /// 둘째 장은 성운의 아이(12/10 외형 확정, 동작·스킬이 없어서 "준비 중", 고를 수 없음), 나머지 2장은 "???" 잠김. "이 캐릭터로"를 누르면 창을 닫고 판을 시작한다 (HubVillage가 넘겨 준 일).
     /// 열려 있는 동안은 내 캐릭터 조작을 멈춘다. ESC·[Esc] 닫기로 닫는다.
     /// TEMP: 기획서에는 캐릭터가 4명으로만 정해져 있고, 별의 아이 말고 3명은 이름·모습이 미정이라 잠김 카드로 둔다.
     /// 캐릭터를 실제로 바꾸는 일(다른 캐릭터 프리팹으로 갈아 끼우기)은 다른 캐릭터가 생기면 붙인다.
@@ -129,6 +130,20 @@ namespace AstralKin.Meta
                 kit.Label(card.transform, "Kind", new Vector2(0, CardH - 118), new Vector2(CardW, 10), "근접", TextAnchor.MiddleCenter, MenuKit.SmallSize, MenuKit.DimText);
                 kit.Label(card.transform, "Picked", new Vector2(0, 12), new Vector2(CardW, 10), "고름", TextAnchor.MiddleCenter, MenuKit.SmallSize, MenuKit.Cyan);
                 kit.CornerSparks(card.transform, slotPos, new Vector2(68, 72));
+            }
+            else if (index == 1 && NebulaChildArt.Front != null)
+            {
+                // 성운의 아이: 그림과 이름은 확정, 아직 고를 수 없다 (애니메이션·스킬 작업 뒤에 연다)
+                var sprite = NebulaChildArt.Front;
+                var art = kit.Box(slot.transform, "Sprite", new Vector2(2, 2), new Vector2(64, 64), Color.white);
+                art.preserveAspect = false;
+                art.sprite = sprite;
+                var rt = art.rectTransform;
+                rt.sizeDelta = new Vector2(sprite.rect.width, sprite.rect.height);
+                rt.anchoredPosition = new Vector2(Mathf.Round((68 - sprite.rect.width) / 2f), 2);
+                kit.Label(card.transform, "Name", new Vector2(0, CardH - 104), new Vector2(CardW, 12), NebulaChildArt.DisplayName, TextAnchor.MiddleCenter, MenuKit.FontSize, MenuKit.TextColor, true);
+                kit.Label(card.transform, "Kind", new Vector2(0, CardH - 118), new Vector2(CardW, 10), NebulaChildArt.Kind, TextAnchor.MiddleCenter, MenuKit.SmallSize, MenuKit.DimText);
+                kit.Label(card.transform, "Soon", new Vector2(0, 12), new Vector2(CardW, 10), "준비 중", TextAnchor.MiddleCenter, MenuKit.SmallSize, MenuKit.DimText);
             }
             else
             {
