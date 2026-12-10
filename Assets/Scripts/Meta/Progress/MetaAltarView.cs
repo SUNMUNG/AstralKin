@@ -15,7 +15,8 @@ namespace AstralKin.Meta
     /// 메뉴와 같은 MenuKit 금빛 창(12/8 SH 'C 금빛 장식')에 640×360 기준으로 그린다. 글자는 Galmuri(UiFont).
     /// - 맵: 왼쪽은 맵 길(1~5맵, 블랙홀 메달)과 다음 맵 열기, 오른쪽은 마을 하늘 밝기.
     /// - 승천 (12/9 NK: 출발 포털 옆 오브젝트에서 연다. 승천 단계는 엔딩 뒤에 열린다): 왼쪽은 단계 고르기와 그 단계의 암흑성, 오른쪽은 규칙 20개.
-    /// - 도감: 위는 기록 숫자, 왼쪽은 아이템 칸(얻어 본 것만 그림이 보인다), 오른쪽은 보스 첫 처치와 히든 진화. 칸을 누르면 아래에 설명이 나온다.
+    /// - 도감 (12/10 NK: 탭으로 나눈다): 맨 위에 탭(아이템 / 보스 첫 처치 / 히든 진화), 그 아래 기록 숫자.
+    ///   아이템 탭은 창 폭을 다 쓰는 아이템 칸(얻어 본 것만 그림이 보인다)과 아래 설명 칸. 칸을 누르면 설명이 나온다.
     /// - 사는 것(맵 열기)과 승천 바꾸기는 판 밖에서만 된다. 판 중에는 보기만 한다.
     /// - 여는 곳: 맵은 마을 게시판(F), 승천은 출발 포털 옆 승천 오브젝트(F, HubAscensionAltar), 도감은 ESC 메뉴의 '도감' 버튼.
     /// - ESC나 F2로 닫는다 (F2는 MetaView가 받는다). ESC 메뉴에서 연 도감을 닫으면 ESC 메뉴로 돌아간다.
@@ -31,8 +32,9 @@ namespace AstralKin.Meta
         const string ArtFolder = "MetaUI_TEMP/";
         const int Body = UiFont.Body, Small = UiFont.Small;
         const float SlotStep = 34f;
-        const int CodexColumns = 10;
-        const float GridH = 136f; // 칸 4줄
+        const int CodexColumns = 17; // 12/10 NK: 아이템 칸을 창 폭만큼 넓힌다 (예전 한 줄 10칸)
+        const float GridH = 170f; // 칸 5줄 (예전 4줄)
+        static readonly string[] CodexTabNames = { "아이템", "보스 첫 처치", "히든 진화" };
 
         static readonly Color Good = MenuKit.Hex(0x92E8FA);
         static readonly Color Warn = MenuKit.Hex(0xED967D);
@@ -72,8 +74,12 @@ namespace AstralKin.Meta
         // 도감
         class SlotWidget { public ItemData Item; public Image Frame, Icon; }
         readonly List<SlotWidget> slots = new List<SlotWidget>();
-        class BossWidget { public int Map; public Image Icon; public Text Name; }
+        class BossWidget { public int Map; public Image Icon; public Text Name, State; }
         readonly List<BossWidget> bossCells = new List<BossWidget>();
+        readonly Button[] codexTabs = new Button[3];
+        readonly RectTransform[] codexTabPages = new RectTransform[3];
+        int codexTab;
+        Text hiddenSub;
         Text statRuns, statItems, statForms, statBosses;
         RectTransform hiddenList;
         Image detailIcon;
@@ -95,6 +101,7 @@ namespace AstralKin.Meta
         {
             if (instance == null) return;
             instance.page = page;
+            if (page == Page.Codex) instance.codexTab = 0; // 도감은 늘 아이템 탭부터 연다
             instance.SetOpen(true);
             instance.ShowPage();
         }
@@ -384,7 +391,15 @@ namespace AstralKin.Meta
 
         void BuildCodex(RectTransform pageRoot)
         {
-            // 위: 기록 숫자 (머리 줄 아래 한 줄)
+            // 맨 위: 탭 (12/10 NK: 보스 첫 처치·히든 진화를 아이템 옆에서 빼서 따로 된 탭으로 옮긴다)
+            const float tabW = 100f, tabGap = 4f;
+            for (int i = 0; i < codexTabs.Length; i++)
+            {
+                int index = i;
+                codexTabs[i] = kit.Tab(pageRoot, "Tab" + i, new Vector2(16 + i * (tabW + tabGap), 298), new Vector2(tabW, 18), CodexTabNames[i], () => ShowCodexTab(index));
+            }
+
+            // 탭 아래: 기록 숫자 (어느 탭에서나 보인다)
             var book = Icon(pageRoot, "Book", new Vector2(16, 268), Art("Codex"), MenuKit.Gold);
             book.rectTransform.sizeDelta = new Vector2(16, 16); // TEMP: 32px 그림을 반으로
             statRuns = Label(pageRoot, "Runs", new Vector2(38, 269), new Vector2(110, 14), "", TextAnchor.MiddleLeft, Body);
@@ -392,18 +407,25 @@ namespace AstralKin.Meta
             statForms = Label(pageRoot, "Forms", new Vector2(310, 269), new Vector2(140, 14), "", TextAnchor.MiddleLeft, Body);
             statBosses = Label(pageRoot, "Bosses", new Vector2(460, 269), new Vector2(156, 14), "", TextAnchor.MiddleLeft, Body);
 
-            // 왼쪽: 아이템 칸
-            var left = Panel(pageRoot, "ItemPanel", new Vector2(12, 72), new Vector2(370, 190)).transform;
-            Label(left, "Head", new Vector2(14, 164), new Vector2(200, 14), "아이템", TextAnchor.MiddleLeft, Body, MenuKit.Gold, true);
-            Label(left, "Sub", new Vector2(150, 164), new Vector2(206, 14), "칸을 누르면 아래에 설명", TextAnchor.MiddleRight, Small, MenuKit.DimText);
+            for (int i = 0; i < codexTabPages.Length; i++) codexTabPages[i] = kit.Stretch(pageRoot, "TabPage" + i);
+            BuildCodexItems(codexTabPages[0]);
+            BuildCodexBosses(codexTabPages[1]);
+            BuildCodexHidden(codexTabPages[2]);
+        }
+
+        void BuildCodexItems(RectTransform tabRoot)
+        {
+            // 아이템 칸: 창 폭을 다 쓴다 (제목은 탭이 대신한다)
+            var panel = Panel(tabRoot, "ItemPanel", new Vector2(12, 72), new Vector2(608, 190)).transform;
             var items = CodexItems();
             int rows = Mathf.CeilToInt(items.Count / (float)CodexColumns);
-            var viewport = kit.Rect(left, "Grid", new Vector2(14, 16), new Vector2(CodexColumns * SlotStep, GridH));
+            float gridW = CodexColumns * SlotStep;
+            var viewport = kit.Rect(panel, "Grid", new Vector2(Mathf.Floor((608 - gridW) / 2f), 10), new Vector2(gridW, GridH));
             viewport.gameObject.AddComponent<RectMask2D>();
             var catcher = viewport.gameObject.AddComponent<Image>();
             catcher.color = Color.clear;
             float contentH = Mathf.Max(GridH, rows * SlotStep);
-            var grid = kit.Rect(viewport, "Content", new Vector2(0, GridH - contentH), new Vector2(CodexColumns * SlotStep, contentH));
+            var grid = kit.Rect(viewport, "Content", new Vector2(0, GridH - contentH), new Vector2(gridW, contentH));
             var scroll = viewport.gameObject.AddComponent<ScrollRect>();
             scroll.viewport = viewport;
             scroll.content = grid;
@@ -427,28 +449,8 @@ namespace AstralKin.Meta
                 slots.Add(w);
             }
 
-            // 오른쪽: 보스 첫 처치, 히든 진화
-            var right = Panel(pageRoot, "RightPanel", new Vector2(388, 72), new Vector2(232, 190)).transform;
-            Label(right, "BossHead", new Vector2(14, 164), new Vector2(204, 14), "보스 첫 처치", TextAnchor.MiddleLeft, Body, MenuKit.Gold, true);
-            for (int m = 1; m <= MetaRules.LastMap; m++)
-            {
-                int i = m - 1;
-                float cx = 40 + (i % 3) * 76; // 칸 가운데
-                var p = new Vector2(cx - 12, 124 - (i / 3) * 35);
-                var b = new BossWidget { Map = m };
-                b.Icon = Icon(right, "Boss" + m, p, MapArt(m), MenuKit.Back);
-                b.Icon.rectTransform.sizeDelta = new Vector2(24, 24); // TEMP: 작게 (그림 32px)
-                var skull = Icon(b.Icon.transform, "Skull", new Vector2(13, 13), Art("Boss"), Warn);
-                skull.rectTransform.sizeDelta = new Vector2(12, 12);
-                b.Name = Label(right, "BossName" + m, new Vector2(cx - 36, p.y - 11), new Vector2(72, 11), MetaRules.MapName(m), TextAnchor.MiddleCenter, Small, MenuKit.DimText);
-                bossCells.Add(b);
-            }
-            Label(right, "HiddenHead", new Vector2(14, 58), new Vector2(180, 14), "히든 진화", TextAnchor.MiddleLeft, Body, MenuKit.Gold, true);
-            Icon(right, "HiddenIcon", new Vector2(202, 57), Art("Hidden"), Locked).rectTransform.sizeDelta = new Vector2(16, 16);
-            hiddenList = ScrollList(right, "Hidden", new Vector2(10, 10), new Vector2(212, 46));
-
             // 아래: 고른 아이템 설명
-            var detail = Panel(pageRoot, "Detail", new Vector2(12, 16), new Vector2(608, 52)).transform;
+            var detail = Panel(tabRoot, "Detail", new Vector2(12, 16), new Vector2(608, 52)).transform;
             var iconBack = kit.Skin(detail, "IconBack", new Vector2(10, 10), new Vector2(32, 32), Art("Slot"), MenuKit.Back);
             detailIcon = kit.Picture(iconBack.transform, "Icon", Vector2.zero, null);
             detailIcon.rectTransform.sizeDelta = new Vector2(32, 32);
@@ -457,6 +459,49 @@ namespace AstralKin.Meta
             detailText.horizontalOverflow = HorizontalWrapMode.Wrap;
             detailText.verticalOverflow = VerticalWrapMode.Truncate; // 넘치면 이름 줄을 덮지 않고 자른다
             detailNote = detailText; // 설명 한 줄짜리 칸이라 안내도 같은 줄에 쓴다
+        }
+
+        void BuildCodexBosses(RectTransform tabRoot)
+        {
+            // 보스 첫 처치: 맵마다 메달 하나 (위 줄 1·2·3맵, 아래 줄 4·5맵·블랙홀)
+            var panel = Panel(tabRoot, "BossPanel", new Vector2(12, 16), new Vector2(608, 246)).transform;
+            Label(panel, "Head", new Vector2(14, 220), new Vector2(300, 14), "보스 첫 처치", TextAnchor.MiddleLeft, Body, MenuKit.Gold, true);
+            Label(panel, "Sub", new Vector2(14, 206), new Vector2(580, 12), "맵마다 보스를 처음 잡으면 해골 표시가 붙는다", TextAnchor.MiddleLeft, Small, MenuKit.DimText);
+            kit.DotLine(panel, "Line", new Vector2(14, 198), 580);
+            for (int m = 1; m <= MetaRules.LastMap; m++)
+            {
+                int i = m - 1;
+                float cx = 104 + (i % 3) * 200; // 칸 가운데
+                var p = new Vector2(cx - 16, 138 - (i / 3) * 92);
+                var b = new BossWidget { Map = m };
+                b.Icon = Icon(panel, "Boss" + m, p, MapArt(m), MenuKit.Back);
+                var skull = Icon(b.Icon.transform, "Skull", new Vector2(16, 16), Art("Boss"), Warn);
+                skull.rectTransform.sizeDelta = new Vector2(16, 16);
+                b.Name = Label(panel, "BossName" + m, new Vector2(cx - 80, p.y - 16), new Vector2(160, 14), MetaRules.MapName(m), TextAnchor.MiddleCenter, Body, MenuKit.DimText, true);
+                b.State = Label(panel, "BossState" + m, new Vector2(cx - 80, p.y - 30), new Vector2(160, 12), "", TextAnchor.MiddleCenter, Small, MenuKit.DimText);
+                bossCells.Add(b);
+            }
+        }
+
+        void BuildCodexHidden(RectTransform tabRoot)
+        {
+            // 히든 진화: 지금 캐릭터의 히든 형태와 여는 법 (모르는 것은 ???)
+            var panel = Panel(tabRoot, "HiddenPanel", new Vector2(12, 16), new Vector2(608, 246)).transform;
+            Label(panel, "Head", new Vector2(14, 220), new Vector2(300, 14), "히든 진화", TextAnchor.MiddleLeft, Body, MenuKit.Gold, true);
+            Icon(panel, "HiddenIcon", new Vector2(578, 219), Art("Hidden"), Locked).rectTransform.sizeDelta = new Vector2(16, 16);
+            hiddenSub = Label(panel, "Sub", new Vector2(14, 206), new Vector2(580, 12), "", TextAnchor.MiddleLeft, Small, MenuKit.DimText);
+            kit.DotLine(panel, "Line", new Vector2(14, 198), 580);
+            hiddenList = ScrollList(panel, "Hidden", new Vector2(10, 10), new Vector2(588, 184));
+        }
+
+        void ShowCodexTab(int index)
+        {
+            codexTab = Mathf.Clamp(index, 0, codexTabPages.Length - 1);
+            for (int i = 0; i < codexTabPages.Length; i++)
+            {
+                codexTabPages[i].gameObject.SetActive(i == codexTab);
+                kit.SetTab(codexTabs[i], i == codexTab); // 고른 탭은 금색 판
+            }
         }
 
         /// <summary>도감에 올릴 아이템: 데이터베이스 순서대로, 같은 아이템은 한 번만.</summary>
@@ -598,6 +643,7 @@ namespace AstralKin.Meta
             statForms.text = $"해 본 형태 {data.seenForms.Count}종";
             statBosses.text = $"보스 첫 처치 {data.bossFirstKills.Count}/{MetaRules.LastMap}";
 
+            ShowCodexTab(codexTab);
             RefreshSlots();
             foreach (var b in bossCells)
             {
@@ -605,6 +651,8 @@ namespace AstralKin.Meta
                 b.Icon.color = killed ? Color.white : new Color(0.3f, 0.3f, 0.42f);
                 b.Icon.transform.GetChild(0).gameObject.SetActive(killed);
                 b.Name.color = killed ? MenuKit.TextColor : MenuKit.DimText;
+                b.State.text = killed ? "처치함" : "아직 못 잡았다";
+                b.State.color = killed ? Good : MenuKit.DimText;
             }
             RefreshHidden();
             RefreshDetail();
@@ -629,6 +677,9 @@ namespace AstralKin.Meta
             var data = MetaSave.Data;
             var me = PlayerNetwork.LocalPlayer;
             var character = me != null && me.Form != null ? me.Form.Character : null;
+            hiddenSub.text = character != null
+                ? $"{character.displayName}의 히든 형태 · ●는 열림, ○는 아직 (모르는 형태는 ???)"
+                : "캐릭터를 고르면 그 캐릭터의 히든 형태가 보인다";
             if (character == null)
             {
                 var t = ListRow(hiddenList, "None");
