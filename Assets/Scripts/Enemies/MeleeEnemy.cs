@@ -29,6 +29,10 @@ namespace AstralKin.Enemies
         Vector3 visualScale = Vector3.one;
 
         public bool IsWindingUp => showingWindup;
+        /// <summary>예고 동작 때 몸을 늘려서 보여 주는 몹인지 (모션이 없는 몹). 보여 주기 전용 효과(GameFeel 6번)가 겹치지 않게 읽는다.</summary>
+        public bool ScalesTelegraph => scaleTelegraph;
+        /// <summary>머리 위 예고 표시 (없으면 null).</summary>
+        public GameObject TelegraphMark => telegraphMark;
         /// <summary>마지막으로 때린 시각 (모든 PC, 공격 모션용).</summary>
         public float LastStrikeTime { get; private set; } = -10f;
 

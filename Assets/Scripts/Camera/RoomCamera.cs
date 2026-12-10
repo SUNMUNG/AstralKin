@@ -29,6 +29,12 @@ namespace AstralKin.Rooms
         Vector2 slideFrom;
         float slideT = 1f;
 
+        // ---- 조준 쪽을 조금 더 보여 준다 (GameFeel 10번, 12/10). 큰 방에서만 티가 난다 (한 화면 방은 원래 고정). TEMP ----
+        const float LookGain = 0.15f;       // 캐릭터에서 조준점까지 거리의 이만큼
+        const float LookMax = 1.1f;         // 가장 멀리 (유닛)
+        const float LookSharpness = 4f;     // 따라가는 빠르기 (작을수록 천천히)
+        Vector2 look;
+
         void Awake()
         {
             cam = GetComponent<Camera>();
@@ -64,6 +70,12 @@ namespace AstralKin.Rooms
 
             var motor = PlayerMotor.Local;
             Vector2 want = motor != null ? (Vector2)motor.transform.position : room.Center;
+            // 조준점 쪽으로 조금 치우친다. 천천히 따라가서 마우스를 휙 돌려도 화면이 튀지 않는다.
+            Vector2 lookWant = Vector2.zero;
+            if (motor != null && motor.InputEnabled && AstralKin.Vfx.GameFeel.On(AstralKin.Vfx.GameFeel.LookAhead))
+                lookWant = Vector2.ClampMagnitude((motor.Input.AimWorld - (Vector2)motor.transform.position) * LookGain, LookMax);
+            look = Vector2.Lerp(look, lookWant, 1f - Mathf.Exp(-LookSharpness * Time.unscaledDeltaTime));
+            want += look;
             if (room != target)
             {
                 // 붙어 있는 옆방이면 미끄러지고, 아니면(판 시작, 끌려감) 바로 옮긴다

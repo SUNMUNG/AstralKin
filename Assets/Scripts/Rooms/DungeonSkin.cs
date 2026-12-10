@@ -175,6 +175,8 @@ namespace AstralKin.Rooms
             dressing.MidProps();
             PlaceDecor(theme, w, h, InWallAll, dressing);
             AmbientMotes.Spawn(layer.transform, theme, w, h, seed);
+            // 작은 생물 (GameFeel 13번, 보여 주기만): 맵마다 한 종이 방에 한두 마리 돌아다닌다
+            AstralKin.Vfx.CritterFeel.Spawn(layer.transform, theme, room, w, h, seed, InWallAll, MoodLighting.MaterialFor(theme, false));
         }
 
         /// <summary>
@@ -410,6 +412,7 @@ namespace AstralKin.Rooms
                 sr.flipX = rng.Next(2) == 0;
                 sr.sortingOrder = Mathf.RoundToInt(-go.transform.position.y * T);
                 if (moodProps != null) sr.sharedMaterial = moodProps;
+                AstralKin.Vfx.DecorFeel.Register(sr); // 지나가면 흔들리고 베면 부서지는 소품 (GameFeel 12번, 보여 주기만)
                 n++;
             }
         }

@@ -35,10 +35,58 @@ namespace AstralKin.Shop
         float autoSpeed;
         bool collected;
 
+        // ---- 튀어나오기 (GameFeel 9번, 12/10): 떨어질 때 포물선으로 톡 튀어 한 번 튕긴 뒤에 끌려간다. 보여 주기만 하고 줍는 규칙은 그대로. TEMP ----
+        const float PopTime = 0.3f, BounceTime = 0.14f;   // 첫 포물선, 작은 튕김 (초)
+        const float PopHeight = 0.55f, BounceHeight = 0.14f; // 높이 (유닛)
+        const float PPU = 32f;
+        bool pop;
+        Vector2 popFrom, popTo;
+        float magnetTime;
+
         /// <summary>이 PC에 있는 재화 전부.</summary>
         static readonly System.Collections.Generic.List<CurrencyPickup> All = new System.Collections.Generic.List<CurrencyPickup>();
 
         void Awake() => spawnTime = Time.time;
+
+        void Start()
+        {
+            if (!AstralKin.Vfx.GameFeel.On(AstralKin.Vfx.GameFeel.CoinPop)) return;
+            pop = true;
+            popFrom = transform.position;
+            // 옆으로 조금 흩어지며 떨어진다 (이 PC에서만 보이는 재화라 무작위여도 된다)
+            popTo = popFrom + new Vector2(Random.Range(-0.45f, 0.45f), Random.Range(-0.25f, 0.1f));
+        }
+
+        // 튀어나오는 동안의 자리. 끝나면 false.
+        bool UpdatePop(float age)
+        {
+            if (!pop) return false;
+            float total = PopTime + BounceTime;
+            if (age >= total)
+            {
+                pop = false;
+                transform.position = Snap(popTo);
+                return false;
+            }
+            float height;
+            Vector2 ground;
+            if (age < PopTime)
+            {
+                float k = age / PopTime;
+                ground = Vector2.Lerp(popFrom, popTo, k);
+                height = 4f * PopHeight * k * (1f - k);
+            }
+            else
+            {
+                float k = (age - PopTime) / BounceTime;
+                ground = popTo;
+                height = 4f * BounceHeight * k * (1f - k);
+            }
+            transform.position = Snap(ground + Vector2.up * height);
+            return true;
+        }
+
+        static Vector3 Snap(Vector2 p) => new Vector3(Mathf.Round(p.x * PPU) / PPU, Mathf.Round(p.y * PPU) / PPU, 0f);
         void OnEnable() => All.Add(this);
         void OnDisable() => All.Remove(this);
 
@@ -61,6 +109,7 @@ namespace AstralKin.Shop
         {
             if (collected) return;
             float age = Time.time - spawnTime;
+            if (UpdatePop(age)) return;
             if (age < pickupDelay) return;
             var player = PlayerMotor.Local;
             if (player == null) return;
@@ -80,7 +129,17 @@ namespace AstralKin.Shop
                 return;
             }
             if (dist <= magnetRadius)
-                transform.position += (Vector3)(to / dist * Mathf.Min(dist, magnetSpeed * Time.deltaTime));
+            {
+                // 끌려올 때 점점 빨라진다 (9번). 꺼져 있으면 예전처럼 같은 속도.
+                float speed = magnetSpeed;
+                if (AstralKin.Vfx.GameFeel.On(AstralKin.Vfx.GameFeel.CoinPop))
+                {
+                    magnetTime += Time.deltaTime;
+                    speed = magnetSpeed * (0.6f + 3f * magnetTime);
+                }
+                transform.position += (Vector3)(to / dist * Mathf.Min(dist, speed * Time.deltaTime));
+            }
+            else magnetTime = 0f;
         }
 
         void Collect()
@@ -89,6 +148,8 @@ namespace AstralKin.Shop
             // 별빛 나무 "반짝이 줍기": 확률로 1개 더 (NK 12/4)
             int extra = Random.value * 100f < AstralKin.Shared.RunModifiers.CoinFindPercent ? 1 : 0;
             RunCurrency.Add(Amount + extra);
+            if (AstralKin.Vfx.GameFeel.On(AstralKin.Vfx.GameFeel.CoinPop))
+                AstralKin.Vfx.PixelParticles.Sparks(transform.position, 3, 0, 5000, 0.6f, true);
             Destroy(gameObject);
         }
     }
