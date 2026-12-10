@@ -87,11 +87,10 @@ namespace AstralKin.Enemies
 
         void WarnNoSkin(int floor, string role)
         {
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            if (!Debug.isDebugBuild) return; // 에디터·개발 빌드에서만 (DEVELOPMENT_BUILD 지시어는 Unity 6.6에서 곧 없어진다는 경고 UAC0009)
             if (floor == 1 && string.Equals(role, "Melee", System.StringComparison.OrdinalIgnoreCase)) return;
             if (!warned.Add(floor + "/" + role)) return;
             Debug.LogWarning($"[MapMobSkins] {floor}맵 '{role}' 몹의 맵 그림이 Resources/MapMobSkins.asset에 없어 프리팹 기본 외형이 나옵니다. 몹 설정 이름(EnemyConfig_)이나 목록을 확인하세요.");
-#endif
         }
     }
 }
