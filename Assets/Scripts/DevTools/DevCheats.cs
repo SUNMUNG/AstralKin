@@ -27,6 +27,7 @@ namespace AstralKin.DevTools
 
         bool open;
         bool god;
+        CharacterAnimSet previewBackup; // 외형 미리보기 전에 쓰던 그림 묶음
         GUIStyle label;
 
         /// <summary>무적 치트가 켜져 있는지.</summary>
@@ -160,6 +161,20 @@ namespace AstralKin.DevTools
                 if (GUILayout.Button("진화의 돌 +1")) GiveStone();
                 if (GUILayout.Button("1단으로")) form.ResetToBase();
                 GUILayout.EndHorizontal();
+            }
+
+            // 새 캐릭터 외형 미리보기 (12/10): 내 화면에서만 내 캐릭터 겉모습을 성운의 아이 정지 그림으로 바꾼다.
+            // 동작 그림이 없어서 걷거나 공격해도 방향만 바뀌고, 별자리 검 이펙트는 저절로 꺼진다. 다른 사람 화면은 그대로.
+            var meAnim = meNet != null ? meNet.GetComponentInChildren<DirectionalSpriteAnimator>() : null;
+            var nebula = AstralKin.Player.NebulaChild.NebulaChildArt.T1;
+            if (meAnim != null && nebula != null)
+            {
+                bool previewing = meAnim.AnimSet == nebula;
+                if (GUILayout.Button(previewing ? "외형 되돌리기" : "외형 미리보기: 성운의 아이"))
+                {
+                    if (previewing) meAnim.AnimSet = previewBackup != null ? previewBackup : form != null && form.Current != null ? form.Current.animSet : null;
+                    else { previewBackup = meAnim.AnimSet; meAnim.AnimSet = nebula; }
+                }
             }
 
             // 5단계 시험: 영구 진행 (별빛, 해금, 승천, 세이브). 별빛 제단 화면은 F2

@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4b4a62cccbf975149bd08f7172ae9729, type: 3}
+  m_Name: NebulaChild_T1_AnimSet
+  m_EditorClassIdentifier: Assembly-CSharp::AstralKin.Player.CharacterAnimSet
+  rotations:
+  - {fileID: 21300000, guid: 621c08ec0f0542cba75eb4929de85304, type: 3}
+  - {fileID: 21300000, guid: 621c08ec0f0542cba75eb4929de85304, type: 3}
+  - {fileID: 21300000, guid: fbc9dfd7e26d4566a1b0b31f6a8c3bc2, type: 3}
+  - {fileID: 21300000, guid: c2dee2403de348e5a5c0b6ece617a291, type: 3}
+  - {fileID: 21300000, guid: c2dee2403de348e5a5c0b6ece617a291, type: 3}
+  clips: []
