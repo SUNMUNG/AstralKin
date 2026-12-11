@@ -31,13 +31,15 @@ namespace AstralKin.TestNK
 
         void Update()
         {
+            // 12/10 NK: ESC 메뉴의 디버그 모드가 꺼져 있으면 열리지 않는다
+            if (!AstralKin.DevTools.DevMode.On) { open = false; return; }
             var kb = Keyboard.current;
             if (kb != null && kb.f4Key.wasPressedThisFrame) open = !open;
         }
 
         void OnGUI()
         {
-            if (!open) return;
+            if (!open || !AstralKin.DevTools.DevMode.On) return;
             names ??= new List<string>(Sfx.Names);
             songs ??= new List<string>(Music.Names);
             label ??= new GUIStyle(GUI.skin.label) { fontSize = 13, normal = { textColor = Color.white } };

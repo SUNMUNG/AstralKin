@@ -19,6 +19,8 @@ namespace AstralKin.GameUI
         RectTransform layer;
         float width;
         string title;
+        System.Func<string> titleFunc; // 있으면 뜰 때마다 제목을 다시 읽는다 (12/10 도감 아이템 칸)
+        System.Func<Color> titleColor;
         System.Func<string> body;
         RectTransform tip;
 
@@ -32,6 +34,15 @@ namespace AstralKin.GameUI
             h.title = title;
             h.body = body;
             h.width = width;
+            return h;
+        }
+
+        /// <summary>제목도 뜰 때마다 다시 읽는 판 (도감 아이템 칸처럼 얻었는지에 따라 이름·색이 바뀌는 곳).</summary>
+        public static HoverTip Add(MenuKit kit, Graphic target, RectTransform layer, System.Func<string> title, System.Func<Color> titleColor, System.Func<string> body, float width = 230f)
+        {
+            var h = Add(kit, target, layer, "", body, width);
+            h.titleFunc = title;
+            h.titleColor = titleColor;
             return h;
         }
 
@@ -51,7 +62,7 @@ namespace AstralKin.GameUI
             bodyText.horizontalOverflow = HorizontalWrapMode.Wrap;
             float bodyH = Mathf.Ceil(bodyText.preferredHeight);
             bodyText.rectTransform.sizeDelta = new Vector2(inner, bodyH);
-            kit.Label(tip, "Title", new Vector2(Pad, Pad + bodyH + 2), new Vector2(inner, TitleH), title, TextAnchor.MiddleLeft, MenuKit.FontSize, MenuKit.Gold, true);
+            kit.Label(tip, "Title", new Vector2(Pad, Pad + bodyH + 2), new Vector2(inner, TitleH), titleFunc != null ? titleFunc() : title, TextAnchor.MiddleLeft, MenuKit.FontSize, titleColor != null ? titleColor() : MenuKit.Gold, true);
             float h = Pad + bodyH + 2 + TitleH + Pad;
             var back = kit.Skin(tip, "Back", Vector2.zero, new Vector2(width, h), kit.Art != null ? kit.Art.platePlain : null, MenuKit.Navy);
             back.transform.SetAsFirstSibling();

@@ -13,8 +13,8 @@ namespace AstralKin.Inventory
 {
     /// <summary>
     /// 궤도 인벤토리 화면 (I 또는 Tab으로 열고 닫는다. 열려 있을 때 ESC로도 닫는다).
-    /// 왼쪽: 과녁 모양 궤도 (고리 4겹 × 바퀴살 6칸 + 가운데 핵 = 25칸), 고리별 회전 버튼, 줄기 끝 기본 스탯과 줄기별 잠금 버튼, 특수 시너지 단계 목록.
-    /// 오른쪽: 보관함, 소모품 칸 4개(숫자 키 1~4), 진화의 돌 개수, 고른 아이템 설명, 분해 / 내려놓기(동료에게 주기).
+    /// 왼쪽: 과녁 모양 궤도 (고리 4겹 × 바퀴살 6칸 + 가운데 핵 = 25칸), 줄기 끝 기본 스탯과 줄기별 잠금 버튼, 특수 시너지 단계 목록.
+    /// 오른쪽: 보관함, 소모품 칸 4개(숫자 키 1~4), 고른 아이템 설명, 분해 / 내려놓기(동료에게 주기).
     /// 보관함 아이템을 끌어다 궤도의 칸(패시브)이나 소모품 칸(소모품)에 놓으면 들어간다 (끄는 동안 넣을 수 있는 칸이 금색).
     /// 고리를 돌리면 그 고리의 칸들이 돌아가는 움직임이 나온다. 잠긴 줄기의 칸은 움직이지 않는다.
     /// 12/8 NK: 고리를 마우스로 잡고 끌어서 돌릴 수도 있다 (한 칸 = 60도 끌기). 칸 위에서 끌어도 그 고리가 돈다.
@@ -33,7 +33,9 @@ namespace AstralKin.Inventory
     ///   가운데 = 궤도 (줄기 끝은 아이콘 + 단계 숫자 꼬리표, 옆에 작은 자물쇠, 입구 줄기는 꼬리표 위에 "입구").
     ///   왼쪽 = 켜진 시너지 배지 기둥: 맨 위 켜진 특수 시너지 큰 배지 + 2~9단 칸, 그 아래 켜진 일반 시너지(단계 높은 순),
     ///          맨 아래 "꺼짐" 작은 배지 (꺼진 일반 시너지, 다른 특수 때문에 잠긴 특수 시너지). 효과는 마우스를 올리면 설명 상자.
-    ///   오른쪽 = 보관함 6×6, 소모품 4칸, 진화의 돌, 분해·동료에게 주기. 고리 돌리기 버튼은 궤도 왼쪽 아래 구석.
+    ///   오른쪽 = 보관함 6×6, 소모품 4칸, 분해·동료에게 주기.
+    /// 12/10 NK: 고리 돌리기 버튼 묶음(바깥·둘째·셋째·안쪽 좌우 버튼)과 진화의 돌 개수 글, 닫기 옆 [I]를 뺐다. 고리는 끌기·휠로 돌린다.
+    /// 12/10 NK: 보관함·소모품 칸에 마우스를 올리고 G를 누르면 그 아이템을 버린다 (발밑에 내려놓는다. 동료도 주울 수 있다).
     /// </summary>
     public class OrbitInventoryView : MonoBehaviour
     {
@@ -199,7 +201,6 @@ namespace AstralKin.Inventory
         readonly UI.Image[] spokeLines = new UI.Image[OrbitInventory.Spokes];
         readonly AxisTag[] axisTags = new AxisTag[OrbitInventory.Spokes];
         readonly LockToggle[] lockToggles = new LockToggle[OrbitInventory.Spokes];
-        readonly UI.Text[] ringMultipliers = new UI.Text[OrbitInventory.Rings];
         // 12/9 시안 B: 왼쪽 시너지 배지 기둥
         SpecialBadge specialBadge;
         readonly BadgeRow[] generalRows = new BadgeRow[OrbitInventory.Spokes];
@@ -207,8 +208,6 @@ namespace AstralKin.Inventory
         UI.Text offTitle;
         MenuKit kit;
         MenuArt gold;
-        readonly UI.Text[] ringLabels = new UI.Text[OrbitInventory.Rings];
-        readonly ButtonWidget[][] rotateButtons = new ButtonWidget[OrbitInventory.Rings][];
         readonly SlotWidget[] stashSlots = new SlotWidget[StashColumns * StashRows];
         readonly SlotWidget[] consumableSlots = new SlotWidget[PlayerInventory.ConsumableSlots];
         readonly SlotWidget[] quickSlots = new SlotWidget[PlayerInventory.ConsumableSlots];
@@ -233,7 +232,7 @@ namespace AstralKin.Inventory
         UI.Text constellationStats; // 별자리 이음 기본 스탯 (궤도 오른쪽 아래)
         /// <summary>TEMP: 별자리 화살표 그림 (픽셀랩 16px, 위를 가리킨다. 태그 색을 곱한다). 없으면 코드 도형으로 그린다.</summary>
         Sprite arrowSprite;
-        UI.Text stashTitle, messageText, stoneText, quickStoneText;
+        UI.Text stashTitle, messageText, quickStoneText;
         ButtonWidget dismantleButton, dropButton;
         SlotWidget ghost;
 
@@ -304,6 +303,7 @@ namespace AstralKin.Inventory
             {
                 if (KeyBindings.Pressed(KeyBindings.GameAction.Inventory)) SetOpen(!open);
                 else if (open && kb.escapeKey.wasPressedThisFrame) SetOpen(false);
+                else if (open && kb.gKey.wasPressedThisFrame && !KeyBindings.Capturing) DropHovered();
             }
             if (open && inventory != null) WheelRotate();
             if (open && inventory == null) SetOpen(false);
@@ -351,7 +351,7 @@ namespace AstralKin.Inventory
         void OnAcquired(ItemData item)
         {
             string where = item.kind == ItemKind.Consumable && IsInConsumableSlots(item) ? "소모품 칸" : "보관함";
-            Toast($"획득: {item.displayName} ({where}) - [I]");
+            Toast($"획득: {item.displayName} ({where})");
         }
 
         bool IsInConsumableSlots(ItemData item)
@@ -360,7 +360,7 @@ namespace AstralKin.Inventory
             return false;
         }
 
-        void OnConsumableUsed(ItemData item, int slot) => Toast($"{item.displayName} 사용 ({slot + 1}번 칸): {EffectText(item)}");
+        void OnConsumableUsed(ItemData item, int slot) => Toast($"{item.displayName}: {EffectText(item)}");
         void OnConsumableRefused(ItemData item, string reason) => Toast($"{item.displayName}: {reason}");
         void OnSpokeLocked(int spoke) => Toast($"빙고! {AxisNames[spoke]} 줄기가 잠겼다");
 
@@ -496,15 +496,15 @@ namespace AstralKin.Inventory
             if (orbit.IsSpokeLocked(spoke))
             {
                 orbit.UnlockSpoke(spoke);
-                message = $"{AxisNames[spoke]} 줄기 잠금을 풀었다 (줄이 비었다가 다시 다 차면 다시 잠긴다)";
+                message = $"{AxisNames[spoke]} 줄기 잠금을 풀었다";
             }
             else if (orbit.LockSpoke(spoke))
             {
-                message = $"{AxisNames[spoke]} 줄기를 잠갔다 (고리를 돌려도 움직이지 않는다)";
+                message = $"{AxisNames[spoke]} 줄기를 잠갔다";
             }
             else if (!orbit.IsSpokeFull(spoke))
             {
-                message = $"{AxisNames[spoke]} 줄기의 네 칸이 다 차야 잠글 수 있다";
+                message = "네 칸이 다 차야 잠글 수 있다";
             }
             dirty = true;
         }
@@ -550,41 +550,44 @@ namespace AstralKin.Inventory
                     if (h.Ring == OrbitRing.Core)
                     {
                         if (passive) lines.Add($"수치 {item.value:0.#}");
-                        lines.Add("핵 칸: 모든 줄기의 시너지 개수에 함께 센다");
+                        lines.Add("핵: 모든 줄기 시너지에 센다");
                         if (orbit.CoreAwakened) lines.Add("핵에서 깨어나 있다");
-                        if (orbit.UsesConstellation) lines.Add("별자리 선이 핵까지 닿으면 그 선의 수치가 더 오른다");
+                        if (orbit.UsesConstellation) lines.Add("별자리 선이 핵에 닿으면 수치가 더 오른다");
                         break;
                     }
                     if (passive) lines.Add($"수치 {orbit.CellValue(h.Ring, h.Index):0.#} → {AxisNames[h.Index]} 줄기");
-                    lines.Add($"{RingNames[(int)h.Ring]} 고리, {AxisNames[h.Index]} 줄기 칸" + (orbit.IsCellLocked(h.Ring, h.Index) ? " (잠긴 줄기)" : ""));
+                    lines.Add($"{RingNames[(int)h.Ring]} 고리 · {AxisNames[h.Index]} 줄기" + (orbit.IsCellLocked(h.Ring, h.Index) ? " · 잠김" : ""));
                     float valueBoost = orbit.ValueBoostPercent(h.Ring, h.Index);
                     float statBoost = orbit.StatBoostPercent(h.Ring, h.Index);
-                    if (valueBoost > 0f) lines.Add($"자리 효과를 받아 수치 +{valueBoost:0.#}%");
-                    if (statBoost > 0f) lines.Add($"자리 효과를 받아 능력치 +{statBoost:0.#}%");
+                    if (valueBoost > 0f) lines.Add($"자리 효과: 수치 +{valueBoost:0.#}%");
+                    if (statBoost > 0f) lines.Add($"자리 효과: 능력치 +{statBoost:0.#}%");
                     if (orbit.UsesConstellation)
                     {
                         var line = orbit.ConstellationAt(h.Ring, h.Index);
                         float lineBoost = orbit.ConstellationPercent(h.Ring, h.Index);
                         if (line != null && lineBoost > 0f)
-                            lines.Add(line.Pair ? $"쌍성(서로 가리킴): 수치 +{lineBoost:0.#}%"
+                            lines.Add(line.Pair ? $"쌍성: 수치 +{lineBoost:0.#}%"
                                 : $"별자리 선 {line.Length}칸{(line.ReachesCore ? " (핵까지)" : "")}: 수치 +{lineBoost:0.#}%");
                         lines.Add(ArrowHint(orbit, h.Ring, h.Index));
                     }
-                    if (item.IsPositionEffect) lines.Add("밝은 초록 테두리가 효과가 닿는 칸이다");
+                    if (item.IsPositionEffect) lines.Add("초록 테두리: 효과가 닿는 칸");
                     break;
                 case 1:
                     if (passive) lines.Add($"수치 {item.value:0.#}");
                     if (item.IsOrbitItem)
-                        lines.Add(orbit.HasRoomFor(item) ? (orbit.UsesEntryGate ? "끌어다 궤도의 입구 칸(금빛 테두리)에 놓으면 들어간다" : "끌어다 궤도의 칸에 놓으면 들어간다")
-                            : orbit.HasRoomAfterRotate(item) ? "입구 칸이 차 있다. 고리를 돌려 빈 칸을 입구로 가져온다"
-                            : "지금은 넣을 수 있는 칸이 없다");
-                    else if (item.kind == ItemKind.Consumable) lines.Add("끌어다 소모품 칸에 놓으면 들어간다");
-                    if (item.IsOrbitItem && orbit.UsesConstellation) lines.Add("화살표: 궤도에 넣을 때 방향이 무작위로 정해진다");
+                        lines.Add(orbit.HasRoomFor(item) ? (orbit.UsesEntryGate ? "금빛 입구 칸에 끌어 놓는다" : "궤도 칸에 끌어 놓는다")
+                            : orbit.HasRoomAfterRotate(item) ? "입구가 차 있다. 고리를 돌려 빈 칸을 맞춘다"
+                            : "넣을 칸이 없다");
+                    else if (item.kind == ItemKind.Consumable) lines.Add("소모품 칸에 끌어 놓는다");
+                    if (item.IsOrbitItem && orbit.UsesConstellation) lines.Add("화살표: 넣을 때 방향이 무작위로 정해진다");
                     break;
                 default:
-                    lines.Add($"소모품 {h.Index + 1}번 칸, {inventory.ConsumableCount(h.Index)}개. 숫자 키 {h.Index + 1}로 쓴다");
+                    lines.Add($"{inventory.ConsumableCount(h.Index)}개 · 숫자 키 {h.Index + 1}로 쓴다");
                     break;
             }
+            // 12/10 NK: 보관함·소모품 칸은 G로 버릴 수 있다
+            if (h.Kind == 1) lines.Add("G: 버리기 (발밑에 놓는다)");
+            else if (h.Kind == 2) lines.Add("G: 하나 버리기 (발밑에 놓는다)");
             return string.Join("\n", lines);
         }
 
@@ -712,10 +715,10 @@ namespace AstralKin.Inventory
                 if (sb.Length > 0) sb.Append('\n');
                 sb.Append(next <= OrbitInventory.MaxSynergyTier
                     ? $"<color=#{TipDimHex}>{next}단: {SynergyEffects.Describe(index, next)}</color>"
-                    : $"<color=#{TipDimHex}>한 줄 9칸을 모두 채운 최고 단계</color>");
+                    : $"<color=#{TipDimHex}>최고 단계</color>");
                 body = sb.ToString();
-                string where = line >= 0 ? $"{AxisNames[line]}–{AxisNames[line + OrbitInventory.SynergyLines]} 줄에 {count}/{OrbitInventory.MaxSynergyTier}개" : "아직 모이지 않았다";
-                foot = $"{where}\n지름 한 줄(9칸)에 모인 개수가 단계. 특수 시너지는 하나만 켜진다";
+                string where = line >= 0 ? $"{AxisNames[line]}–{AxisNames[line + OrbitInventory.SynergyLines]} 줄에 {count}/{OrbitInventory.MaxSynergyTier}개" : "모인 아이템 없음";
+                foot = $"{where}\n한 줄 9칸에 모인 개수가 단계 · 하나만 켜진다";
                 if (locked && orbit.ActiveSynergy >= 0) foot += $"\n{SynergyEffects.Names[orbit.ActiveSynergy]} 시너지가 켜져 있어 잠겼다";
             }
             else
@@ -735,12 +738,12 @@ namespace AstralKin.Inventory
                     sb.Append(t == tier ? $"<color=#{TipNowHex}>{lineText}</color>" : t > tier ? $"<color=#{TipDimHex}>{lineText}</color>" : lineText);
                 }
                 body = sb.ToString();
-                foot = $"{SpokeSynergies.Names[index]} 줄기 (핵 포함) {count}/{SpokeSynergies.MaxTier}칸\n아이템 종류 상관없이 2개부터 켜진다";
+                foot = $"{SpokeSynergies.Names[index]} 줄기 {count}/{SpokeSynergies.MaxTier}칸 (핵 포함) · 2개부터 켜진다";
                 float mul = orbit.SpokeMultiplier(index);
                 if (mul > 1f) foot += $"\n줄기 빙고 ×{mul:0.##}";
-                if (orbit.IsSpokeLocked(index)) foot += "\n잠긴 줄기: 고리를 돌려도 움직이지 않는다";
-                if (orbit.SpokeHasDarkStar(index)) foot += "\n암흑성이 있는 줄기: 단계 -1";
-                if (orbit.SpokeHasGravityStar(index)) foot += $"\n중력 암흑성: 이 줄기 아이템 효과 -{AstralKin.Meta.Ascension.DarkStarGravityPenalty * 100f:0}%";
+                if (orbit.IsSpokeLocked(index)) foot += "\n잠김: 고리를 돌려도 안 움직인다";
+                if (orbit.SpokeHasDarkStar(index)) foot += "\n암흑성: 단계 -1";
+                if (orbit.SpokeHasGravityStar(index)) foot += $"\n중력 암흑성: 아이템 효과 -{AstralKin.Meta.Ascension.DarkStarGravityPenalty * 100f:0}%";
             }
 
             string key = (special ? "S" : "G") + index + tierChip;
@@ -774,34 +777,34 @@ namespace AstralKin.Inventory
             {
                 case DarkStarKind.Spread:
                     name = "번진 암흑성";
-                    body = "암흑성에서 옆 빈 칸으로 번졌다. 이 칸에는 아이템을 넣을 수 없다.";
+                    body = "옆 암흑성에서 번졌다. 아이템을 넣을 수 없다.";
                     break;
                 case DarkStarKind.Gravity:
                     name = "중력 암흑성";
-                    body = $"이 칸에는 아이템을 넣을 수 없다.\n같은 줄기 아이템의 수치와 능력치 -{AstralKin.Meta.Ascension.DarkStarGravityPenalty * 100f:0}%. 옮겨 가지 않는다.";
+                    body = $"아이템을 넣을 수 없다.\n같은 줄기 아이템 효과 -{AstralKin.Meta.Ascension.DarkStarGravityPenalty * 100f:0}%";
                     break;
                 case DarkStarKind.Core:
                     name = "블랙홀 핵";
-                    body = "핵 칸을 막고 있다. 핵에는 아이템을 넣을 수 없다.";
+                    body = "핵을 막아 아이템을 넣을 수 없다.";
                     break;
                 default:
                     name = "암흑성";
-                    body = "블랙홀이 박아 넣은 별. 이 칸에는 아이템을 넣을 수 없다.";
+                    body = "아이템을 넣을 수 없다.";
                     break;
             }
             var lines = new System.Collections.Generic.List<string>();
             if (ring != OrbitRing.Core)
             {
-                lines.Add($"{RingNames[(int)ring]} 고리, {AxisNames[spoke]} 줄기 칸");
+                lines.Add($"{RingNames[(int)ring]} 고리 · {AxisNames[spoke]} 줄기");
                 lines.Add($"{AxisNames[spoke]} 시너지 -1단");
             }
             int level = inventory.Orbit.DarkStarLevel;
             if (kind != DarkStarKind.Gravity && kind != DarkStarKind.Core)
             {
-                if (AstralKin.Meta.Ascension.DarkStarDrift(level)) lines.Add("맵이 바뀌면 시계 방향으로 한 칸 옮겨 간다");
+                if (AstralKin.Meta.Ascension.DarkStarDrift(level)) lines.Add("맵이 바뀌면 시계 방향으로 한 칸 간다");
                 if (AstralKin.Meta.Ascension.DarkStarSpread(level)) lines.Add("맵을 깨면 옆 빈 칸으로 번진다");
             }
-            lines.Add("뺄 수 없다. 판이 끝날 때까지 남는다");
+            lines.Add("판이 끝날 때까지 뺄 수 없다");
 
             string key = "D" + (int)kind;
             if (tipKey != key)
@@ -919,7 +922,7 @@ namespace AstralKin.Inventory
             if (dragRing < 0) return;
             dragAngle = Mathf.Atan2(v.y, v.x) * Mathf.Rad2Deg;
             dragAccum = 0f;
-            message = $"{RingNames[dragRing]} 고리를 돌리는 중 (60도 끌면 한 칸)";
+            message = $"{RingNames[dragRing]} 고리 돌리는 중 (60도 = 한 칸)";
             dirty = true;
         }
 
@@ -988,7 +991,7 @@ namespace AstralKin.Inventory
                 }
                 message = $"{RingNames[r]} 고리를 돌렸다";
             }
-            else message = "돌릴 수 있는 칸이 없다 (줄기가 거의 다 잠겨 있다)"; // 암흑성 칸도 움직이지 않는다
+            else message = "돌릴 칸이 없다 (거의 다 잠김)"; // 암흑성 칸도 움직이지 않는다
             hasOrbitSelection = false;
             dirty = true;
         }
@@ -1011,10 +1014,50 @@ namespace AstralKin.Inventory
             string name = inventory.Stash[selectedStash].displayName;
             if (inventory.DropForTeammate(selectedStash))
             {
-                message = $"{name}: 발밑에 내려놓았다. 동료가 주우면 받는다";
+                message = $"{name}: 발밑에 내려놓았다";
                 ClearSelection();
             }
-            else message = "지금은 내려놓을 수 없다 (방에 접속해 있어야 한다)";
+            else message = "지금은 내려놓을 수 없다";
+            dirty = true;
+        }
+
+        /// <summary>
+        /// G 키 (12/10 NK): 마우스를 올린 보관함 칸·소모품 칸의 아이템을 버린다 = 발밑에 내려놓는다 ("동료에게 주기"와 같은 바닥 아이템).
+        /// 소모품은 한 번에 하나씩. 궤도에 넣은 아이템은 상점에서만 뺄 수 있는 규칙이라 버리지 않는다.
+        /// G는 인벤토리가 열려 있을 때만 쓰는 고정 키다 (옵션의 조작 키 목록이 20칸으로 꽉 차서 넣지 않았다).
+        /// </summary>
+        void DropHovered()
+        {
+            if (inventory == null || tipOwner == null || dragIndex >= 0 || dragRing >= 0) return;
+            var item = TipItem(tipOwner);
+            if (item == null) return;
+            bool dropped;
+            switch (tipOwner.Kind)
+            {
+                case 1:
+                    dropped = inventory.DropForTeammate(tipOwner.Index);
+                    break;
+                case 2:
+                    dropped = inventory.DropConsumable(tipOwner.Index);
+                    break;
+                case 0:
+                    message = "궤도에 넣은 아이템은 상점에서만 뺄 수 있다";
+                    dirty = true;
+                    return;
+                default:
+                    return;
+            }
+            if (dropped)
+            {
+                message = $"{item.displayName}: 버렸다 (발밑에 놓였다)";
+                ClearSelection();
+                AstralKin.Sound.Sfx.Play("inv_remove");
+            }
+            else
+            {
+                message = "지금은 버릴 수 없다 (방에 접속해 있어야 한다)";
+                AstralKin.Sound.Sfx.Play("deny");
+            }
             dirty = true;
         }
 
@@ -1048,7 +1091,7 @@ namespace AstralKin.Inventory
             pickRemove = remove;
             pickClosed = closed;
             SetOpen(true);
-            message = "뺄 아이템이 있는 궤도 칸을 누르고 '빼기'를 누른다";
+            message = "뺄 칸을 누르고 '빼기'를 누른다";
             return true;
         }
 
@@ -1117,9 +1160,9 @@ namespace AstralKin.Inventory
             ShowItem(ghost, item);
             ghost.Frame.gameObject.SetActive(true);
             MoveDrag(screenPosition);
-            message = HasAnyPlace(item) ? (item.IsOrbitItem && inventory.Orbit.UsesEntryGate ? "금색 입구 칸에 놓으면 들어간다" : "금색 칸에 놓으면 들어간다")
-                : item.IsOrbitItem && inventory.Orbit.HasRoomAfterRotate(item) ? "입구 칸이 차 있다. 고리를 돌려 빈 칸을 입구로 가져온다"
-                : "지금은 넣을 수 있는 칸이 없다";
+            message = HasAnyPlace(item) ? (item.IsOrbitItem && inventory.Orbit.UsesEntryGate ? "금색 입구 칸에 놓는다" : "금색 칸에 놓는다")
+                : item.IsOrbitItem && inventory.Orbit.HasRoomAfterRotate(item) ? "입구가 차 있다. 고리를 돌려 빈 칸을 맞춘다"
+                : "넣을 칸이 없다";
             dirty = true;
         }
 
@@ -1128,8 +1171,8 @@ namespace AstralKin.Inventory
         {
             int gate = orbit.GateSpoke;
             return gate >= 0
-                ? $"새 아이템은 입구({AxisNames[gate]} 줄기) 칸으로만 넣는다. 고리를 돌려 빈 칸을 입구로 가져온다"
-                : "모든 줄기가 잠겨서 고리 칸에는 넣을 수 없다. 잠금을 하나 풀어야 한다";
+                ? $"입구({AxisNames[gate]} 줄기)로만 넣는다. 고리를 돌려 빈 칸을 맞춘다"
+                : "모든 줄기가 잠겼다. 잠금을 하나 푼다";
         }
 
         bool HasAnyPlace(ItemData item)
@@ -1179,7 +1222,7 @@ namespace AstralKin.Inventory
                 message = $"{item.displayName} → 소모품 {slot + 1}번 칸";
                 ClearSelection();
             }
-            else message = item.kind != ItemKind.Consumable ? "소모품만 소모품 칸에 넣을 수 있다" : "그 칸에는 다른 소모품이 있거나 가득 찼다";
+            else message = item.kind != ItemKind.Consumable ? "소모품만 넣을 수 있다" : "다른 소모품이 있거나 가득 찼다";
             FinishDrop();
         }
 
@@ -1224,7 +1267,7 @@ namespace AstralKin.Inventory
                 }
             }
             if (stashHint != null)
-                stashHint.text = orbit.UsesEntryGate ? "보관함 아이템은 효과 없음.\n입구 칸(금빛)에 끌어 넣는다." : "보관함 아이템은 효과 없음.\n궤도의 빈 칸에 끌어 넣는다.";
+                stashHint.text = orbit.UsesEntryGate ? "보관함은 효과 없음.\n금빛 입구 칸에 끌어 넣는다." : "보관함은 효과 없음.\n궤도 빈 칸에 끌어 넣는다.";
             if (selectedStash >= inventory.Stash.Count) selectedStash = -1;
             if (selectedConsumable >= 0 && inventory.ConsumableAt(selectedConsumable) == null) selectedConsumable = -1;
             if (dragIndex >= inventory.Stash.Count) EndDrag();
@@ -1277,17 +1320,6 @@ namespace AstralKin.Inventory
                     ShowItem(w, item);
                     w.Label.color = LabelTint(w);
                 }
-                if (r < CoreIndex)
-                {
-                    foreach (var b in rotateButtons[r])
-                    {
-                        b.Button.interactable = unlocked;
-                        b.Image.color = b.Art ? (unlocked ? Color.white : ButtonArtOff) : (unlocked ? ButtonColor : ButtonOff);
-                    }
-                    ringLabels[r].text = RingNames[r];
-                    ringLabels[r].color = ringBingo ? Highlight : TextColor;
-                    ringMultipliers[r].text = ringBingo ? $"×{orbit.RingMultiplier(ring):0.##}" : "";
-                }
             }
             int gate = orbit.GateSpoke; // 입구 줄기 (-1 = 입구 규칙 끔 또는 모두 잠김)
             for (int a = 0; a < OrbitInventory.Spokes; a++)
@@ -1316,7 +1348,7 @@ namespace AstralKin.Inventory
                 w.Label.color = LabelTint(w);
             }
 
-            // 소모품 칸, 진화의 돌
+            // 소모품 칸
             for (int i = 0; i < PlayerInventory.ConsumableSlots; i++)
             {
                 var w = consumableSlots[i];
@@ -1330,7 +1362,6 @@ namespace AstralKin.Inventory
                 w.Count.color = TextColor;
                 w.Corner.color = TextColor;
             }
-            stoneText.text = $"진화의 돌\n×{inventory.EvolutionStones}";
 
             // 설명은 마우스를 올리면 뜨는 금테 상자가 맡는다 (12/8 회의: 아래 설명 칸 없앰)
 
@@ -1397,9 +1428,9 @@ namespace AstralKin.Inventory
             {
                 var character = item.requiredCharacter;
                 string who = character != null && !string.IsNullOrEmpty(character.displayName) ? character.displayName : "정해진 캐릭터";
-                lines.Add($"{who} 전용. 어느 줄기에서도 그 시너지로 센다 (와일드)");
+                lines.Add($"{who} 전용 · 어느 줄기든 그 시너지로 센다");
                 var current = PlayerMotor.Local != null ? PlayerMotor.Local.GetComponent<PlayerForm>() : null;
-                if (current != null && !item.WorksFor(current.Character)) lines.Add("지금 캐릭터에게는 효과가 없다");
+                if (current != null && !item.WorksFor(current.Character)) lines.Add("지금 캐릭터는 효과가 없다");
             }
             if (!string.IsNullOrEmpty(item.StatText)) lines.Add(item.StatText);
             if (!string.IsNullOrEmpty(item.SpecialText)) lines.Add(item.SpecialText);
@@ -1423,9 +1454,9 @@ namespace AstralKin.Inventory
             {
                 var character = item.requiredCharacter;
                 string who = character != null && !string.IsNullOrEmpty(character.displayName) ? character.displayName : "정해진 캐릭터";
-                text += $"\n{who} 전용. 어느 줄기에서도 그 시너지로 센다 (와일드)";
+                text += $"\n{who} 전용 · 어느 줄기든 그 시너지로 센다";
                 var current = PlayerMotor.Local != null ? PlayerMotor.Local.GetComponent<PlayerForm>() : null;
-                if (current != null && !item.WorksFor(current.Character)) text += "\n지금 캐릭터에게는 효과가 없다";
+                if (current != null && !item.WorksFor(current.Character)) text += "\n지금 캐릭터는 효과가 없다";
             }
             if (!string.IsNullOrEmpty(item.StatText)) text += "\n" + item.StatText;
             if (!string.IsNullOrEmpty(item.SpecialText)) text += "\n" + item.SpecialText;
@@ -1475,7 +1506,7 @@ namespace AstralKin.Inventory
             if (goldWindow)
             {
                 kit.Window(panelRect, "Window", new Vector2(8, 8), new Vector2(624, 344), "궤도 인벤토리");
-                kit.Label(panelRect, "CloseHint", new Vector2(520, 332), new Vector2(100, 12), "[I] 닫기", TextAnchor.MiddleRight, MenuKit.SmallSize, MenuKit.Gold);
+                kit.Label(panelRect, "CloseHint", new Vector2(520, 332), new Vector2(100, 12), "닫기", TextAnchor.MiddleRight, MenuKit.SmallSize, MenuKit.Gold);
             }
             else if (windowSprite != null)
             {
@@ -1488,7 +1519,7 @@ namespace AstralKin.Inventory
                 Box(panelRect, "Back", new Vector2(16, 10), new Vector2(608, 340), PanelColor);
             }
             if (!goldWindow)
-                Label(panelRect, "Title", windowArt ? new Vector2(36, 332) : new Vector2(24, 334), new Vector2(300, 12), TextAnchor.MiddleLeft).text = "궤도 인벤토리   [I] 닫기";
+                Label(panelRect, "Title", windowArt ? new Vector2(36, 332) : new Vector2(24, 334), new Vector2(300, 12), TextAnchor.MiddleLeft).text = $"궤도 인벤토리   [{KeyBindings.ShortName(KeyBindings.GameAction.Inventory)}] 닫기";
 
             BuildOrbit(panelRect);
             BuildStash(panelRect);
@@ -1673,25 +1704,10 @@ namespace AstralKin.Inventory
             constellationStats.color = MenuKit.LabelText;
             constellationStats.gameObject.SetActive(false);
             // 특수 시너지·일반 시너지는 왼쪽 배지 기둥(BuildSynergyColumn)으로 옮겼다 (12/9 시안 B)
-            // 고리별 회전 버튼 (궤도 왼쪽 아래 빈 구석, 12/9 시안 B)
-            kit.Label(parent, "RotateTitle", new Vector2(132, 80), new Vector2(80, 10), "고리 돌리기", TextAnchor.MiddleLeft, MenuKit.SmallSize, MenuKit.Gold);
-            for (int r = 0; r < OrbitInventory.Rings; r++)
-            {
-                var ring = (OrbitRing)r;
-                float y = 64 - r * 14;
-                rotateButtons[r] = new[]
-                {
-                    Button(parent, "RotateCCW" + r, new Vector2(133, y), new Vector2(12, 12), "<", () => ClickRotate(ring, -1), true),
-                    Button(parent, "RotateCW" + r, new Vector2(179, y), new Vector2(12, 12), ">", () => ClickRotate(ring, 1), true),
-                };
-                ringLabels[r] = Label(parent, "RotateLabel" + r, new Vector2(146, y), new Vector2(32, 12), TextAnchor.MiddleCenter);
-                ringLabels[r].text = RingNames[r];
-                ringMultipliers[r] = Label(parent, "RotateBingo" + r, new Vector2(194, y), new Vector2(28, 12), TextAnchor.MiddleLeft);
-                ringMultipliers[r].color = Highlight;
-            }
+            // 12/10 NK: 고리별 회전 버튼 묶음(궤도 왼쪽 아래)은 뺐다. 고리는 끌기·마우스 휠로 돌린다
         }
 
-        /// <summary>오른쪽 기둥 (12/9 시안 B): 보관함 6×6, 소모품 4칸, 진화의 돌, 분해·동료에게 주기, 안내.</summary>
+        /// <summary>오른쪽 기둥 (12/9 시안 B): 보관함 6×6, 소모품 4칸, 분해·동료에게 주기, 안내. (진화의 돌 개수 글은 12/10 NK 요청으로 뺐다. 돌은 보관함에 보인다)</summary>
         void BuildStash(RectTransform parent)
         {
             const float x0 = 470f;
@@ -1724,8 +1740,6 @@ namespace AstralKin.Inventory
                 tip.View = this; tip.Kind = 2; tip.Index = slot;
                 consumableSlots[i] = w;
             }
-            stoneText = Label(parent, "Stones", new Vector2(x0 + 110, 119), new Vector2(44, StashCell), TextAnchor.MiddleLeft);
-            stoneText.color = MenuKit.Cyan;
 
             dismantleButton = Button(parent, "Dismantle", new Vector2(x0 + 1, 96), new Vector2(70, 13), "분해", ClickDismantle, true);
             dropButton = Button(parent, "Drop", new Vector2(x0 + 76, 96), new Vector2(77, 13), "동료에게 주기", ClickDrop, true);
@@ -1733,8 +1747,13 @@ namespace AstralKin.Inventory
             var hint = Label(parent, "StashHint", new Vector2(x0, 54), new Vector2(154, 30), TextAnchor.UpperLeft);
             hint.horizontalOverflow = HorizontalWrapMode.Wrap;
             hint.color = MenuKit.DimText;
-            hint.text = "보관함 아이템은 효과 없음.\n입구 칸(금빛)에 끌어 넣는다.";
+            hint.text = "보관함은 효과 없음.\n금빛 입구 칸에 끌어 넣는다.";
             stashHint = hint;
+
+            // 12/10 NK: G 버리기 안내 (위 안내 두 줄 아래)
+            var dropHint = Label(parent, "DropHint", new Vector2(x0, 40), new Vector2(154, 12), TextAnchor.UpperLeft);
+            dropHint.color = MenuKit.DimText;
+            dropHint.text = "칸에 마우스를 올리고 G: 버리기";
         }
 
         /// <summary>소모품 칸 하나: 칸 + 키 번호(왼쪽 위) + 쌓인 수(오른쪽 아래).</summary>
@@ -1859,11 +1878,11 @@ namespace AstralKin.Inventory
         /// <summary>툴팁용: 그 칸 아이템의 화살표가 가리키는 곳 (넣을 때 무작위로 정해진 방향).</summary>
         static string ArrowHint(OrbitInventory orbit, OrbitRing ringOfCell, int spoke)
         {
-            if (!orbit.ArrowDirectionAt((int)ringOfCell, spoke, out int dr, out int ds)) return "화살표 없음 (다른 아이템의 화살표는 받는다)";
-            if (ringOfCell == OrbitRing.Outer && dr < 0) return "화살표: 바깥을 가리켜 이어지지 않는다 (넣을 때 무작위로 정해졌다)";
+            if (!orbit.ArrowDirectionAt((int)ringOfCell, spoke, out int dr, out int ds)) return "화살표 없음 (다른 화살표는 받는다)";
+            if (ringOfCell == OrbitRing.Outer && dr < 0) return "화살표: 바깥을 가리켜 안 이어진다";
             string ring = dr < 0 ? "바깥" : "안쪽";
             string turn = ds == 0 ? "같은 줄기" : ds > 0 ? "시계 방향 옆 줄기" : "반시계 방향 옆 줄기";
-            return $"화살표: {ring} 고리의 {turn} 칸을 가리킨다";
+            return $"화살표: {ring} 고리 {turn}";
         }
 
         /// <summary>바퀴살 번호(0이 위쪽, 시계 방향. 돌아가는 중에는 소수)와 반지름으로 위치를 구한다.</summary>

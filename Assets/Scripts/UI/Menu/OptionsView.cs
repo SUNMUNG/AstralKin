@@ -213,13 +213,13 @@ namespace AstralKin.GameUI
 
         void BuildScreen(Transform p)
         {
-            ChoiceRow(p, 0, "화면 모드", "전체 화면 = 창 전환이 빠름. 독점 = 입력이 조금 빠를 수 있음.",
+            ChoiceRow(p, 0, "화면 모드", "독점은 입력이 조금 빠를 수 있다.",
                 ModeNames, () => (int)GameSettings.Mode, i => { GameSettings.SetDisplayMode((GameSettings.DisplayMode)i); RefreshScreen(); });
 
             var sizes = GameSettings.WindowSizes();
             var sizeNames = new string[sizes.Count];
             for (int i = 0; i < sizes.Count; i++) sizeNames[i] = $"{sizes[i].x}×{sizes[i].y}";
-            windowSize = ChoiceRow(p, 1, "창 크기", "창 모드일 때 크기. 픽셀이 고르게 보이도록 640×360의 배수만 고른다.",
+            windowSize = ChoiceRow(p, 1, "창 크기", "창 모드 크기 (640×360 배수).",
                 sizeNames, () => Mathf.Max(0, sizes.IndexOf(GameSettings.WindowSize)), i => GameSettings.SetWindowSize(sizes[i]));
 
             var displays = SettingsRuntime.Displays();
@@ -229,17 +229,17 @@ namespace AstralKin.GameUI
             monitor = ChoiceRow(p, 2, "모니터", "게임 창을 띄울 모니터.",
                 displayNames, () => shownDisplay, i => { shownDisplay = i; SettingsRuntime.MoveToDisplay(i, RefreshScreen); });
 
-            ToggleRow(p, 3, "수직 동기화", "화면 찢어짐을 막는다. 끄면 최대 프레임을 고를 수 있다.",
+            ToggleRow(p, 3, "수직 동기화", "화면 찢어짐을 막는다.",
                 GameSettings.VSync, on => { GameSettings.SetVSync(on); RefreshScreen(); });
 
             var capNames = new string[GameSettings.FrameCaps.Length];
             for (int i = 0; i < capNames.Length; i++) capNames[i] = GameSettings.FrameCaps[i] <= 0 ? "제한 없음" : GameSettings.FrameCaps[i].ToString();
-            frameCap = ChoiceRow(p, 4, "최대 프레임", "수직 동기화를 끈 경우에만. 낮추면 노트북 발열·전기가 줄어든다.",
+            frameCap = ChoiceRow(p, 4, "최대 프레임", "수직 동기화를 끄면 쓴다. 낮추면 발열이 준다.",
                 capNames, () => Mathf.Max(0, Array.IndexOf(GameSettings.FrameCaps, GameSettings.FrameCap)), i => GameSettings.SetFrameCap(GameSettings.FrameCaps[i]));
 
-            ToggleRow(p, 5, "FPS 표시", "화면 왼쪽 아래에 초당 프레임 수를 띄운다.", GameSettings.ShowFps, GameSettings.SetShowFps);
+            ToggleRow(p, 5, "FPS 표시", "왼쪽 아래에 FPS를 띄운다.", GameSettings.ShowFps, GameSettings.SetShowFps);
 
-            SliderRow(p, 6, "밝기", "화면 전체 밝기. 가운데(0)가 원래 밝기.", GameSettings.Brightness, GameSettings.SetBrightness, BrightnessText);
+            SliderRow(p, 6, "밝기", "0이 기본 밝기.", GameSettings.Brightness, GameSettings.SetBrightness, BrightnessText);
 
             if (Application.isEditor) Note(p, 8, "에디터에서는 화면 모드·창 크기·모니터가 바뀌지 않는다.");
             RefreshScreen();
@@ -270,13 +270,13 @@ namespace AstralKin.GameUI
 
         void BuildEffects(Transform p)
         {
-            SliderRow(p, 0, "후처리 효과", "빛 번짐·비네트·색감·캐릭터 주변광 전체 세기. 0% = 끔.", GameSettings.PostFxStrength, GameSettings.SetPostFx);
-            SliderRow(p, 1, "빛 번짐 (블룸)", "등불·이펙트의 빛나는 부분이 번지는 정도.", GameSettings.Bloom, GameSettings.SetBloom);
-            ToggleRow(p, 2, "화면 가장자리 어둡게", "화면 네 귀퉁이를 살짝 어둡게 한다 (비네트).", GameSettings.Vignette, GameSettings.SetVignette);
-            ToggleRow(p, 3, "타격 빛", "적을 때린 자리 바닥이 잠깐 밝아진다.", GameSettings.HitLight, GameSettings.SetHitLight);
-            ChoiceRow(p, 4, "픽셀 입자", "타격 불꽃과 발먼지. 줄이면 느린 PC에서 부드럽다.",
+            SliderRow(p, 0, "후처리 효과", "빛 효과 전체 세기. 0% = 끔.", GameSettings.PostFxStrength, GameSettings.SetPostFx);
+            SliderRow(p, 1, "빛 번짐 (블룸)", "빛이 번지는 정도.", GameSettings.Bloom, GameSettings.SetBloom);
+            ToggleRow(p, 2, "화면 가장자리 어둡게", "화면 귀퉁이를 어둡게 한다.", GameSettings.Vignette, GameSettings.SetVignette);
+            ToggleRow(p, 3, "타격 빛", "때린 자리가 잠깐 밝아진다.", GameSettings.HitLight, GameSettings.SetHitLight);
+            ChoiceRow(p, 4, "픽셀 입자", "불꽃·먼지. 느린 PC는 줄인다.",
                 AmountNames, () => (int)GameSettings.Particles, i => GameSettings.SetParticles((GameSettings.ParticleLevel)i));
-            ChoiceRow(p, 5, "다른 사람 이펙트", "같이 하는 사람의 공격·스킬 이펙트만 옅게 하거나 끈다.",
+            ChoiceRow(p, 5, "다른 사람 이펙트", "동료 이펙트를 옅게 하거나 끈다.",
                 AmountNames, () => (int)Combat.OtherPlayerFx.Current, i => GameSettings.SetOtherPlayerFx((Combat.OtherPlayerFx.Level)i));
         }
 
@@ -288,8 +288,7 @@ namespace AstralKin.GameUI
             SliderRow(p, 1, "배경음", "음악 크기.", GameSettings.MusicVolume, GameSettings.SetMusicVolume);
             SliderRow(p, 2, "효과음", "공격·타격·스킬 소리 크기.", GameSettings.SfxVolume, GameSettings.SetSfxVolume);
             SliderRow(p, 3, "UI 소리", "메뉴·버튼·알림 소리 크기.", GameSettings.UiVolume, GameSettings.SetUiVolume);
-            ToggleRow(p, 4, "다른 창을 볼 때 소리 끄기", "게임 창이 뒤로 가면 소리를 끄고, 돌아오면 다시 켠다.", GameSettings.MuteInBackground, GameSettings.SetMuteInBackground);
-            Note(p, 6, "소리가 아직 없어서 크기 값만 저장한다.");
+            ToggleRow(p, 4, "다른 창을 볼 때 소리 끄기", "게임 창이 뒤로 가면 소리를 끈다.", GameSettings.MuteInBackground, GameSettings.SetMuteInBackground);
         }
 
         // ---- 게임 ----
@@ -300,19 +299,19 @@ namespace AstralKin.GameUI
 
         void BuildGame(Transform p)
         {
-            SliderRow(p, 0, "화면 흔들림", "강공격·맞음·유성·보스 처치 때 흔들림 세기. 0% = 끔.", Combat.CameraShake.Strength, GameSettings.SetScreenShake);
-            ToggleRow(p, 1, "히트스톱", "세게 때릴 때 아주 잠깐 멈추는 연출.", Combat.HitStop.Enabled, GameSettings.SetHitStop);
-            ToggleRow(p, 2, "피격 점멸", "맞은 캐릭터·적이 깜빡이거나 하얗게 번쩍인다.", Combat.HitFlash.Enabled, GameSettings.SetHitFlash);
-            ChoiceRow(p, 3, "피해 숫자", "'내 것만' = 내가 주고받은 피해만. '전부'면 동료 것도 옅게.",
+            SliderRow(p, 0, "화면 흔들림", "흔들림 세기. 0% = 끔.", Combat.CameraShake.Strength, GameSettings.SetScreenShake);
+            ToggleRow(p, 1, "히트스톱", "세게 때릴 때 잠깐 멈춘다.", Combat.HitStop.Enabled, GameSettings.SetHitStop);
+            ToggleRow(p, 2, "피격 점멸", "맞으면 하얗게 번쩍인다.", Combat.HitFlash.Enabled, GameSettings.SetHitFlash);
+            ChoiceRow(p, 3, "피해 숫자", "'내 것만'은 내 피해만 보인다.",
                 DamageNumbersNames, () => (int)Combat.DamageNumbers.Current, i => GameSettings.SetDamageNumbers((Combat.DamageNumbers.Mode)i));
             // 12/8 SH ⑪: 언어. 바꾸면 다음에 여는 화면부터 바뀐다 (타이틀은 바로 다시 그린다)
-            ChoiceRow(p, 4, "언어", "화면 글 언어. 이 창은 다시 열면 바뀐다.",
+            ChoiceRow(p, 4, "언어", "이 창은 다시 열면 바뀐다.",
                 LanguageNames, () => (int)GameSettings.Language, i =>
                 {
                     GameSettings.SetLanguage((GameSettings.GameLanguage)i);
                     LanguageChanged?.Invoke();
                 });
-            ButtonRow(p, 5, "키 안내 다시 보기", "처음 할 때 마을에 뜨던 키 안내판을 다시 띄운다.", "다시 보기", () =>
+            ButtonRow(p, 5, "키 안내 다시 보기", "마을에 키 안내판을 다시 띄운다.", "다시 보기", () =>
             {
                 TutorialGuide.ShowAgain();
                 SetDesc(Loc.T("마을에서 키 안내판이 다시 뜬다."));
@@ -328,14 +327,14 @@ namespace AstralKin.GameUI
 
         void BuildAccess(Transform p)
         {
-            ToggleRow(p, 0, "번쩍임 줄이기", "하얀 피격 번쩍임과 타격 빛을 끄고 빛 번짐을 절반으로 줄인다.", Vfx.ScreenJuice.ReduceFlashing, GameSettings.SetReduceFlashing);
-            ChoiceRow(p, 1, "색약 보정", "구분하기 어려운 색을 다른 색 쪽으로 옮겨 구분되게 한다.",
+            ToggleRow(p, 0, "번쩍임 줄이기", "번쩍임·타격 빛을 끄고 빛 번짐을 줄인다.", Vfx.ScreenJuice.ReduceFlashing, GameSettings.SetReduceFlashing);
+            ChoiceRow(p, 1, "색약 보정", "헷갈리는 색을 구분되게 바꾼다.",
                 FilterNames, () => (int)Vfx.PostFx.ColorFilterOption, i => GameSettings.SetColorFilter((Vfx.PostFx.ColorFilter)i));
-            SliderRow(p, 2, "HUD 진하기", "체력·스킬 칸 같은 전투 HUD를 옅게 한다 (가장 옅게 해도 30%).", GameSettings.HudOpacityOption, GameSettings.SetHudOpacity,
+            SliderRow(p, 2, "HUD 진하기", "전투 HUD를 옅게 한다 (최소 30%).", GameSettings.HudOpacityOption, GameSettings.SetHudOpacity,
                 v => Percent(Mathf.Lerp(GameSettings.MinHudOpacity, 1f, v)));
-            ToggleRow(p, 3, "캐릭터 윤곽 빛 (림라이트)", "캐릭터 테두리에 밝은 선을 그린다 (어두운 맵에서는 늘 켜진다).", PlayerVisibility.RimLightOption, GameSettings.SetRimLight);
-            ToggleRow(p, 4, "가려질 때 실루엣", "벽·소품 뒤에 가려진 캐릭터를 실루엣으로 보여 준다.", PlayerVisibility.SilhouetteEnabled, GameSettings.SetSilhouette);
-            ToggleRow(p, 5, "발밑 고리", "발밑에 자기 색 고리를 그린다 (여럿이 할 때 내 캐릭터 찾기).", PlayerVisibility.FootRingEnabled, GameSettings.SetFootRing);
+            ToggleRow(p, 3, "캐릭터 윤곽 빛 (림라이트)", "캐릭터에 밝은 테두리 (어두운 맵은 늘 켜짐).", PlayerVisibility.RimLightOption, GameSettings.SetRimLight);
+            ToggleRow(p, 4, "가려질 때 실루엣", "가려진 캐릭터를 실루엣으로 보여 준다.", PlayerVisibility.SilhouetteEnabled, GameSettings.SetSilhouette);
+            ToggleRow(p, 5, "발밑 고리", "발밑에 내 색 고리를 그린다.", PlayerVisibility.FootRingEnabled, GameSettings.SetFootRing);
         }
 
         // ---- 조작 키 (12/9 NK: 바꿀 수 있게) ----

@@ -126,7 +126,7 @@ namespace AstralKin.Meta
                 PerLevel = 5f, MaxLevel = 4, BaseCost = 20, StepCost = 20, Parent = "hp", Pos = new Vector2(6.9f, 4.2f), IconItem = "Item_P01_StarlightPotion" },
             new TreeNode { Id = "defense", Name = "별껍질", Desc = "받는 피해 -{0}%", Branch = TreeBranch.Survival, Kind = TreeNodeKind.Stat, Effect = TreeEffect.Defense,
                 PerLevel = 3f, MaxLevel = 3, BaseCost = 30, StepCost = 20, Parent = "hp", Pos = new Vector2(8.1f, 4.1f), IconItem = "Item_L06_FullMoonMirror" },
-            new TreeNode { Id = "room_heal", Name = "쉼표", Desc = "싸움이 있는 방을 깨면 최대 체력의 {0}% 회복", Branch = TreeBranch.Survival, Kind = TreeNodeKind.Stat, Effect = TreeEffect.RoomClearHeal,
+            new TreeNode { Id = "room_heal", Name = "쉼표", Desc = "싸움 방을 깨면 최대 체력 {0}% 회복", Branch = TreeBranch.Survival, Kind = TreeNodeKind.Stat, Effect = TreeEffect.RoomClearHeal,
                 PerLevel = 2f, MaxLevel = 3, BaseCost = 30, StepCost = 25, Parent = "heal", Pos = new Vector2(6.9f, 5.2f), IconItem = "Item_P03_MoonlightSalve" },
             new TreeNode { Id = SoloRevive, Name = "혼자일 때 부활", Desc = "혼자 하는 판에서 한 번, 쓰러지면 체력 30%로 일어난다", Branch = TreeBranch.Survival, Kind = TreeNodeKind.Unlock, Effect = TreeEffect.SoloRevive,
                 MaxLevel = 1, BaseCost = 90, Parent = "defense", Pos = new Vector2(8.4f, 5.1f), IconItem = "Item_R11_TwinStarPendant" },
@@ -149,12 +149,12 @@ namespace AstralKin.Meta
                 MaxLevel = 1, BaseCost = 80, Parent = FreeReroll, Pos = new Vector2(11.4f, 4.6f), IconItem = "Item_S03_LittleStarCloak" },
             new TreeNode { Id = "trade_friend", Name = "상인의 친구", Desc = "상점 값 -{0}%", Branch = TreeBranch.Explore, Kind = TreeNodeKind.Choice, Effect = TreeEffect.ShopDiscount,
                 PerLevel = 15f, MaxLevel = 1, BaseCost = 80, Parent = "coin_find", Pair = "trade", Pos = new Vector2(9.1f, 5.3f), IconItem = "Item_C24_GalaxyRibbon" },
-            new TreeNode { Id = "trade_luck", Name = "보물 감각", Desc = "행운 +{0} (보상이 한 등급 위로 나올 확률이 오른다)", Branch = TreeBranch.Explore, Kind = TreeNodeKind.Choice, Effect = TreeEffect.Luck,
+            new TreeNode { Id = "trade_luck", Name = "보물 감각", Desc = "행운 +{0} (보상 등급이 오를 확률 증가)", Branch = TreeBranch.Explore, Kind = TreeNodeKind.Choice, Effect = TreeEffect.Luck,
                 PerLevel = 10f, MaxLevel = 1, BaseCost = 80, Parent = "coin_find", Pair = "trade", Pos = new Vector2(10.1f, 5.3f), IconItem = "Item_C23_MistBead" },
             new TreeNode { Id = TreasureChoice, Name = "보물 선택지 +1", Desc = "보물의 방에서 고를 아이템이 하나 더 나온다", Branch = TreeBranch.Explore, Kind = TreeNodeKind.Unlock, Effect = TreeEffect.TreasureChoice,
                 MaxLevel = 1, BaseCost = 70, Parent = StartItem, Pos = new Vector2(12.3f, 5.3f), IconItem = "Item_R22_DarkCompass",
                 NotReady = "고르기 화면이 카드 3장까지만 그려서 아직 만들지 못했다" },
-            new TreeNode { Id = "bundle_pos", Name = "도감: 자리 효과", Desc = "자리 효과 아이템 묶음 {0}개가 나오기 시작한다 (한 단계에 5개씩)", Branch = TreeBranch.Explore, Kind = TreeNodeKind.Stat, Effect = TreeEffect.ItemBundle,
+            new TreeNode { Id = "bundle_pos", Name = "도감: 자리 효과", Desc = "자리 효과 아이템 {0}개가 나오기 시작한다", Branch = TreeBranch.Explore, Kind = TreeNodeKind.Stat, Effect = TreeEffect.ItemBundle,
                 PerLevel = 1f, MaxLevel = 4, BaseCost = 40, StepCost = 0, Parent = StartItem, Pos = new Vector2(11.2f, 5.9f), IconItem = "Item_R12_ConstellationMap",
                 Bundles = new[]
                 {
@@ -197,7 +197,7 @@ namespace AstralKin.Meta
             // ---- 공격 ----
             new TreeNode { Id = "first_strike", Name = "첫 일격", Desc = "체력이 가득한 적에게 주는 피해 +{0}%", Branch = TreeBranch.Attack, Kind = TreeNodeKind.Unlock, Effect = TreeEffect.FirstStrike,
                 PerLevel = 25f, MaxLevel = 1, BaseCost = 90, Parent = "hunter", Pos = new Vector2(3.7f, 7.3f), IconItem = "Item_C20_EmberMeteorite" },
-            new TreeNode { Id = "combo", Name = "연타", Desc = "같은 적을 1.5초 안에 이어 때릴 때마다 피해 +{0}% (최대 5번 쌓임)", Branch = TreeBranch.Attack, Kind = TreeNodeKind.Stat, Effect = TreeEffect.Combo,
+            new TreeNode { Id = "combo", Name = "연타", Desc = "같은 적을 1.5초 안에 이어 때리면 피해 +{0}% (최대 5번)", Branch = TreeBranch.Attack, Kind = TreeNodeKind.Stat, Effect = TreeEffect.Combo,
                 PerLevel = 1f, MaxLevel = 3, BaseCost = 40, StepCost = 30, Parent = "first_strike", Pos = new Vector2(3.2f, 8.2f), IconItem = "Item_C26_FlareMatch" },
             new TreeNode { Id = "elite_hunter", Name = "엘리트 사냥꾼", Desc = "엘리트에게 주는 피해 +{0}%", Branch = TreeBranch.Attack, Kind = TreeNodeKind.Stat, Effect = TreeEffect.EliteDamage,
                 PerLevel = 8f, MaxLevel = 2, BaseCost = 50, StepCost = 40, Parent = "first_strike", Pos = new Vector2(4.4f, 8.2f), IconItem = "Item_S01_StarChildSeal" },
@@ -205,12 +205,12 @@ namespace AstralKin.Meta
                 PerLevel = 10f, MaxLevel = 1, BaseCost = 100, Parent = "combo", Pair = "range", Pos = new Vector2(2.8f, 9.2f), IconItem = "Item_R13_EclipseNecklace" },
             new TreeNode { Id = "range_far", Name = "저격", Desc = "4칸 밖의 먼 적에게 주는 피해 +{0}%", Branch = TreeBranch.Attack, Kind = TreeNodeKind.Choice, Effect = TreeEffect.FarDamage,
                 PerLevel = 10f, MaxLevel = 1, BaseCost = 100, Parent = "combo", Pair = "range", Pos = new Vector2(3.8f, 9.2f), IconItem = "Item_R18_SunriseFlag" },
-            new TreeNode { Id = "supernova", Name = "초신성", Desc = "적을 처치하면 그 자리가 터져 둘레의 적에게 물리공격력 {0}% 피해 (0.5초에 한 번)", Flavor = "큰 별: 죽어 가는 별은 가장 밝게 터진다",
+            new TreeNode { Id = "supernova", Name = "초신성", Desc = "적을 처치하면 그 자리가 터져 주위에 물리공격력 {0}% 피해 (0.5초에 한 번)", Flavor = "큰 별: 죽어 가는 별은 가장 밝게 터진다",
                 Branch = TreeBranch.Attack, Kind = TreeNodeKind.Keystone, Effect = TreeEffect.Supernova,
                 PerLevel = 35f, MaxLevel = 1, BaseCost = 220, Parent = "elite_hunter", Pos = new Vector2(4.8f, 10.1f), IconItem = "Item_P04_MeteorFirecracker" },
 
             // ---- 생존 ----
-            new TreeNode { Id = "lifesteal", Name = "별의 갈증", Desc = "흡혈 +{0}% (준 피해만큼 회복)", Branch = TreeBranch.Survival, Kind = TreeNodeKind.Stat, Effect = TreeEffect.Lifesteal,
+            new TreeNode { Id = "lifesteal", Name = "별의 갈증", Desc = "흡혈 +{0}%", Branch = TreeBranch.Survival, Kind = TreeNodeKind.Stat, Effect = TreeEffect.Lifesteal,
                 PerLevel = 0.3f, MaxLevel = 3, BaseCost = 40, StepCost = 30, Parent = "guard", Pos = new Vector2(8.4f, 7.2f), IconItem = "Item_L10_BlackHoleCore" },
             new TreeNode { Id = "regen", Name = "별빛 호흡", Desc = "5초마다 체력 +{0}", Branch = TreeBranch.Survival, Kind = TreeNodeKind.Stat, Effect = TreeEffect.Regen,
                 PerLevel = 0.5f, MaxLevel = 3, BaseCost = 40, StepCost = 30, Parent = "lifesteal", Pos = new Vector2(7.5f, 8.1f), IconItem = "Item_C22_NebulaThread" },
@@ -227,7 +227,7 @@ namespace AstralKin.Meta
                 PerLevel = 1f, MaxLevel = 1, BaseCost = 220, Parent = "boss_heal", Pos = new Vector2(8.4f, 10.1f), IconItem = "Item_R20_GravityWeight" },
 
             // ---- 탐험 ----
-            new TreeNode { Id = "interest", Name = "별빛 이자", Desc = "싸움이 있는 방을 깨면 가진 재화의 {0}%를 더 받는다 (한 번에 최대 6)", Branch = TreeBranch.Explore, Kind = TreeNodeKind.Stat, Effect = TreeEffect.Interest,
+            new TreeNode { Id = "interest", Name = "별빛 이자", Desc = "싸움 방을 깨면 가진 재화의 {0}% 추가 (최대 6)", Branch = TreeBranch.Explore, Kind = TreeNodeKind.Stat, Effect = TreeEffect.Interest,
                 PerLevel = 2f, MaxLevel = 3, BaseCost = 40, StepCost = 30, Parent = "trade", Pos = new Vector2(10.6f, 7.4f), IconItem = "Item_C13_StardustPouch" },
             new TreeNode { Id = "boss_loot", Name = "보스 전리품", Desc = "보스를 잡으면 재화 +{0}", Branch = TreeBranch.Explore, Kind = TreeNodeKind.Unlock, Effect = TreeEffect.BossLoot,
                 PerLevel = 40f, MaxLevel = 1, BaseCost = 70, Parent = "interest", Pos = new Vector2(10.3f, 8.3f), IconItem = "Item_L08_MilkyWayCrown" },
@@ -237,7 +237,7 @@ namespace AstralKin.Meta
                 PerLevel = 1f, MaxLevel = 1, BaseCost = 120, Parent = "start_potion", Pos = new Vector2(12.4f, 8.7f), IconItem = "Item_E01_EvolutionStone" },
             new TreeNode { Id = "funds_travel", Name = "여행 자금", Desc = "맵을 시작할 때마다 재화 +{0}", Branch = TreeBranch.Explore, Kind = TreeNodeKind.Choice, Effect = TreeEffect.MapFunds,
                 PerLevel = 20f, MaxLevel = 1, BaseCost = 100, Parent = "boss_loot", Pair = "funds", Pos = new Vector2(10.0f, 9.3f), IconItem = "Item_C19_CometFeather" },
-            new TreeNode { Id = "funds_harvest", Name = "별빛 수확", Desc = "보스를 잡을 때마다 별빛 +{0} (바로 쌓인다)", Branch = TreeBranch.Explore, Kind = TreeNodeKind.Choice, Effect = TreeEffect.BossStarlight,
+            new TreeNode { Id = "funds_harvest", Name = "별빛 수확", Desc = "보스를 잡을 때마다 별빛 +{0}", Branch = TreeBranch.Explore, Kind = TreeNodeKind.Choice, Effect = TreeEffect.BossStarlight,
                 PerLevel = 5f, MaxLevel = 1, BaseCost = 100, Parent = "boss_loot", Pair = "funds", Pos = new Vector2(11.0f, 9.3f), IconItem = "Item_C15_StarCandyJar" },
             new TreeNode { Id = "golden_rain", Name = "황금 별비", Desc = "적을 처치하면 {0}% 확률로 재화 +3", Flavor = "큰 별: 별이 질 때마다 금빛 비가 내린다",
                 Branch = TreeBranch.Explore, Kind = TreeNodeKind.Keystone, Effect = TreeEffect.GoldenRain,
@@ -254,7 +254,7 @@ namespace AstralKin.Meta
                 PerLevel = 15f, MaxLevel = 1, BaseCost = 90, Parent = "path", Pos = new Vector2(1.1f, 8.0f), IconItem = "Item_C30_BlackHourglass" },
             new TreeNode { Id = "stardust_kill", Name = "별가루 회수", Desc = "적을 처치하면 별가루 +{0}", Branch = TreeBranch.Tech, Kind = TreeNodeKind.Stat, Effect = TreeEffect.StardustOnKill,
                 PerLevel = 1f, MaxLevel = 3, BaseCost = 40, StepCost = 30, Parent = "dash_dist", Pos = new Vector2(2.1f, 8.8f), IconItem = "Item_P05_NebulaMistFlask" },
-            new TreeNode { Id = "full_sky", Name = "가득 찬 하늘", Desc = "맵을 시작할 때 R 게이지가 절반 차고, 싸움이 있는 방을 깰 때마다 R 게이지 +{0}%", Flavor = "큰 별: 하늘이 별로 가득 차면 쏟아진다",
+            new TreeNode { Id = "full_sky", Name = "가득 찬 하늘", Desc = "맵 시작 때 R 게이지 절반, 싸움 방을 깰 때마다 +{0}%", Flavor = "큰 별: 하늘이 별로 가득 차면 쏟아진다",
                 Branch = TreeBranch.Tech, Kind = TreeNodeKind.Keystone, Effect = TreeEffect.FullSky,
                 PerLevel = 8f, MaxLevel = 1, BaseCost = 200, Parent = "skill_echo", Pos = new Vector2(1.3f, 9.7f), IconItem = "Item_L09_WhiteDwarfLamp" },
         };

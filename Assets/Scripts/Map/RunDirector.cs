@@ -23,6 +23,7 @@ namespace AstralKin.Map
     /// - 보스 방(Q20): 찾으면 바로 도전할 수 있다. 다만 보스 문 앞에 쓰러지지 않은 모두가 모여야 들어간다.
     ///   보스 문은 크고 붉게 깜박여서 누가 봐도 보스 방이다.
     /// - 방을 깨면 쓰러진 동료가 체력 30%로 일어난다 (Q31).
+    /// - 마을에서 판을 시작하면 1맵 전에 시작 대기방(상점 없음)에 먼저 들른다. 그 방의 포털에 모두 모이면 1맵으로 간다 (12/10 NK).
     /// - 보스를 깨면 보스 방에 포털이 열린다. 모두 포털에 모이면 대기방으로 간다 (12/9 NK). 대기방은 상점 방 하나뿐이고(FloorLayout.RestStop),
     ///   그 방의 포털에 모두 모이면 다음 맵으로 간다. 1~5맵 다음은 블랙홀(방 5개: 전투 3, 휴식·상점 1, 최종 보스)이고,
     ///   블랙홀 보스를 깨면 판 클리어(RunCleared)다. 열린 마지막 맵을 깨면 대기방 없이 판이 끝난다.
@@ -120,6 +121,8 @@ namespace AstralKin.Map
         readonly NetworkVariable<int> netAscension = new NetworkVariable<int>(0);
         /// <summary>맵을 깨고 대기방에 있는지 (netFloor는 방금 깬 맵 그대로다).</summary>
         readonly NetworkVariable<bool> netRest = new NetworkVariable<bool>(false);
+        /// <summary>대기방이 판을 시작할 때의 시작 대기방인지 (상점 없음. netFloor는 곧 들어갈 맵이다).</summary>
+        readonly NetworkVariable<bool> netRestStart = new NetworkVariable<bool>(false);
 
         public static RunDirector Instance { get; private set; }
 
@@ -168,6 +171,8 @@ namespace AstralKin.Map
         /// <summary>시작 방으로 옮긴 직후, 자리가 동기화되는 동안 이 PC의 지금 방을 바꾸지 않는 시각.</summary>
         float localSettleUntil;
         GameObject portalVisual;
+        /// <summary>포털 그림을 놓은 자리 (포털 자리가 바뀌면 그림을 옮긴다).</summary>
+        Vector2 portalVisualAt;
 
         public Phase CurrentPhase => netPhase.Value;
         /// <summary>이번 맵의 방 배치 (판 시작 전이면 null).</summary>
@@ -181,10 +186,12 @@ namespace AstralKin.Map
         /// <summary>방장만: 이번 판이 끝나는 맵 (방장에게 열린 마지막 맵. 시험용으로 더 뒤에서 시작했으면 그 맵).</summary>
         int lastOpenFloor = FloorLayout.LastFloor;
         public bool IsBlackHole => FloorLayout.IsBlackHole(netFloor.Value);
-        /// <summary>맵을 깨고 다음 맵으로 가기 전 대기방에 있는지 (Floor는 방금 깬 맵).</summary>
+        /// <summary>대기방에 있는지 (맵을 깨고 다음 맵으로 가기 전이면 Floor는 방금 깬 맵, 시작 대기방이면 곧 들어갈 맵).</summary>
         public bool InRestStop => netRest.Value;
-        /// <summary>대기방 포털로 갈 다음 맵 번호 (6은 블랙홀).</summary>
-        public int NextFloorNumber => Mathf.Min(FloorLayout.LastFloor, netFloor.Value + 1);
+        /// <summary>판을 시작하고 첫 맵에 들어가기 전의 시작 대기방에 있는지 (상점 없음, 12/10 NK).</summary>
+        public bool InStartRest => netRest.Value && netRestStart.Value;
+        /// <summary>대기방 포털로 갈 다음 맵 번호 (6은 블랙홀). 시작 대기방이면 지금 맵(곧 들어갈 맵)이다.</summary>
+        public int NextFloorNumber => netRestStart.Value ? netFloor.Value : Mathf.Min(FloorLayout.LastFloor, netFloor.Value + 1);
         public Vector2 Origin => netOrigin.Value;
         /// <summary>지금 맵의 던전 테마 번호 (1맵 = 0번 … 블랙홀 = 5번).</summary>
         public int CurrentTheme => Mathf.Clamp(netFloor.Value - 1, 0, FloorLayout.LastFloor - 1);
@@ -272,6 +279,7 @@ namespace AstralKin.Map
             netFloor.OnValueChanged += OnMapChanged;
             netPhase.OnValueChanged += OnPhaseChanged;
             netRest.OnValueChanged += OnRestChanged;
+            netRestStart.OnValueChanged += OnRestChanged;
             Room.Spawned += OnRoomSpawned;
             EvolutionRoom.RewardRequested += OnEvolutionReward;
             DungeonSkin.ThemeOf = ThemeOfRoom;
@@ -290,6 +298,7 @@ namespace AstralKin.Map
             netFloor.OnValueChanged -= OnMapChanged;
             netPhase.OnValueChanged -= OnPhaseChanged;
             netRest.OnValueChanged -= OnRestChanged;
+            netRestStart.OnValueChanged -= OnRestChanged;
             Room.Spawned -= OnRoomSpawned;
             EvolutionRoom.RewardRequested -= OnEvolutionReward;
             if (DungeonSkin.ThemeOf == (Func<Room, int>)ThemeOfRoom) DungeonSkin.ThemeOf = null;
@@ -320,7 +329,7 @@ namespace AstralKin.Map
         void RebuildLayout()
         {
             if (netSeed.Value == 0) layout = null;
-            else layout = netRest.Value ? FloorLayout.RestStop(netFloor.Value, netSeed.Value) : FloorLayout.Generate(netFloor.Value, netSeed.Value);
+            else layout = netRest.Value ? FloorLayout.RestStop(netFloor.Value, netSeed.Value, !netRestStart.Value) : FloorLayout.Generate(netFloor.Value, netSeed.Value);
         }
 
         /// <summary>맵별 적 피해 배율을 이 PC에 넣는다 (맞는 사람 PC에서 피해를 계산하므로 모든 PC에서 한다).</summary>
@@ -354,11 +363,17 @@ namespace AstralKin.Map
             netOrigin.Value = value;
         }
 
-        /// <summary>방장 전용: 새 판을 1맵부터 시작한다. 진행 중이던 판은 버린다.</summary>
-        public void StartRun() => StartRunAt(1);
+        /// <summary>
+        /// 방장 전용: 새 판을 1맵부터 시작한다. 진행 중이던 판은 버린다.
+        /// 마을에서 출발하면 먼저 시작 대기방(상점 없음)에 들르고, 그 방의 포털로 1맵에 간다 (12/10 NK).
+        /// </summary>
+        public void StartRun() => BeginRun(1, true);
 
-        /// <summary>방장 전용: 새 판을 그 맵부터 시작한다 (시험용. 6이면 블랙홀).</summary>
-        public void StartRunAt(int floor)
+        /// <summary>방장 전용: 새 판을 그 맵부터 시작한다 (시험용. 6이면 블랙홀). 시작 대기방 없이 바로 그 맵으로 간다.</summary>
+        public void StartRunAt(int floor) => BeginRun(floor, false);
+
+        /// <summary>방장 전용: 새 판을 그 맵부터 시작한다. startRest면 그 맵 전에 시작 대기방(상점 없음)에 먼저 들른다.</summary>
+        void BeginRun(int floor, bool startRest)
         {
             if (!IsServer) return;
             int seed;
@@ -368,7 +383,8 @@ namespace AstralKin.Map
             lastOpenFloor = Mathf.Clamp(Mathf.Max(netFloor.Value, Meta.MetaSave.OpenMaps), 1, FloorLayout.LastFloor);
             netAscension.Value = Meta.MetaSave.RunAscension;
             netSeed.Value = seed;
-            netRest.Value = false;
+            netRest.Value = startRest;
+            netRestStart.Value = startRest;
             netRunStartedAt.Value = NetworkManager.ServerTime.Time;
             foreach (var p in PlayerNetwork.All) p.ServerResetFull(true);
             RunStartedRpc();
@@ -385,6 +401,7 @@ namespace AstralKin.Map
             netPortal.Value = false;
             netHiddenOpen.Value = false;
             netRest.Value = false;
+            netRestStart.Value = false;
             netVisited.Clear();
             netPhase.Value = Phase.Idle;
             ApplyScaling();
@@ -511,6 +528,8 @@ namespace AstralKin.Map
             {
                 case NodeType.Combat:
                 case NodeType.Start:
+                    // 시작 대기방: 장애물 없는 빈 방이 필요해서 상점 방 프리팹을 빌려 쓰고 상점 주인은 끈다 (HideStartRestShop). TEMP: 전용 방이 없다
+                    if (layout != null && layout.IsRestStop) return shopRoom;
                     if (combatRooms.Length == 0) return null;
                     return combatRooms[r.Variant % combatRooms.Length];
                 case NodeType.Elite: return eliteRoom;
@@ -580,8 +599,10 @@ namespace AstralKin.Map
 
         void NextFloor()
         {
+            int next = NextFloorNumber; // 시작 대기방 표시를 끄기 전에 정한다 (시작 대기방이면 지금 맵 그대로)
             netRest.Value = false;
-            netFloor.Value = NextFloorNumber;
+            netRestStart.Value = false;
+            netFloor.Value = next;
             BuildFloor();
         }
 
@@ -617,11 +638,12 @@ namespace AstralKin.Map
             if (room != null && room.IsFloorRoom) room.ForceClear();
         }
 
-        /// <summary>다음 맵으로 바로 넘어간다 (블랙홀이 마지막). 대기방은 건너뛴다.</summary>
+        /// <summary>다음 맵으로 바로 넘어간다 (블랙홀이 마지막). 대기방은 건너뛴다. 시작 대기방에서는 곧 들어갈 맵으로 간다.</summary>
         public void CheatNextFloor()
         {
             if (!IsServer || layout == null || netPhase.Value == Phase.Idle || IsBlackHole) return;
-            lastOpenFloor = Mathf.Max(lastOpenFloor, netFloor.Value + 1); // 치트는 잠긴 맵도 넘어간다
+            // 시작 대기방이면 곧 들어갈 맵(1맵)으로 간다
+            if (!InStartRest) lastOpenFloor = Mathf.Max(lastOpenFloor, netFloor.Value + 1); // 치트는 잠긴 맵도 넘어간다
             NextFloor();
         }
 
@@ -699,11 +721,26 @@ namespace AstralKin.Map
             LocalReportChoosing();
             UpdatePortalVisual();
             UpdateHiddenWall();
+            HideStartRestShop();
             if (!IsServer || netPhase.Value == Phase.Idle || layout == null) return;
             ServerTrackPlayers();
             ServerCheckFights();
             ServerCheckFollow();
             ServerCheckGather();
+        }
+
+        /// <summary>
+        /// 모든 PC: 시작 대기방은 상점 방 프리팹을 빌려 쓰지만 상점이 없다 (12/10 NK). 이 PC의 상점 주인을 끈다.
+        /// 방이 생기는 때와 대기방 값이 오는 때가 PC마다 달라서 방 소환 때가 아니라 매 프레임 본다 (시작 대기방에 있을 때만).
+        /// </summary>
+        void HideStartRestShop()
+        {
+            if (!InStartRest || layout == null || !layout.IsRestStop) return;
+            foreach (var room in Room.FloorRooms)
+            {
+                if (room == null || room.FloorIndex != FloorLayout.StartIndex) continue;
+                foreach (var shop in room.GetComponentsInChildren<ShopStation>()) shop.gameObject.SetActive(false);
+            }
         }
 
         /// <summary>쓰러지지 않은 사람 수.</summary>
@@ -1043,12 +1080,22 @@ namespace AstralKin.Map
                 inner.transform.SetParent(portalVisual.transform, false);
                 inner.sprite = ProceduralSprites.Disc(32);
                 inner.color = new Color32(0x92, 0xE8, 0xFA, 220);
-                Vector2 at = PortalPosition;
-                portalVisual.transform.position = at;
-                outer.sortingOrder = inner.sortingOrder = Mathf.RoundToInt(-at.y * Room.PixelsPerUnit) - 40;
+                PlacePortalVisual(PortalPosition);
             }
+            // 보스 방 포털로 대기방에 들어가면 포털이 닫혔다가 같은 프레임에 대기방 포털로 다시 열린다.
+            // 그래서 그림이 지워지지 않고 사라진 보스 방 자리에 남아 대기방에서는 포털이 안 보였다 (12/10). 자리가 바뀌면 옮긴다.
+            Vector2 want = PortalPosition;
+            if ((want - portalVisualAt).sqrMagnitude > 0.0001f) PlacePortalVisual(want);
             float pulse = 1f + 0.08f * Mathf.Sin(Time.unscaledTime * 4f);
             portalVisual.transform.localScale = new Vector3(pulse, pulse, 1f);
+        }
+
+        void PlacePortalVisual(Vector2 at)
+        {
+            portalVisualAt = at;
+            portalVisual.transform.position = at;
+            int order = Mathf.RoundToInt(-at.y * Room.PixelsPerUnit) - 40;
+            foreach (var sr in portalVisual.GetComponentsInChildren<SpriteRenderer>()) sr.sortingOrder = order;
         }
 
         /// <summary>
