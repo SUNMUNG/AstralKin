@@ -13,8 +13,8 @@ namespace AstralKin.DevTools
     /// <summary>
     /// 시험용 치트 패널 (F1). 에디터와 개발 빌드에서만 생긴다.
     /// 기능을 볼 때마다 1맵 처음부터 돌지 않고 원하는 방·맵으로 바로 가서 그 기능만 확인하려고 만들었다 (11/30 요청).
-    /// - 판: 원하는 맵부터 시작, 다음 맵, 판 끝내기 (방장만)
-    /// - 방: 종류별 방으로 모두 옮기기, 지금 방 깨기, 지도 다 보기, 히든 맵 벽 열기 (방장만)
+    /// - 판: 원하는 맵부터 시작, 다음 맵, 판 끝내기 (모두에게. 참가자가 누르면 방장 PC가 대신 한다, 12/11)
+    /// - 방: 종류별 방으로 모두 옮기기, 지금 방 깨기(방장 캐릭터가 있는 방), 지도 다 보기, 히든 맵 벽 열기 (위와 같다)
     /// - 나: 무적, 체력 가득, 재화 +100, 아이템 3개 (각자)
     /// - 궤도: 자리 효과 아이템 3개, 신화 1개, 일반 3개, 지금 행운 효과 보기, 궤도 방식(이전 궤도 / 별자리 잇기) 고르기 (각자)
     /// - 영구 진행: 별빛 +500, 맵 모두 열기(저장 안 됨), 승천 +1 열기, 아이템 묶음 모두 열기, 세이브 지우기 (각자)
@@ -110,49 +110,52 @@ namespace AstralKin.DevTools
             {
                 GUILayout.Label("판 진행(RunDirector)이 아직 없다. 방을 열면 생긴다.", label);
             }
-            else if (!IsServer)
-            {
-                GUILayout.Label("판·방 치트는 방장만 쓸 수 있다.", label);
-            }
             else
             {
+                // 12/11 NK: 참가자도 쓴다. 참가자가 누르면 방장 PC가 대신 한다 (RunDirector.DevCheat)
+                if (!IsServer && run.IsSpawned) GUILayout.Label("참가자: 방장 PC가 실행 · 모두에게 적용", label);
                 GUILayout.Label("판: 이 맵부터 새로 시작", label);
                 GUILayout.BeginHorizontal();
                 for (int f = 1; f <= FloorLayout.LastFloor; f++)
-                    if (GUILayout.Button(f == FloorLayout.LastFloor ? "블랙홀" : f + "맵")) run.StartRunAt(f);
+                    if (GUILayout.Button(f == FloorLayout.LastFloor ? "블랙홀" : f + "맵")) run.DevCheat(RunDirector.DevOp.StartAt, f);
                 GUILayout.EndHorizontal();
                 GUILayout.BeginHorizontal();
-                if (GUILayout.Button("다음 맵")) run.CheatNextFloor();
-                if (GUILayout.Button("판 끝내기")) run.EndRun();
+                if (GUILayout.Button("다음 맵")) run.DevCheat(RunDirector.DevOp.NextFloor);
+                if (GUILayout.Button("판 끝내기")) run.DevCheat(RunDirector.DevOp.EndRun);
                 GUILayout.EndHorizontal();
 
                 GUILayout.Label("방: 모두 이 방으로", label);
                 GUILayout.BeginHorizontal();
-                if (GUILayout.Button("전투")) run.CheatJump(NodeType.Combat);
-                if (GUILayout.Button("상점")) run.CheatJump(NodeType.Shop);
-                if (GUILayout.Button("보물")) run.CheatJump(NodeType.Treasure);
+                if (GUILayout.Button("전투")) run.DevCheat(RunDirector.DevOp.Jump, (int)NodeType.Combat);
+                if (GUILayout.Button("상점")) run.DevCheat(RunDirector.DevOp.Jump, (int)NodeType.Shop);
+                if (GUILayout.Button("보물")) run.DevCheat(RunDirector.DevOp.Jump, (int)NodeType.Treasure);
                 GUILayout.EndHorizontal();
                 GUILayout.BeginHorizontal();
-                if (GUILayout.Button("진화")) run.CheatJump(NodeType.Evolution);
-                if (GUILayout.Button("엘리트")) run.CheatJump(NodeType.Elite);
-                if (GUILayout.Button("보스")) run.CheatJump(NodeType.Boss);
+                if (GUILayout.Button("진화")) run.DevCheat(RunDirector.DevOp.Jump, (int)NodeType.Evolution);
+                if (GUILayout.Button("엘리트")) run.DevCheat(RunDirector.DevOp.Jump, (int)NodeType.Elite);
+                if (GUILayout.Button("보스")) run.DevCheat(RunDirector.DevOp.Jump, (int)NodeType.Boss);
                 GUILayout.EndHorizontal();
                 GUILayout.BeginHorizontal();
                 GUILayout.Label("보스 후보 (다음에 놓는 맵부터)", label);
-                if (GUILayout.Button(AstralKin.Enemies.BossPool.ForcedLabel)) AstralKin.Enemies.BossPool.CycleForced();
+                if (GUILayout.Button(AstralKin.Enemies.BossPool.ForcedLabel))
+                {
+                    // 이 PC 값을 돌리고 방장에게도 같은 값을 보낸다 (보스는 방장 PC가 고른다)
+                    AstralKin.Enemies.BossPool.CycleForced();
+                    run.DevCheat(RunDirector.DevOp.BossPick, AstralKin.Enemies.BossPool.ForcedIndex);
+                }
                 GUILayout.EndHorizontal();
                 if (run.Layout != null && run.Layout.HiddenIndex >= 0)
                 {
                     // 3·4맵: 히든 맵으로 가는 숨겨진 벽
                     GUILayout.BeginHorizontal();
                     GUILayout.Label(run.HiddenOpen ? "히든 벽: 열림" : run.Layout.HiddenWallKind == AstralKin.Rooms.HiddenWall.Breakable ? "히든 벽: 금 간 벽" : "히든 벽: 봉인된 벽", label);
-                    if (GUILayout.Button("벽 열기")) run.CheatOpenHiddenWall();
-                    if (GUILayout.Button("히든 맵으로")) { run.CheatOpenHiddenWall(); run.CheatJump(NodeType.Hidden); }
+                    if (GUILayout.Button("벽 열기")) run.DevCheat(RunDirector.DevOp.OpenHidden);
+                    if (GUILayout.Button("히든 맵으로")) run.DevCheat(RunDirector.DevOp.HiddenJump);
                     GUILayout.EndHorizontal();
                 }
                 GUILayout.BeginHorizontal();
-                if (GUILayout.Button("지금 방 깨기")) run.CheatClearRoom();
-                if (GUILayout.Button("지도 다 보기")) run.CheatRevealMap();
+                if (GUILayout.Button("지금 방 깨기")) run.DevCheat(RunDirector.DevOp.ClearRoom);
+                if (GUILayout.Button("지도 다 보기")) run.DevCheat(RunDirector.DevOp.RevealMap);
                 GUILayout.EndHorizontal();
             }
 
