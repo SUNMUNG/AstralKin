@@ -132,6 +132,7 @@ namespace AstralKin.Shop
         void OpenItem(PlayerInventory inventory)
         {
             var item = ItemDrops.Roll(source);
+            AstralKin.Combat.ItemReveal.SetSource(transform.position); // 12/10: 아이템이 상자에서 나타나는 연출
             if (item != null) inventory.Acquire(item);
             int coins = currencyMax > 0 ? Random.Range(currencyMin, currencyMax + 1) : 0;
             DropCurrency(coins);
@@ -148,6 +149,7 @@ namespace AstralKin.Shop
             var view = ChoiceView.Instance;
             if (view == null)
             {
+                AstralKin.Combat.ItemReveal.SetSource(transform.position);
                 inventory.Acquire(items[0]);
                 Debug.Log($"[RewardChest] {label}: 고르기 화면이 없어서 첫 아이템을 줌: {items[0].displayName}");
                 MarkOpened();
@@ -167,6 +169,7 @@ namespace AstralKin.Shop
                 if (index < 0 || index >= items.Count) return;
                 var pick = items[index];
                 var inv = motor != null ? motor.GetComponent<PlayerInventory>() : null;
+                AstralKin.Combat.ItemReveal.SetSource(transform.position); // 고른 아이템이 상자에서 나타난다
                 if (inv != null) inv.Acquire(pick);
                 Debug.Log($"[RewardChest] {label} 고름: {pick.displayName} ({GradeName(pick.grade)})");
                 MarkOpened();
