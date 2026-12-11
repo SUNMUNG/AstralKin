@@ -10,7 +10,8 @@ namespace AstralKin.GameUI
     /// <summary>
     /// ESC 일시정지 메뉴: 계속하기 / 옵션 / 도감 / 마을로 돌아가기 / 타이틀로 / 게임 종료.
     /// 12/9 NK: '도감'은 도감 창(MetaAltarView)을 이 메뉴 위에 연다. 도감을 닫으면(ESC) 이 메뉴로 돌아온다.
-    /// 12/10 NK: '디버그 모드: 켬/끔'으로 시험용 키(F1 치트, F4 소리 시험, F5 아이템)를 켜고 끈다 (DevMode). 에디터·개발 빌드에서만 보인다.
+    /// 12/10 NK: '디버그 모드'는 에디터·개발 빌드에서만 보인다.
+    /// 12/11 NK: 누르면 F1 디버그 창(DevCheats)을 열고 닫는다. 메뉴에서 모든 시험 수정을 한다. 켜고 끄기(DevMode)는 그 창 맨 위 줄에 있다.
     /// 씬에 놓지 않는다. 게임이 켜질 때 스스로 하나 만들어 씬이 바뀌어도 남는다 (타이틀 씬에서는 열리지 않는다).
     /// - 다른 화면(인벤토리, 상점, 고르기 화면)이 열려 있어 플레이어 입력이 꺼져 있으면 ESC로 열지 않는다. 그 화면들이 먼저 ESC를 쓴다.
     /// - 혼자 할 때만 게임 시간을 멈춘다. 여러 명이 같이 할 때는 멈추지 않고 내 캐릭터만 서 있다.
@@ -132,17 +133,7 @@ namespace AstralKin.GameUI
             Add("계속하기", Close);
             Add("옵션", OpenOptions);
             Add("도감", () => AstralKin.Meta.MetaAltarView.Open(AstralKin.Meta.MetaAltarView.Page.Codex));
-            if (devButton)
-            {
-                Text devText = null;
-                var dev = Add("DevMode", () =>
-                {
-                    AstralKin.DevTools.DevMode.Toggle();
-                    if (devText != null) devText.text = Loc.T(AstralKin.DevTools.DevMode.Label);
-                });
-                devText = dev.GetComponentInChildren<Text>();
-                if (devText != null) devText.text = Loc.T(AstralKin.DevTools.DevMode.Label);
-            }
+            if (devButton) Add("디버그 모드", AstralKin.DevTools.DevCheats.TogglePanel);
             if (hubButton) Add("마을로 돌아가기", () => Confirm("마을로 돌아가기", "지금 판을 끝내고 마을로 돌아갈까요?", "돌아가기",
                 () => SessionLaunch.LeaveTo(SessionLaunch.HubScene)));
             Add("타이틀로", () => Confirm("타이틀로", runEnds + "타이틀로 나갈까요?", "나가기", () => SessionLaunch.LeaveTo(SessionLaunch.TitleScene)));

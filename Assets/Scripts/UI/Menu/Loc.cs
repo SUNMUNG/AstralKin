@@ -171,8 +171,7 @@ namespace AstralKin.GameUI
             { "일시 정지", "Paused" },
             { "계속하기", "Resume" },
             { "도감", "Codex" }, // 12/9 NK: ESC 메뉴 도감 버튼
-            { "디버그 모드: 켬", "Debug Mode: On" }, // 12/10 NK: ESC 메뉴 디버그 모드 버튼 (에디터·개발 빌드만)
-            { "디버그 모드: 끔", "Debug Mode: Off" },
+            { "디버그 모드", "Debug Mode" }, // 12/11 NK: ESC 메뉴 디버그 모드 버튼, F1 디버그 창을 연다 (에디터·개발 빌드만)
             { "마을로 돌아가기", "Return to Village" },
             { "타이틀로", "To Title" },
             { "같이 하는 중이라 게임은 계속 흐른다", "The game keeps running in co-op" },

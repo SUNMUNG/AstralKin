@@ -714,6 +714,45 @@ namespace AstralKin.Map
             foreach (var r in layout.Rooms) MarkVisited(r.Index);
         }
 
+        // ---- 시험용 치트 요청 (12/11 NK: 멀티 참가자도 디버그 창의 판·방 치트를 쓴다) ----
+
+        /// <summary>디버그 창의 판·방 치트 종류.</summary>
+        public enum DevOp : byte { StartAt, NextFloor, EndRun, Jump, BossPick, OpenHidden, HiddenJump, ClearRoom, RevealMap }
+
+        /// <summary>
+        /// 디버그 창이 부른다. 방장이면 바로 하고, 참가자면 방장에게 보내 방장 PC가 대신 한다.
+        /// arg: StartAt = 맵 번호, Jump = NodeType, BossPick = 보스 후보 번호(-1 = 랜덤).
+        /// </summary>
+        public void DevCheat(DevOp op, int arg = 0)
+        {
+            if (IsServer) RunDevCheat(op, arg);
+            else if (IsSpawned) DevCheatRpc(op, arg);
+        }
+
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+        void DevCheatRpc(DevOp op, int arg)
+        {
+            if (!AstralKin.DevTools.DevMode.Available) return; // 출시 빌드 방장은 받지 않는다
+            RunDevCheat(op, arg);
+        }
+
+        /// <summary>방장 PC: 치트를 한다. 방 깨기는 방장 캐릭터가 있는 방이다.</summary>
+        void RunDevCheat(DevOp op, int arg)
+        {
+            switch (op)
+            {
+                case DevOp.StartAt: StartRunAt(arg); break;
+                case DevOp.NextFloor: CheatNextFloor(); break;
+                case DevOp.EndRun: EndRun(); break;
+                case DevOp.Jump: CheatJump((NodeType)arg); break;
+                case DevOp.BossPick: AstralKin.Enemies.BossPool.ForcedIndex = arg; break;
+                case DevOp.OpenHidden: CheatOpenHiddenWall(); break;
+                case DevOp.HiddenJump: CheatOpenHiddenWall(); CheatJump(NodeType.Hidden); break;
+                case DevOp.ClearRoom: CheatClearRoom(); break;
+                case DevOp.RevealMap: CheatRevealMap(); break;
+            }
+        }
+
         void Update()
         {
             if (!IsSpawned) return;

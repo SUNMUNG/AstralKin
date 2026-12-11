@@ -13,14 +13,16 @@ namespace AstralKin.DevTools
     /// <summary>
     /// 시험용 치트 패널 (F1). 에디터와 개발 빌드에서만 생긴다.
     /// 기능을 볼 때마다 1맵 처음부터 돌지 않고 원하는 방·맵으로 바로 가서 그 기능만 확인하려고 만들었다 (11/30 요청).
-    /// - 판: 원하는 맵부터 시작, 다음 맵, 판 끝내기 (방장만)
-    /// - 방: 종류별 방으로 모두 옮기기, 지금 방 깨기, 지도 다 보기, 히든 맵 벽 열기 (방장만)
+    /// - 판: 원하는 맵부터 시작, 다음 맵, 판 끝내기 (모두에게. 참가자가 누르면 방장 PC가 대신 한다, 12/11)
+    /// - 방: 종류별 방으로 모두 옮기기, 지금 방 깨기(방장 캐릭터가 있는 방), 지도 다 보기, 히든 맵 벽 열기 (위와 같다)
     /// - 나: 무적, 체력 가득, 재화 +100, 아이템 3개 (각자)
     /// - 궤도: 자리 효과 아이템 3개, 신화 1개, 일반 3개, 지금 행운 효과 보기, 궤도 방식(이전 궤도 / 별자리 잇기) 고르기 (각자)
     /// - 영구 진행: 별빛 +500, 맵 모두 열기(저장 안 됨), 승천 +1 열기, 아이템 묶음 모두 열기, 세이브 지우기 (각자)
     /// - 진화: 진화의 방 없이 다음 형태로 바로 진화, 히든 모두 해금, 진화의 돌 +1, 1단으로 되돌리기 (각자)
     /// TEMP: 테스트 기획 구현을 확인하는 도구다. 출시 빌드에는 들어가지 않는다 (Debug.isDebugBuild).
-    /// 12/10 NK: ESC 메뉴의 디버그 모드(DevMode)가 꺼져 있으면 F1이 열리지 않는다. 끄면 창을 닫고 무적·외형 미리보기를 되돌린다.
+    /// 12/10 NK: ESC 메뉴의 디버그 모드(DevMode)가 꺼져 있으면 F1이 열리지 않는다. 끄면 무적·외형 미리보기를 되돌린다.
+    /// 12/11 NK: ESC 메뉴의 '디버그 모드' 버튼이 이 창을 연다 (TogglePanel). 켜고 끄기는 창 맨 위 줄로 옮겼다.
+    ///   디버그 모드가 꺼져 있어도 메뉴에서는 열린다 (그때는 켜기 줄만 보인다). 내용이 길어서 창 안을 굴려 본다 (스크롤).
     /// </summary>
     public class DevCheats : MonoBehaviour
     {
@@ -28,11 +30,18 @@ namespace AstralKin.DevTools
 
         bool open;
         bool god;
+        Vector2 scroll;
         CharacterAnimSet previewBackup; // 외형 미리보기 전에 쓰던 그림 묶음
         GUIStyle label;
 
         /// <summary>무적 치트가 켜져 있는지.</summary>
         public static bool God => instance != null && instance.god;
+
+        /// <summary>ESC 메뉴의 '디버그 모드' 버튼: 창을 열고 닫는다 (디버그 모드가 꺼져 있어도 연다).</summary>
+        public static void TogglePanel()
+        {
+            if (instance != null) instance.open = !instance.open;
+        }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
@@ -46,11 +55,10 @@ namespace AstralKin.DevTools
         void OnEnable() => DevMode.Changed += OnDevModeChanged;
         void OnDisable() => DevMode.Changed -= OnDevModeChanged;
 
-        /// <summary>디버그 모드를 끄면 창을 닫고 켜 둔 치트를 되돌린다.</summary>
+        /// <summary>디버그 모드를 끄면 켜 둔 치트를 되돌린다. 창은 그대로 두어 바로 다시 켤 수 있다.</summary>
         void OnDevModeChanged(bool on)
         {
             if (on) return;
-            open = false;
             god = false;
             var meNet = PlayerNetwork.LocalPlayer;
             var meAnim = meNet != null ? meNet.GetComponentInChildren<DirectionalSpriteAnimator>() : null;
@@ -67,7 +75,7 @@ namespace AstralKin.DevTools
 
         void Update()
         {
-            if (!DevMode.On) { open = false; god = false; return; }
+            if (!DevMode.On) { god = false; return; }
             var kb = Keyboard.current;
             if (kb != null && kb.f1Key.wasPressedThisFrame) open = !open;
             if (god && PlayerMotor.Local != null) PlayerMotor.Local.AddInvulnerable(0.5f);
@@ -75,61 +83,79 @@ namespace AstralKin.DevTools
 
         void OnGUI()
         {
-            if (!open || !DevMode.On) return;
+            if (!open) return;
             label ??= new GUIStyle(GUI.skin.label) { fontSize = 13, normal = { textColor = Color.white } };
             var run = RunDirector.Instance;
             const float w = 330f;
-            var area = new Rect(Screen.width - w - 10f, 60f, w, 670f);
-            GUI.Box(area, "치트 (F1로 닫기)");
+            var area = new Rect(Screen.width - w - 10f, 60f, w, Mathf.Min(720f, Screen.height - 70f));
+            GUI.Box(area, "디버그 모드 (F1)");
             GUILayout.BeginArea(new Rect(area.x + 8f, area.y + 24f, area.width - 16f, area.height - 30f));
 
+            // 12/11 NK: 켜고 끄기는 메뉴 버튼에서 이 줄로 옮겼다
+            GUILayout.BeginHorizontal();
+            GUILayout.Label(DevMode.Label, label);
+            if (GUILayout.Button(DevMode.On ? "끄기" : "켜기", GUILayout.Width(56f))) DevMode.Toggle();
+            if (GUILayout.Button("닫기", GUILayout.Width(56f))) open = false;
+            GUILayout.EndHorizontal();
+            if (!DevMode.On)
+            {
+                GUILayout.Label("꺼짐: F1·F4·F5, 치트 멈춤", label);
+                GUILayout.EndArea();
+                return;
+            }
+            if (DevMode.ToggleSoundPanel != null && GUILayout.Button("음악·효과음 듣기 (F4)")) DevMode.ToggleSoundPanel();
+
+            scroll = GUILayout.BeginScrollView(scroll);
             if (run == null)
             {
                 GUILayout.Label("판 진행(RunDirector)이 아직 없다. 방을 열면 생긴다.", label);
             }
-            else if (!IsServer)
-            {
-                GUILayout.Label("판·방 치트는 방장만 쓸 수 있다.", label);
-            }
             else
             {
+                // 12/11 NK: 참가자도 쓴다. 참가자가 누르면 방장 PC가 대신 한다 (RunDirector.DevCheat)
+                if (!IsServer && run.IsSpawned) GUILayout.Label("참가자: 방장 PC가 실행 · 모두에게 적용", label);
                 GUILayout.Label("판: 이 맵부터 새로 시작", label);
                 GUILayout.BeginHorizontal();
                 for (int f = 1; f <= FloorLayout.LastFloor; f++)
-                    if (GUILayout.Button(f == FloorLayout.LastFloor ? "블랙홀" : f + "맵")) run.StartRunAt(f);
+                    if (GUILayout.Button(f == FloorLayout.LastFloor ? "블랙홀" : f + "맵")) run.DevCheat(RunDirector.DevOp.StartAt, f);
                 GUILayout.EndHorizontal();
                 GUILayout.BeginHorizontal();
-                if (GUILayout.Button("다음 맵")) run.CheatNextFloor();
-                if (GUILayout.Button("판 끝내기")) run.EndRun();
+                if (GUILayout.Button("다음 맵")) run.DevCheat(RunDirector.DevOp.NextFloor);
+                if (GUILayout.Button("판 끝내기")) run.DevCheat(RunDirector.DevOp.EndRun);
                 GUILayout.EndHorizontal();
 
                 GUILayout.Label("방: 모두 이 방으로", label);
                 GUILayout.BeginHorizontal();
-                if (GUILayout.Button("전투")) run.CheatJump(NodeType.Combat);
-                if (GUILayout.Button("상점")) run.CheatJump(NodeType.Shop);
-                if (GUILayout.Button("보물")) run.CheatJump(NodeType.Treasure);
+                if (GUILayout.Button("전투")) run.DevCheat(RunDirector.DevOp.Jump, (int)NodeType.Combat);
+                if (GUILayout.Button("상점")) run.DevCheat(RunDirector.DevOp.Jump, (int)NodeType.Shop);
+                if (GUILayout.Button("보물")) run.DevCheat(RunDirector.DevOp.Jump, (int)NodeType.Treasure);
                 GUILayout.EndHorizontal();
                 GUILayout.BeginHorizontal();
-                if (GUILayout.Button("진화")) run.CheatJump(NodeType.Evolution);
-                if (GUILayout.Button("엘리트")) run.CheatJump(NodeType.Elite);
-                if (GUILayout.Button("보스")) run.CheatJump(NodeType.Boss);
+                if (GUILayout.Button("진화")) run.DevCheat(RunDirector.DevOp.Jump, (int)NodeType.Evolution);
+                if (GUILayout.Button("엘리트")) run.DevCheat(RunDirector.DevOp.Jump, (int)NodeType.Elite);
+                if (GUILayout.Button("보스")) run.DevCheat(RunDirector.DevOp.Jump, (int)NodeType.Boss);
                 GUILayout.EndHorizontal();
                 GUILayout.BeginHorizontal();
                 GUILayout.Label("보스 후보 (다음에 놓는 맵부터)", label);
-                if (GUILayout.Button(AstralKin.Enemies.BossPool.ForcedLabel)) AstralKin.Enemies.BossPool.CycleForced();
+                if (GUILayout.Button(AstralKin.Enemies.BossPool.ForcedLabel))
+                {
+                    // 이 PC 값을 돌리고 방장에게도 같은 값을 보낸다 (보스는 방장 PC가 고른다)
+                    AstralKin.Enemies.BossPool.CycleForced();
+                    run.DevCheat(RunDirector.DevOp.BossPick, AstralKin.Enemies.BossPool.ForcedIndex);
+                }
                 GUILayout.EndHorizontal();
                 if (run.Layout != null && run.Layout.HiddenIndex >= 0)
                 {
                     // 3·4맵: 히든 맵으로 가는 숨겨진 벽
                     GUILayout.BeginHorizontal();
                     GUILayout.Label(run.HiddenOpen ? "히든 벽: 열림" : run.Layout.HiddenWallKind == AstralKin.Rooms.HiddenWall.Breakable ? "히든 벽: 금 간 벽" : "히든 벽: 봉인된 벽", label);
-                    if (GUILayout.Button("벽 열기")) run.CheatOpenHiddenWall();
-                    if (GUILayout.Button("히든 맵으로")) { run.CheatOpenHiddenWall(); run.CheatJump(NodeType.Hidden); }
+                    if (GUILayout.Button("벽 열기")) run.DevCheat(RunDirector.DevOp.OpenHidden);
+                    if (GUILayout.Button("히든 맵으로")) run.DevCheat(RunDirector.DevOp.HiddenJump);
                     GUILayout.EndHorizontal();
                 }
                 GUILayout.BeginHorizontal();
-                if (GUILayout.Button("지금 방 깨기")) run.CheatClearRoom();
-                if (GUILayout.Button("지도 다 보기")) run.CheatRevealMap();
+                if (GUILayout.Button("지금 방 깨기")) run.DevCheat(RunDirector.DevOp.ClearRoom);
+                if (GUILayout.Button("지도 다 보기")) run.DevCheat(RunDirector.DevOp.RevealMap);
                 GUILayout.EndHorizontal();
             }
 
@@ -238,6 +264,7 @@ namespace AstralKin.DevTools
             var room = Room.Current;
             if (run != null && run.Layout != null && room != null)
                 GUILayout.Label($"{(run.InRestStop ? "대기방 · " : "")}{(run.IsBlackHole ? "블랙홀" : run.Floor + "맵")} · 방 {run.LocalRoomIndex} · 가 본 방 {run.VisitedCount}/{run.Layout.Rooms.Count} · {room.CurrentState}", label);
+            GUILayout.EndScrollView();
             GUILayout.EndArea();
         }
 
