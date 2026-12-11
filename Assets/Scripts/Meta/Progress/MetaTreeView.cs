@@ -437,7 +437,7 @@ namespace AstralKin.Meta
                 button = chosen ? "고른 것" : "바꾸기 (무료)";
                 interactable = !chosen && !InRun;
                 var other = OtherInPair(n);
-                note = chosen ? $"고르기: '{other?.Name}'(으)로 언제든 무료로 바꿀 수 있다 (판 밖에서)" : "고르기: 짝 중 하나만 켜진다. 바꾸면 이쪽이 켜진다";
+                note = chosen ? $"'{other?.Name}'(으)로 무료로 바꿀 수 있다 (판 밖)" : "짝 중 하나만 켜진다";
             }
             else if (level >= n.MaxLevel) { button = "최대"; interactable = false; }
             else
@@ -446,9 +446,9 @@ namespace AstralKin.Meta
                 button = (n.Kind == TreeNodeKind.Choice ? "고르기" : level > 0 ? "강화" : "열기") + $" ({cost})";
                 interactable = canBuy && !InRun;
                 if (!canBuy) note = reason;
-                else if (n.Kind == TreeNodeKind.Choice) note = $"고르기: '{OtherInPair(n)?.Name}'와(과) 짝이다. 하나를 열면 둘 중 하나를 골라 쓴다";
+                else if (n.Kind == TreeNodeKind.Choice) note = $"'{OtherInPair(n)?.Name}'와(과) 둘 중 하나만 켜진다";
             }
-            if (InRun && n.Kind != TreeNodeKind.Root) note = "판이 진행 중이라 보기만 할 수 있다. 사는 것은 판 밖에서 한다.";
+            if (InRun && n.Kind != TreeNodeKind.Root) note = "판 중에는 볼 수만 있다.";
             noteLabel.text = note ?? "";
             noteLabel.color = !canBuy && !pairOwned && level < n.MaxLevel && n.Kind != TreeNodeKind.Root && string.IsNullOrEmpty(n.Flavor) ? WarnText : MenuKit.DimText;
             actionText.text = button;

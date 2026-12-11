@@ -37,9 +37,9 @@ namespace AstralKin.GameUI
         static readonly string[] Items = { "시작하기", "참가하기", "옵션", "게임 종료" };
         static readonly string[] Descs =
         {
-            "혼자 방을 열고 마을로 간다.\n친구는 나중에 들어올 수 있다.",
-            "방을 연 스팀 친구나\n방장 IP 주소로 들어간다.",
-            "화면·효과·소리·게임·접근성·조작 키를 바꾼다.",
+            "방을 열고 마을로 간다.\n친구는 나중에 들어온다.",
+            "친구 방이나 IP로 들어간다.",
+            "설정을 바꾼다.",
             "게임을 끝낸다.",
         };
 
@@ -110,7 +110,7 @@ namespace AstralKin.GameUI
             kit.Button(win, "English", new Vector2(30, h - 89), new Vector2(w - 60, 21), "English", () => PickLanguage(GameSettings.GameLanguage.English));
             var fx = ko.GetComponent<MenuButtonFx>();
             if (fx != null) fx.Highlighted = true;
-            kit.Label(win, "Note", new Vector2(0, 26), new Vector2(w, 12), "옵션에서 언제든 바꿀 수 있다", TextAnchor.MiddleCenter, MenuKit.SmallSize, MenuKit.DimText);
+            kit.Label(win, "Note", new Vector2(0, 26), new Vector2(w, 12), "옵션에서 바꿀 수 있다", TextAnchor.MiddleCenter, MenuKit.SmallSize, MenuKit.DimText);
             kit.Label(win, "NoteEn", new Vector2(0, 14), new Vector2(w, 12), "Change it any time in Options", TextAnchor.MiddleCenter, MenuKit.SmallSize, MenuKit.DimText);
         }
 
@@ -250,7 +250,7 @@ namespace AstralKin.GameUI
             float top = MaxFriendRows * 23;
             if (!SteamNet.Available || rooms.Count == 0)
             {
-                string text = SteamNet.Available ? "방을 연 친구가 없다.\n친구가 '시작하기'를 누르면 여기에 보인다." : "스팀이 꺼져 있어 IP로만 참가할 수 있다.";
+                string text = SteamNet.Available ? "열린 친구 방이 없다.\n친구가 '시작하기'를 누르면 보인다." : "스팀이 꺼져 있어 IP로만 참가할 수 있다.";
                 var t = kit.Label(friendList, "Empty", new Vector2(0, top - 30), new Vector2(rowW, 28), text, TextAnchor.UpperLeft, MenuKit.SmallSize, MenuKit.LabelText);
                 t.horizontalOverflow = HorizontalWrapMode.Wrap;
                 t.lineSpacing = 1.15f;
