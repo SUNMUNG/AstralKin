@@ -193,6 +193,7 @@ namespace AstralKin.Inventory
                         dark[r][s] = DarkStarKind.None;
                         slots[r][s] = slots[r][to];
                         slots[r][to] = null;
+                        MoveArrow(r, to, s); // 화살표 방향도 아이템을 따라간다
                         arrived[to] = true;
                         total++;
                         progress = true;
