@@ -41,9 +41,9 @@ namespace AstralKin.Meta
             var maps = new System.Text.StringBuilder();
             for (int m = BaseOpenMaps + 1; m <= LastMap; m++)
                 maps.Append(m > BaseOpenMaps + 1 ? "·" : "").Append(MapName(m));
-            return $"판이 끝나면 진행한 만큼 받고, 판이 끝나도 사라지지 않는다.\n" +
-                   $"맵 클리어 +{PerMapClear}, 보스 처치 +{PerBossKill}, 보스 첫 처치 +{FirstBossKill}, 블랙홀 클리어 +{BlackHoleClear}\n" +
-                   $"별빛 나무에서 영구 강화를 사고, {maps} 열기에 쓴다.";
+            return $"판이 끝나면 받고, 사라지지 않는다.\n" +
+                   $"맵 +{PerMapClear} · 보스 +{PerBossKill} · 첫 보스 +{FirstBossKill} · 블랙홀 +{BlackHoleClear}\n" +
+                   $"별빛 나무 강화와 {maps} 열기에 쓴다.";
         }
 
         // ---- 승천 (Q29, 16-3) ----

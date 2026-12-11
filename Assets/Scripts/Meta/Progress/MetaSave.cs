@@ -283,10 +283,10 @@ namespace AstralKin.Meta
             if (!ParentOwned(node))
             {
                 var parent = MetaTree.Find(node.Parent);
-                reason = parent != null ? $"'{parent.Name}'을(를) 먼저 열어야 한다" : "앞의 고르기 노드를 먼저 열어야 한다";
+                reason = parent != null ? $"'{parent.Name}'을(를) 먼저 열어야 한다" : "앞 노드를 먼저 열어야 한다";
                 return false;
             }
-            if (node.Kind == TreeNodeKind.Choice && PairOwned(node.Pair)) { reason = "이미 연 고르기다. 마을에서 무료로 바꿀 수 있다"; return false; }
+            if (node.Kind == TreeNodeKind.Choice && PairOwned(node.Pair)) { reason = "이미 열었다. 마을에서 무료로 바꾼다"; return false; }
             if (Data.starlight < node.Cost(level)) { reason = $"{MetaRules.Currency}이 모자라다"; return false; }
             return true;
         }

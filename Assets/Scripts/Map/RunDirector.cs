@@ -171,6 +171,8 @@ namespace AstralKin.Map
         /// <summary>시작 방으로 옮긴 직후, 자리가 동기화되는 동안 이 PC의 지금 방을 바꾸지 않는 시각.</summary>
         float localSettleUntil;
         GameObject portalVisual;
+        /// <summary>포털 그림을 놓은 자리 (포털 자리가 바뀌면 그림을 옮긴다).</summary>
+        Vector2 portalVisualAt;
 
         public Phase CurrentPhase => netPhase.Value;
         /// <summary>이번 맵의 방 배치 (판 시작 전이면 null).</summary>
@@ -1078,12 +1080,22 @@ namespace AstralKin.Map
                 inner.transform.SetParent(portalVisual.transform, false);
                 inner.sprite = ProceduralSprites.Disc(32);
                 inner.color = new Color32(0x92, 0xE8, 0xFA, 220);
-                Vector2 at = PortalPosition;
-                portalVisual.transform.position = at;
-                outer.sortingOrder = inner.sortingOrder = Mathf.RoundToInt(-at.y * Room.PixelsPerUnit) - 40;
+                PlacePortalVisual(PortalPosition);
             }
+            // 보스 방 포털로 대기방에 들어가면 포털이 닫혔다가 같은 프레임에 대기방 포털로 다시 열린다.
+            // 그래서 그림이 지워지지 않고 사라진 보스 방 자리에 남아 대기방에서는 포털이 안 보였다 (12/10). 자리가 바뀌면 옮긴다.
+            Vector2 want = PortalPosition;
+            if ((want - portalVisualAt).sqrMagnitude > 0.0001f) PlacePortalVisual(want);
             float pulse = 1f + 0.08f * Mathf.Sin(Time.unscaledTime * 4f);
             portalVisual.transform.localScale = new Vector3(pulse, pulse, 1f);
+        }
+
+        void PlacePortalVisual(Vector2 at)
+        {
+            portalVisualAt = at;
+            portalVisual.transform.position = at;
+            int order = Mathf.RoundToInt(-at.y * Room.PixelsPerUnit) - 40;
+            foreach (var sr in portalVisual.GetComponentsInChildren<SpriteRenderer>()) sr.sortingOrder = order;
         }
 
         /// <summary>

@@ -384,14 +384,14 @@ namespace AstralKin.Inventory
                     case ItemSpecial.CritHaste: return $"치명타가 나면 {specialValue2:0.#}초 동안 이동속도 +{specialValue:0.#}%";
                     case ItemSpecial.ClearHeal: return $"방을 클리어하면 체력 {specialValue:0.#}% 회복";
                     case ItemSpecial.BasicRepeat: return $"기본 공격이 {specialValue:0.#}% 확률로 한 번 더 나간다";
-                    case ItemSpecial.SpokeBoost: return $"자리 효과: 같은 줄기에 있는 다른 아이템 수치 +{specialValue:0.#}%";
+                    case ItemSpecial.SpokeBoost: return $"자리 효과: 같은 줄기 다른 아이템 수치 +{specialValue:0.#}%";
                     case ItemSpecial.SeventhStars: return $"기본 공격 {Mathf.Max(1, specialCount)}번째마다 별 {Mathf.Max(1, specialCount)}개가 퍼진다 (개당 물리공격력 {specialValue:0.#}%)";
                     case ItemSpecial.ReviveOnce: return $"판마다 한 번, 쓰러지면 체력 {specialValue:0.#}%로 일어나고 {specialValue2:0.#}초 무적";
                     case ItemSpecial.DashEmpower: return $"대시 뒤 다음 기본 공격 피해 +{specialValue:0.#}%";
                     case ItemSpecial.GradeUp: return $"보상이 한 등급 위로 나올 확률 +{specialValue:0.#}%";
                     case ItemSpecial.LowHealthAmp: return $"체력이 {specialValue2:0.#}% 이하일 때 피해증폭 +{specialValue:0.#}%";
                     case ItemSpecial.Reflect: return $"받은 피해의 {specialValue:0.#}%를 가장 가까운 적에게 되돌린다";
-                    case ItemSpecial.RoomStealth: return $"싸움이 시작되면 {specialValue:0.#}초 동안 투명, 투명할 때 첫 공격은 반드시 치명타";
+                    case ItemSpecial.RoomStealth: return $"싸움 시작 때 {specialValue:0.#}초 투명, 투명 중 첫 공격은 반드시 치명타";
                     case ItemSpecial.Burn: return $"기본 공격이 {specialValue:0.#}% 확률로 화상 ({Mathf.Max(1, specialCount)}초 동안 초당 마법공격력 {specialValue2:0.#}%)";
                     case ItemSpecial.FireTrail: return $"대시한 자리에 {specialValue2:0.#}초 동안 불길 (초당 마법공격력 {specialValue:0.#}%)";
                     case ItemSpecial.KillMeteor: return $"적을 처치하면 {specialValue:0.#}% 확률로 근처 적에게 작은 유성 (마법공격력 {specialValue2:0.#}%)";
@@ -409,22 +409,22 @@ namespace AstralKin.Inventory
                     case ItemSpecial.BeamAttack: return $"기본 공격이 꿰뚫는 광선이 된다 (사거리 ×{specialValue2:0.#}, 피해 -{specialValue:0.#}%)";
                     case ItemSpecial.KillStardustFull: return $"적을 처치하면 {specialValue:0.#}% 확률로 스타더스트가 가득 찬다";
                     case ItemSpecial.HitSlow: return $"맞힌 적이 {specialValue2:0.#}초 동안 {specialValue:0.#}% 느려진다";
-                    case ItemSpecial.LowHealthNova: return $"체력이 {Mathf.Max(1, specialCount)}% 아래로 떨어지면 주변 적이 {specialValue2:0.#}초 동안 {specialValue:0.#}% 느려진다 (방마다 한 번)";
+                    case ItemSpecial.LowHealthNova: return $"체력 {Mathf.Max(1, specialCount)}% 아래가 되면 주변 적 {specialValue2:0.#}초 {specialValue:0.#}% 둔화 (방마다 한 번)";
                     case ItemSpecial.HeavyPull: return "강공격이 맞힌 적을 끌어당긴다";
                     case ItemSpecial.Homing: return "검기·투사체가 적을 따라간다";
                     case ItemSpecial.KillLifesteal: return $"{Mathf.Max(1, specialCount)}마리 처치마다 흡혈 +{specialValue:0.#}% (판마다 최대 +{specialValue2:0.#}%)";
                     case ItemSpecial.BlackHole: return $"{Mathf.Max(1, specialCount)}초마다 {specialValue2:0.#}초 동안 블랙홀 (끌어당기고 초당 마법공격력 {specialValue:0.#}%)";
                     case ItemSpecial.DashStarSlash: return $"대시가 끝나면 주위를 별빛으로 벤다 (물리공격력 {specialValue:0.#}%)";
-                    case ItemSpecial.NeighborBoost: return $"자리 효과: 같은 고리의 양옆 칸 아이템 수치 +{specialValue:0.#}%";
-                    case ItemSpecial.RingBoost: return $"자리 효과: 같은 고리의 다른 아이템 수치 +{specialValue:0.#}%";
-                    case ItemSpecial.RadialBoost: return $"자리 효과: 같은 줄기의 바로 안쪽·바깥쪽 칸 아이템 수치 +{specialValue:0.#}%";
-                    case ItemSpecial.SameTagBoost: return $"자리 효과: 붙어 있는 칸(양옆·안팎)의 같은 시너지 아이템 수치 +{specialValue:0.#}%";
-                    case ItemSpecial.CommonBoost: return $"자리 효과: 붙어 있는 칸(양옆·안팎)의 일반 등급 아이템 수치 +{specialValue:0.#}%";
-                    case ItemSpecial.LonelySelf: return $"자리 효과: 양옆 칸이 비어 있으면 빈 칸 하나당 이 아이템 수치 +{specialValue:0.#}%";
-                    case ItemSpecial.CrowdSelf: return $"자리 효과: 붙어 있는 칸(양옆·안팎)에 아이템이 있으면 하나당 이 아이템 수치 +{specialValue:0.#}%";
-                    case ItemSpecial.MirrorAxis: return $"자리 효과: 같은 고리 맞은편 칸 아이템 수치의 {specialValue:0.#}%를 이 줄기에도 더한다";
-                    case ItemSpecial.NeighborStats: return $"자리 효과: 같은 고리의 양옆 칸 아이템 능력치 +{specialValue:0.#}%";
-                    case ItemSpecial.SpokeStats: return $"자리 효과: 같은 줄기의 다른 아이템 능력치 +{specialValue:0.#}%";
+                    case ItemSpecial.NeighborBoost: return $"자리 효과: 양옆 칸 아이템 수치 +{specialValue:0.#}%";
+                    case ItemSpecial.RingBoost: return $"자리 효과: 같은 고리 다른 아이템 수치 +{specialValue:0.#}%";
+                    case ItemSpecial.RadialBoost: return $"자리 효과: 바로 안쪽·바깥쪽 칸 아이템 수치 +{specialValue:0.#}%";
+                    case ItemSpecial.SameTagBoost: return $"자리 효과: 붙은 칸의 같은 시너지 아이템 수치 +{specialValue:0.#}%";
+                    case ItemSpecial.CommonBoost: return $"자리 효과: 붙은 칸의 일반 등급 아이템 수치 +{specialValue:0.#}%";
+                    case ItemSpecial.LonelySelf: return $"자리 효과: 양옆 빈 칸 하나당 이 아이템 수치 +{specialValue:0.#}%";
+                    case ItemSpecial.CrowdSelf: return $"자리 효과: 붙은 칸의 아이템 하나당 이 아이템 수치 +{specialValue:0.#}%";
+                    case ItemSpecial.MirrorAxis: return $"자리 효과: 맞은편 칸 아이템 수치의 {specialValue:0.#}%를 이 줄기에 더한다";
+                    case ItemSpecial.NeighborStats: return $"자리 효과: 양옆 칸 아이템 능력치 +{specialValue:0.#}%";
+                    case ItemSpecial.SpokeStats: return $"자리 효과: 같은 줄기 다른 아이템 능력치 +{specialValue:0.#}%";
                     case ItemSpecial.HeavyDamage: return $"강공격 피해 +{specialValue:0.#}%";
                     case ItemSpecial.HeavyChargeSpeed: return $"강공격을 {specialValue:0.#}% 더 빨리 모은다";
                     case ItemSpecial.HeavyStardust: return $"강공격이 맞힌 적 하나당 별가루 +{specialValue:0.#}";
@@ -476,11 +476,11 @@ namespace AstralKin.Inventory
                 if (kind != ItemKind.Consumable) return "";
                 switch (consumableEffect)
                 {
-                    case ConsumableEffect.HealPercent: return $"마시면 최대 체력의 {value:0.#}%를 회복한다";
-                    case ConsumableEffect.UltGaugePercent: return $"마시면 R 게이지가 {value:0.#}% 찬다";
+                    case ConsumableEffect.HealPercent: return $"최대 체력 {value:0.#}% 회복";
+                    case ConsumableEffect.UltGaugePercent: return $"R 게이지 {value:0.#}% 충전";
                     case ConsumableEffect.DamageGuard: return $"{consumableSeconds:0.#}초 동안 받는 피해 -{value:0.#}%";
                     case ConsumableEffect.ScreenBlast: return $"화면 안의 모든 적에게 물리공격력 {value:0.#}% 피해";
-                    case ConsumableEffect.Stealth: return $"{consumableSeconds:0.#}초 동안 투명해지고 이동속도 +{value:0.#}%";
+                    case ConsumableEffect.Stealth: return $"{consumableSeconds:0.#}초 동안 투명, 이동속도 +{value:0.#}%";
                     default: return "";
                 }
             }
@@ -507,10 +507,10 @@ namespace AstralKin.Inventory
                 {
                     case ItemKind.Consumable:
                         Add(ConsumableText);
-                        Add("소모품 칸에 넣고 숫자 키(1~4)로 쓴다");
+                        Add("소모품 칸에서 숫자 키(1~4)로 쓴다");
                         break;
                     case ItemKind.EvolutionStone:
-                        Add("3·4맵 진화의 방에서 히든 진화를 열 때 쓴다");
+                        Add("3·4맵 진화의 방에서 히든 진화를 연다");
                         break;
                     default:
                         Add(AxisValueText);
@@ -519,7 +519,7 @@ namespace AstralKin.Inventory
                         if (classOnly)
                         {
                             string who = requiredCharacter != null && !string.IsNullOrEmpty(requiredCharacter.displayName) ? requiredCharacter.displayName : "정해진 캐릭터";
-                            Add($"{who} 전용 인장: 어느 줄기에 넣어도 그 줄기의 시너지로 센다");
+                            Add($"{who} 전용 · 어느 줄기든 그 시너지로 센다");
                         }
                         if (CanAwaken) Add("핵에 넣으면 깨어난다: " + AwakenText);
                         break;

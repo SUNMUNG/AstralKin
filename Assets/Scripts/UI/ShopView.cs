@@ -232,7 +232,7 @@ namespace AstralKin.GameUI
         {
             var it = i < station.Stock.Count ? station.Stock[i] : null;
             if (it == null) return;
-            if (station.Buy(i)) Say($"{it.displayName}을(를) 샀어요. 넣을 칸은 Tab에서 고르세요.", false);
+            if (station.Buy(i)) Say($"{it.displayName}을(를) 샀어요.", false);
             else Say("재화가 부족해요.", true);
         }
 
@@ -309,7 +309,7 @@ namespace AstralKin.GameUI
         void TryRemove(OrbitRing ring, int spoke)
         {
             if (!station.CanRemove) { Say("이 상점에서는 더 뺄 수 없어요.", true); return; }
-            if (station.RemoveFromOrbit(ring, spoke)) Say("궤도에서 빼서 보관함에 넣었어요.", false);
+            if (station.RemoveFromOrbit(ring, spoke)) Say("보관함으로 뺐어요.", false);
             else Say("재화가 부족해요.", true);
         }
 
@@ -339,7 +339,7 @@ namespace AstralKin.GameUI
             if (!station.CanRemove) Say("이 상점에서는 더 뺄 수 없어요.", true);
             else if (inv.Orbit.IsCellLocked(ring, spoke)) Say("잠긴 줄기의 아이템은 뺄 수 없어요.", true);
             else if (RunCurrency.Amount < station.Config.removePrice) Say("재화가 부족해요.", true);
-            else if (station.RemoveFromOrbit(ring, spoke)) Say($"{it.displayName}을(를) 궤도에서 빼서 보관함에 넣었어요.", false);
+            else if (station.RemoveFromOrbit(ring, spoke)) Say($"{it.displayName}을(를) 보관함으로 뺐어요.", false);
             else Say("뺄 수 없어요.", true);
             return message;
         }
@@ -446,12 +446,12 @@ namespace AstralKin.GameUI
         {
             var cfg = station.Config;
             kit.Label(content, "Info", new Vector2(20, PanelH - 72), new Vector2(PanelW - 40, 12),
-                $"궤도에 박힌 아이템을 빼서 보관함으로 옮겨요. 값 {cfg.removePrice}, 이 상점에서 남은 횟수 {cfg.removeLimit - station.RemovesUsed}",
+                $"궤도 아이템을 보관함으로 빼요. 값 {cfg.removePrice} · 남은 {cfg.removeLimit - station.RemovesUsed}번",
                 TextAnchor.MiddleLeft, MenuKit.SmallSize, MenuKit.DimText);
             if (OrbitInventoryView.Instance != null)
             {
                 // 12/9 NK: 목록으로는 어떤 아이템이 빠지는지 잘 안 보여서, 내 궤도 화면을 열어 자리째 고르게 한다
-                kit.Label(content, "PickHint", new Vector2(0, 178), new Vector2(PanelW, 12), "내 궤도 인벤토리에서 뺄 아이템 칸을 누르고 '빼기'를 눌러요.",
+                kit.Label(content, "PickHint", new Vector2(0, 178), new Vector2(PanelW, 12), "궤도에서 뺄 칸을 골라요.",
                     TextAnchor.MiddleCenter, MenuKit.FontSize, MenuKit.LabelText);
                 kit.Button(content, "Pick", new Vector2((PanelW - 160) / 2, 146), new Vector2(160, 21), "궤도에서 고르기", OpenPicker);
                 return;
@@ -491,7 +491,7 @@ namespace AstralKin.GameUI
         void DrawSell()
         {
             kit.Label(content, "Info", new Vector2(20, PanelH - 72), new Vector2(PanelW - 40, 12),
-                "보관함 아이템을 팔아요 (분해보다 조금 더 받아요). 궤도 아이템은 '빼기'로 먼저 빼세요.", TextAnchor.MiddleLeft, MenuKit.SmallSize, MenuKit.DimText);
+                "보관함 아이템만 팔아요 (분해보다 조금 더 받아요).", TextAnchor.MiddleLeft, MenuKit.SmallSize, MenuKit.DimText);
             var stash = inventory != null ? inventory.Stash : null;
             int count = stash != null ? stash.Count : 0;
             if (count == 0)

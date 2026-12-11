@@ -10,6 +10,7 @@ namespace AstralKin.GameUI
     /// <summary>
     /// ESC 일시정지 메뉴: 계속하기 / 옵션 / 도감 / 마을로 돌아가기 / 타이틀로 / 게임 종료.
     /// 12/9 NK: '도감'은 도감 창(MetaAltarView)을 이 메뉴 위에 연다. 도감을 닫으면(ESC) 이 메뉴로 돌아온다.
+    /// 12/10 NK: '디버그 모드: 켬/끔'으로 시험용 키(F1 치트, F4 소리 시험, F5 아이템)를 켜고 끈다 (DevMode). 에디터·개발 빌드에서만 보인다.
     /// 씬에 놓지 않는다. 게임이 켜질 때 스스로 하나 만들어 씬이 바뀌어도 남는다 (타이틀 씬에서는 열리지 않는다).
     /// - 다른 화면(인벤토리, 상점, 고르기 화면)이 열려 있어 플레이어 입력이 꺼져 있으면 ESC로 열지 않는다. 그 화면들이 먼저 ESC를 쓴다.
     /// - 혼자 할 때만 게임 시간을 멈춘다. 여러 명이 같이 할 때는 멈추지 않고 내 캐릭터만 서 있다.
@@ -111,7 +112,8 @@ namespace AstralKin.GameUI
 
             bool inHub = SceneManager.GetActiveScene().name == SessionLaunch.HubScene;
             bool hubButton = !inHub && SessionLaunch.HasScene(SessionLaunch.HubScene);
-            int buttons = hubButton ? 6 : 5;
+            bool devButton = AstralKin.DevTools.DevMode.Available;
+            int buttons = 5 + (hubButton ? 1 : 0) + (devButton ? 1 : 0);
             const float step = 25;
             float h = 50 + buttons * step + (frozeTime ? 0 : 16);
 
@@ -119,16 +121,28 @@ namespace AstralKin.GameUI
             MenuKit.Center(window, -4);
 
             float y = h - 46;
-            void Add(string text, System.Action onClick)
+            Button Add(string text, System.Action onClick)
             {
-                kit.Button(window, text, new Vector2(20, y), new Vector2(WinW - 40, 21), text, onClick);
+                var b = kit.Button(window, text, new Vector2(20, y), new Vector2(WinW - 40, 21), text, onClick);
                 y -= step;
+                return b;
             }
             // 12/8 SH: 판이 날아가는 세 버튼은 한 번 더 묻는다 (확인 창). TEMP: 확인 창 문구는 기획서에 없어서 임시로 썼다.
             string runEnds = inHub ? "" : "지금 판을 끝내고 ";
             Add("계속하기", Close);
             Add("옵션", OpenOptions);
             Add("도감", () => AstralKin.Meta.MetaAltarView.Open(AstralKin.Meta.MetaAltarView.Page.Codex));
+            if (devButton)
+            {
+                Text devText = null;
+                var dev = Add("DevMode", () =>
+                {
+                    AstralKin.DevTools.DevMode.Toggle();
+                    if (devText != null) devText.text = Loc.T(AstralKin.DevTools.DevMode.Label);
+                });
+                devText = dev.GetComponentInChildren<Text>();
+                if (devText != null) devText.text = Loc.T(AstralKin.DevTools.DevMode.Label);
+            }
             if (hubButton) Add("마을로 돌아가기", () => Confirm("마을로 돌아가기", "지금 판을 끝내고 마을로 돌아갈까요?", "돌아가기",
                 () => SessionLaunch.LeaveTo(SessionLaunch.HubScene)));
             Add("타이틀로", () => Confirm("타이틀로", runEnds + "타이틀로 나갈까요?", "나가기", () => SessionLaunch.LeaveTo(SessionLaunch.TitleScene)));
