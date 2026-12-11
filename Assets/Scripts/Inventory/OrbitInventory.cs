@@ -168,6 +168,7 @@ namespace AstralKin.Inventory
         {
             if (!CanPlace(item, ring, spoke)) return false;
             slots[(int)ring][spoke] = item;
+            RollArrow((int)ring, spoke); // 별자리 잇기 화살표 방향은 넣을 때마다 무작위 (12/10 NK)
             AfterChange();
             return true;
         }
@@ -179,6 +180,7 @@ namespace AstralKin.Inventory
             var item = Get(ring, spoke);
             if (item == null) return null;
             slots[(int)ring][spoke] = null;
+            ClearArrow((int)ring, spoke);
             AfterChange();
             return item;
         }
@@ -194,11 +196,17 @@ namespace AstralKin.Inventory
             var free = FreeSpokes(ring);
             if (free.Count < 2) return false;
             var row = slots[(int)ring];
+            var arrows = arrowDir[(int)ring];
             var moved = new ItemData[free.Count];
+            var movedArrows = new int[free.Count];
             int step = direction > 0 ? 1 : -1;
             for (int k = 0; k < free.Count; k++)
-                moved[((k + step) % free.Count + free.Count) % free.Count] = row[free[k]];
-            for (int k = 0; k < free.Count; k++) row[free[k]] = moved[k];
+            {
+                int to = ((k + step) % free.Count + free.Count) % free.Count;
+                moved[to] = row[free[k]];
+                movedArrows[to] = arrows[free[k]]; // 화살표 방향은 아이템을 따라간다
+            }
+            for (int k = 0; k < free.Count; k++) { row[free[k]] = moved[k]; arrows[free[k]] = movedArrows[k]; }
             AfterChange();
             return true;
         }
@@ -665,6 +673,7 @@ namespace AstralKin.Inventory
         public void Clear()
         {
             foreach (var row in slots) Array.Clear(row, 0, row.Length);
+            ClearArrows();
             Array.Clear(locked, 0, Spokes);
             Array.Clear(unlockedByUser, 0, Spokes);
             Array.Clear(lockedByUser, 0, Spokes);
