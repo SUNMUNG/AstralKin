@@ -148,10 +148,12 @@ namespace AstralKin.Map
         /// 맵과 맵 사이의 대기방 (12/9 NK: "층을 깨고 넘어갈 때 대기방으로, 대기방에서 다음 층으로. 대기방엔 상점이 항상 있다").
         /// 상점 방 하나뿐인 배치다. 보스 방이 없어서 BossIndex는 -1이다. floor는 방금 깬 맵 번호다 (테마도 그 맵을 따른다).
         /// TEMP: 대기방 전용 방 그림·구성이 없어서 상점 방 프리팹을 그대로 쓴다.
+        /// shop이 false면 판을 시작할 때 1맵 전에 들르는 시작 대기방이다 (12/10 NK: "맨 처음 던전 시작할 때도 대기방으로, 상점은 없다").
+        /// 그때 방 종류는 시작(NodeType.Start)이고, floor는 곧 들어갈 맵 번호다.
         /// </summary>
-        public static FloorLayout RestStop(int floor, int seed)
+        public static FloorLayout RestStop(int floor, int seed, bool shop = true)
         {
-            var room = new LayoutRoom { Index = 0, Type = NodeType.Shop, Variant = unchecked(seed ^ (floor * 7919)) & 0x7FFFFFFF };
+            var room = new LayoutRoom { Index = 0, Type = shop ? NodeType.Shop : NodeType.Start, Variant = unchecked(seed ^ (floor * 7919)) & 0x7FFFFFFF };
             return new FloorLayout(floor, seed, new List<LayoutRoom> { room }, -1);
         }
 
