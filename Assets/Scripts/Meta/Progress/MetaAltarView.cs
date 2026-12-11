@@ -239,7 +239,7 @@ namespace AstralKin.Meta
             // 왼쪽: 맵 길
             var left = Panel(pageRoot, "MapPanel", new Vector2(12, 16), new Vector2(300, 270)).transform;
             Label(left, "Head", new Vector2(14, 244), new Vector2(272, 14), "맵 길", TextAnchor.MiddleLeft, Body, MenuKit.Gold, true);
-            Label(left, "Sub", new Vector2(14, 230), new Vector2(272, 12), "한 판은 열린 마지막 맵까지 이어진다", TextAnchor.MiddleLeft, Small, MenuKit.DimText);
+            Label(left, "Sub", new Vector2(14, 230), new Vector2(272, 12), "한 판은 열린 맵까지 이어진다", TextAnchor.MiddleLeft, Small, MenuKit.DimText);
 
             // 메달 사이 별자리 선 (1→2→3, 3→4 아래로, 4→5→블랙홀)
             for (int m = 1; m < MetaRules.LastMap; m++)
@@ -279,7 +279,7 @@ namespace AstralKin.Meta
             foreach (var s in skyStars) s.rectTransform.anchoredPosition += new Vector2(0, 4);
             kit.DotLine(right, "SkyLine", new Vector2(14, 192), 272);
             var skyNote = Label(right, "SkyNote", new Vector2(14, 114), new Vector2(272, 72),
-                "블랙홀을 깰 때마다 마을 하늘이 밝아진다.\n\n승천은 출발 포털 옆 암흑성에서 고른다. 블랙홀을 처음 깨면 열린다.",
+                "블랙홀을 깰 때마다 밝아진다.\n\n승천: 블랙홀을 처음 깨면 열린다.\n출발 포털 옆 암흑성에서 고른다.",
                 TextAnchor.UpperLeft, Small, MenuKit.DimText);
             skyNote.horizontalOverflow = HorizontalWrapMode.Wrap;
         }
@@ -512,7 +512,7 @@ namespace AstralKin.Meta
 
             if (openMaps >= MetaRules.LastMap)
             {
-                nextMapLabel.text = MetaSave.AllMapsOpenForTest ? "시험용으로 모든 맵이 열려 있다 (저장되지 않는다)." : "모든 맵이 열렸다.";
+                nextMapLabel.text = MetaSave.AllMapsOpenForTest ? "시험: 모든 맵 열림 (저장 안 됨)" : "모든 맵이 열렸다.";
                 nextMapLabel.color = MetaSave.AllMapsOpenForTest ? Warn : Good;
                 nextMapButton.gameObject.SetActive(false);
             }
@@ -521,7 +521,7 @@ namespace AstralKin.Meta
                 int next = openMaps + 1;
                 bool can = MetaSave.CanOpenNextMap(out string reason);
                 // 값은 버튼에 쓰여 있으니 여기서는 조건만 짧게 쓴다
-                nextMapLabel.text = $"{MetaRules.MapName(next)} 열기: {MetaRules.MapName(next - 1)} 보스 한 번 잡기" +
+                nextMapLabel.text = $"{MetaRules.MapName(next)} 열기: {MetaRules.MapName(next - 1)} 보스 처치" +
                                     (can ? "" : $"\n({reason})");
                 nextMapLabel.color = can ? MenuKit.TextColor : MenuKit.DimText;
                 nextMapButton.gameObject.SetActive(true);
@@ -551,7 +551,7 @@ namespace AstralKin.Meta
             ascLock.gameObject.SetActive(!opened);
             ascLevel.text = opened ? $"다음 판 {selected}단계" : "닫혀 있다";
             ascLevel.color = opened ? MenuKit.Gold : MenuKit.DimText;
-            ascRange.text = opened ? (MetaSave.AllAscensionOpenForTest ? $"시험: 0~{openLevel} 모두 열림 (저장 안 됨)" : $"열린 단계 0~{openLevel} · 내가 방을 열 때 쓰인다") : $"블랙홀을 처음 깨면 열린다 (최대 {MetaRules.MaxAscension})";
+            ascRange.text = opened ? (MetaSave.AllAscensionOpenForTest ? $"시험: 0~{openLevel} 모두 열림 (저장 안 됨)" : $"열린 단계 0~{openLevel} · 방장일 때 적용") : $"블랙홀을 처음 깨면 열린다 (최대 {MetaRules.MaxAscension})";
             ascMinus.gameObject.SetActive(opened);
             ascPlus.gameObject.SetActive(opened);
             ascMinus.interactable = !InRun && selected > 0;
@@ -567,11 +567,11 @@ namespace AstralKin.Meta
             }
             darkSummary.text = count > 0 ? Ascension.DarkStarSummary(level) : "0단계에는 암흑성이 없다";
             var sb = new System.Text.StringBuilder();
-            sb.Append("판을 시작하면 블랙홀이 궤도 칸에 암흑성을 박는다. 칸은 판마다 무작위다.");
-            sb.Append("\n암흑성 칸에는 아이템을 넣을 수 없고, 그 줄기의 일반 시너지가 한 단계 낮아진다.");
-            sb.Append("\n뺄 수 없고 판이 끝날 때까지 남는다.");
-            if (Ascension.DarkStarDrift(level)) sb.Append("\n맵이 바뀔 때마다 시계 방향으로 한 칸씩 옮겨 간다.");
-            if (Ascension.DarkStarSpread(level)) sb.Append($"\n맵을 깰 때마다 옆 빈 칸 하나로 번진다 (최대 {Ascension.DarkStarSpreadMax}개).");
+            sb.Append("판을 시작하면 무작위 궤도 칸에 박힌다.");
+            sb.Append("\n그 칸은 못 쓰고, 그 줄기 일반 시너지 -1단.");
+            sb.Append("\n판이 끝날 때까지 뺄 수 없다.");
+            if (Ascension.DarkStarDrift(level)) sb.Append("\n맵이 바뀌면 시계 방향으로 한 칸 간다.");
+            if (Ascension.DarkStarSpread(level)) sb.Append($"\n맵을 깨면 옆 빈 칸으로 번진다 (최대 {Ascension.DarkStarSpreadMax}개).");
             darkText.text = sb.ToString();
 
             for (int i = 0; i < ruleRows.Count; i++)
@@ -668,7 +668,7 @@ namespace AstralKin.Meta
             {
                 detailIcon.enabled = false;
                 detailName.text = "";
-                detailNote.text = "아이템 칸을 누르면 여기에 설명이 나온다. 얻어 본 아이템만 이름과 효과가 보인다.";
+                detailNote.text = "칸을 누르면 설명이 나온다. 얻어 본 아이템만 보인다.";
                 detailNote.color = MenuKit.DimText;
                 return;
             }
@@ -689,7 +689,7 @@ namespace AstralKin.Meta
             {
                 detailName.text = "???";
                 detailName.color = MenuKit.DimText;
-                detailText.text = "아직 얻어 보지 않은 아이템이다.";
+                detailText.text = "아직 얻지 못했다.";
                 detailText.color = MenuKit.DimText;
             }
         }

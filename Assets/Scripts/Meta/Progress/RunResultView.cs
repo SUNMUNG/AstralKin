@@ -116,9 +116,9 @@ namespace AstralKin.Meta
 
             var notes = new List<(string text, Color color)>();
             // 엔딩 문구는 결과 창 앞의 엔딩 한 장(BuildEnding)에서 보여 준다
-            if (r.AscensionOpened > 0) notes.Add(($"승천 {r.AscensionOpened}단계가 열렸다: {MetaRules.AscensionRules[r.AscensionOpened - 1]} (출발 포털 옆 암흑성에서 고른다)", MenuKit.Yellow));
+            if (r.AscensionOpened > 0) notes.Add(($"승천 {r.AscensionOpened}단계 열림: {MetaRules.AscensionRules[r.AscensionOpened - 1]}", MenuKit.Yellow));
             if (r.Reason == RunResult.End.Cleared && !r.BlackHole && r.LastMap < MetaRules.LastMap)
-                notes.Add(($"다음 맵({MetaRules.MapName(r.LastMap + 1)})은 마을 게시판의 '맵' 창에서 연다.", MenuKit.LabelText));
+                notes.Add(($"다음 맵({MetaRules.MapName(r.LastMap + 1)})은 마을 게시판에서 연다.", MenuKit.LabelText));
 
             // 글 줄 수를 대강 잰다 (10px 글, 안쪽 너비에서 감긴다)
             const float inner = WinW - Pad * 2;
