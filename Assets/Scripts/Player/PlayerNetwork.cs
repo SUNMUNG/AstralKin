@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using AstralKin.Combat;
 using AstralKin.Shared;
 using AstralKin.Vfx;
+using Unity.Collections;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -16,7 +17,8 @@ namespace AstralKin.Player
     /// - 쓰러짐·일으키기: 동료가 옆에서 F를 누르고 있으면 방장이 시간을 재고, 다 차면 일으킨다
     /// - 형태(진화): 조종하는 사람이 형태 번호를 올리고 나머지가 같은 형태로 바꾼다
     /// - 자리 번호(P1~P4): 방장이 들어온 순서대로 정한다
-    /// - 핑: 조종하는 사람이 마우스 휠을 클릭하면 그 자리를 보내고, 모든 PC에서 찍은 사람의 자리 색으로 핑을 띄운다
+    /// - 핑: 조종하는 사람이 마우스 휠을 클릭하면 그 자리를 보내고, 모든 PC에서 찍은 사람의 자리 색과 이름으로 핑을 띄운다
+    /// - 이름: 조종하는 사람이 스팀 이름을 올린다 (스팀이 없으면 비워 두고 P1~P4로 부른다). 핑·동료 이름표가 쓴다
     /// - 적 상태 이상(아이템 효과의 느리게·기절·끌어당기기): 참가자가 걸면 방장에게 보낸다 (적은 방장이 움직인다)
     /// </summary>
     [RequireComponent(typeof(NetworkObject))]
@@ -49,6 +51,8 @@ namespace AstralKin.Player
         readonly NetworkVariable<float> reviveProgress = new NetworkVariable<float>(0f);
         // 방장이 정하는 값: 플레이어 자리 번호 0~3 (P1~P4). 들어온 순서대로 비어 있는 가장 앞 자리를 준다. -1은 "아직 받은 적 없음".
         readonly NetworkVariable<int> netSlot = new NetworkVariable<int>(-1);
+        // 조종하는 사람이 쓰는 값: 스팀 이름 (UTF-8 61바이트까지). 비어 있으면 P1~P4로 부른다.
+        readonly NetworkVariable<FixedString64Bytes> netName = new NetworkVariable<FixedString64Bytes>(default, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
 
         // 방장만 쓰는 값
         bool hasReviver;
@@ -73,6 +77,23 @@ namespace AstralKin.Player
         public int Slot => netSlot.Value >= 0 ? netSlot.Value : 0;
         /// <summary>이 플레이어의 자리 색이다.</summary>
         public Color SlotColor => PlayerColors.Get(Slot);
+        /// <summary>
+        /// 화면에 쓰는 이 플레이어 이름: 스팀 이름(8글자가 넘으면 줄임), 없으면 자리 이름 P1~P4.
+        /// 핑 위 글씨와 동료 이름표·카드가 같은 이름을 써서 누가 누구인지 맞춰 볼 수 있다.
+        /// </summary>
+        public string NameTag
+        {
+            get
+            {
+                string n = netName.Value.ToString();
+                if (string.IsNullOrWhiteSpace(n)) return PlayerColors.Label(Slot);
+                n = n.Trim();
+                return n.Length > MaxTagChars ? n.Substring(0, MaxTagChars) + ".." : n;
+            }
+        }
+        const int MaxTagChars = 8;
+        // FixedString64Bytes에 들어가는 UTF-8 바이트 수
+        const int MaxNameBytes = 61;
 
         void Awake()
         {
@@ -92,6 +113,7 @@ namespace AstralKin.Player
             if (IsOwner)
             {
                 LocalPlayer = this;
+                PushName();
                 EnemyStatus.SendToServer = SendEnemyStatus;
                 health.Changed += PushHealth;
                 health.Hurt += OnHurt;
@@ -181,12 +203,14 @@ namespace AstralKin.Player
             bool moving = motor.IsMoving;
             if (moving != netMoving.Value) netMoving.Value = moving;
             if (motor.HiddenFromEnemies != netHidden.Value) netHidden.Value = motor.HiddenFromEnemies;
+            // 스팀이 늦게 붙었으면 그때 이름을 올린다
+            if (netName.Value.Length == 0 && AstralKin.Net.SteamNet.Available) PushName();
 
             // 마우스 휠 클릭: 핑. 인벤토리·메뉴·상점 같은 창이 열려 있으면 입력이 꺼져 있어서 찍히지 않는다.
             if (motor.InputEnabled && motor.Input.PingPressed && PingMarkers.TryConsumeLocalCooldown())
             {
                 Vector2 at = motor.Input.AimWorld;
-                PingMarkers.Show(at, Slot, SlotColor);
+                PingMarkers.Show(at, Slot, SlotColor, NameTag);
                 PingRpc(at);
             }
 
@@ -253,7 +277,18 @@ namespace AstralKin.Player
         [Rpc(SendTo.NotOwner, InvokePermission = RpcInvokePermission.Owner)]
         void PingRpc(Vector2 position)
         {
-            PingMarkers.Show(position, Slot, SlotColor);
+            PingMarkers.Show(position, Slot, SlotColor, NameTag);
+        }
+
+        /// <summary>내 스팀 이름을 올린다. 61바이트(UTF-8)에 들어가게 글자 단위로 자른다.</summary>
+        void PushName()
+        {
+            string n = AstralKin.Net.SteamNet.MyName ?? "";
+            var utf8 = System.Text.Encoding.UTF8;
+            while (n.Length > 0 && utf8.GetByteCount(n) > MaxNameBytes)
+                n = n.Substring(0, n.Length - (char.IsLowSurrogate(n[n.Length - 1]) && n.Length >= 2 ? 2 : 1));
+            var value = new FixedString64Bytes(n);
+            if (!netName.Value.Equals(value)) netName.Value = value;
         }
 
         // ---- 피해 숫자: 내가 맞은 양을 다른 PC에도 띄운다 (체력 동기화로 추측하면 공허 대가·진화도 피해처럼 보여서 따로 보낸다) ----
