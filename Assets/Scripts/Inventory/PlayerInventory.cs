@@ -153,11 +153,11 @@ namespace AstralKin.Inventory
 
         /// <summary>
         /// TEMP (시험용): F5를 누르면 아이템 목록에서 패시브 아이템 하나를 무작위로 골라 보관함에 넣는다.
-        /// 에디터와 개발 빌드에서만 동작한다. 정식 출시 전에 지운다.
+        /// 에디터와 개발 빌드에서만, ESC 메뉴의 디버그 모드가 켜져 있을 때만 동작한다 (12/10). 정식 출시 전에 지운다.
         /// </summary>
         void DebugRandomItemKey()
         {
-            if (!Application.isEditor && !Debug.isDebugBuild) return;
+            if (!AstralKin.DevTools.DevMode.On) return;
             if (motor == null || motor.IsRemote || Local != this) return;
             var kb = Keyboard.current;
             if (kb == null || !kb.f5Key.wasPressedThisFrame) return;
