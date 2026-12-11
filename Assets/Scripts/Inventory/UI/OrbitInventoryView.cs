@@ -13,8 +13,8 @@ namespace AstralKin.Inventory
 {
     /// <summary>
     /// 궤도 인벤토리 화면 (I 또는 Tab으로 열고 닫는다. 열려 있을 때 ESC로도 닫는다).
-    /// 왼쪽: 과녁 모양 궤도 (고리 4겹 × 바퀴살 6칸 + 가운데 핵 = 25칸), 고리별 회전 버튼, 줄기 끝 기본 스탯과 줄기별 잠금 버튼, 특수 시너지 단계 목록.
-    /// 오른쪽: 보관함, 소모품 칸 4개(숫자 키 1~4), 진화의 돌 개수, 고른 아이템 설명, 분해 / 내려놓기(동료에게 주기).
+    /// 왼쪽: 과녁 모양 궤도 (고리 4겹 × 바퀴살 6칸 + 가운데 핵 = 25칸), 줄기 끝 기본 스탯과 줄기별 잠금 버튼, 특수 시너지 단계 목록.
+    /// 오른쪽: 보관함, 소모품 칸 4개(숫자 키 1~4), 고른 아이템 설명, 분해 / 내려놓기(동료에게 주기).
     /// 보관함 아이템을 끌어다 궤도의 칸(패시브)이나 소모품 칸(소모품)에 놓으면 들어간다 (끄는 동안 넣을 수 있는 칸이 금색).
     /// 고리를 돌리면 그 고리의 칸들이 돌아가는 움직임이 나온다. 잠긴 줄기의 칸은 움직이지 않는다.
     /// 12/8 NK: 고리를 마우스로 잡고 끌어서 돌릴 수도 있다 (한 칸 = 60도 끌기). 칸 위에서 끌어도 그 고리가 돈다.
@@ -33,7 +33,9 @@ namespace AstralKin.Inventory
     ///   가운데 = 궤도 (줄기 끝은 아이콘 + 단계 숫자 꼬리표, 옆에 작은 자물쇠, 입구 줄기는 꼬리표 위에 "입구").
     ///   왼쪽 = 켜진 시너지 배지 기둥: 맨 위 켜진 특수 시너지 큰 배지 + 2~9단 칸, 그 아래 켜진 일반 시너지(단계 높은 순),
     ///          맨 아래 "꺼짐" 작은 배지 (꺼진 일반 시너지, 다른 특수 때문에 잠긴 특수 시너지). 효과는 마우스를 올리면 설명 상자.
-    ///   오른쪽 = 보관함 6×6, 소모품 4칸, 진화의 돌, 분해·동료에게 주기. 고리 돌리기 버튼은 궤도 왼쪽 아래 구석.
+    ///   오른쪽 = 보관함 6×6, 소모품 4칸, 분해·동료에게 주기.
+    /// 12/10 NK: 고리 돌리기 버튼 묶음(바깥·둘째·셋째·안쪽 좌우 버튼)과 진화의 돌 개수 글, 닫기 옆 [I]를 뺐다. 고리는 끌기·휠로 돌린다.
+    /// 12/10 NK: 보관함·소모품 칸에 마우스를 올리고 G를 누르면 그 아이템을 버린다 (발밑에 내려놓는다. 동료도 주울 수 있다).
     /// </summary>
     public class OrbitInventoryView : MonoBehaviour
     {
@@ -199,7 +201,6 @@ namespace AstralKin.Inventory
         readonly UI.Image[] spokeLines = new UI.Image[OrbitInventory.Spokes];
         readonly AxisTag[] axisTags = new AxisTag[OrbitInventory.Spokes];
         readonly LockToggle[] lockToggles = new LockToggle[OrbitInventory.Spokes];
-        readonly UI.Text[] ringMultipliers = new UI.Text[OrbitInventory.Rings];
         // 12/9 시안 B: 왼쪽 시너지 배지 기둥
         SpecialBadge specialBadge;
         readonly BadgeRow[] generalRows = new BadgeRow[OrbitInventory.Spokes];
@@ -207,8 +208,6 @@ namespace AstralKin.Inventory
         UI.Text offTitle;
         MenuKit kit;
         MenuArt gold;
-        readonly UI.Text[] ringLabels = new UI.Text[OrbitInventory.Rings];
-        readonly ButtonWidget[][] rotateButtons = new ButtonWidget[OrbitInventory.Rings][];
         readonly SlotWidget[] stashSlots = new SlotWidget[StashColumns * StashRows];
         readonly SlotWidget[] consumableSlots = new SlotWidget[PlayerInventory.ConsumableSlots];
         readonly SlotWidget[] quickSlots = new SlotWidget[PlayerInventory.ConsumableSlots];
@@ -233,7 +232,7 @@ namespace AstralKin.Inventory
         UI.Text constellationStats; // 별자리 이음 기본 스탯 (궤도 오른쪽 아래)
         /// <summary>TEMP: 별자리 화살표 그림 (픽셀랩 16px, 위를 가리킨다. 태그 색을 곱한다). 없으면 코드 도형으로 그린다.</summary>
         Sprite arrowSprite;
-        UI.Text stashTitle, messageText, stoneText, quickStoneText;
+        UI.Text stashTitle, messageText, quickStoneText;
         ButtonWidget dismantleButton, dropButton;
         SlotWidget ghost;
 
@@ -304,6 +303,7 @@ namespace AstralKin.Inventory
             {
                 if (KeyBindings.Pressed(KeyBindings.GameAction.Inventory)) SetOpen(!open);
                 else if (open && kb.escapeKey.wasPressedThisFrame) SetOpen(false);
+                else if (open && kb.gKey.wasPressedThisFrame && !KeyBindings.Capturing) DropHovered();
             }
             if (open && inventory != null) WheelRotate();
             if (open && inventory == null) SetOpen(false);
@@ -585,6 +585,9 @@ namespace AstralKin.Inventory
                     lines.Add($"{inventory.ConsumableCount(h.Index)}개 · 숫자 키 {h.Index + 1}로 쓴다");
                     break;
             }
+            // 12/10 NK: 보관함·소모품 칸은 G로 버릴 수 있다
+            if (h.Kind == 1) lines.Add("G: 버리기 (발밑에 놓는다)");
+            else if (h.Kind == 2) lines.Add("G: 하나 버리기 (발밑에 놓는다)");
             return string.Join("\n", lines);
         }
 
@@ -1018,6 +1021,46 @@ namespace AstralKin.Inventory
             dirty = true;
         }
 
+        /// <summary>
+        /// G 키 (12/10 NK): 마우스를 올린 보관함 칸·소모품 칸의 아이템을 버린다 = 발밑에 내려놓는다 ("동료에게 주기"와 같은 바닥 아이템).
+        /// 소모품은 한 번에 하나씩. 궤도에 넣은 아이템은 상점에서만 뺄 수 있는 규칙이라 버리지 않는다.
+        /// G는 인벤토리가 열려 있을 때만 쓰는 고정 키다 (옵션의 조작 키 목록이 20칸으로 꽉 차서 넣지 않았다).
+        /// </summary>
+        void DropHovered()
+        {
+            if (inventory == null || tipOwner == null || dragIndex >= 0 || dragRing >= 0) return;
+            var item = TipItem(tipOwner);
+            if (item == null) return;
+            bool dropped;
+            switch (tipOwner.Kind)
+            {
+                case 1:
+                    dropped = inventory.DropForTeammate(tipOwner.Index);
+                    break;
+                case 2:
+                    dropped = inventory.DropConsumable(tipOwner.Index);
+                    break;
+                case 0:
+                    message = "궤도에 넣은 아이템은 상점에서만 뺄 수 있다";
+                    dirty = true;
+                    return;
+                default:
+                    return;
+            }
+            if (dropped)
+            {
+                message = $"{item.displayName}: 버렸다 (발밑에 놓였다)";
+                ClearSelection();
+                AstralKin.Sound.Sfx.Play("inv_remove");
+            }
+            else
+            {
+                message = "지금은 버릴 수 없다 (방에 접속해 있어야 한다)";
+                AstralKin.Sound.Sfx.Play("deny");
+            }
+            dirty = true;
+        }
+
         // ---- 상점 '빼기' 고르기 (12/9 NK) ----
         // 상점(ShopView)이 이 화면을 '빼기 고르기'로 연다: 내 궤도를 그대로 보면서 뺄 아이템 칸을 누르고, 궤도 오른쪽 아래 '빼기' 버튼을 누른다.
         // 값·횟수·실제로 빼는 일은 상점이 맡고, 이 화면은 고른 칸을 넘겨주기만 한다. 고리 돌리기 같은 다른 조작은 평소와 같다.
@@ -1277,17 +1320,6 @@ namespace AstralKin.Inventory
                     ShowItem(w, item);
                     w.Label.color = LabelTint(w);
                 }
-                if (r < CoreIndex)
-                {
-                    foreach (var b in rotateButtons[r])
-                    {
-                        b.Button.interactable = unlocked;
-                        b.Image.color = b.Art ? (unlocked ? Color.white : ButtonArtOff) : (unlocked ? ButtonColor : ButtonOff);
-                    }
-                    ringLabels[r].text = RingNames[r];
-                    ringLabels[r].color = ringBingo ? Highlight : TextColor;
-                    ringMultipliers[r].text = ringBingo ? $"×{orbit.RingMultiplier(ring):0.##}" : "";
-                }
             }
             int gate = orbit.GateSpoke; // 입구 줄기 (-1 = 입구 규칙 끔 또는 모두 잠김)
             for (int a = 0; a < OrbitInventory.Spokes; a++)
@@ -1316,7 +1348,7 @@ namespace AstralKin.Inventory
                 w.Label.color = LabelTint(w);
             }
 
-            // 소모품 칸, 진화의 돌
+            // 소모품 칸
             for (int i = 0; i < PlayerInventory.ConsumableSlots; i++)
             {
                 var w = consumableSlots[i];
@@ -1330,7 +1362,6 @@ namespace AstralKin.Inventory
                 w.Count.color = TextColor;
                 w.Corner.color = TextColor;
             }
-            stoneText.text = $"진화의 돌\n×{inventory.EvolutionStones}";
 
             // 설명은 마우스를 올리면 뜨는 금테 상자가 맡는다 (12/8 회의: 아래 설명 칸 없앰)
 
@@ -1475,7 +1506,7 @@ namespace AstralKin.Inventory
             if (goldWindow)
             {
                 kit.Window(panelRect, "Window", new Vector2(8, 8), new Vector2(624, 344), "궤도 인벤토리");
-                kit.Label(panelRect, "CloseHint", new Vector2(520, 332), new Vector2(100, 12), "[I] 닫기", TextAnchor.MiddleRight, MenuKit.SmallSize, MenuKit.Gold);
+                kit.Label(panelRect, "CloseHint", new Vector2(520, 332), new Vector2(100, 12), "닫기", TextAnchor.MiddleRight, MenuKit.SmallSize, MenuKit.Gold);
             }
             else if (windowSprite != null)
             {
@@ -1673,25 +1704,10 @@ namespace AstralKin.Inventory
             constellationStats.color = MenuKit.LabelText;
             constellationStats.gameObject.SetActive(false);
             // 특수 시너지·일반 시너지는 왼쪽 배지 기둥(BuildSynergyColumn)으로 옮겼다 (12/9 시안 B)
-            // 고리별 회전 버튼 (궤도 왼쪽 아래 빈 구석, 12/9 시안 B)
-            kit.Label(parent, "RotateTitle", new Vector2(132, 80), new Vector2(80, 10), "고리 돌리기", TextAnchor.MiddleLeft, MenuKit.SmallSize, MenuKit.Gold);
-            for (int r = 0; r < OrbitInventory.Rings; r++)
-            {
-                var ring = (OrbitRing)r;
-                float y = 64 - r * 14;
-                rotateButtons[r] = new[]
-                {
-                    Button(parent, "RotateCCW" + r, new Vector2(133, y), new Vector2(12, 12), "<", () => ClickRotate(ring, -1), true),
-                    Button(parent, "RotateCW" + r, new Vector2(179, y), new Vector2(12, 12), ">", () => ClickRotate(ring, 1), true),
-                };
-                ringLabels[r] = Label(parent, "RotateLabel" + r, new Vector2(146, y), new Vector2(32, 12), TextAnchor.MiddleCenter);
-                ringLabels[r].text = RingNames[r];
-                ringMultipliers[r] = Label(parent, "RotateBingo" + r, new Vector2(194, y), new Vector2(28, 12), TextAnchor.MiddleLeft);
-                ringMultipliers[r].color = Highlight;
-            }
+            // 12/10 NK: 고리별 회전 버튼 묶음(궤도 왼쪽 아래)은 뺐다. 고리는 끌기·마우스 휠로 돌린다
         }
 
-        /// <summary>오른쪽 기둥 (12/9 시안 B): 보관함 6×6, 소모품 4칸, 진화의 돌, 분해·동료에게 주기, 안내.</summary>
+        /// <summary>오른쪽 기둥 (12/9 시안 B): 보관함 6×6, 소모품 4칸, 분해·동료에게 주기, 안내. (진화의 돌 개수 글은 12/10 NK 요청으로 뺐다. 돌은 보관함에 보인다)</summary>
         void BuildStash(RectTransform parent)
         {
             const float x0 = 470f;
@@ -1724,8 +1740,6 @@ namespace AstralKin.Inventory
                 tip.View = this; tip.Kind = 2; tip.Index = slot;
                 consumableSlots[i] = w;
             }
-            stoneText = Label(parent, "Stones", new Vector2(x0 + 110, 119), new Vector2(44, StashCell), TextAnchor.MiddleLeft);
-            stoneText.color = MenuKit.Cyan;
 
             dismantleButton = Button(parent, "Dismantle", new Vector2(x0 + 1, 96), new Vector2(70, 13), "분해", ClickDismantle, true);
             dropButton = Button(parent, "Drop", new Vector2(x0 + 76, 96), new Vector2(77, 13), "동료에게 주기", ClickDrop, true);
@@ -1735,6 +1749,11 @@ namespace AstralKin.Inventory
             hint.color = MenuKit.DimText;
             hint.text = "보관함은 효과 없음.\n금빛 입구 칸에 끌어 넣는다.";
             stashHint = hint;
+
+            // 12/10 NK: G 버리기 안내 (위 안내 두 줄 아래)
+            var dropHint = Label(parent, "DropHint", new Vector2(x0, 40), new Vector2(154, 12), TextAnchor.UpperLeft);
+            dropHint.color = MenuKit.DimText;
+            dropHint.text = "칸에 마우스를 올리고 G: 버리기";
         }
 
         /// <summary>소모품 칸 하나: 칸 + 키 번호(왼쪽 위) + 쌓인 수(오른쪽 아래).</summary>
