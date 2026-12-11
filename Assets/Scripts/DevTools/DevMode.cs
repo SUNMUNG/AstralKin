@@ -4,7 +4,7 @@ using UnityEngine;
 namespace AstralKin.DevTools
 {
     /// <summary>
-    /// 디버그 모드 스위치 (12/10 NK 요청). ESC 메뉴의 "디버그 모드" 버튼으로 켜고 끈다.
+    /// 디버그 모드 스위치 (12/10 NK 요청). 12/11부터 ESC 메뉴의 "디버그 모드" 버튼은 디버그 창(F1 창)을 열고, 켜고 끄기는 그 창 맨 위 줄에서 한다.
     /// 끄면 시험용 키가 모두 멈춘다: F1 치트 창, F4 음악·효과음 시험 창, F5 무작위 아이템.
     /// 끌 때 저장하지 않는 치트 상태(무적, 맵·승천 모두 열기, 보스 후보 고정, 곡 고정)도 되돌려 보통 게임으로 돌아간다.
     /// - 에디터와 개발 빌드에서만 있다. 출시 빌드에서는 버튼이 안 보이고 늘 꺼져 있다 (Available).
@@ -43,6 +43,9 @@ namespace AstralKin.DevTools
         public static event Action<bool> Changed;
 
         public static void Toggle() => On = !On;
+
+        /// <summary>F4 음악·효과음 시험 창을 열고 닫는다. 그 창(테스트 폴더)이 생길 때 넣는다. 없으면 null.</summary>
+        public static Action ToggleSoundPanel;
 
         /// <summary>메뉴 버튼 글.</summary>
         public static string Label => On ? "디버그 모드: 켬" : "디버그 모드: 끔";

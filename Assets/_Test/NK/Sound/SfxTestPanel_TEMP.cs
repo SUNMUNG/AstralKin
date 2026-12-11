@@ -27,6 +27,8 @@ namespace AstralKin.TestNK
             var go = new GameObject("SfxTestPanel_TEMP (F4)");
             DontDestroyOnLoad(go);
             instance = go.AddComponent<SfxTestPanel_TEMP>();
+            // 12/11 NK: 디버그 창(ESC 메뉴 → 디버그 모드)에서도 이 창을 연다
+            AstralKin.DevTools.DevMode.ToggleSoundPanel = () => { if (instance != null) instance.open = !instance.open; };
         }
 
         void Update()

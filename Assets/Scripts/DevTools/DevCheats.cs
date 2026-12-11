@@ -20,7 +20,9 @@ namespace AstralKin.DevTools
     /// - 영구 진행: 별빛 +500, 맵 모두 열기(저장 안 됨), 승천 +1 열기, 아이템 묶음 모두 열기, 세이브 지우기 (각자)
     /// - 진화: 진화의 방 없이 다음 형태로 바로 진화, 히든 모두 해금, 진화의 돌 +1, 1단으로 되돌리기 (각자)
     /// TEMP: 테스트 기획 구현을 확인하는 도구다. 출시 빌드에는 들어가지 않는다 (Debug.isDebugBuild).
-    /// 12/10 NK: ESC 메뉴의 디버그 모드(DevMode)가 꺼져 있으면 F1이 열리지 않는다. 끄면 창을 닫고 무적·외형 미리보기를 되돌린다.
+    /// 12/10 NK: ESC 메뉴의 디버그 모드(DevMode)가 꺼져 있으면 F1이 열리지 않는다. 끄면 무적·외형 미리보기를 되돌린다.
+    /// 12/11 NK: ESC 메뉴의 '디버그 모드' 버튼이 이 창을 연다 (TogglePanel). 켜고 끄기는 창 맨 위 줄로 옮겼다.
+    ///   디버그 모드가 꺼져 있어도 메뉴에서는 열린다 (그때는 켜기 줄만 보인다). 내용이 길어서 창 안을 굴려 본다 (스크롤).
     /// </summary>
     public class DevCheats : MonoBehaviour
     {
@@ -28,11 +30,18 @@ namespace AstralKin.DevTools
 
         bool open;
         bool god;
+        Vector2 scroll;
         CharacterAnimSet previewBackup; // 외형 미리보기 전에 쓰던 그림 묶음
         GUIStyle label;
 
         /// <summary>무적 치트가 켜져 있는지.</summary>
         public static bool God => instance != null && instance.god;
+
+        /// <summary>ESC 메뉴의 '디버그 모드' 버튼: 창을 열고 닫는다 (디버그 모드가 꺼져 있어도 연다).</summary>
+        public static void TogglePanel()
+        {
+            if (instance != null) instance.open = !instance.open;
+        }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Boot()
@@ -46,11 +55,10 @@ namespace AstralKin.DevTools
         void OnEnable() => DevMode.Changed += OnDevModeChanged;
         void OnDisable() => DevMode.Changed -= OnDevModeChanged;
 
-        /// <summary>디버그 모드를 끄면 창을 닫고 켜 둔 치트를 되돌린다.</summary>
+        /// <summary>디버그 모드를 끄면 켜 둔 치트를 되돌린다. 창은 그대로 두어 바로 다시 켤 수 있다.</summary>
         void OnDevModeChanged(bool on)
         {
             if (on) return;
-            open = false;
             god = false;
             var meNet = PlayerNetwork.LocalPlayer;
             var meAnim = meNet != null ? meNet.GetComponentInChildren<DirectionalSpriteAnimator>() : null;
@@ -67,7 +75,7 @@ namespace AstralKin.DevTools
 
         void Update()
         {
-            if (!DevMode.On) { open = false; god = false; return; }
+            if (!DevMode.On) { god = false; return; }
             var kb = Keyboard.current;
             if (kb != null && kb.f1Key.wasPressedThisFrame) open = !open;
             if (god && PlayerMotor.Local != null) PlayerMotor.Local.AddInvulnerable(0.5f);
@@ -75,14 +83,29 @@ namespace AstralKin.DevTools
 
         void OnGUI()
         {
-            if (!open || !DevMode.On) return;
+            if (!open) return;
             label ??= new GUIStyle(GUI.skin.label) { fontSize = 13, normal = { textColor = Color.white } };
             var run = RunDirector.Instance;
             const float w = 330f;
-            var area = new Rect(Screen.width - w - 10f, 60f, w, 670f);
-            GUI.Box(area, "치트 (F1로 닫기)");
+            var area = new Rect(Screen.width - w - 10f, 60f, w, Mathf.Min(720f, Screen.height - 70f));
+            GUI.Box(area, "디버그 모드 (F1)");
             GUILayout.BeginArea(new Rect(area.x + 8f, area.y + 24f, area.width - 16f, area.height - 30f));
 
+            // 12/11 NK: 켜고 끄기는 메뉴 버튼에서 이 줄로 옮겼다
+            GUILayout.BeginHorizontal();
+            GUILayout.Label(DevMode.Label, label);
+            if (GUILayout.Button(DevMode.On ? "끄기" : "켜기", GUILayout.Width(56f))) DevMode.Toggle();
+            if (GUILayout.Button("닫기", GUILayout.Width(56f))) open = false;
+            GUILayout.EndHorizontal();
+            if (!DevMode.On)
+            {
+                GUILayout.Label("꺼짐: F1·F4·F5, 치트 멈춤", label);
+                GUILayout.EndArea();
+                return;
+            }
+            if (DevMode.ToggleSoundPanel != null && GUILayout.Button("음악·효과음 듣기 (F4)")) DevMode.ToggleSoundPanel();
+
+            scroll = GUILayout.BeginScrollView(scroll);
             if (run == null)
             {
                 GUILayout.Label("판 진행(RunDirector)이 아직 없다. 방을 열면 생긴다.", label);
@@ -238,6 +261,7 @@ namespace AstralKin.DevTools
             var room = Room.Current;
             if (run != null && run.Layout != null && room != null)
                 GUILayout.Label($"{(run.InRestStop ? "대기방 · " : "")}{(run.IsBlackHole ? "블랙홀" : run.Floor + "맵")} · 방 {run.LocalRoomIndex} · 가 본 방 {run.VisitedCount}/{run.Layout.Rooms.Count} · {room.CurrentState}", label);
+            GUILayout.EndScrollView();
             GUILayout.EndArea();
         }
 
