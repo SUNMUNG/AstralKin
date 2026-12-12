@@ -10,7 +10,8 @@ namespace AstralKin.Meta
     /// </summary>
     public class HubSpot : MonoBehaviour
     {
-        public enum Kind { Portal, Unlock, Shop, Board, Ascension } // Ascension: 출발 포털 옆 승천 오브젝트 (12/9 NK, HubAscensionAltar)
+        // Ascension: 출발 포털 옆 승천 오브젝트 (12/9 NK, HubAscensionAltar). Sage: 관측소 옆 현자에게 말 걸기 (12/12 NK 스토리, StoryDirector가 듣는다)
+        public enum Kind { Portal, Unlock, Shop, Board, Ascension, Sage }
 
         static readonly List<HubSpot> all = new List<HubSpot>();
 

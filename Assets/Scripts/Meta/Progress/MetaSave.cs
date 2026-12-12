@@ -44,6 +44,8 @@ namespace AstralKin.Meta
         public int clears;
         public bool sawEnding;
         public bool sawTrueEnding;
+        /// <summary>이미 본 이야기 (12/12 스토리): 컷신 id(intro, ending, true_ending)와 현자 대화 단계(sage0~sage7). StoryDirector가 쓴다.</summary>
+        public List<string> storySeen = new List<string>();
         public int runs;
         // 도감 (Q27 힌트): 얻어 본 아이템, 해 본 형태 (에셋 파일 이름). TEMP: 만난 적은 아직 기록하지 않는다.
         public List<string> seenItems = new List<string>();
@@ -69,6 +71,7 @@ namespace AstralKin.Meta
             bossFirstKills ??= new List<int>();
             seenItems ??= new List<string>();
             seenForms ??= new List<string>();
+            storySeen ??= new List<string>();
             starlight = Mathf.Max(0, starlight);
             openMaps = Mathf.Clamp(openMaps, MetaRules.BaseOpenMaps, MetaRules.LastMap);
             ascension = Mathf.Clamp(ascension, 0, MetaRules.MaxAscension);

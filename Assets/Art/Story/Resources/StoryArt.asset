@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 99d6ec863cf448c9ac5c4f319eb5756d, type: 3}
+  m_Name: StoryArt
+  m_EditorClassIdentifier: Assembly-CSharp::AstralKin.Story.StoryArt
+  villageNight: {fileID: 21300000, guid: 35153f38d61d4d8d9659219255609207, type: 3}
+  blackHoleSky: {fileID: 21300000, guid: 00808f1f31f04f988818a56bca2a8edc, type: 3}
+  starfall: {fileID: 21300000, guid: 77db12528e72448a8313a9815efa293b, type: 3}
+  observatory: {fileID: 21300000, guid: e727b6afe587452a98b9436c29076c61, type: 3}
+  blackHoleHeart: {fileID: 21300000, guid: 408b60984c164526ae1bfb17a79d31fa, type: 3}
+  villageDawn: {fileID: 21300000, guid: 5178550508504386bddf2e3bc03103e3, type: 3}
+  boundMoon: {fileID: 21300000, guid: 92bc7af95ba147d583a39d46f2a22dd4, type: 3}
+  rooftop: {fileID: 21300000, guid: c34fc617842b4c939ed1ea131b937511, type: 3}
+  freeMoon: {fileID: 21300000, guid: 5e0d7a31c2b84f6f9a1b6d3e8c47f052, type: 3}
+  starChild: {fileID: 11400000, guid: d6d3b36f014744c3bf41bf5b2368ce81, type: 2}
+  sage: {fileID: 21300000, guid: 3fe7569e6c69a514490014235b57b6ee, type: 3}

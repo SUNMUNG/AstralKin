@@ -221,10 +221,24 @@ namespace AstralKin.Player
             return kb[b.Key];
         }
 
+        /// <summary>
+        /// 이야기 컷신·대화가 떠 있는 동안 켜진다 (12/12 스토리, StoryView). 켜져 있으면 조작 키를 모두 안 눌린 것으로 친다
+        /// (컷신을 넘기는 키가 공격·인벤토리·지도 같은 다른 기능을 건드리지 않게). 컷신 화면만 PressedRaw로 직접 읽는다.
+        /// </summary>
+        public static bool Blocked;
+
+        /// <summary>Blocked를 무시하고 읽는다 (이야기 화면이 '다음' 키를 읽을 때만 쓴다).</summary>
+        public static bool PressedRaw(GameAction a)
+        {
+            if (Capturing) return false;
+            var c = Control(Get(a));
+            return c != null && c.wasPressedThisFrame;
+        }
+
         /// <summary>이번 프레임에 눌렀다.</summary>
         public static bool Pressed(GameAction a)
         {
-            if (Capturing) return false;
+            if (Capturing || Blocked) return false;
             var c = Control(Get(a));
             return c != null && c.wasPressedThisFrame;
         }
@@ -232,7 +246,7 @@ namespace AstralKin.Player
         /// <summary>누르고 있다.</summary>
         public static bool Held(GameAction a)
         {
-            if (Capturing) return false;
+            if (Capturing || Blocked) return false;
             var c = Control(Get(a));
             return c != null && c.isPressed;
         }
@@ -240,7 +254,7 @@ namespace AstralKin.Player
         /// <summary>이번 프레임에 뗐다.</summary>
         public static bool Released(GameAction a)
         {
-            if (Capturing) return false;
+            if (Capturing || Blocked) return false;
             var c = Control(Get(a));
             return c != null && c.wasReleasedThisFrame;
         }

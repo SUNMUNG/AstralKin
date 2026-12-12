@@ -79,6 +79,7 @@ namespace AstralKin.GameUI
         static bool CanOpen()
         {
             if (InTitle) return false;
+            if (AstralKin.Story.StoryView.Blocking) return false; // 12/12: 이야기 컷신·대화 중에는 Esc가 건너뛰기·닫기다
             var motor = PlayerMotor.Local;
             return motor == null || motor.InputEnabled || motor.IsDowned;
         }

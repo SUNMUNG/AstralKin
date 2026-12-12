@@ -48,7 +48,9 @@ namespace AstralKin.Meta
         public void Sync(RunResult r)
         {
             if (r == shown) return;
+            bool wasEnding = ShowingEnding;
             shown = r;
+            if (wasEnding) AstralKin.Story.StoryView.Close(); // 엔딩 컷신 중에 결과가 바뀌면(새 판 시작 등) 컷신도 닫는다
             if (holder != null) Destroy(holder);
             holder = null;
             if (r == null) return;
@@ -66,6 +68,20 @@ namespace AstralKin.Meta
             MenuKit.EnsureEventSystem();
             holder = kit.Rect(root, "Ending", Vector2.zero, new Vector2(MenuKit.RefWidth, MenuKit.RefHeight)).gameObject;
             var page = (RectTransform)holder.transform;
+            // 12/12 NK (스토리 3안): 엔딩 한 장 대신 엔딩 컷신을 보여 주고, 끝나면(건너뛰어도) 결과 창으로 넘어간다.
+            // 자동 시험(봇·배치 모드)에서는 컷신이 뜨지 않으므로 아래의 예전 한 장을 그대로 쓴다.
+            if (!AstralKin.Story.StoryView.Muted)
+            {
+                kit.Box(page, "Background", new Vector2(-MenuKit.RefWidth, -MenuKit.RefHeight), new Vector2(MenuKit.RefWidth * 3, MenuKit.RefHeight * 3), Color.black, true);
+                AstralKin.Story.StoryDirector.PlayEnding(r.TrueEnding, () =>
+                {
+                    if (shown != r) return; // 그사이 결과가 바뀌었다 (Sync가 이미 치웠다)
+                    if (holder != null) Destroy(holder);
+                    holder = null;
+                    Build(r);
+                });
+                return;
+            }
             var back = kit.Box(page, "Background", Vector2.zero, new Vector2(MenuKit.RefWidth, MenuKit.RefHeight), Color.black, true);
             if (kit.Art.titleBackground != null)
             {
