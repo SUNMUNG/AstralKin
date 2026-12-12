@@ -1,77 +1,100 @@
-# 효과음 출처 (TEMP, NK 2026-12-09 처음 / 2026-12-10 다시 만듦)
+# 효과음 출처 (TEMP, NK 2026-12-12 무료 CC0 소리로 바꿈)
 
-`Resources/Sfx_TEMP/`의 효과음 55개는 모두 **PixelLab**(https://www.pixellab.ai)의 소리 생성 기능(`create_sound_effect`)으로 NK 계정에서 만든 **임시 소리**다. 무료·외부 소리 에셋은 섞여 있지 않다.
-PixelLab 이용 약관상 만든 결과물은 만든 사람이 쓰고 배포할 수 있다. 최종 소리는 SH가 정한다. 최종 소리가 나오면 같은 이름(`sfx_<이름>_TEMP`)의 파일을 바꾸거나 `Assets/Scripts/Sound/Sfx.cs`의 표를 고친다.
+`Resources/Sfx_TEMP/`의 효과음 55개는 모두 **CC0(퍼블릭 도메인) 무료 소리**에서 골라 다듬은 **임시 소리**다. CC0라서 상업용(Steam 판매)에도 쓸 수 있고, 출처 표기 의무도 없다 (그래도 아래에 모두 적는다). 공개 저장소에 올려도 된다.
+최종 소리는 SH가 정한다. 소리를 바꿀 때는 같은 이름(`sfx_<이름>_TEMP.wav`)의 파일을 바꾸면 된다 (코드는 그대로). 새 소리는 `Assets/Scripts/Sound/Sfx.cs` 표에 한 줄 + 파일.
 
-## 2026-12-10에 다시 만든 이유
+## 바꾼 이유
 
-12/9 판은 "retro 16-bit, bell, ding, clink" 같은 프롬프트라 강철처럼 까랑까랑하다는 피드백이 있었다 (NK). 12/10에 **우주·몽환·마법** 느낌으로 55개를 모두 다시 만들었다.
+12/9·12/10에는 PixelLab으로 만든 소리를 썼다. 12/12 NK 요청("효과음 무료에셋 찾아서 적용해줘")으로 55개를 모두 무료 에셋 소리로 바꿨다. PixelLab 소리 파일은 지웠다 (git 기록 `a559169`에 남아 있다).
+12/10 피드백("강철처럼 까랑까랑")을 따라 금속·종·동전처럼 높게 울리는 소리는 되도록 피하고, 신스·마법·하프·피치카토처럼 부드러운 소리를 골랐다.
 
-- 프롬프트에서 칩튠·종·동전·금속 걸쇠 표현을 빼고, 부드러운 신스 패드·하프·나무 마림바·공기 소리로 바꿨다. 끝에 "not metallic, not harsh"를 붙였다.
-- 처음 판(끝이 `soft warm rounded tone, no metallic ring, no harsh high pitch`)은 20개가 반대로 150Hz 아래 웅웅 소리만 나서 (노트북 스피커에서 거의 안 들릴 수준) 끝을 `clear mid-range`로 바꿔 다시 만들었다. 그래도 너무 낮거나 쉭 하는 고음이 컸던 6개는 한 번 더 만들었다. 아래 표는 실제로 쓴 프롬프트다.
+## 쓴 소리 묶음 (모두 CC0 1.0)
 
-## 만든 뒤 손본 것 (모든 파일 공통)
+| 묶음 | 만든 사람 | 출처 | 쓴 곳 |
+|---|---|---|---|
+| Interface Sounds | Kenney | https://kenney.nl/assets/interface-sounds (받은 곳: https://opengameart.org/content/interface-sounds) | `charge_full`, `ult_ready`, `stardust_short`, `interact`, `cards_show`, `slot_spin`, `inv_place`, `inv_remove`, `inv_rotate`, `meta_buy`, `ui_hover`, `ui_click`, `ui_open`, `ui_close` |
+| Digital Audio (63 Digital sound effects) | Kenney | https://opengameart.org/content/63-digital-sound-effects-lasers-phasers-space-etc | `charge_start`, `hurt`, `door_pass`, `slot_stop` |
+| Sci-Fi Sounds | Kenney | https://opengameart.org/content/sci-fi-sounds | `fight_start`, `wall_break` |
+| 85 Music Jingles | Kenney | https://opengameart.org/content/85-short-music-jingles | `room_clear`, `game_over` |
+| 80 CC0 RPG SFX | rubberduck | https://opengameart.org/content/80-cc0-rpg-sfx | `skill_q`, `coin`, `wall_hit`, `buy` |
+| 100 CC0 SFX | rubberduck | https://opengameart.org/content/100-cc0-sfx | `enemy_hit` |
+| RPG Sound Pack | artisticdude | https://opengameart.org/content/rpg-sound-pack | `heavy`, `enemy_die` |
+| Swishes Sound Pack | artisticdude | https://opengameart.org/content/swishes-sound-pack | `attack`, `skill_dash`, `dash` |
+| Magic Spell SFX | jaggedstone | https://opengameart.org/content/magic-spell-sfx | `ult`, `down`, `revive`, `portal_open`, `seal_open`, `synergy_on` |
+| Magic Words / Healing sound effect | spring-spring | https://opengameart.org/content/magic-words-healing-sound-effect | `skill_heal` |
+| 3 Dark Magic Spells | qubodup | https://opengameart.org/content/3-dark-magic-spells | `boss_appear` |
+| Atmospheric Interaction Sound Pack (Krank) | qubodup | https://opengameart.org/content/atmospheric-interaction-sound-pack | `spoke_lock` |
+| Win Jingle | fupi | https://opengameart.org/content/win-jingle | `boss_die`, `map_clear`, `run_clear`, `result` |
+| 7 Assorted Sound Effects (Menu, Level Up) | joth | https://opengameart.org/content/7-assorted-sound-effects-menu-level-up | `item_get`, `item_get_high`, `deny`, `evolve`, `card_pick` |
+| Positive Sound | ezduzziteh | https://opengameart.org/content/positive-sound | `consumable_use` |
+| Fantasy Magic Spell | almitory | https://opengameart.org/content/fantasy-magic-spell | `chest_open` |
+| Teleport Spell | ogrebane | https://opengameart.org/content/teleport-spell | `warp` |
+| Bell dings/chimes | pwl | https://opengameart.org/content/bell-dingschimes | `ping`, `shop_open` |
 
-- 스테레오 → 모노, 40Hz 아래를 잘랐다, **6.5kHz 위를 완만하게 줄였다** (날카로운 고음 방지), 앞뒤 무음을 잘랐다, 앞 3ms·뒤 40ms 페이드, 소리 크기를 서로 비슷하게 맞췄다 (16비트 44.1kHz WAV).
-- 자주 나는 소리(공격·대시·피격·적 피격·줍기·궤도 조작·UI 등)는 겹쳐서 웅웅거리지 않게 표의 "최대 길이"로 잘랐다 (끝 0.12초쯤 페이드).
-- AI(Claude)는 소리를 들을 수 없어 파형(길이·크기·무음·음역대)만 점검했다. **사람 귀로 듣는 확인은 아직 안 했다.** 게임 중 F4(시험 패널)로 하나씩 들어 볼 수 있다.
+CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/ . 모두 2026-12-12에 OpenGameArt 페이지에서 라이선스가 CC0 하나뿐인 것만 골랐다 (Kenney 묶음 안의 `License.txt`도 CC0).
+
+## 다듬은 것 (모든 파일 공통)
+
+- 모노로 바꾸고, 40Hz 아래를 자르고, **7kHz 위를 줄였다** (날카로운 고음 방지). 앞뒤 무음을 자르고, 앞 3ms·뒤 40ms 페이드, 소리 크기를 서로 비슷하게 맞췄다 (16비트 44.1kHz WAV).
+- 긴 소리와 자주 나는 소리는 아래 표의 길이로 잘랐다 (자른 곳은 끝 0.12초 페이드).
+- AI(Claude)는 소리를 들을 수 없어 이름·파형(길이·크기·음역대)만 보고 골랐다. **사람 귀로 듣는 확인은 아직 안 했다.** 게임 중 F4(시험 패널)로 하나씩 들어 볼 수 있다. 마음에 안 드는 소리는 이름을 알려 주면 같은 묶음의 다른 소리로 바꾼다.
 
 ## 목록
 
-| 파일 | 쓰는 곳 | PixelLab 이름 | 요청 길이(초) | 최대 길이(초) | 프롬프트 |
-|---|---|---|---|---|---|
-| `sfx_attack_TEMP.wav` | 기본 공격 | AstralKin sfx_attack v1210 | 1.0 | 0.45 | light magical swipe, soft airy whoosh of stardust energy, smooth and mellow, space fantasy magic game sound effect, soft warm rounded tone, no metallic ring, no harsh high pitch, clean, no voice, no music |
-| `sfx_heavy_TEMP.wav` | 강공격 | AstralKin sfx_heavy v1210 | 1.0 | - | heavy charged cosmic energy release, deep soft whoosh swelling into a warm low magical boom, space fantasy magic game sound effect, soft warm rounded tone, no metallic ring, no harsh high pitch, clean, no voice, no music |
-| `sfx_charge_start_TEMP.wav` | 강공격 모으기 시작 | AstralKin sfx_charge_start v1210 | 1.0 | - | magical energy gathering, low warm synth hum slowly rising, soft swirling stardust, space fantasy magic game sound effect, soft warm rounded tone, no metallic ring, no harsh high pitch, clean, no voice, no music |
-| `sfx_charge_full_TEMP.wav` | 강공격 가득 모임 | AstralKin sfx_charge_full v1210b | 1.0 | - | charge complete, one soft dreamy synth pluck with a gentle sparkle, mid-high pitch, clear, dreamy space magic game sound effect, soft and gentle, clear mid-range, not metallic, not harsh, no voice, no music |
-| `sfx_skill_q_TEMP.wav` | Q 검기 | AstralKin sfx_skill_q v1210 | 1.0 | 0.7 | crescent of starlight energy launched, smooth airy whoosh with a soft twinkling trail, space fantasy magic game sound effect, soft warm rounded tone, no metallic ring, no harsh high pitch, clean, no voice, no music |
-| `sfx_skill_heal_TEMP.wav` | E 회복 | AstralKin sfx_skill_heal v1210 | 1.0 | - | healing magic, gentle ascending harp notes over a warm soft synth pad, calm and dreamy, space fantasy magic game sound effect, soft warm rounded tone, no metallic ring, no harsh high pitch, clean, no voice, no music |
-| `sfx_skill_dash_TEMP.wav` | E 돌진 베기 | AstralKin sfx_skill_dash v1210 | 1.0 | 0.6 | swift magical dash, quick soft whoosh of wind and stardust ending in a muffled energy swipe, space fantasy magic game sound effect, soft warm rounded tone, no metallic ring, no harsh high pitch, clean, no voice, no music |
-| `sfx_ult_TEMP.wav` | R 사용 | AstralKin sfx_ult v1210c | 1.6 | - | ultimate skill activation, a big dreamy synth swell rising with a harp glissando and a soft shimmering burst, mid range, powerful but gentle, dreamy space magic game sound effect, soft and gentle, clear mid-range, not metallic, not harsh, no voice, no music |
-| `sfx_ult_ready_TEMP.wav` | R 게이지 가득 | AstralKin sfx_ult_ready v1210b | 1.0 | - | power ready, two soft dreamy synth pluck notes rising, mid-high pitch, with a light sparkle, dreamy space magic game sound effect, soft and gentle, clear mid-range, not metallic, not harsh, no voice, no music |
-| `sfx_dash_TEMP.wav` | 대시 | AstralKin sfx_dash v1210 | 1.0 | 0.4 | quick dodge, short soft breathy air swish, gentle, space fantasy magic game sound effect, soft warm rounded tone, no metallic ring, no harsh high pitch, clean, no voice, no music |
-| `sfx_hurt_TEMP.wav` | 피격 | AstralKin sfx_hurt v1210b | 1.0 | 0.8 | player hurt, short soft thump with a quick wobbly magical warble, mid pitch, clearly audible, dreamy space magic game sound effect, soft and gentle, clear mid-range, not metallic, not harsh, no voice, no music |
-| `sfx_down_TEMP.wav` | 쓰러짐 | AstralKin sfx_down v1210b | 1.2 | - | player falls, sad soft descending synth melody in the mid range, dreamy, fading away, dreamy space magic game sound effect, soft and gentle, clear mid-range, not metallic, not harsh, no voice, no music |
-| `sfx_revive_TEMP.wav` | 일어남 | AstralKin sfx_revive v1210 | 1.2 | - | revived, warm hopeful rising synth swell with soft twinkling stardust, space fantasy magic game sound effect, soft warm rounded tone, no metallic ring, no harsh high pitch, clean, no voice, no music |
-| `sfx_stardust_short_TEMP.wav` | 별가루 부족 | AstralKin sfx_stardust_short v1210c | 1.0 | 0.75 | not enough energy, single short soft descending synth blip, mid pitch, gentle, dreamy space magic game sound effect, soft and gentle, clear mid-range, not metallic, not harsh, no voice, no music |
-| `sfx_enemy_hit_TEMP.wav` | 적 피격 | AstralKin sfx_enemy_hit v1210b | 1.0 | 0.4 | magic energy strike hitting a small creature, short soft punchy pop with a light magical crackle, mid pitch, dreamy space magic game sound effect, soft and gentle, clear mid-range, not metallic, not harsh, no voice, no music |
-| `sfx_enemy_die_TEMP.wav` | 적 처치 | AstralKin sfx_enemy_die v1210 | 1.0 | 0.5 | small space creature fades away, soft bubbly pop dissolving into gentle stardust, space fantasy magic game sound effect, soft warm rounded tone, no metallic ring, no harsh high pitch, clean, no voice, no music |
-| `sfx_boss_appear_TEMP.wav` | 보스 싸움 시작 | AstralKin sfx_boss_appear v1210d | 1.6 | - | ominous boss entrance, a dark mysterious magical synth chord swelling up with an eerie airy shimmer, cinematic, mid range, dreamy space magic game sound effect, soft and gentle, clear mid-range, not metallic, not harsh, no voice, no music |
-| `sfx_boss_die_TEMP.wav` | 보스 처치 | AstralKin sfx_boss_die v1210c | 1.6 | - | giant enemy defeated, triumphant magical burst of shimmering harp glissando and a bright synth pad bloom, sparkling stardust, mid range, dreamy space magic game sound effect, soft and gentle, clear mid-range, not metallic, not harsh, no voice, no music |
-| `sfx_fight_start_TEMP.wav` | 싸움 시작 | AstralKin sfx_fight_start v1210b | 1.0 | - | battle begins, soft magical barrier sealing with a tense mid-range synth stab and an airy whoosh, dreamy space magic game sound effect, soft and gentle, clear mid-range, not metallic, not harsh, no voice, no music |
-| `sfx_room_clear_TEMP.wav` | 방 클리어 | AstralKin sfx_room_clear v1210 | 1.2 | - | room cleared, short gentle uplifting jingle of three soft rounded synth notes, dreamy, space fantasy magic game sound effect, soft warm rounded tone, no metallic ring, no harsh high pitch, clean, no voice, no music |
-| `sfx_map_clear_TEMP.wav` | 맵 클리어 | AstralKin sfx_map_clear v1210 | 2.4 | - | stage clear, warm dreamy triumphant melody on soft synth pads and harp, short jingle, space fantasy magic game sound effect, soft warm rounded tone, no metallic ring, no harsh high pitch, clean, no voice, no music |
-| `sfx_run_clear_TEMP.wav` | 판 클리어 | AstralKin sfx_run_clear v1210 | 3.2 | - | final victory, grand warm dreamy fanfare on soft synth pads and harp with a starry ending, short jingle, space fantasy magic game sound effect, soft warm rounded tone, no metallic ring, no harsh high pitch, clean, no voice, no music |
-| `sfx_game_over_TEMP.wav` | 전멸 | AstralKin sfx_game_over v1210b | 2.0 | - | game over, slow sad descending melody on soft synth and harp in the mid range, dreamy, short jingle, dreamy space magic game sound effect, soft and gentle, clear mid-range, not metallic, not harsh, no voice, no music |
-| `sfx_result_TEMP.wav` | 결과 화면 | AstralKin sfx_result v1210 | 1.2 | - | results screen, calm soft harp and warm pad notes gently rising, dreamy, space fantasy magic game sound effect, soft warm rounded tone, no metallic ring, no harsh high pitch, clean, no voice, no music |
-| `sfx_coin_TEMP.wav` | 재화 줍기 | AstralKin sfx_coin v1210 | 1.0 | 0.4 | collecting stardust, short soft rounded marimba pluck with a tiny airy sparkle, mid pitch, quick fade, space fantasy magic game sound effect, soft warm rounded tone, no metallic ring, no harsh high pitch, clean, no voice, no music |
-| `sfx_item_get_TEMP.wav` | 아이템 얻음 | AstralKin sfx_item_get v1210 | 1.0 | 0.7 | item obtained, two soft rounded marimba notes rising with a light airy sparkle, warm, space fantasy magic game sound effect, soft warm rounded tone, no metallic ring, no harsh high pitch, clean, no voice, no music |
-| `sfx_item_get_high_TEMP.wav` | 전설·신화·진화의 돌 얻음 | AstralKin sfx_item_get_high v1210 | 1.0 | - | legendary item obtained, dreamy ascending harp arpeggio over a warm glowing synth swell, space fantasy magic game sound effect, soft warm rounded tone, no metallic ring, no harsh high pitch, clean, no voice, no music |
-| `sfx_consumable_use_TEMP.wav` | 소모품 사용 | AstralKin sfx_consumable_use v1210 | 1.0 | 0.8 | using a magic potion, soft bubbly gulp then a gentle warm magical glow, space fantasy magic game sound effect, soft warm rounded tone, no metallic ring, no harsh high pitch, clean, no voice, no music |
-| `sfx_deny_TEMP.wav` | 안 됨 (재화 부족 등) | AstralKin sfx_deny v1210d | 1.0 | 0.9 | error, two short soft synth notes going down, mid pitch, like a gentle uh-oh, muffled, dreamy space magic game sound effect, soft and gentle, clear mid-range, not metallic, not harsh, no voice, no music |
-| `sfx_evolve_TEMP.wav` | 진화 | AstralKin sfx_evolve v1210b | 1.6 | - | evolution transformation, rising magical harp glissando and soft synth swell blooming brightly, dreamy, dreamy space magic game sound effect, soft and gentle, clear mid-range, not metallic, not harsh, no voice, no music |
-| `sfx_interact_TEMP.wav` | F로 쓰기 (마을 시설, 봉인된 벽) | AstralKin sfx_interact v1210b | 1.0 | 0.6 | interact confirm, single soft wooden marimba note, mid-high pitch, clear and gentle, dreamy space magic game sound effect, soft and gentle, clear mid-range, not metallic, not harsh, no voice, no music |
-| `sfx_chest_open_TEMP.wav` | 상자 열림 | AstralKin sfx_chest_open v1210 | 1.0 | - | magic treasure box opening, soft wooden lid thump then a gentle airy sparkle swell, space fantasy magic game sound effect, soft warm rounded tone, no metallic ring, no harsh high pitch, clean, no voice, no music |
-| `sfx_cards_show_TEMP.wav` | 고르기 카드 뜸 | AstralKin sfx_cards_show v1210c | 1.0 | - | three magic cards appearing, three quick soft harp plucks with a light airy swish, mid pitch, dreamy space magic game sound effect, soft and gentle, clear mid-range, not metallic, not harsh, no voice, no music |
-| `sfx_card_pick_TEMP.wav` | 카드 고름 | AstralKin sfx_card_pick v1210b | 1.0 | 0.7 | card chosen, single soft harp pluck, mid-high pitch, with a light magical sparkle, dreamy space magic game sound effect, soft and gentle, clear mid-range, not metallic, not harsh, no voice, no music |
-| `sfx_door_pass_TEMP.wav` | 다음 방으로 | AstralKin sfx_door_pass v1210 | 1.0 | 0.6 | moving to the next room, short soft airy whoosh, dreamy space wind, space fantasy magic game sound effect, soft warm rounded tone, no metallic ring, no harsh high pitch, clean, no voice, no music |
-| `sfx_portal_open_TEMP.wav` | 포털 열림 | AstralKin sfx_portal_open v1210b | 1.4 | - | cosmic portal opening, swirling airy vortex with a rising dreamy synth shimmer, mid range, dreamy space magic game sound effect, soft and gentle, clear mid-range, not metallic, not harsh, no voice, no music |
-| `sfx_warp_TEMP.wav` | 포털 이동 (판 시작, 다음 맵) | AstralKin sfx_warp v1210b | 1.2 | - | teleport through space, airy swirling whoosh rising then fading with soft sparkles, dreamy space magic game sound effect, soft and gentle, clear mid-range, not metallic, not harsh, no voice, no music |
-| `sfx_wall_hit_TEMP.wav` | 금 간 벽 때림 | AstralKin sfx_wall_hit v1210 | 1.0 | 0.45 | hitting a cracked space rock wall, dull soft muffled thud with small pebbles, space fantasy magic game sound effect, soft warm rounded tone, no metallic ring, no harsh high pitch, clean, no voice, no music |
-| `sfx_wall_break_TEMP.wav` | 금 간 벽 부서짐 | AstralKin sfx_wall_break v1210b | 1.0 | - | cracked rock wall crumbling apart, soft rocky crumble and pebbles falling, mid range, with a faint magical puff, dreamy space magic game sound effect, soft and gentle, clear mid-range, not metallic, not harsh, no voice, no music |
-| `sfx_seal_open_TEMP.wav` | 봉인된 벽 열림 | AstralKin sfx_seal_open v1210b | 1.0 | - | magic seal releasing, soft airy whoosh opening into a warm rising harp shimmer, dreamy space magic game sound effect, soft and gentle, clear mid-range, not metallic, not harsh, no voice, no music |
-| `sfx_ping_TEMP.wav` | 핑 | AstralKin sfx_ping v1210 | 1.0 | 0.7 | map ping, one soft round sonar bloop, mid pitch, warm, with a gentle echo, space fantasy magic game sound effect, soft warm rounded tone, no metallic ring, no harsh high pitch, clean, no voice, no music |
-| `sfx_shop_open_TEMP.wav` | 상점 열기 | AstralKin sfx_shop_open v1210 | 1.0 | - | entering a space shop, soft friendly two-note marimba greeting, warm, space fantasy magic game sound effect, soft warm rounded tone, no metallic ring, no harsh high pitch, clean, no voice, no music |
-| `sfx_buy_TEMP.wav` | 사기 (재화 씀) | AstralKin sfx_buy v1210c | 1.0 | 0.6 | purchase complete, two gentle marimba notes rising, mid-high pitch, soft and bright, magical, dreamy space magic game sound effect, soft and gentle, clear mid-range, not metallic, not harsh, no voice, no music |
-| `sfx_slot_spin_TEMP.wav` | 슬롯머신 도는 중 | AstralKin sfx_slot_spin v1210 | 1.0 | - | magical wheel spinning, soft fast wooden ticking with a dreamy whirring hum, space fantasy magic game sound effect, soft warm rounded tone, no metallic ring, no harsh high pitch, clean, no voice, no music |
-| `sfx_slot_stop_TEMP.wav` | 슬롯머신 멈춤 | AstralKin sfx_slot_stop v1210 | 1.0 | 0.7 | spinning wheel stops, soft wooden thunk then a warm rounded reward tone, space fantasy magic game sound effect, soft warm rounded tone, no metallic ring, no harsh high pitch, clean, no voice, no music |
-| `sfx_inv_place_TEMP.wav` | 궤도에 넣기 | AstralKin sfx_inv_place v1210 | 1.0 | 0.4 | placing a star stone into an orbit slot, soft wooden tap with a gentle warm glow, space fantasy magic game sound effect, soft warm rounded tone, no metallic ring, no harsh high pitch, clean, no voice, no music |
-| `sfx_inv_remove_TEMP.wav` | 궤도에서 빼기 | AstralKin sfx_inv_remove v1210 | 1.0 | 0.4 | taking a star stone out of a slot, soft short bubbly pop, muffled, space fantasy magic game sound effect, soft warm rounded tone, no metallic ring, no harsh high pitch, clean, no voice, no music |
-| `sfx_inv_rotate_TEMP.wav` | 고리 돌리기 | AstralKin sfx_inv_rotate v1210 | 1.0 | 0.35 | rotating a stone ring one notch, soft muffled wooden click, low, space fantasy magic game sound effect, soft warm rounded tone, no metallic ring, no harsh high pitch, clean, no voice, no music |
-| `sfx_spoke_lock_TEMP.wav` | 줄기 잠금 | AstralKin sfx_spoke_lock v1210 | 1.0 | 0.6 | small stone lock settling into place, soft low wooden clunk with a faint magic hum, space fantasy magic game sound effect, soft warm rounded tone, no metallic ring, no harsh high pitch, clean, no voice, no music |
-| `sfx_synergy_on_TEMP.wav` | 시너지 켜짐 | AstralKin sfx_synergy_on v1210 | 1.0 | - | synergy activated, warm harmonic synth chord swelling up softly, dreamy, space fantasy magic game sound effect, soft warm rounded tone, no metallic ring, no harsh high pitch, clean, no voice, no music |
-| `sfx_meta_buy_TEMP.wav` | 별빛으로 구매 | AstralKin sfx_meta_buy v1210 | 1.0 | - | upgrade unlocked with starlight, gentle ascending three soft harp notes over a warm pad, space fantasy magic game sound effect, soft warm rounded tone, no metallic ring, no harsh high pitch, clean, no voice, no music |
-| `sfx_ui_hover_TEMP.wav` | 버튼 위에 올림 | AstralKin sfx_ui_hover v1210 | 1.0 | 0.15 | menu hover, one very short soft muffled tick, quiet, space fantasy magic game sound effect, soft warm rounded tone, no metallic ring, no harsh high pitch, clean, no voice, no music |
-| `sfx_ui_click_TEMP.wav` | 버튼 누름 | AstralKin sfx_ui_click v1210 | 1.0 | 0.2 | menu button press, one short soft rounded wooden click, mid-low pitch, space fantasy magic game sound effect, soft warm rounded tone, no metallic ring, no harsh high pitch, clean, no voice, no music |
-| `sfx_ui_open_TEMP.wav` | 창 열기 | AstralKin sfx_ui_open v1210 | 1.0 | 0.5 | menu window opening, short soft airy upward swish, dreamy, space fantasy magic game sound effect, soft warm rounded tone, no metallic ring, no harsh high pitch, clean, no voice, no music |
-| `sfx_ui_close_TEMP.wav` | 창 닫기 | AstralKin sfx_ui_close v1210 | 1.0 | 0.5 | menu window closing, short soft airy downward swish with a muffled low blip, space fantasy magic game sound effect, soft warm rounded tone, no metallic ring, no harsh high pitch, clean, no voice, no music |
+| 파일 | 언제 | 묶음 | 원래 파일 | 길이(초) |
+|---|---|---|---|---|
+| `sfx_attack_TEMP.wav` | 기본 공격 | Swishes Sound Pack | `swish-11.wav` | 0.07 |
+| `sfx_heavy_TEMP.wav` | 강공격 | RPG Sound Pack | `magic1.wav` | 0.59 |
+| `sfx_charge_start_TEMP.wav` | 강공격 모으기 시작 | Digital Audio (63 Digital sound effects) | `phaserUp3.mp3` | 0.37 |
+| `sfx_charge_full_TEMP.wav` | 강공격 가득 모임 | Interface Sounds | `confirmation_001.ogg` | 0.28 |
+| `sfx_skill_q_TEMP.wav` | Q 검기 | 80 CC0 RPG SFX | `spell_01.ogg` | 0.5 |
+| `sfx_skill_heal_TEMP.wav` | E 회복 | Magic Words / Healing sound effect | `health_restore.wav` | 1.4 |
+| `sfx_skill_dash_TEMP.wav` | E 돌진 베기 | Swishes Sound Pack | `swish-3.wav` | 0.1 |
+| `sfx_ult_TEMP.wav` | R 사용 | Magic Spell SFX | `magical_3.ogg` | 1.8 |
+| `sfx_ult_ready_TEMP.wav` | R 게이지 가득 | Interface Sounds | `confirmation_004.ogg` | 0.48 |
+| `sfx_dash_TEMP.wav` | 대시 | Swishes Sound Pack | `swish-9.wav` | 0.11 |
+| `sfx_hurt_TEMP.wav` | 피격 | Digital Audio (63 Digital sound effects) | `phaserDown1.mp3` | 0.35 |
+| `sfx_down_TEMP.wav` | 쓰러짐 | Magic Spell SFX | `magical_4.ogg` | 1.5 |
+| `sfx_revive_TEMP.wav` | 일어남 | Magic Spell SFX | `magical_1.ogg` | 1.59 |
+| `sfx_stardust_short_TEMP.wav` | 별가루 부족 | Interface Sounds | `question_004.ogg` | 0.32 |
+| `sfx_enemy_hit_TEMP.wav` | 적 피격 | 100 CC0 SFX | `plop_02.ogg` | 0.14 |
+| `sfx_enemy_die_TEMP.wav` | 적 처치 | RPG Sound Pack | `bubble2.wav` | 0.3 |
+| `sfx_boss_appear_TEMP.wav` | 보스 싸움 시작 | 3 Dark Magic Spells | `fout-01.flac` | 2.2 |
+| `sfx_boss_die_TEMP.wav` | 보스 처치 | Win Jingle | `WinFantasia.wav` | 3.0 |
+| `sfx_fight_start_TEMP.wav` | 싸움 시작 | Sci-Fi Sounds | `forceField_000.ogg` | 0.68 |
+| `sfx_room_clear_TEMP.wav` | 방 클리어 | 85 Music Jingles | `jingles_PIZZA02.ogg` | 0.95 |
+| `sfx_map_clear_TEMP.wav` | 맵 클리어 | Win Jingle | `WinVibraphone.wav` | 2.6 |
+| `sfx_run_clear_TEMP.wav` | 판 클리어 | Win Jingle | `WinStrings.wav` | 2.69 |
+| `sfx_game_over_TEMP.wav` | 전멸 | 85 Music Jingles | `jingles_PIZZA14.ogg` | 0.9 |
+| `sfx_result_TEMP.wav` | 결과 화면 | Win Jingle | `WinPizzicato.wav` | 2.4 |
+| `sfx_coin_TEMP.wav` | 재화 줍기 | 80 CC0 RPG SFX | `item_gem_01.ogg` | 0.2 |
+| `sfx_item_get_TEMP.wav` | 아이템 얻음 | 7 Assorted Sound Effects (Menu, Level Up) | `Item Pickup.mp3` | 0.39 |
+| `sfx_item_get_high_TEMP.wav` | 전설·신화·진화의 돌 얻음 | 7 Assorted Sound Effects (Menu, Level Up) | `Ability Learn.mp3` | 1.8 |
+| `sfx_consumable_use_TEMP.wav` | 소모품 사용 | Positive Sound | `positive.ogg` | 1.2 |
+| `sfx_deny_TEMP.wav` | 안 됨 (재화 부족 등) | 7 Assorted Sound Effects (Menu, Level Up) | `Menu Error.mp3` | 0.37 |
+| `sfx_evolve_TEMP.wav` | 진화 | 7 Assorted Sound Effects (Menu, Level Up) | `Level Up.mp3` | 2.4 |
+| `sfx_interact_TEMP.wav` | F로 쓰기 (마을 시설, 봉인된 벽) | Interface Sounds | `select_006.ogg` | 0.18 |
+| `sfx_chest_open_TEMP.wav` | 상자 열림 | Fantasy Magic Spell | `fantasy_magic_button_1.mp3` | 1.3 |
+| `sfx_cards_show_TEMP.wav` | 고르기 카드 뜸 | Interface Sounds | `maximize_006.ogg` | 0.37 |
+| `sfx_card_pick_TEMP.wav` | 카드 고름 | 7 Assorted Sound Effects (Menu, Level Up) | `Menu Confirm.mp3` | 0.47 |
+| `sfx_door_pass_TEMP.wav` | 다음 방으로 | Digital Audio (63 Digital sound effects) | `phaseJump2.mp3` | 0.31 |
+| `sfx_portal_open_TEMP.wav` | 포털 열림 | Magic Spell SFX | `magical_2.ogg` | 1.38 |
+| `sfx_warp_TEMP.wav` | 포털 이동 (판 시작, 다음 맵) | Teleport Spell | `teleport.wav` | 1.3 |
+| `sfx_wall_hit_TEMP.wav` | 금 간 벽 때림 | 80 CC0 RPG SFX | `item_stone_01.ogg` | 0.4 |
+| `sfx_wall_break_TEMP.wav` | 금 간 벽 부서짐 | Sci-Fi Sounds | `explosionCrunch_002.ogg` | 1.0 |
+| `sfx_seal_open_TEMP.wav` | 봉인된 벽 열림 | Magic Spell SFX | `magical_7.ogg` | 1.5 |
+| `sfx_ping_TEMP.wav` | 핑 | Bell dings/chimes | `bell_ding1.wav` | 0.6 |
+| `sfx_shop_open_TEMP.wav` | 상점 열기 | Bell dings/chimes | `bell_ding2.wav` | 0.9 |
+| `sfx_buy_TEMP.wav` | 사기 (재화 씀) | 80 CC0 RPG SFX | `item_coins_01.ogg` | 0.33 |
+| `sfx_slot_spin_TEMP.wav` | 슬롯머신 도는 중 | Interface Sounds | `scroll_002.ogg` | 0.97 |
+| `sfx_slot_stop_TEMP.wav` | 슬롯머신 멈춤 | Digital Audio (63 Digital sound effects) | `twoTone2.mp3` | 0.6 |
+| `sfx_inv_place_TEMP.wav` | 궤도에 넣기 | Interface Sounds | `drop_003.ogg` | 0.08 |
+| `sfx_inv_remove_TEMP.wav` | 궤도에서 빼기 | Interface Sounds | `back_004.ogg` | 0.06 |
+| `sfx_inv_rotate_TEMP.wav` | 고리 돌리기 | Interface Sounds | `switch_002.ogg` | 0.13 |
+| `sfx_spoke_lock_TEMP.wav` | 줄기 잠금 | Atmospheric Interaction Sound Pack (Krank) | `space/wall.wav` | 0.6 |
+| `sfx_synergy_on_TEMP.wav` | 시너지 켜짐 | Magic Spell SFX | `magical_6.ogg` | 1.11 |
+| `sfx_meta_buy_TEMP.wav` | 별빛으로 구매 | Interface Sounds | `confirmation_002.ogg` | 0.5 |
+| `sfx_ui_hover_TEMP.wav` | 버튼 위에 올림 | Interface Sounds | `select_002.ogg` | 0.03 |
+| `sfx_ui_click_TEMP.wav` | 버튼 누름 | Interface Sounds | `pluck_002.ogg` | 0.11 |
+| `sfx_ui_open_TEMP.wav` | 창 열기 | Interface Sounds | `maximize_008.ogg` | 0.21 |
+| `sfx_ui_close_TEMP.wav` | 창 닫기 | Interface Sounds | `minimize_008.ogg` | 0.21 |

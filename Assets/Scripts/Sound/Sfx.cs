@@ -10,7 +10,7 @@ namespace AstralKin.Sound
     /// - 크기는 "소리마다 정한 크기 × 옵션의 효과음 크기"다 (전체 음량은 AudioListener.volume이 따로 곱한다).
     /// - 같은 소리가 한꺼번에 겹치지 않게 소리마다 최소 간격이 있고, 자주 나는 소리는 높낮이를 조금씩 흔든다.
     /// 언제 어떤 소리를 트는지는 SfxHooks가 게임 이벤트를 듣고 정한다.
-    /// TEMP (12/9 NK): 소리 파일은 모두 PixelLab으로 만든 임시 소리이고, 크기·간격·높낮이 값은 기획서에 없어서 임시값이다. 최종 소리는 SH 담당.
+    /// TEMP (12/12 NK): 소리 파일은 모두 CC0 무료 소리에서 고른 임시 소리이고 (출처: Assets/Audio/SFX/CREDITS_TEMP.md), 크기·간격·높낮이 값은 기획서에 없어서 임시값이다. 최종 소리는 SH 담당.
     /// </summary>
     public static class Sfx
     {
