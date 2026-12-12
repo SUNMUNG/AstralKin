@@ -28,7 +28,7 @@ namespace AstralKin.Story
         static readonly Vector2 HeartDark = new Vector2(270, 64);        // 블랙홀 속 바닥: 첫 번째 별의 아이
         static readonly Vector2 VillageDome = new Vector2(388, 178);     // 밤 마을: 관측소 지붕
 
-        static readonly Color DarkShell = new Color(0.10f, 0.06f, 0.20f, 1f);
+        static readonly Color DarkShell = new Color(0.20f, 0.10f, 0.36f, 1f);
         static readonly Color PaleChild = new Color(0.66f, 0.62f, 0.98f, 1f);
         static readonly Color NightVeil = new Color(0.01f, 0.02f, 0.10f, 0.5f);
 
