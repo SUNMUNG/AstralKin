@@ -145,7 +145,7 @@ namespace AstralKin.Story
                 new Scene(StoryBg.BlackHoleHeart, "memory:5+dark_child_alone",
                     new Beat("다섯 번째 기억. 블랙홀 한가운데에서 아이는 수없이 같은 밤을 보냈다."),
                     new Beat("별을 다 삼키면 마을은 영영 어두워진다. 삼키지 않으면 별은 꺼진다."),
-                    new Beat("그래서 아이는 밤마다 마지막 별 하나를 삼키지 않고 밀어냈다. 마을 밖 들판으로.", "push_star"),
+                    new Beat("그래서 아이는 밤마다 마지막 별 하나를 삼키지 않고 들판으로 밀어냈다.", "push_star"),
                     new Beat(Swallower, "누구든 내려와서… 이 밤을 끝내 줘.", null),
                     new Beat("그 별이 깨어나 아이가 된다. 매일 밤, 같은 들판에서."),
                     new Beat("너는 떨어진 별이 아니다. 놓아준 별이다.", "first_child_glow"))),

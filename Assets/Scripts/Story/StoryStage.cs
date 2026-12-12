@@ -37,7 +37,8 @@ namespace AstralKin.Story
         static readonly Color DarkShell = new Color(0.20f, 0.10f, 0.36f, 1f);
         static readonly Color PaleChild = new Color(0.66f, 0.62f, 0.98f, 1f);
         static readonly Color NightVeil = new Color(0.01f, 0.02f, 0.10f, 0.5f);
-        static readonly Color MemoryVeil = new Color(0.36f, 0.50f, 0.92f, 0.17f); // 기억 조각: 그림 전체에 옅은 푸른 막
+        static readonly Color HalfShell = new Color(0.52f, 0.40f, 0.84f, 1f);     // 기억 속 블랙홀의 아이: 껍질이 덜 굳은 보랏빛 (검은 껍질은 푸른 막 아래에서 안 보인다)
+        static readonly Color MemoryVeil = new Color(0.36f, 0.50f, 0.92f, 0.13f); // 기억 조각: 그림 전체에 옅은 푸른 막
 
         class Actor
         {
@@ -638,8 +639,8 @@ namespace AstralKin.Story
 
                 case "dark_child_alone": // (기억 5) 블랙홀 속에 검은 껍질의 아이가 혼자 서 있다
                     dark = AddChild("FirstChild", HeartAlone, Dir5.S, false);
-                    dark.color = dark.colorTarget = DarkShell;
-                    StartEmitter("shell", 0.09f, () => AddSpiral(HeartAlone + new Vector2(0, 26), UnityEngine.Random.Range(26f, 64f), -26f, 2.8f, UnityEngine.Random.value < 0.6f ? MenuKit.Fill : MenuKit.LineMid));
+                    dark.color = dark.colorTarget = HalfShell;
+                    StartEmitter("shell", 0.09f, () => AddSpiral(HeartAlone + new Vector2(0, 26), UnityEngine.Random.Range(26f, 64f), -26f, 2.8f, UnityEngine.Random.value < 0.6f ? MenuKit.FillTop : MenuKit.Cyan));
                     break;
 
                 case "push_star": // (기억 5) 아이가 별 하나를 삼키지 않고 밖으로 밀어낸다
@@ -675,7 +676,7 @@ namespace AstralKin.Story
             if (morning == null) return;
             bgB.sprite = morning;
             bgFade = 0f;
-            bgFadeMax = Mathf.Clamp(level, 1, 3) * 0.14f;
+            bgFadeMax = Mathf.Clamp(level, 1, 3) * 0.11f;
             bgFadeSeconds = 3f;
             foreach (var p in particles)
                 if (p.motion == Motion.Twinkle && !p.fading && UnityEngine.Random.value < 0.12f * level) { p.fading = true; p.maxLife = p.life = UnityEngine.Random.Range(1.5f, 3.4f); }
