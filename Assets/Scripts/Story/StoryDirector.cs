@@ -38,7 +38,7 @@ namespace AstralKin.Story
         int shownFloor;
         float cardAt = -1f;
         float nextPoll;
-        readonly HashSet<int> announced = new HashSet<int>();
+        readonly HashSet<Enemy> announced = new HashSet<Enemy>(); // 이미 글을 띄운 보스
         Enemy finalBoss;
         bool halfSaid;
 
@@ -271,7 +271,7 @@ namespace AstralKin.Story
             // 보스가 나타났을 때 한 줄
             foreach (var e in Enemy.Alive)
             {
-                if (e == null || !e.IsBoss || !announced.Add(e.GetInstanceID())) continue;
+                if (e == null || !e.IsBoss || !announced.Add(e)) continue;
                 string name = e.DisplayName;
                 if (name == StoryText.Swallower)
                 {
