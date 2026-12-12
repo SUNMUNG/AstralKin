@@ -268,6 +268,24 @@ namespace AstralKin.DevTools
             if (GUILayout.Button("진짜 엔딩")) { open = false; AstralKin.Story.StoryDirector.Replay(AstralKin.Story.StoryText.TrueEndingId); }
             if (GUILayout.Button("이야기 기록 지우기")) AstralKin.Story.StoryDirector.ForgetAll();
             GUILayout.EndHorizontal();
+            // 12/12 NK 스토리 다듬기: 기억 조각 1~5, 다시 깨어남, 밝아지는 하늘(블랙홀 2~4번째)
+            GUILayout.BeginHorizontal();
+            GUILayout.Label("기억", label, GUILayout.Width(28));
+            for (int n = 1; n <= AstralKin.Story.StoryText.MemoryCount; n++)
+                if (GUILayout.Button(n.ToString())) { open = false; AstralKin.Story.StoryDirector.Replay(AstralKin.Story.StoryText.MemoryId(n)); }
+            if (GUILayout.Button("다시 깨어남")) { open = false; AstralKin.Story.StoryDirector.Replay(AstralKin.Story.StoryText.ReawakenId); }
+            if (GUILayout.Button("하늘 2")) { open = false; AstralKin.Story.StoryDirector.ReplaySky(2); }
+            if (GUILayout.Button("3")) { open = false; AstralKin.Story.StoryDirector.ReplaySky(3); }
+            if (GUILayout.Button("4")) { open = false; AstralKin.Story.StoryDirector.ReplaySky(4); }
+            GUILayout.EndHorizontal();
+            // 마을 밝기 미리 보기 (세이브는 바꾸지 않는다): 진짜 엔딩 뒤의 아침 마을을 바로 본다
+            GUILayout.BeginHorizontal();
+            GUILayout.Label("마을", label, GUILayout.Width(28));
+            if (GUILayout.Button("밤")) HubMoodLighting.DayOverride = 0f;
+            if (GUILayout.Button("새벽")) HubMoodLighting.DayOverride = HubMoodLighting.DawnBeforeMorning;
+            if (GUILayout.Button("아침")) HubMoodLighting.DayOverride = 1f;
+            if (GUILayout.Button("세이브대로")) HubMoodLighting.DayOverride = -1f;
+            GUILayout.EndHorizontal();
 
             var room = Room.Current;
             if (run != null && run.Layout != null && room != null)

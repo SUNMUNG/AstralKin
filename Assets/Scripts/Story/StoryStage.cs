@@ -11,6 +11,7 @@ namespace AstralKin.Story
     /// <summary>
     /// 컷신 그림 칸 안에서 일어나는 연출 (StoryView의 한 부분).
     /// 배경 그림 위에 인물(별의 아이 = 게임의 대기·달리기 그림, 현자 = 마을 그림)을 세우고, 별 반짝이·빨려드는 별·별똥별·번쩍임·어두워짐을 코드로 움직인다.
+    /// 12/12 추가: 머리 위 말풍선(! ? …), 제자리 뛰기, 화면 흔들림, 빛의 사슬, 기억 조각 화면(푸른 막 + 테두리 + 이름표), 하늘이 조금 밝아지기.
     /// 글마다 붙은 Cue 이름(StoryText)을 RunCue가 받아 실행한다. 좌표는 그림 칸 왼쪽 아래가 (0,0)인 픽셀이다.
     /// 모든 그림은 1픽셀 = 화면 1픽셀로 놓고 (늘리거나 돌리지 않는다, 좌우 뒤집기만), 자리는 정수 픽셀에 맞춘다.
     /// TEMP: 자리·속도·개수는 그림에 맞춰 눈으로 잡은 값이다.
@@ -27,10 +28,16 @@ namespace AstralKin.Story
         static readonly Vector2 HeartHero = new Vector2(184, 62);        // 블랙홀 속 바닥: 별의 아이
         static readonly Vector2 HeartDark = new Vector2(270, 64);        // 블랙홀 속 바닥: 첫 번째 별의 아이
         static readonly Vector2 VillageDome = new Vector2(388, 178);     // 밤 마을: 관측소 지붕
+        static readonly Vector2 MoonCenter = new Vector2(132, 168);      // 묶인 달: 달 한가운데 (반지름 62쯤)
+        static readonly Vector2[] ChainPath = { new Vector2(196, 150), new Vector2(250, 106), new Vector2(302, 130) }; // 묶인 달: 달에서 대관측기까지 늘어진 사슬
+        static readonly Vector2 RoofSage = new Vector2(196, 46);         // 관측소 옥상: 현자
+        static readonly Vector2 RoofChild = new Vector2(258, 42);        // 관측소 옥상: 첫 번째 별의 아이
+        static readonly Vector2 HeartAlone = new Vector2(228, 64);       // 블랙홀 속 바닥: 혼자 있는 아이
 
         static readonly Color DarkShell = new Color(0.20f, 0.10f, 0.36f, 1f);
         static readonly Color PaleChild = new Color(0.66f, 0.62f, 0.98f, 1f);
         static readonly Color NightVeil = new Color(0.01f, 0.02f, 0.10f, 0.5f);
+        static readonly Color MemoryVeil = new Color(0.36f, 0.50f, 0.92f, 0.17f); // 기억 조각: 그림 전체에 옅은 푸른 막
 
         class Actor
         {
@@ -45,6 +52,15 @@ namespace AstralKin.Story
             public bool flip;
             public Color color = Color.white, colorTarget = Color.white;
             public float colorSpeed = 1f;
+            public int head = 44;    // 발밑에서 머리 위까지 (말풍선 자리)
+            public float hop;        // 제자리 뛰기 남은 시간
+        }
+
+        class Emote
+        {
+            public RectTransform rt;
+            public Actor who;
+            public float until;
         }
 
         enum Motion { Twinkle, Linear, Spiral }
@@ -82,7 +98,11 @@ namespace AstralKin.Story
         float tintSpeed;
         float flash;
         float stageClock;
-        Actor hero, sage, dark;
+        float bgFadeMax = 1f;
+        float shakeUntil;
+        Vector2 shakeNow;
+        Actor hero, sage, dark; // dark = 첫 번째 별의 아이 (검은 껍질일 때도, 기억 속 옛 모습일 때도)
+        readonly List<Emote> emotes = new List<Emote>();
         readonly List<Actor> actors = new List<Actor>();
         readonly List<Particle> particles = new List<Particle>();
         readonly List<Emitter> emitters = new List<Emitter>();
@@ -114,8 +134,12 @@ namespace AstralKin.Story
             particles.Clear();
             emitters.Clear();
             timeline.Clear();
+            emotes.Clear();
             hero = sage = dark = null;
             stageClock = 0f;
+            bgFadeMax = 1f;
+            shakeUntil = 0f;
+            ApplyShake(Vector2.zero);
             flash = 0f;
             tint = tintTarget = Color.clear;
             bgFade = 1f;
@@ -182,7 +206,11 @@ namespace AstralKin.Story
             float w = sprite != null ? sprite.rect.width : 16f;
             // 가운데 기준으로 뒤집으므로, 폭이 홀수면 반 픽셀 밀어 그림이 정수 픽셀에 놓이게 한다
             float half = Mathf.RoundToInt(w) % 2 == 1 ? 0.5f : 0f;
-            a.rt.anchoredPosition = new Vector2(Mathf.Round(a.feet.x) + half, Mathf.Round(a.feet.y) - a.pad);
+            // 제자리 뛰기: 0.25초에 한 번, 3픽셀 (정수 픽셀로만 움직인다)
+            float up = a.hop > 0f ? Mathf.Round(Mathf.Abs(Mathf.Sin(a.hop * Mathf.PI * 4f)) * 3f) : 0f;
+            // 걷는 그림이 없는 인물(현자)은 움직일 때 1픽셀씩 들썩인다
+            if (a.run == null && a.speed > 0f && (a.target - a.feet).sqrMagnitude > 0.01f) up += Mathf.FloorToInt(a.clock * 6f) % 2;
+            a.rt.anchoredPosition = new Vector2(Mathf.Round(a.feet.x) + half, Mathf.Round(a.feet.y) - a.pad + up);
             a.rt.localScale = new Vector3(a.flip ? -1f : 1f, 1f, 1f);
             a.img.color = a.color;
         }
@@ -192,6 +220,7 @@ namespace AstralKin.Story
             bool moving = a.speed > 0f && (a.target - a.feet).sqrMagnitude > 0.01f;
             if (moving) a.feet = Vector2.MoveTowards(a.feet, a.target, a.speed * dt);
             a.clock += dt;
+            if (a.hop > 0f) a.hop = Mathf.Max(0f, a.hop - dt);
             var frames = moving && a.run != null && a.run.Length > 0 ? a.run : a.idle;
             float fps = moving ? a.runFps : a.idleFps;
             Sprite sprite = a.still;
@@ -299,6 +328,71 @@ namespace AstralKin.Story
 
         void Flash(float strength) => flash = Mathf.Max(flash, strength);
 
+        void Shake(float seconds) => shakeUntil = Mathf.Max(shakeUntil, stageClock + seconds);
+
+        void ApplyShake(Vector2 off)
+        {
+            if (off == shakeNow || bgA == null) return;
+            shakeNow = off;
+            bgA.rectTransform.anchoredPosition = off;
+            bgB.rectTransform.anchoredPosition = off;
+            actorLayer.anchoredPosition = off;
+            fxLayer.anchoredPosition = off;
+        }
+
+        Actor Who(string name) => name == "hero" ? hero : name == "sage" ? sage : name == "first" ? dark : null;
+
+        /// <summary>인물 머리 위에 작은 말풍선 (! ? …)을 잠깐 띄운다.</summary>
+        void AddEmote(Actor who, string text, float seconds = 1.9f)
+        {
+            if (who == null || topLayer == null) return;
+            var rt = kit.Rect(topLayer, "Emote", Vector2.zero, new Vector2(15, 14));
+            kit.Box(rt, "Edge", Vector2.zero, new Vector2(15, 14), MenuKit.Ink);
+            kit.Box(rt, "Paper", new Vector2(1, 1), new Vector2(13, 12), MenuKit.TextColor);
+            kit.Box(rt, "TailEdge", new Vector2(5, -3), new Vector2(5, 4), MenuKit.Ink);
+            kit.Box(rt, "Tail", new Vector2(6, -2), new Vector2(3, 4), MenuKit.TextColor);
+            var label = kit.Label(rt, "Text", new Vector2(0, 0), new Vector2(15, 14), text, TextAnchor.MiddleCenter, MenuKit.FontSize, MenuKit.Ink, true);
+            var shadow = label.GetComponent<Shadow>();
+            if (shadow != null) Destroy(shadow);
+            emotes.Add(new Emote { rt = rt, who = who, until = stageClock + seconds });
+            Sfx.Play("ui_click", 0.4f);
+        }
+
+        /// <summary>사슬 위의 한 점 (t = 0 달 쪽 … 1 대관측기 쪽).</summary>
+        static Vector2 ChainPoint(float t)
+        {
+            float f = Mathf.Clamp01(t) * (ChainPath.Length - 1);
+            int i = Mathf.Min(ChainPath.Length - 2, Mathf.FloorToInt(f));
+            return Vector2.Lerp(ChainPath[i], ChainPath[i + 1], f - i);
+        }
+
+        /// <summary>사슬이나 달 둘레 어딘가에서 금빛이 반짝인다.</summary>
+        void ChainGlint()
+        {
+            Vector2 at;
+            if (UnityEngine.Random.value < 0.45f)
+            {
+                float ang = UnityEngine.Random.Range(0f, 6.28f);
+                at = MoonCenter + new Vector2(Mathf.Cos(ang), Mathf.Sin(ang)) * UnityEngine.Random.Range(40f, 62f);
+            }
+            else at = ChainPoint(UnityEngine.Random.value) + UnityEngine.Random.insideUnitCircle * 3f;
+            AddLinear(at, new Vector2(0f, UnityEngine.Random.Range(-4f, 4f)), 0.7f, UnityEngine.Random.value < 0.6f ? MenuKit.Yellow : MenuKit.Gold, UnityEngine.Random.value < 0.3f);
+        }
+
+        /// <summary>기억 조각 화면: 옅은 푸른 막, 안쪽 테두리, 왼쪽 위 이름표.</summary>
+        void MemoryLook(int n)
+        {
+            tint = tintTarget = MemoryVeil;
+            tintImage.color = tint;
+            var edge = new Color(MenuKit.Cyan.r, MenuKit.Cyan.g, MenuKit.Cyan.b, 0.55f);
+            kit.Box(topLayer, "MemTop", new Vector2(3, PanelH - 4), new Vector2(PanelW - 6, 1), edge);
+            kit.Box(topLayer, "MemBottom", new Vector2(3, 3), new Vector2(PanelW - 6, 1), edge);
+            kit.Box(topLayer, "MemLeft", new Vector2(3, 4), new Vector2(1, PanelH - 8), edge);
+            kit.Box(topLayer, "MemRight", new Vector2(PanelW - 4, 4), new Vector2(1, PanelH - 8), edge);
+            kit.Deco(topLayer, "MemSpark", new Vector2(14, PanelH - 15), kit.Art.spark, MenuKit.Cyan);
+            kit.OutlinedLabel(topLayer, "MemLabel", new Vector2(24, PanelH - 22), new Vector2(160, 14), $"기억 조각 {n}/{StoryText.MemoryCount}", TextAnchor.MiddleLeft, MenuKit.FontSize, MenuKit.Cyan, true);
+        }
+
         // ---- 연출 이름 ----
 
         /// <summary>글에 붙은 연출을 실행한다 (StoryText의 Cue·Setup). 모르는 이름은 넘어간다.</summary>
@@ -306,6 +400,20 @@ namespace AstralKin.Story
         {
             if (string.IsNullOrEmpty(cue) || stage == null) return;
             if (cue.StartsWith("ribbon:")) { ShowRibbon(cue.Substring(7)); return; }
+            if (cue.IndexOf('+') >= 0) // "a+b" = 둘 다
+            {
+                foreach (var part in cue.Split('+')) RunCue(part);
+                return;
+            }
+            if (cue.StartsWith("memory:")) { if (int.TryParse(cue.Substring(7), out int n)) MemoryLook(n); return; }
+            if (cue.StartsWith("emote:")) // emote:누구:글자
+            {
+                var parts = cue.Split(':');
+                if (parts.Length >= 3) AddEmote(Who(parts[1]), parts[2]);
+                return;
+            }
+            if (cue.StartsWith("hop:")) { var a = Who(cue.Substring(4)); if (a != null) a.hop = 0.5f; return; }
+            if (cue.StartsWith("brighten:")) { if (int.TryParse(cue.Substring(9), out int level)) Brighten(level); return; }
             switch (cue)
             {
                 case "twinkle": // 밤하늘 별이 반짝인다
@@ -345,6 +453,7 @@ namespace AstralKin.Story
                 case "sage_meets_child": // 관측소 앞: 현자가 서 있고, 별의 아이가 걸어 들어온다
                     AddTwinkles(12, 170f, PanelH - 6f);
                     sage = AddActor("Sage", SageSpot, art.sage, 1);
+                    sage.head = 58;
                     hero = AddChild("StarChild", ChildEnter, Dir5.E, true);
                     hero.target = ChildSpot;
                     hero.speed = 46f;
@@ -420,12 +529,134 @@ namespace AstralKin.Story
                     });
                     break;
 
+                // ---- 12/12 추가: 기억 조각, 다시 깨어남 ----
+
+                case "meteor_in": // (기억 1) 별 하나가 하늘에서 구덩이 자리로 떨어진다
+                    Shoot(new Vector2(PanelW + 10, PanelH + 10), CraterCenter + new Vector2(0, 6), 1.0f, () =>
+                    {
+                        Flash(0.8f);
+                        Shake(0.4f);
+                        Sfx.Play("warp", 0.6f);
+                        Burst(CraterCenter + new Vector2(0, 8), 18, 20f, 80f, 1.0f);
+                        RunCue("crater_glow");
+                    });
+                    break;
+
+                case "first_child_wake": // (기억 1) 구덩이에서 첫 번째 별의 아이가 깨어난다
+                    Flash(0.7f);
+                    Sfx.Play("evolve", 0.5f);
+                    Burst(CraterCenter + new Vector2(0, 10), 22, 20f, 70f, 1.1f, MenuKit.Cyan);
+                    dark = AddChild("FirstChild", CraterCenter + new Vector2(0, -2), Dir5.S, false);
+                    dark.color = new Color(PaleChild.r, PaleChild.g, PaleChild.b, 0f);
+                    dark.colorTarget = PaleChild;
+                    dark.colorSpeed = 1.1f;
+                    break;
+
+                case "sage_runs_in": // (기억 1) 현자가 오른쪽에서 달려와 아이 곁에 멈추고 놀란다
+                {
+                    var from = new Vector2(PanelW + 24, CraterCenter.y - 22);
+                    var to = CraterCenter + new Vector2(62, -14);
+                    sage = AddActor("Sage", from, art.sage, 1);
+                    sage.head = 58;
+                    sage.flip = true;
+                    sage.target = to;
+                    sage.speed = 78f;
+                    var s = sage;
+                    After((to - from).magnitude / s.speed + 0.1f, () => AddEmote(s, "!"));
+                    break;
+                }
+
+                case "rooftop_pair": // (기억 2) 관측소 옥상에 현자와 첫 번째 별의 아이가 달을 보며 서 있다
+                    AddTwinkles(10, 196f, PanelH - 6f);
+                    sage = AddActor("Sage", RoofSage, art.sage, 1);
+                    sage.head = 58;
+                    dark = AddChild("FirstChild", RoofChild, Dir5.E, true);
+                    dark.color = dark.colorTarget = PaleChild;
+                    break;
+
+                case "first_child_glow": // 첫 번째 별의 아이 둘레에 별빛이 피어난다
+                {
+                    var a = dark ?? hero;
+                    if (a == null) break;
+                    Burst(a.feet + new Vector2(0, 24), 14, 10f, 42f, 1.3f, MenuKit.Cyan);
+                    a.hop = 0.25f;
+                    break;
+                }
+
+                case "hero_glow": // 별의 아이 손의 별빛이 반짝인다
+                    if (hero == null) break;
+                    Burst(hero.feet + new Vector2(0, 22), 16, 10f, 46f, 1.3f);
+                    hero.hop = 0.5f;
+                    Sfx.Play("interact", 0.5f);
+                    break;
+
+                case "chains": // (기억 3) 빛의 사슬이 달을 감는다: 번쩍, 흔들림, 그 뒤로 사슬이 계속 반짝인다
+                    Flash(0.85f);
+                    Shake(0.55f);
+                    Sfx.Play("evolve", 0.6f);
+                    for (int i = 0; i < 26; i++) ChainGlint();
+                    StartEmitter("chain", 0.06f, ChainGlint);
+                    break;
+
+                case "chains_hold": // 묶인 달: 사슬이 드문드문 반짝인다
+                    StartEmitter("chain", 0.14f, ChainGlint);
+                    break;
+
+                case "chains_break": // (진짜 엔딩) 사슬이 끊어져 금빛 조각으로 떨어지고, 사슬 없는 달 그림으로 바뀐다
+                {
+                    StopEmitter("chain");
+                    Flash(0.9f);
+                    Shake(0.6f);
+                    Sfx.Play("boss_die", 0.5f);
+                    for (int i = 0; i < 46; i++)
+                    {
+                        Vector2 at;
+                        if (i % 2 == 0)
+                        {
+                            float ang = UnityEngine.Random.Range(0f, 6.28f);
+                            at = MoonCenter + new Vector2(Mathf.Cos(ang), Mathf.Sin(ang)) * UnityEngine.Random.Range(30f, 62f);
+                        }
+                        else at = ChainPoint(i / 46f);
+                        AddLinear(at, new Vector2(UnityEngine.Random.Range(-14f, 14f), UnityEngine.Random.Range(-58f, -16f)), UnityEngine.Random.Range(1.1f, 2.0f),
+                            UnityEngine.Random.value < 0.6f ? MenuKit.Yellow : MenuKit.Gold, UnityEngine.Random.value < 0.3f);
+                    }
+                    var free = art.Background(StoryBg.FreeMoon);
+                    if (free != null)
+                    {
+                        bgB.sprite = free;
+                        bgFade = 0f;
+                        bgFadeMax = 1f;
+                        bgFadeSeconds = 1.4f;
+                    }
+                    break;
+                }
+
+                case "stars_gutter": // (기억 4) 하늘의 별이 하나둘 바래 사라진다
+                    foreach (var p in particles)
+                        if (p.motion == Motion.Twinkle && !p.fading && UnityEngine.Random.value < 0.8f) { p.fading = true; p.maxLife = p.life = UnityEngine.Random.Range(1.2f, 7f); }
+                    break;
+
+                case "dark_child_alone": // (기억 5) 블랙홀 속에 검은 껍질의 아이가 혼자 서 있다
+                    dark = AddChild("FirstChild", HeartAlone, Dir5.S, false);
+                    dark.color = dark.colorTarget = DarkShell;
+                    StartEmitter("shell", 0.09f, () => AddSpiral(HeartAlone + new Vector2(0, 26), UnityEngine.Random.Range(26f, 64f), -26f, 2.8f, UnityEngine.Random.value < 0.6f ? MenuKit.Fill : MenuKit.LineMid));
+                    break;
+
+                case "push_star": // (기억 5) 아이가 별 하나를 삼키지 않고 밖으로 밀어낸다
+                    if (dark == null) break;
+                    Flash(0.3f);
+                    Sfx.Play("warp", 0.5f);
+                    dark.hop = 0.25f;
+                    Shoot(dark.feet + new Vector2(0, 34), new Vector2(54, PanelH + 14), 1.4f, () => Flash(0.25f));
+                    break;
+
                 case "dawn": // 밤 마을 그림이 아침 그림으로 천천히 바뀌고 별이 흐려진다
                     var morning = art.Background(StoryBg.VillageDawn);
                     if (morning != null)
                     {
                         bgB.sprite = morning;
                         bgFade = 0f;
+                        bgFadeMax = 1f;
                         bgFadeSeconds = 3.6f;
                     }
                     foreach (var p in particles)
@@ -435,6 +666,19 @@ namespace AstralKin.Story
                     Sfx.Play("run_clear", 0.6f);
                     break;
             }
+        }
+
+        /// <summary>밤 마을 그림 위에 아침 그림을 옅게 겹친다 (level 1~3: 블랙홀을 깰수록 조금씩 더 밝게).</summary>
+        void Brighten(int level)
+        {
+            var morning = art.Background(StoryBg.VillageDawn);
+            if (morning == null) return;
+            bgB.sprite = morning;
+            bgFade = 0f;
+            bgFadeMax = Mathf.Clamp(level, 1, 3) * 0.14f;
+            bgFadeSeconds = 3f;
+            foreach (var p in particles)
+                if (p.motion == Motion.Twinkle && !p.fading && UnityEngine.Random.value < 0.12f * level) { p.fading = true; p.maxLife = p.life = UnityEngine.Random.Range(1.5f, 3.4f); }
         }
 
         void ShowRibbon(string text)
@@ -471,6 +715,21 @@ namespace AstralKin.Story
             }
 
             foreach (var a in actors) TickActor(a, dt);
+
+            for (int i = emotes.Count - 1; i >= 0; i--)
+            {
+                var e = emotes[i];
+                if (e.rt == null || stageClock >= e.until)
+                {
+                    if (e.rt != null) Destroy(e.rt.gameObject);
+                    emotes.RemoveAt(i);
+                    continue;
+                }
+                int bob = Mathf.FloorToInt(stageClock * 3f) % 2;
+                e.rt.anchoredPosition = new Vector2(Mathf.Round(e.who.feet.x) - 7 + shakeNow.x, Mathf.Round(e.who.feet.y) + e.who.head + 4 + bob + shakeNow.y);
+            }
+
+            ApplyShake(stageClock < shakeUntil ? new Vector2(UnityEngine.Random.Range(-2, 3), UnityEngine.Random.Range(-1, 2)) : Vector2.zero);
 
             for (int i = particles.Count - 1; i >= 0; i--)
             {
@@ -513,7 +772,7 @@ namespace AstralKin.Story
             if (bgFade < 1f)
             {
                 bgFade = Mathf.Min(1f, bgFade + dt / Mathf.Max(0.01f, bgFadeSeconds));
-                bgB.color = new Color(1f, 1f, 1f, bgFade);
+                bgB.color = new Color(1f, 1f, 1f, bgFade * bgFadeMax);
             }
             if (tint != tintTarget)
             {

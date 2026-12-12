@@ -15,6 +15,8 @@ namespace AstralKin.Meta
     /// - 풀밭 덧칠(Grid/GroundPaint)에도 같은 조명 재질을 입힌다.
     /// - 던전은 같은 Hub 씬 안 다른 자리에 만들어진다. 그래서 카메라가 마을 땅(HubVillage.Bounds) 안에 있을 때만 마을 값(밝기 한계, 더하는 빛)을 쓰고,
     ///   밖(던전)에서는 던전 기본값으로 돌린다. 씬이 바뀌어도 기본값으로 되돌린다.
+    /// - 아침 (12/12 NK "엔딩 후 마을이 아침으로 밝아지는 것"): 진짜 엔딩을 본 세이브는 마을이 아침이다 (바탕 빛이 밝고 따뜻해지고 등불이 약해진다).
+    ///   그 전에는 블랙홀을 2·3·4번째 깰 때마다 새벽빛이 조금씩 돈다 (이야기: 깰 때마다 풀려난 별이 돌아와 하늘이 밝아진다). 밝기는 마을이 보일 때 천천히 바뀐다.
     /// 수치는 모두 TEMP (미리보기로 고른 값, 플레이로 다듬는다).
     /// </summary>
     [DefaultExecutionOrder(150)] // MoodLighting(200)이 값을 셰이더로 넘기기 전에 마을/던전 값을 고른다
@@ -26,6 +28,51 @@ namespace AstralKin.Meta
         const float AddGlow = 0.075f; // 빛 둘레에 등불 색을 더하는 양 (던전 0)
         static readonly Vector2 Emissive = new Vector2(0.78f, 0.95f); // 이 밝기 위 픽셀(창문 불빛, 분수, 포털)은 어두워지지 않는다
         const float EmissiveSaturation = 0.40f;
+
+        // ---- 아침 (TEMP) ----
+        static readonly Color DawnAmbient = new Color(0.80f, 0.68f, 0.80f, 1f);    // 해 뜨기 직전 (낮 정도 0.5): 분홍빛 도는 보라
+        static readonly Color MorningAmbient = new Color(1.02f, 0.97f, 0.88f, 1f); // 아침 (낮 정도 1): 그림 원래 밝기에 살짝 따뜻하게
+        const float MorningCap = 1.18f;
+        const float MorningGlow = 0.012f;
+        const float MorningLights = 0.22f;  // 아침에 남는 등불 세기 (밤의 몇 배)
+        const float SunriseSeconds = 10f;   // 밤 → 아침이 다 바뀌는 데 걸리는 시간
+        /// <summary>블랙홀을 한 번 더 깰 때마다 오르는 낮 정도 (2·3·4번째). 진짜 엔딩 전에는 여기까지만 밝아진다.</summary>
+        const float DawnStep = 0.12f;
+        public const float DawnBeforeMorning = DawnStep * 3f;
+
+        /// <summary>시험용 (F1 창): 0 이상이면 세이브와 상관없이 이 낮 정도로 맞춘다 (0 = 밤, 1 = 아침). 음수 = 세이브대로.</summary>
+        public static float DayOverride = -1f;
+
+        /// <summary>지금 세이브가 가리키는 낮 정도 (0 = 밤 … 1 = 아침).</summary>
+        public static float DayTarget
+        {
+            get
+            {
+                if (DayOverride >= 0f) return Mathf.Clamp01(DayOverride);
+                var d = MetaSave.Data;
+                if (d.sawTrueEnding) return 1f;
+                return Mathf.Clamp(d.clears - 1, 0, 3) * DawnStep;
+            }
+        }
+
+        /// <summary>지금 보이는 낮 정도.</summary>
+        public static float Day => instance != null ? instance.day : 0f;
+
+        /// <summary>낮 정도를 level 아래로 되돌린다 (해 뜨는 모습을 처음부터 보여 주려고 이야기 쪽에서 부른다).</summary>
+        public static void Rewind(float level)
+        {
+            if (instance == null || !instance.started) { pendingRewind = level; return; } // 아직 준비 전이면 Start에서 반영한다
+            if (!instance.lit || instance.day <= level) return;
+            instance.day = level;
+            instance.ApplyDay();
+        }
+
+        static float pendingRewind = -1f;
+        bool started;
+        float day;
+        float appliedDay = -1f;
+        Material tilesMat, propsMat;
+        readonly List<(MoodLight light, Vector3 baseColor)> lights = new List<(MoodLight, Vector3)>();
 
         const int OrderShadow = -31995; // 바닥(-32000) 위, 바닥 장식(-31990)·소품 아래
         /// 그림자 (12/9 다시): 빛이 위쪽 앞에서 오므로(아트 가이드) 그림자는 물건 '뒤'(화면 위쪽)로 눕는다.
@@ -116,6 +163,9 @@ namespace AstralKin.Meta
         {
             foreach (var t in pendingPeople) if (t != null) FootShadow(t, PersonShadowWidth, 0f);
             pendingPeople.Clear();
+            started = true;
+            float rewind = pendingRewind;
+            pendingRewind = -1f;
 
             theme = ScriptableObject.CreateInstance<DungeonTheme>();
             theme.name = "Hub (runtime)";
@@ -125,10 +175,13 @@ namespace AstralKin.Meta
             theme.moodEmissive = Emissive;
             theme.moodEmissiveSaturation = EmissiveSaturation;
 
-            var tilesMat = MoodLighting.MaterialFor(theme, true);
-            var propsMat = MoodLighting.MaterialFor(theme, false);
+            tilesMat = MoodLighting.MaterialFor(theme, true);
+            propsMat = MoodLighting.MaterialFor(theme, false);
             if (tilesMat == null || propsMat == null) return; // 셰이더가 없으면 조명 없이 예전 그대로
             lit = true;
+            day = DayTarget;
+            if (rewind >= 0f) day = Mathf.Min(day, rewind);
+            ApplyDay();
 
             var grid = GameObject.Find("Grid"); // 마을 바닥만 (던전 방 타일맵은 자기 테마 재질을 쓴다)
             if (grid != null)
@@ -140,6 +193,12 @@ namespace AstralKin.Meta
 
             var props = GameObject.Find("Props");
             if (props == null) return;
+            BuildProps(props, propsMat);
+            ApplyDay(true); // 방금 붙인 등불에도 낮 정도를 먹인다
+        }
+
+        void BuildProps(GameObject props, Material propsMat)
+        {
             foreach (Transform child in props.transform)
             {
                 var sr = child.GetComponent<SpriteRenderer>();
@@ -185,6 +244,7 @@ namespace AstralKin.Meta
             l.color = spec.color;
             l.radius = spec.radius;
             l.height = height * scale;
+            lights.Add((l, spec.color));
             if (file == "Hub_Campfire") flicker.Add((l, spec.color));
         }
 
@@ -297,6 +357,29 @@ namespace AstralKin.Meta
         {
             instance = null;
             pendingPeople.Clear();
+            DayOverride = -1f;
+            pendingRewind = -1f;
+        }
+
+        static readonly int AmbientId = Shader.PropertyToID("_Ambient");
+
+        /// <summary>낮 정도에 따른 등불 세기 (밤 1 → 아침 MorningLights).</summary>
+        float LightScale => Mathf.Lerp(1f, MorningLights, day);
+
+        /// <summary>낮 정도(day)를 바탕 빛과 등불 세기에 먹인다.</summary>
+        void ApplyDay(bool force = false)
+        {
+            if (!lit || (!force && Mathf.Approximately(day, appliedDay))) return;
+            appliedDay = day;
+            Color ambient = day < 0.5f ? Color.Lerp(Ambient, DawnAmbient, day * 2f) : Color.Lerp(DawnAmbient, MorningAmbient, (day - 0.5f) * 2f);
+            ambient.a = 1f;
+            theme.moodAmbient = ambient; // 에디터에서는 MoodLighting이 매 프레임 테마 값을 재질에 다시 넣는다
+            var v = (Vector4)ambient;
+            tilesMat.SetVector(AmbientId, v);
+            propsMat.SetVector(AmbientId, v);
+            float scale = LightScale;
+            foreach (var (l, c) in lights)
+                if (l != null) l.color = c * scale;
         }
 
         Sprite AoSprite()
@@ -325,16 +408,24 @@ namespace AstralKin.Meta
             var cam = UnityEngine.Camera.main;
             var village = HubVillage.Instance;
             bool inHub = cam != null && village != null && village.Bounds.Contains((Vector2)cam.transform.position);
-            MoodLighting.Cap = inHub ? Cap : MoodLighting.DefaultCap;
-            MoodLighting.AddGlow = inHub ? AddGlow : 0f;
+            MoodLighting.Cap = inHub ? Mathf.Lerp(Cap, MorningCap, day) : MoodLighting.DefaultCap;
+            MoodLighting.AddGlow = inHub ? Mathf.Lerp(AddGlow, MorningGlow, day) : 0f;
+
+            // 낮 정도는 마을이 보이고 다른 창(컷신, 판 결과, 제단)이 없을 때만 천천히 따라간다. 그래야 해 뜨는 모습을 놓치지 않는다.
+            float target = DayTarget;
+            if (Mathf.Approximately(day, target)) return;
+            if (DayOverride < 0f && (!inHub || AstralKin.Story.StoryView.Blocking || MetaView.IsOpen)) return;
+            day = Mathf.MoveTowards(day, target, Time.unscaledDeltaTime / (DayOverride >= 0f ? 2.5f : SunriseSeconds));
+            ApplyDay();
         }
 
         void Update()
         {
             // 모닥불만 일렁인다 (두 박자를 섞어 불규칙하게, ±12%)
             float t = Time.time;
+            float scale = lit ? LightScale : 1f;
             foreach (var (l, c) in flicker)
-                if (l != null) l.color = c * (1f + 0.08f * Mathf.Sin(t * 9.1f) + 0.04f * Mathf.Sin(t * 23.7f + 1.3f));
+                if (l != null) l.color = c * (scale * (1f + 0.08f * Mathf.Sin(t * 9.1f) + 0.04f * Mathf.Sin(t * 23.7f + 1.3f)));
         }
 
         void OnDestroy()
