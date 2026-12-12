@@ -34,7 +34,7 @@ MonoBehaviour:
   projectileSpeed: 6
   projectileDamage: 8
   projectileKnockback: 0.3
-  frontDamageTaken: 0.2
+  frontDamageTaken: 0.5
   explodeRadius: 1.6
   explodeDamage: 16
   sporeRadius: 1.4
