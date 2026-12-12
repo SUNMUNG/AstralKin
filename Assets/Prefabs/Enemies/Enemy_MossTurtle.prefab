@@ -152,7 +152,7 @@ MonoBehaviour:
   telegraphMark: {fileID: 0}
   scaleTelegraph: 1
   frontMark: {fileID: 3063369292037988959}
-  frontAngle: 70
+  frontAngle: 60
 --- !u!1 &4360702898915708142
 GameObject:
   m_ObjectHideFlags: 0

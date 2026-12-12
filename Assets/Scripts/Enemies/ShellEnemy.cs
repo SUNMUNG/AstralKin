@@ -12,7 +12,7 @@ namespace AstralKin.Enemies
         [Tooltip("앞쪽을 알려 주는 표시 (가장 가까운 플레이어 쪽으로 돈다). 없어도 됨")]
         [SerializeField] Transform frontMark;
         [Tooltip("이 각도(도) 안에서 맞으면 앞에서 맞은 것")]
-        [SerializeField] float frontAngle = 70f;
+        [SerializeField] float frontAngle = 60f;
 
         Vector2 facing = Vector2.down;
 
