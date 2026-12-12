@@ -18,6 +18,7 @@ namespace AstralKin.GameUI
     /// HUD와 같은 방식: 그림 파일 없이 코드로 uGUI를 만들고, 640×360 기준 픽셀로 놓고 Pixel Perfect Camera와 같은 정수 배율로 키운다.
     /// 12/8 SH: 메뉴와 같은 '금빛 장식'으로 바꿨다 (MenuKit). 카드 = 금테 창, 위에 등급 띠·등급/시너지 칩(아이템) 또는 진화 표(진화),
     /// 가운데 그림 칸, 이름, 점선, 설명, 아래 '고르기' 버튼. 제목은 리본. 예전 픽셀랩 카드 그림(Art/UI/Choice)은 더 쓰지 않는다.
+    /// 12/12 NK: 희귀 이상 아이템 카드에는 등급 등장 연출을 넣는다 (ChoiceCardReveal).
     /// </summary>
     public class ChoiceView : MonoBehaviour, IEvolutionChoiceView
     {
@@ -219,10 +220,11 @@ namespace AstralKin.GameUI
             else box = 44;
             float boxY = top - 6 - box;
             var slot = kit.Slot(parent, "PreviewSlot", new Vector2(Mathf.Round((W - box) / 2f), boxY), new Vector2(box, box), MenuKit.SlotState.Normal);
+            Image pic = null;
             if (c.Spoke > 0) DrawSpokes(slot.rectTransform, box, c.Spoke - 1);
             else if (c.Preview != null)
             {
-                var pic = kit.Picture(slot.transform, "Preview", Vector2.zero, c.Preview);
+                pic = kit.Picture(slot.transform, "Preview", Vector2.zero, c.Preview);
                 var size = c.Preview.rect.size;
                 if (size.x > box - 4 || size.y > box - 4) { float k = (box - 4) / Mathf.Max(size.x, size.y); size *= k; }
                 pic.rectTransform.sizeDelta = size;
@@ -241,6 +243,9 @@ namespace AstralKin.GameUI
 
             int captured = index;
             w.PickButton = kit.Button(parent, "Pick", new Vector2(22, 10), new Vector2(W - 44, 20), $"{index + 1}  고르기", () => Choose(captured));
+
+            // 12/12 NK: 희귀 이상 아이템 카드는 바닥 등장 연출과 같은 그림을 그림 칸에서 한 번 터뜨린다 (맨 마지막에: 앞 그림이 카드 맨 위에 오게)
+            if (item != null) ChoiceCardReveal.Attach(parent, slot.rectTransform, pic, item, index, new Vector2(W, H));
         }
 
         /// <summary>줄기 강화 카드: 바퀴살 여섯 개를 점선으로, 고를 줄기만 금색으로.</summary>
