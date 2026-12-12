@@ -28,8 +28,8 @@ namespace AstralKin.Combat
         const float FlyTime = 0.28f;   // TEMP: 플레이어에게 날아가는 시간 (초)
         const float SourceLife = 0.6f; // SetSource가 이 시간 안의 얻기에만 쓰인다
 
-        /// <summary>등급 하나의 그림 정보. 기준점(Ax, Ay) = 바닥 자리, 칸 왼쪽 위에서 잰 픽셀.</summary>
-        struct Grade
+        /// <summary>등급 하나의 그림 정보. 기준점(Ax, Ay) = 바닥 자리, 칸 왼쪽 위에서 잰 픽셀. 고르기 카드 연출(ChoiceCardReveal)도 같은 그림을 쓴다.</summary>
+        public struct Grade
         {
             public ItemFxArt.Sheet Back, Front;
             /// <summary>아이콘 가운데가 바닥에서 떠 있는 높이 (픽셀).</summary>
@@ -146,13 +146,23 @@ namespace AstralKin.Combat
             queue.Enqueue((item, ground));
         }
 
+        /// <summary>이 아이템이 쓰는 연출 등급 (0 일반 ~ 3 신화). 진화의 돌은 전설처럼.</summary>
+        public static int GradeIndex(ItemData item)
+        {
+            if (item == null) return 0;
+            int g = Mathf.Clamp((int)item.grade, 0, Grades.Length - 1);
+            if (item.kind == ItemKind.EvolutionStone) g = Mathf.Max(g, (int)ItemGrade.Legendary);
+            return g;
+        }
+
+        /// <summary>이 아이템 등급의 그림 정보.</summary>
+        public static Grade LookOf(ItemData item) => Grades[GradeIndex(item)];
+
         /// <summary>등급에 맞는 이펙트와 떠오르는 아이콘을 ground(바닥 자리)에 만든다.</summary>
         public static void Play(ItemData item, Vector2 ground)
         {
             if (item == null) return;
-            int g = Mathf.Clamp((int)item.grade, 0, Grades.Length - 1);
-            if (item.kind == ItemKind.EvolutionStone) g = Mathf.Max(g, (int)ItemGrade.Legendary); // 진화의 돌은 전설처럼
-            var grade = Grades[g];
+            var grade = LookOf(item);
             ItemFxArt.Play(grade.Back, ground, 1f, Color.white, GroundOrder);
             ItemFxArt.Play(grade.Front, ground, 1f, Color.white, FrontOrder);
             if (item.icon == null) return;

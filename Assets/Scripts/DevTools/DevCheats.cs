@@ -183,6 +183,7 @@ namespace AstralKin.DevTools
             if (GUILayout.Button(AstralKin.Combat.ItemReveal.Enabled ? "등장 연출 끄기" : "등장 연출 켜기")) AstralKin.Combat.ItemReveal.Enabled = !AstralKin.Combat.ItemReveal.Enabled;
             if (GUILayout.Button("희귀 1개")) GiveWhere(1, it => it.IsOrbitItem && it.grade == ItemGrade.Rare);
             if (GUILayout.Button("전설 1개")) GiveWhere(1, it => it.IsOrbitItem && it.grade == ItemGrade.Legendary);
+            if (GUILayout.Button("고르기 카드")) ShowGradeCards(); // 12/12: 고르기 카드 등급 연출 보기
             GUILayout.EndHorizontal();
             // 12/9 NK 시험: 궤도 방식 고르기 (이전 궤도 = 입구 칸 / 별자리 잇기 = 화살표로 이어진 선만큼 수치 상승). 이 PC에 저장된다
             GUILayout.BeginHorizontal();
@@ -293,6 +294,35 @@ namespace AstralKin.DevTools
                 inv.Acquire(pool[pick]);
                 pool.RemoveAt(pick);
             }
+        }
+
+        /// <summary>
+        /// 12/12 NK 시험: 보물 상자 고르기 화면을 희귀·전설·신화 카드 3장으로 바로 띄운다 (카드 등급 연출 보기).
+        /// 고르면 그 아이템을 받는다 (상자에서 고른 것과 같다).
+        /// </summary>
+        static void ShowGradeCards()
+        {
+            var inv = PlayerInventory.Local;
+            var view = AstralKin.GameUI.ChoiceView.Instance;
+            if (inv == null || inv.Database == null || view == null) return;
+            var items = new System.Collections.Generic.List<ItemData>();
+            foreach (var grade in new[] { ItemGrade.Rare, ItemGrade.Legendary, ItemGrade.Mythic })
+            {
+                var pool = new System.Collections.Generic.List<ItemData>();
+                foreach (var it in inv.Database.items) if (it != null && it.IsOrbitItem && it.grade == grade) pool.Add(it);
+                if (pool.Count > 0) items.Add(pool[Random.Range(0, pool.Count)]);
+            }
+            if (items.Count == 0) return;
+            var cards = new System.Collections.Generic.List<AstralKin.GameUI.ChoiceView.Card>();
+            foreach (var it in items) cards.Add(RewardChest.ToCard(it));
+            var motor = PlayerMotor.Local;
+            if (motor != null) motor.InputEnabled = false;
+            view.ShowCards("보물 상자: 아이템 하나를 고르세요", cards, index =>
+            {
+                if (motor != null && !motor.IsDowned) motor.InputEnabled = true;
+                if (index < 0 || index >= items.Count || inv == null) return;
+                inv.Acquire(items[index]);
+            });
         }
 
         static void GiveItems(int count)
