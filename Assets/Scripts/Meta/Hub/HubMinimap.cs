@@ -17,14 +17,15 @@ namespace AstralKin.Meta
     /// - 오른쪽 위 작은 지도: 금테 판(112×64, 12/10 NK "미니맵 크기 좀 더 키워 줘"로 80×32에서 키움). 내 캐릭터를 가운데 두고 마을 일부(약 37×21칸)를 보여 준다.
     ///   지도가 커져서 HUD 재화 판은 지도 판 왼쪽 끝에 붙여 옮긴다 (Hud가 MiniLeft를 본다).
     /// - M을 누르고 있으면 마을 전체를 큰 지도로 보여 주고, 장소(출발 포털·상점·관측소·게시판)에 이름을 붙인다.
-    ///   12/10 NK "M 지도 빈 부분 없게 채워 줘": 창 테두리·빈 여백 없이 화면 전체를 마을 그림으로 채운다 (리본 "마을"은 왼쪽 위).
-    ///   마을(52×32칸)이 화면(16:9)보다 조금 납작해서, 화면 가로에 맞추고 위아래 끝 1칸 남짓(풀밭)은 잘린다.
+    ///   12/12 NK "M 지도 전처럼 패널에 넣어서 나오게": 어두운 막 위 금테 창(리본 "마을") 안에 마을 전체를 넣는다.
+    ///   창 안쪽은 마을 그림으로 꽉 차서 빈 칸이 없고 (12/10 NK "빈 부분 없게"), 잘리는 곳 없이 마을 전체가 보인다.
+    ///   창은 화면(640×360) 높이에 맞춰 가능한 한 크게 잡는다 (한 칸 약 9.8px).
     /// - 표시: 장소 = 색 점 (포털 하늘색, 상점 금색, 해금 보라, 게시판 주황), 나 = 깜빡이는 흰 점(큰 지도는 '지금 있는 곳' 아이콘), 동료 = 초록 점.
     ///   (작은 지도에서 금색 상점 점과 헷갈리지 않게 나는 흰색으로 깜빡인다.)
     /// 지도 그림은 따로 그리지 않고, 마을에 깔린 바닥 타일·풀밭 덧칠·소품 그림을 마을에 들어올 때 한 번 줄여 그린다.
     /// 그래서 SH가 마을 배치나 그림을 바꾸면 지도도 저절로 따라간다 (점·이름 색만 코드로 정한 임시 도형이다).
     /// 던전에 들어가 있는 동안에는 숨기고, 던전 미니맵(MapView)이 그 자리를 쓴다.
-    /// TEMP (NK 12/9·12/10): 지도 배율(작은 지도 한 칸 3px, 큰 지도는 화면을 채우는 배율), 작은 지도 크기, 점 색은 기획서에 없어서 임시로 정했다.
+    /// TEMP (NK 12/9·12/10): 지도 배율(작은 지도 한 칸 3px, 큰 지도는 창을 화면 높이에 맞추는 배율), 작은 지도 크기, 점 색은 기획서에 없어서 임시로 정했다.
     /// </summary>
     public class HubMinimap : MonoBehaviour
     {
@@ -54,15 +55,18 @@ namespace AstralKin.Meta
         Rect bounds;
         MenuKit kit;
         CanvasScaler scaler, bigScaler;
-        RectTransform root, miniPanel, miniMarks, bigPanel, bigMarks, bigTitle;
+        RectTransform root, miniPanel, miniMarks, bigPanel, bigMarks;
         GameObject miniFrame;
         RawImage miniImage, bigImage;
         Texture2D bigTex, miniTex;
         bool shownMini, shownBig;
 
-        // 큰 지도: 지금 그림이 어느 화면 크기(캔버스 단위)에 맞춰 그려졌는지, 마을의 어느 부분을 몇 배로 그렸는지
-        Vector2 bigCanvas;
-        Vector2 bigOrigin;
+        // 큰 지도 창: 테두리 안 여백(옆·아래 / 위 리본 자리), 창이 화면 끝에서 띄울 거리 (던전 큰 지도와 같은 값)
+        const float BigPad = 12f, BigTop = 22f;
+        static readonly Vector2 BigMargin = new Vector2(8f, 12f);
+
+        // 큰 지도: 창 안 지도 칸 크기 (UI 단위 = 그림 픽셀), 마을 한 칸이 몇 픽셀인지
+        Vector2 bigMapSize;
         float bigScale = 8f;
 
         class SpotMark
@@ -85,7 +89,7 @@ namespace AstralKin.Meta
             try
             {
                 BakeMini();
-                BakeBig(CanvasSize());
+                BakeBig();
             }
             catch (Exception e)
             {
@@ -103,13 +107,6 @@ namespace AstralKin.Meta
             if (bigTex != null) Destroy(bigTex);
             if (miniTex != null) Destroy(miniTex);
             MiniLeft = -1f;
-        }
-
-        /// <summary>지금 화면의 캔버스 크기 (UI 단위). 640×360 정배수 화면이면 딱 640×360이고, 아니면 조금 더 크다.</summary>
-        Vector2 CanvasSize()
-        {
-            float f = scaler != null && scaler.scaleFactor > 0f ? scaler.scaleFactor : 1f;
-            return new Vector2(Mathf.Max(MenuKit.RefWidth, Screen.width / f), Mathf.Max(MenuKit.RefHeight, Screen.height / f));
         }
 
         // ---- 지도 그림 (마을 그림을 줄여 그린다) ----
@@ -143,20 +140,26 @@ namespace AstralKin.Meta
         }
 
         /// <summary>
-        /// 큰 지도: 화면(캔버스) 전체를 빈틈 없이 채우게 그린다. 마을을 화면 가로·세로 중 더 꽉 차는 쪽에 맞추고,
-        /// 넘치는 쪽(16:9 화면이면 위아래)은 가운데 기준으로 잘라 낸다. 화면 1단위 = 그림 1픽셀이라 픽셀이 고르게 보인다.
+        /// 큰 지도 칸 크기: 금테 창이 화면(640×360)에 들어가는 한 가장 크게, 마을(52×32칸) 비율 그대로.
+        /// 창 안은 이 칸이 꽉 채운다 (빈 여백 없음).
         /// </summary>
-        void BakeBig(Vector2 canvas)
+        void SizeBig()
         {
-            int w = Mathf.CeilToInt(canvas.x), h = Mathf.CeilToInt(canvas.y);
-            float scale = Mathf.Max(w / bounds.width, h / bounds.height);
-            var origin = bounds.center - new Vector2(w, h) / (2f * scale);
-            var buf = Render(origin, scale, BigSamples, w, h);
+            float maxW = MenuKit.RefWidth - BigMargin.x - BigPad * 2f;
+            float maxH = MenuKit.RefHeight - BigMargin.y - BigPad - BigTop;
+            float scale = Mathf.Min(maxW / bounds.width, maxH / bounds.height);
+            bigMapSize = new Vector2(Mathf.Floor(bounds.width * scale), Mathf.Floor(bounds.height * scale));
+            // 칸에 딱 맞게 (반올림으로 남는 1px 없이) 배율을 다시 잡는다
+            bigScale = Mathf.Max(bigMapSize.x / bounds.width, bigMapSize.y / bounds.height);
+        }
+
+        /// <summary>큰 지도: 마을 전체를 창 안 지도 칸 크기로 그린다.</summary>
+        void BakeBig()
+        {
+            int w = Mathf.RoundToInt(bigMapSize.x), h = Mathf.RoundToInt(bigMapSize.y);
+            var buf = Render(bounds.min, bigScale, BigSamples, w, h);
             if (bigTex != null) Destroy(bigTex);
             bigTex = MakeTexture(buf, w, h, "HubMap_Big");
-            bigCanvas = canvas;
-            bigOrigin = origin;
-            bigScale = scale;
             if (bigImage != null)
             {
                 bigImage.texture = bigTex;
@@ -325,23 +328,21 @@ namespace AstralKin.Meta
             miniImage = Raw(miniPanel, "Map", Vector2.zero, new Vector2(bounds.width * MiniPx, bounds.height * MiniPx), null);
             miniMarks = kit.Rect(miniPanel, "Marks", Vector2.zero, MiniSize);
 
-            // 큰 지도 (M을 누르고 있을 때): 화면 전체(640×360 바깥 여백까지)를 마을 그림으로 채운다. 그림은 BakeBig이 넣는다.
-            // 화면을 다 덮으니 따로 캔버스를 두고 HUD(100)보다 위(110)에 그린다 (M을 누르고 있는 동안만 보이고, 창이 열려 있으면 안 뜬다)
+            // 큰 지도 (M을 누르고 있을 때): 어두운 막 + 금테 창(리본 "마을") + 창 안을 꽉 채운 마을 전체 그림. 그림은 BakeBig이 넣는다.
+            // 따로 캔버스를 두고 HUD(100)보다 위(110)에 그린다 (M을 누르고 있는 동안만 보이고, 창이 열려 있으면 안 뜬다)
+            SizeBig();
             var bigGo = new GameObject("HubBigMapUI");
             bigGo.transform.SetParent(transform, false);
-            MenuKit.MakeCanvas(bigGo, 110, out bigScaler);
-            bigPanel = kit.Stretch(bigGo.transform, "HubBigMap");
-            var back = bigPanel.gameObject.AddComponent<Image>();
-            back.color = Back;
-            back.raycastTarget = false;
-            bigImage = kit.Stretch(bigPanel, "Map").gameObject.AddComponent<RawImage>();
-            bigImage.raycastTarget = false;
-            bigImage.enabled = false;
-            bigMarks = kit.Stretch(bigPanel, "Marks");
-            // 리본 "마을": 가운데 위에는 별 관측소가 있어서 왼쪽 위 구석에 둔다
-            bigTitle = kit.Ribbon(bigPanel, "Title", 0f, 0f, "마을").rectTransform;
-            bigTitle.anchorMin = bigTitle.anchorMax = bigTitle.pivot = new Vector2(0f, 1f);
-            bigTitle.anchoredPosition = new Vector2(6f, -4f);
+            var bigRoot = MenuKit.MakeCanvas(bigGo, 110, out bigScaler);
+            bigPanel = kit.Rect(bigRoot, "HubBigMap", Vector2.zero, new Vector2(MenuKit.RefWidth, MenuKit.RefHeight));
+            kit.Dim(bigPanel, 0.6f).raycastTarget = false;
+            var winSize = new Vector2(bigMapSize.x + BigPad * 2f, bigMapSize.y + BigPad + BigTop);
+            // 창 위로 8px 튀어나오는 리본까지 화면 안에 들어오게 가운데에 둔다
+            var winPos = new Vector2(Mathf.Round((MenuKit.RefWidth - winSize.x) / 2f), Mathf.Round((MenuKit.RefHeight - winSize.y - 8f) / 2f));
+            var win = kit.Window(bigPanel, "Window", winPos, winSize, "마을");
+            var mapRect = kit.Box(win, "MapBack", new Vector2(BigPad, BigPad), bigMapSize, Back).rectTransform;
+            bigImage = Raw(mapRect, "Map", Vector2.zero, bigMapSize, null);
+            bigMarks = kit.Rect(mapRect, "Marks", Vector2.zero, bigMapSize);
 
             // 장소 표시 (점 + 큰 지도 이름)
             var found = new List<HubSpot>(FindObjectsByType<HubSpot>());
@@ -419,7 +420,7 @@ namespace AstralKin.Meta
             m.Label.rectTransform.anchoredPosition = new Vector2(ClampLabelX(pick.x, lw), pick.y);
         }
 
-        float ClampLabelX(float x, float w) => Mathf.Clamp(x, 2f, Mathf.Max(2f, bigCanvas.x - w - 2f));
+        float ClampLabelX(float x, float w) => Mathf.Clamp(x, 2f, Mathf.Max(2f, bigMapSize.x - w - 2f));
 
         bool Blocked(Rect r, int index)
         {
@@ -463,7 +464,7 @@ namespace AstralKin.Meta
         static Vector2 Snap(Vector2 center, int size) =>
             new Vector2(Mathf.Round(center.x - (size + 2) / 2f), Mathf.Round(center.y - (size + 2) / 2f));
 
-        Vector2 ToBig(Vector2 world) => (world - bigOrigin) * bigScale;
+        Vector2 ToBig(Vector2 world) => (world - bounds.min) * bigScale;
         Vector2 ToMini(Vector2 world) => (world - bounds.min) * MiniPx;
 
         static Color SpotColor(HubSpot.Kind kind) => kind switch
@@ -496,13 +497,6 @@ namespace AstralKin.Meta
                 miniPanel.gameObject.SetActive(mini);
             }
             MiniLeft = mini ? MiniPos.x - 4f : -1f;
-            if (big && CanvasSize() != bigCanvas)
-            {
-                // 화면 크기가 바뀌었으면 (창 크기·해상도 변경) 큰 지도를 새 크기에 맞춰 다시 그린다
-                try { BakeBig(CanvasSize()); }
-                catch (Exception e) { Debug.LogWarning("[HubMinimap] 큰 지도를 다시 그리지 못했다: " + e); bigCanvas = CanvasSize(); }
-                finally { readCache.Clear(); }
-            }
             if (shownBig != big)
             {
                 shownBig = big;
@@ -549,7 +543,7 @@ namespace AstralKin.Meta
             if (miniMe.gameObject.activeSelf != blinkOn) miniMe.gameObject.SetActive(blinkOn);
         }
 
-        /// <summary>큰 지도: 화면을 채운 마을 전체. 장소 점·이름은 그릴 때 자리를 잡았고, 사람만 옮긴다.</summary>
+        /// <summary>큰 지도: 창 안을 채운 마을 전체. 장소 점·이름은 그릴 때 자리를 잡았고, 사람만 옮긴다.</summary>
         void UpdateBig(Vector2 mePos, PlayerMotor me)
         {
             int used = 0;
