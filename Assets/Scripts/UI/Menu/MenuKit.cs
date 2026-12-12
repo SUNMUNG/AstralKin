@@ -70,10 +70,10 @@ namespace AstralKin.GameUI
             return root;
         }
 
-        /// <summary>Pixel Perfect Camera(Windowbox)와 같은 정수 배율로 맞춘다.</summary>
+        /// <summary>게임 화면과 같은 배율로 맞춘다 (12/12부터 ScreenFit: 전체 화면을 꽉 채우는 배율, 정수가 아닐 수 있다).</summary>
         public static void UpdateScale(CanvasScaler scaler)
         {
-            int scale = Mathf.Max(1, Mathf.Min(Screen.width / RefWidth, Screen.height / RefHeight));
+            float scale = AstralKin.Rooms.ScreenFit.UiScale;
             if (!Mathf.Approximately(scaler.scaleFactor, scale)) scaler.scaleFactor = scale;
         }
 
