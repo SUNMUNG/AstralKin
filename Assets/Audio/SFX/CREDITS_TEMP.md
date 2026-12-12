@@ -17,8 +17,9 @@
 | Sci-Fi Sounds | Kenney | https://opengameart.org/content/sci-fi-sounds | `fight_start`, `wall_break` |
 | 85 Music Jingles | Kenney | https://opengameart.org/content/85-short-music-jingles | `room_clear`, `game_over` |
 | 80 CC0 RPG SFX | rubberduck | https://opengameart.org/content/80-cc0-rpg-sfx | `skill_q`, `coin`, `wall_hit`, `buy` |
+| 50 CC0 retro / synth SFX | rubberduck | https://opengameart.org/content/50-cc0-retro-synth-sfx | `heavy` |
 | 100 CC0 SFX | rubberduck | https://opengameart.org/content/100-cc0-sfx | `enemy_hit` |
-| RPG Sound Pack | artisticdude | https://opengameart.org/content/rpg-sound-pack | `heavy`, `enemy_die` |
+| RPG Sound Pack | artisticdude | https://opengameart.org/content/rpg-sound-pack | `enemy_die` |
 | Swishes Sound Pack | artisticdude | https://opengameart.org/content/swishes-sound-pack | `attack`, `skill_dash`, `dash` |
 | Magic Spell SFX | jaggedstone | https://opengameart.org/content/magic-spell-sfx | `ult`, `down`, `revive`, `portal_open`, `seal_open`, `synergy_on` |
 | Magic Words / Healing sound effect | spring-spring | https://opengameart.org/content/magic-words-healing-sound-effect | `skill_heal` |
@@ -33,6 +34,10 @@
 
 CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/ . 모두 2026-12-12에 OpenGameArt 페이지에서 라이선스가 CC0 하나뿐인 것만 골랐다 (Kenney 묶음 안의 `License.txt`도 CC0).
 
+## 바꾼 기록
+
+- 12/12 NK: 강공격(`heavy`) 소리를 바꿔 달라고 해서 RPG Sound Pack `magic1.wav` → 50 CC0 retro / synth SFX `synth_laser_04.ogg`로 바꿨다.
+
 ## 다듬은 것 (모든 파일 공통)
 
 - 모노로 바꾸고, 40Hz 아래를 자르고, **7kHz 위를 줄였다** (날카로운 고음 방지). 앞뒤 무음을 자르고, 앞 3ms·뒤 40ms 페이드, 소리 크기를 서로 비슷하게 맞췄다 (16비트 44.1kHz WAV).
@@ -44,7 +49,7 @@ CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/ . 모두 2026-12-12�
 | 파일 | 언제 | 묶음 | 원래 파일 | 길이(초) |
 |---|---|---|---|---|
 | `sfx_attack_TEMP.wav` | 기본 공격 | Swishes Sound Pack | `swish-11.wav` | 0.07 |
-| `sfx_heavy_TEMP.wav` | 강공격 | RPG Sound Pack | `magic1.wav` | 0.59 |
+| `sfx_heavy_TEMP.wav` | 강공격 | 50 CC0 retro / synth SFX | `synth_laser_04.ogg` | 0.62 |
 | `sfx_charge_start_TEMP.wav` | 강공격 모으기 시작 | Digital Audio (63 Digital sound effects) | `phaserUp3.mp3` | 0.37 |
 | `sfx_charge_full_TEMP.wav` | 강공격 가득 모임 | Interface Sounds | `confirmation_001.ogg` | 0.28 |
 | `sfx_skill_q_TEMP.wav` | Q 검기 | 80 CC0 RPG SFX | `spell_01.ogg` | 0.5 |
