@@ -1,0 +1,155 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5c1e2b7a9d3f4e6b8a0c4d2e6f8a1b3c, type: 3}
+  m_Name: CodexMobs
+  m_EditorClassIdentifier: Assembly-CSharp::AstralKin.Meta.CodexMobs
+  mobs:
+  - floor: 1
+    role: Melee
+    displayName: 별꽃 꼬마
+    sprite: {fileID: 21300000, guid: ae4d146a3c994a35beec9bdddffa0fc9, type: 3}
+  - floor: 1
+    role: Ranged
+    displayName: 반딧별
+    sprite: {fileID: 21300000, guid: 892f37aafa364144a4e4d68967f1607a, type: 3}
+  - floor: 1
+    role: MossTurtle
+    displayName: 별이끼 거북
+    sprite: {fileID: 21300000, guid: 72ebb0279fe84bd384d560b434f1a620, type: 3}
+  - floor: 1
+    role: SporeShroom
+    displayName: 홀씨 버섯
+    sprite: {fileID: 21300000, guid: f4dfc0fb412a4fe1a3d0cfab5d356fd7, type: 3}
+  - floor: 1
+    role: StarDeer
+    displayName: 별뿔 사슴
+    sprite: {fileID: 21300000, guid: fdc93c25662846f0867a3c8c0f8bd88e, type: 3}
+  - floor: 1
+    role: ShadowMoth
+    displayName: 그림자 나방
+    sprite: {fileID: 21300000, guid: 7f8b4983e00e43cabbbc35368e76bdf4, type: 3}
+  - floor: 1
+    role: Elite
+    displayName: 큰 별뿔 사슴
+    sprite: {fileID: 21300000, guid: 3d4888700f1a44a5b8d6627b0c0a6df2, type: 3}
+  - floor: 2
+    role: Melee
+    displayName: 골렘
+    sprite: {fileID: 21300000, guid: 27f6483536374bac8ef05cf24ee21933, type: 3}
+  - floor: 2
+    role: Ranged
+    displayName: 초승달
+    sprite: {fileID: 21300000, guid: b3b563441fb44248b0c93c68cd068d94, type: 3}
+  - floor: 2
+    role: MossTurtle
+    displayName: 소라게
+    sprite: {fileID: 21300000, guid: 78bfe6d4825a448cab3631926122c104, type: 3}
+  - floor: 2
+    role: SporeShroom
+    displayName: 먼지 유령
+    sprite: {fileID: 21300000, guid: 2c5f6ded3f08406489ff8078ae7e5d39, type: 3}
+  - floor: 2
+    role: StarDeer
+    displayName: 창 토끼
+    sprite: {fileID: 21300000, guid: 5170db8657934a51a45edb57f9074a67, type: 3}
+  - floor: 2
+    role: ShadowMoth
+    displayName: 수정 거미
+    sprite: {fileID: 21300000, guid: 5ef98fb092ee423497d18925dce2c604, type: 3}
+  - floor: 2
+    role: Elite
+    displayName: 보름달 정령
+    sprite: {fileID: 21300000, guid: 5ac4ff5c08244861974ec455c89ad33e, type: 3}
+  - floor: 3
+    role: Melee
+    displayName: 해파리
+    sprite: {fileID: 21300000, guid: 8d84ec0c45f74d74af75318e87f5c418, type: 3}
+  - floor: 3
+    role: Ranged
+    displayName: 가오리
+    sprite: {fileID: 21300000, guid: 6f19c9e3e86d45b7947649c0b93ed7ae, type: 3}
+  - floor: 3
+    role: MossTurtle
+    displayName: 조개
+    sprite: {fileID: 21300000, guid: a6c6d753379e49a08fdfd7e01a89705c, type: 3}
+  - floor: 3
+    role: SporeShroom
+    displayName: 복어
+    sprite: {fileID: 21300000, guid: 6a1008f16507494cb4316803b3f074e5, type: 3}
+  - floor: 3
+    role: StarDeer
+    displayName: 양
+    sprite: {fileID: 21300000, guid: 62bb5ba221c44474864f2d0e222595e7, type: 3}
+  - floor: 3
+    role: ShadowMoth
+    displayName: 안개 물고기
+    sprite: {fileID: 21300000, guid: ea1d2acde4f6475894979661d8ac4bb3, type: 3}
+  - floor: 3
+    role: Elite
+    displayName: 폭풍 해파리
+    sprite: {fileID: 21300000, guid: c4a8ceafc7214e60adc69d4465d16f13, type: 3}
+  - floor: 4
+    role: Melee
+    displayName: 로봇
+    sprite: {fileID: 21300000, guid: a16987894b034bc79a992bb7d1ba4e28, type: 3}
+  - floor: 4
+    role: Ranged
+    displayName: 렌즈 드론
+    sprite: {fileID: 21300000, guid: 0f509f224d654aa38708969f00750dfd, type: 3}
+  - floor: 4
+    role: MossTurtle
+    displayName: 방패 로봇
+    sprite: {fileID: 21300000, guid: 94defa22baa54a58abdb500901952482, type: 3}
+  - floor: 4
+    role: SporeShroom
+    displayName: 배터리 로봇
+    sprite: {fileID: 21300000, guid: 080f8746ccf047f88c9d84e75294e6f7, type: 3}
+  - floor: 4
+    role: StarDeer
+    displayName: 공벌레
+    sprite: {fileID: 21300000, guid: cb2508d2792b42f186ac77af332a99ee, type: 3}
+  - floor: 4
+    role: ShadowMoth
+    displayName: 고리 파편
+    sprite: {fileID: 21300000, guid: 3ca9a13369db47dfa3143f65d8592c43, type: 3}
+  - floor: 4
+    role: Elite
+    displayName: 경비 로봇
+    sprite: {fileID: 21300000, guid: f05403169d6f4a6aa5ef9c177c587638, type: 3}
+  - floor: 5
+    role: Melee
+    displayName: 잿불 파수꾼
+    sprite: {fileID: 21300000, guid: 85f2350036864b54b7469275079b9564, type: 3}
+  - floor: 5
+    role: Ranged
+    displayName: 불꽃
+    sprite: {fileID: 21300000, guid: c8512ce88ea6476d8088719f48f8ad7c, type: 3}
+  - floor: 5
+    role: MossTurtle
+    displayName: 딱정벌레
+    sprite: {fileID: 21300000, guid: 469c144dc7d449918596f488a35372b6, type: 3}
+  - floor: 5
+    role: SporeShroom
+    displayName: 죽은 별
+    sprite: {fileID: 21300000, guid: a8378d0852ba410cacacbcf57df344a3, type: 3}
+  - floor: 5
+    role: StarDeer
+    displayName: 불여우
+    sprite: {fileID: 21300000, guid: 33f27853604e421b81baa797b5d5bb9a, type: 3}
+  - floor: 5
+    role: ShadowMoth
+    displayName: 잿불 박쥐
+    sprite: {fileID: 21300000, guid: f5f8513fc46c4f4186f7bb860b2c1de5, type: 3}
+  - floor: 5
+    role: Elite
+    displayName: 태양 여우
+    sprite: {fileID: 21300000, guid: 831d283ae2d24df2899108c721d2e0c0, type: 3}
