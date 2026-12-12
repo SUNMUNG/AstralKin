@@ -8,6 +8,7 @@ namespace AstralKin.Rooms
 {
     /// <summary>
     /// 카메라가 지금 방(Room.Current) 안에서 내 캐릭터를 따라간다. 방 밖은 보여 주지 않는다.
+    /// (12/12: 화면이 16:9보다 넓거나 높으면 ScreenFit이 보이는 범위를 늘려서 방 밖이 조금 보인다. 그곳은 RoomOutsideShade로 어둡게 덮는다.)
     /// 방이 화면보다 작거나 같으면 그 방향으로는 방 가운데에 고정된다 (한 화면 방은 고정 카메라).
     /// 테스트 기획 Q19: 작은 방(한 화면)은 고정, 큰 방(가로 두 화면·가로세로 두 화면)은 방 안에서만 따라간다.
     /// 옆방으로 걸어서 넘어가면(층 배치) 새 방으로 짧게 미끄러지듯 옮겨 가고, 먼 방으로 옮겨지면 바로 옮긴다.
@@ -25,6 +26,7 @@ namespace AstralKin.Rooms
         Camera cam;
         PixelPerfectCamera pixel;
         Room target;
+        Room slidePrev; // 옆방으로 미끄러지는 동안 함께 보이는 앞 방 (방 밖 덮개가 두 방을 합친 범위를 비운다)
         Vector2 focus;
         Vector2 slideFrom;
         float slideT = 1f;
@@ -51,6 +53,7 @@ namespace AstralKin.Rooms
         {
             Enemy.AnyDeathShown -= OnEnemyDeathShown;
             CameraShake.Clear();
+            RoomOutsideShade.Hide();
         }
 
         // 보스가 쓰러지는 순간 크게 흔든다 (모든 PC).
@@ -65,8 +68,10 @@ namespace AstralKin.Rooms
             if (room == null)
             {
                 target = null;
+                RoomOutsideShade.Hide();
                 return;
             }
+            ScreenFit.Apply(pixel); // 이번 프레임 화면 크기에 맞춘 보이는 범위 (ScreenFit 관리자보다 먼저 불려도 맞게)
 
             var motor = PlayerMotor.Local;
             Vector2 want = motor != null ? (Vector2)motor.transform.position : room.Center;
@@ -82,12 +87,13 @@ namespace AstralKin.Rooms
                 bool neighbour = target != null && Vector2.Distance(transform.position, want) < 30f;
                 slideFrom = transform.position;
                 slideT = neighbour && slideTime > 0f ? 0f : 1f;
+                slidePrev = slideT < 1f ? target : null;
                 target = room;
                 focus = want;
             }
             else focus = Vector2.Lerp(focus, want, 1f - Mathf.Exp(-followSharpness * Time.unscaledDeltaTime));
 
-            // 보이는 범위의 절반 (게임 화면 640×360 = 20×11.25 유닛)
+            // 보이는 범위의 절반 (기본 게임 화면 640×360 = 20×11.25 유닛. 넓은 화면이면 ScreenFit이 늘린다)
             float ppu = Room.PixelsPerUnit;
             float halfH = pixel != null ? pixel.refResolutionY / ppu / 2f : cam != null ? cam.orthographicSize : 5.625f;
             float halfW = pixel != null ? pixel.refResolutionX / ppu / 2f : halfH * (cam != null ? cam.aspect : 16f / 9f);
@@ -112,6 +118,15 @@ namespace AstralKin.Rooms
             // 픽셀 격자에 맞춰 흐림·떨림을 막는다.
             var p = new Vector3(Mathf.Round(x * ppu) / ppu, Mathf.Round(y * ppu) / ppu, transform.position.z);
             if (transform.position != p) transform.position = p;
+
+            // 방 밖(옆방)을 어둡게 덮는다. 미끄러지는 동안은 앞 방과 새 방을 합친 범위를 비운다.
+            Rect open = room.WorldRect;
+            if (slideT < 1f && slidePrev != null)
+            {
+                Rect r = slidePrev.WorldRect;
+                open = Rect.MinMaxRect(Mathf.Min(open.xMin, r.xMin), Mathf.Min(open.yMin, r.yMin), Mathf.Max(open.xMax, r.xMax), Mathf.Max(open.yMax, r.yMax));
+            }
+            RoomOutsideShade.Show(cam, open); // 방 밖이 화면에 없으면 덮개는 화면 밖으로 나가 안 보인다
         }
     }
 }

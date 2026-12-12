@@ -295,7 +295,7 @@ namespace AstralKin.GameUI
         void LateUpdate()
         {
             if (pixelCamera == null) pixelCamera = FindAnyObjectByType<PixelPerfectCamera>();
-            int scale = pixelCamera != null ? Mathf.Max(1, pixelCamera.pixelRatio) : 1;
+            float scale = AstralKin.Rooms.ScreenFit.UiScale; // 12/12: ê²ì íë©´ê³¼ ê°ì ë°°ì¨ (ì ì²´ íë©´ì ê½ ì±ì°ë©´ ì ìê° ìë ì ìë¤)
             if (!Mathf.Approximately(scaler.scaleFactor, scale)) scaler.scaleFactor = scale;
             FitToParentCanvas();
         }
