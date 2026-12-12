@@ -12,18 +12,19 @@
 
 | 묶음 | 만든 사람 | 출처 | 쓴 곳 |
 |---|---|---|---|
-| Interface Sounds | Kenney | https://kenney.nl/assets/interface-sounds (받은 곳: https://opengameart.org/content/interface-sounds) | `charge_full`, `ult_ready`, `stardust_short`, `interact`, `cards_show`, `slot_spin`, `inv_place`, `inv_remove`, `inv_rotate`, `meta_buy`, `ui_hover`, `ui_click`, `ui_open`, `ui_close` |
+| Interface Sounds | Kenney | https://kenney.nl/assets/interface-sounds (받은 곳: https://opengameart.org/content/interface-sounds) | `ult_ready`, `stardust_short`, `interact`, `cards_show`, `slot_spin`, `inv_place`, `inv_remove`, `inv_rotate`, `meta_buy`, `ui_hover`, `ui_click`, `ui_open`, `ui_close` |
 | Digital Audio (63 Digital sound effects) | Kenney | https://opengameart.org/content/63-digital-sound-effects-lasers-phasers-space-etc | `hurt`, `door_pass`, `slot_stop` |
 | Sci-Fi Sounds | Kenney | https://opengameart.org/content/sci-fi-sounds | `fight_start`, `wall_break` |
 | 85 Music Jingles | Kenney | https://opengameart.org/content/85-short-music-jingles | `room_clear`, `game_over` |
 | 80 CC0 RPG SFX | rubberduck | https://opengameart.org/content/80-cc0-rpg-sfx | `skill_q`, `coin`, `wall_hit`, `buy` |
+| 50 CC0 retro / synth SFX | rubberduck | https://opengameart.org/content/50-cc0-retro-synth-sfx | `charge_start` |
+| 60 CC0 Sci-Fi SFX | rubberduck | https://opengameart.org/content/60-cc0-sci-fi-sfx | `charge_full` |
 | 100 CC0 SFX | rubberduck | https://opengameart.org/content/100-cc0-sfx | `enemy_hit` |
 | RPG Sound Pack | artisticdude | https://opengameart.org/content/rpg-sound-pack | `enemy_die` |
 | Swishes Sound Pack | artisticdude | https://opengameart.org/content/swishes-sound-pack | `attack`, `skill_dash`, `dash` |
-| Magic Spell SFX | jaggedstone | https://opengameart.org/content/magic-spell-sfx | `charge_start`, `ult`, `down`, `revive`, `portal_open`, `seal_open`, `synergy_on` |
+| Magic Spell SFX | jaggedstone | https://opengameart.org/content/magic-spell-sfx | `ult`, `down`, `revive`, `portal_open`, `seal_open`, `synergy_on` |
 | Magic Words / Healing sound effect | spring-spring | https://opengameart.org/content/magic-words-healing-sound-effect | `skill_heal` |
-| 37 Hits/Punches | qubodup | https://opengameart.org/content/37-hitspunches | `heavy` |
-| 3 Dark Magic Spells | qubodup | https://opengameart.org/content/3-dark-magic-spells | `boss_appear` |
+| 3 Dark Magic Spells | qubodup | https://opengameart.org/content/3-dark-magic-spells | `heavy`, `boss_appear` |
 | Atmospheric Interaction Sound Pack (Krank) | qubodup | https://opengameart.org/content/atmospheric-interaction-sound-pack | `spoke_lock` |
 | Win Jingle | fupi | https://opengameart.org/content/win-jingle | `boss_die`, `map_clear`, `run_clear`, `result` |
 | 7 Assorted Sound Effects (Menu, Level Up) | joth | https://opengameart.org/content/7-assorted-sound-effects-menu-level-up | `item_get`, `item_get_high`, `deny`, `evolve`, `card_pick` |
@@ -38,6 +39,7 @@ CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/ . 모두 2026-12-12�
 
 - 12/12 NK: 강공격(`heavy`) 소리를 바꿔 달라고 해서 RPG Sound Pack `magic1.wav` → 50 CC0 retro / synth SFX `synth_laser_04.ogg`로 바꿨다.
 - 12/12 NK: 강공격을 한 번 더, 강공격 모으기 시작(`charge_start`)도 바꿔 달라고 해서 강공격 → 37 Hits/Punches `hit37`(묵직한 타격음), 모으기 시작 → Magic Spell SFX `magical_5`(점점 올라가는 마법 소리)로 바꿨다.
+- 12/12 NK: 강공격·모으기 소리를 한 번 더 바꿔 달라고 해서 강공격 → 3 Dark Magic Spells `fout-02`(마법 폭발), 모으기 시작 → `synth_misc_05`(올라가는 신스), 가득 모임 → 60 CC0 Sci-Fi SFX `sfx_08a`로 바꿨다.
 
 ## 다듬은 것 (모든 파일 공통)
 
@@ -50,9 +52,9 @@ CC0 1.0: https://creativecommons.org/publicdomain/zero/1.0/ . 모두 2026-12-12�
 | 파일 | 언제 | 묶음 | 원래 파일 | 길이(초) |
 |---|---|---|---|---|
 | `sfx_attack_TEMP.wav` | 기본 공격 | Swishes Sound Pack | `swish-11.wav` | 0.07 |
-| `sfx_heavy_TEMP.wav` | 강공격 | 37 Hits/Punches | `hit37.mp3.flac` | 0.5 |
-| `sfx_charge_start_TEMP.wav` | 강공격 모으기 시작 | Magic Spell SFX | `magical_5.ogg` | 1.0 |
-| `sfx_charge_full_TEMP.wav` | 강공격 가득 모임 | Interface Sounds | `confirmation_001.ogg` | 0.28 |
+| `sfx_heavy_TEMP.wav` | 강공격 | 3 Dark Magic Spells | `fout-02.flac` | 0.7 |
+| `sfx_charge_start_TEMP.wav` | 강공격 모으기 시작 | 50 CC0 retro / synth SFX | `synth_misc_05.ogg` | 0.49 |
+| `sfx_charge_full_TEMP.wav` | 강공격 가득 모임 | 60 CC0 Sci-Fi SFX | `sfx_08a.ogg` | 0.52 |
 | `sfx_skill_q_TEMP.wav` | Q 검기 | 80 CC0 RPG SFX | `spell_01.ogg` | 0.5 |
 | `sfx_skill_heal_TEMP.wav` | E 회복 | Magic Words / Healing sound effect | `health_restore.wav` | 1.4 |
 | `sfx_skill_dash_TEMP.wav` | E 돌진 베기 | Swishes Sound Pack | `swish-3.wav` | 0.1 |

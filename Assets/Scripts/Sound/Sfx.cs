@@ -98,6 +98,19 @@ namespace AstralKin.Sound
         static AudioSource[] voices;
         static int next;
 
+        /// <summary>
+        /// 플레이를 누를 때마다 읽어 둔 소리를 비운다. 이 프로젝트는 플레이할 때 스크립트를 다시 읽지 않아서(Domain Reload 끔)
+        /// 안 비우면 소리 파일을 바꿔도 에디터를 다시 켤 때까지 예전에 읽은 소리가 남을 수 있다.
+        /// </summary>
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ResetCache()
+        {
+            clips.Clear();
+            lastAt.Clear();
+            voices = null;
+            next = 0;
+        }
+
         /// <summary>이 표에 있는 소리 이름 전부 (시험·점검용).</summary>
         public static IEnumerable<string> Names => defs.Keys;
 
