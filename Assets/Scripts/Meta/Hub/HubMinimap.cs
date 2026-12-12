@@ -63,7 +63,7 @@ namespace AstralKin.Meta
         bool shownMini, shownBig;
 
         // 큰 지도 창: 테두리 두께만큼의 안쪽 여백(옆·아래 / 위), 화면 끝과 창 사이 (옆·아래 / 위는 창 위로 튀어나온 리본 자리까지)
-        const float BigPad = 8f, BigTop = 16f, BigEdge = 4f, BigEdgeTop = 10f;
+        const float BigPad = 8f, BigTop = 8f, BigEdge = 4f, BigEdgeTop = 10f; // 위도 테두리만 두고, 리본은 지도 위 가운데에 살짝 걸친다
         /// <summary>장소 점 둘레로 꼭 보여야 하는 칸 수 (이름이 점 아래·위에 붙는 자리). 큰 지도를 자를 때 이만큼은 남긴다.</summary>
         const float SpotKeep = 2f;
 
@@ -213,6 +213,8 @@ namespace AstralKin.Meta
             bigWindow.SetSiblingIndex(1); // 어두운 막 바로 위
             bigMapRect.SetParent(bigWindow, false);
             bigMapRect.anchoredPosition = new Vector2(BigPad, BigPad);
+            var ribbon = bigWindow.Find("Ribbon");
+            if (ribbon != null) ribbon.SetAsLastSibling(); // 리본 "마을"은 지도 그림 위에 걸친다
             bigMapRect.sizeDelta = bigMapSize;
             bigImage.rectTransform.sizeDelta = bigMapSize;
             bigMarks.sizeDelta = bigMapSize;
