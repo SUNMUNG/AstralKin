@@ -45,9 +45,15 @@ namespace AstralKin.Meta
         public bool sawEnding;
         public bool sawTrueEnding;
         public int runs;
-        // 도감 (Q27 힌트): 얻어 본 아이템, 해 본 형태 (에셋 파일 이름). TEMP: 만난 적은 아직 기록하지 않는다.
+        // 도감 (Q27 힌트): 얻어 본 아이템, 해 본 형태 (에셋 파일 이름).
         public List<string> seenItems = new List<string>();
         public List<string> seenForms = new List<string>();
+        /// <summary>도감 (12/12 NK): 잡아 본 보스 (몹 설정 이름, 예: EnemyConfig_Boss_StarTree). Codex가 남긴다.</summary>
+        public List<string> killedBosses = new List<string>();
+        /// <summary>도감 (12/12 NK): 잡아 본 일반 몹 ("M맵_역할", 예: M2_Elite). Codex가 남긴다.</summary>
+        public List<string> killedMobs = new List<string>();
+
+        const string BlackHoleBossKey = "EnemyConfig_Boss_StarSwallower";
 
         /// <summary>파일이 낡았거나 값이 비어 있을 때 쓸 수 있는 모양으로 고친다.</summary>
         public void Fix()
@@ -69,6 +75,11 @@ namespace AstralKin.Meta
             bossFirstKills ??= new List<int>();
             seenItems ??= new List<string>();
             seenForms ??= new List<string>();
+            killedBosses ??= new List<string>();
+            killedMobs ??= new List<string>();
+            // 보스별 기록은 12/12에 생겼다. 그 전 세이브는 맵마다 첫 처치만 남아서 어느 후보를 잡았는지 모른다.
+            // 블랙홀은 보스가 하나뿐이라 그것만 옮긴다.
+            if (bossFirstKills.Contains(MetaRules.LastMap) && !killedBosses.Contains(BlackHoleBossKey)) killedBosses.Add(BlackHoleBossKey);
             starlight = Mathf.Max(0, starlight);
             openMaps = Mathf.Clamp(openMaps, MetaRules.BaseOpenMaps, MetaRules.LastMap);
             ascension = Mathf.Clamp(ascension, 0, MetaRules.MaxAscension);

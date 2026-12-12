@@ -15,8 +15,10 @@ namespace AstralKin.Meta
     /// 메뉴와 같은 MenuKit 금빛 창(12/8 SH 'C 금빛 장식')에 640×360 기준으로 그린다. 글자는 Galmuri(UiFont).
     /// - 맵: 왼쪽은 맵 길(1~5맵, 블랙홀 메달)과 다음 맵 열기, 오른쪽은 마을 하늘 밝기.
     /// - 승천 (12/9 NK: 출발 포털 옆 오브젝트에서 연다. 승천 단계는 엔딩 뒤에 열린다): 왼쪽은 단계 고르기와 그 단계의 암흑성, 오른쪽은 규칙 20개.
-    /// - 도감 (12/10 NK: 탭으로 나눈다): 맨 위에 탭(아이템 / 보스 첫 처치 / 히든 진화), 그 아래 기록 숫자.
+    /// - 도감 (12/10 NK: 탭으로 나눈다): 맨 위에 탭(아이템 / 몹 / 보스 / 히든 진화), 그 아래 기록 숫자.
     ///   아이템 탭은 창을 다 쓰는 아이템 칸(얻어 본 것만 그림이 보인다). 마우스를 칸에 올리면 설명 창이 뜬다 (12/10 NK: 아래 설명 칸은 없앴다).
+    ///   몹 탭 (12/12 NK): 1~5맵 줄마다 몹 7칸. 안 잡은 몹은 어두운 실루엣.
+    ///   보스 탭 (12/12 NK: 아이템처럼 칸으로, 칸은 더 크게): 맵마다 후보 3칸(블랙홀 1칸). 안 잡은 보스는 스포일러가 되지 않게 '?'로 완전히 가린다.
     /// - 사는 것(맵 열기)과 승천 바꾸기는 판 밖에서만 된다. 판 중에는 보기만 한다.
     /// - 여는 곳: 맵은 마을 게시판(F), 승천은 출발 포털 옆 승천 오브젝트(F, HubAscensionAltar), 도감은 ESC 메뉴의 '도감' 버튼.
     /// - ESC나 F2로 닫는다 (F2는 MetaView가 받는다). ESC 메뉴에서 연 도감을 닫으면 ESC 메뉴로 돌아간다.
@@ -34,7 +36,9 @@ namespace AstralKin.Meta
         const float SlotStep = 34f;
         const int CodexColumns = 17; // 12/10 NK: 아이템 칸을 창 폭만큼 넓힌다 (예전 한 줄 10칸)
         const float GridH = 204f; // 칸 6줄 (예전 4줄. 12/10 NK: 아래 설명 칸을 빼고 그만큼 늘린다)
-        static readonly string[] CodexTabNames = { "아이템", "보스 첫 처치", "히든 진화" };
+        static readonly string[] CodexTabNames = { "아이템", "몹", "보스", "히든 진화" };
+        const int TabItems = 0, TabMobs = 1, TabBosses = 2, TabHidden = 3;
+        const float MobCell = 46f, MobStep = 48f, BossCell = 60f, BossGap = 6f;
 
         static readonly Color Good = MenuKit.Hex(0x92E8FA);
         static readonly Color Warn = MenuKit.Hex(0xED967D);
@@ -74,13 +78,17 @@ namespace AstralKin.Meta
         // 도감
         class SlotWidget { public ItemData Item; public Image Frame, Icon; }
         readonly List<SlotWidget> slots = new List<SlotWidget>();
-        class BossWidget { public int Map; public Image Icon; public Text Name, State; }
-        readonly List<BossWidget> bossCells = new List<BossWidget>();
-        readonly Button[] codexTabs = new Button[3];
-        readonly RectTransform[] codexTabPages = new RectTransform[3];
+        // 몹·보스 칸 (12/12 NK)
+        class CreatureCell { public string Key; public bool Boss; public Image Frame, Icon; public Text Mark; }
+        readonly List<CreatureCell> mobCells = new List<CreatureCell>();
+        readonly List<CreatureCell> bossCells = new List<CreatureCell>();
+        readonly List<Text> mobRowLabels = new List<Text>();
+        readonly List<Text> bossGroupLabels = new List<Text>();
+        readonly Button[] codexTabs = new Button[CodexTabNames.Length];
+        readonly RectTransform[] codexTabPages = new RectTransform[CodexTabNames.Length];
         int codexTab;
         Text hiddenSub;
-        Text statRuns, statItems, statForms, statBosses;
+        Text statRuns, statItems, statMobs, statBosses, statForms;
         RectTransform hiddenList;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -388,7 +396,7 @@ namespace AstralKin.Meta
 
         void BuildCodex(RectTransform pageRoot)
         {
-            // 맨 위: 탭 (12/10 NK: 보스 첫 처치·히든 진화를 아이템 옆에서 빼서 따로 된 탭으로 옮긴다)
+            // 맨 위: 탭 (12/10 NK: 보스·히든 진화를 아이템 옆에서 빼서 따로 된 탭으로 옮긴다. 12/12 NK: 몹 탭 추가)
             const float tabW = 100f, tabGap = 4f;
             for (int i = 0; i < codexTabs.Length; i++)
             {
@@ -399,15 +407,17 @@ namespace AstralKin.Meta
             // 탭 아래: 기록 숫자 (어느 탭에서나 보인다)
             var book = Icon(pageRoot, "Book", new Vector2(16, 268), Art("Codex"), MenuKit.Gold);
             book.rectTransform.sizeDelta = new Vector2(16, 16); // TEMP: 32px 그림을 반으로
-            statRuns = Label(pageRoot, "Runs", new Vector2(38, 269), new Vector2(110, 14), "", TextAnchor.MiddleLeft, Body);
-            statItems = Label(pageRoot, "Items", new Vector2(150, 269), new Vector2(150, 14), "", TextAnchor.MiddleLeft, Body);
-            statForms = Label(pageRoot, "Forms", new Vector2(310, 269), new Vector2(140, 14), "", TextAnchor.MiddleLeft, Body);
-            statBosses = Label(pageRoot, "Bosses", new Vector2(460, 269), new Vector2(156, 14), "", TextAnchor.MiddleLeft, Body);
+            statRuns = Label(pageRoot, "Runs", new Vector2(38, 269), new Vector2(80, 14), "", TextAnchor.MiddleLeft, Body);
+            statItems = Label(pageRoot, "Items", new Vector2(120, 269), new Vector2(122, 14), "", TextAnchor.MiddleLeft, Body);
+            statMobs = Label(pageRoot, "Mobs", new Vector2(245, 269), new Vector2(102, 14), "", TextAnchor.MiddleLeft, Body);
+            statBosses = Label(pageRoot, "Bosses", new Vector2(350, 269), new Vector2(102, 14), "", TextAnchor.MiddleLeft, Body);
+            statForms = Label(pageRoot, "Forms", new Vector2(455, 269), new Vector2(161, 14), "", TextAnchor.MiddleLeft, Body);
 
             for (int i = 0; i < codexTabPages.Length; i++) codexTabPages[i] = kit.Stretch(pageRoot, "TabPage" + i);
-            BuildCodexItems(codexTabPages[0]);
-            BuildCodexBosses(codexTabPages[1]);
-            BuildCodexHidden(codexTabPages[2]);
+            BuildCodexItems(codexTabPages[TabItems]);
+            BuildCodexMobs(codexTabPages[TabMobs]);
+            BuildCodexBosses(codexTabPages[TabBosses]);
+            BuildCodexHidden(codexTabPages[TabHidden]);
         }
 
         void BuildCodexItems(RectTransform tabRoot)
@@ -457,26 +467,94 @@ namespace AstralKin.Meta
         static string TipBody(ItemData it) =>
             Seen(it) ? (it.SummaryText ?? "").Trim().Replace("\r", "") : "아직 얻지 못했다.";
 
+        void BuildCodexMobs(RectTransform tabRoot)
+        {
+            // 몹 (12/12 NK): 1~5맵 한 줄씩, 줄마다 몹 6종 + 엘리트 (CodexMobs 순서). 블랙홀 몹은 1~5맵 몹의 색만 바꾼 것이라 뺀다.
+            const float panelH = 246f;
+            var panel = Panel(tabRoot, "MobPanel", new Vector2(12, 16), new Vector2(608, panelH)).transform;
+            var book = CodexMobs.Load();
+            if (book == null) return;
+            const int rows = 5, cols = 7;
+            const float labelW = 64f;
+            float gridW = labelW + cols * MobStep;
+            float x0 = Mathf.Floor((608 - gridW) / 2f);
+            float y0 = Mathf.Floor((panelH - rows * MobStep) / 2f);
+            var colInRow = new int[rows + 1];
+            for (int r = 0; r < rows; r++)
+            {
+                float y = y0 + (rows - 1 - r) * MobStep + 1;
+                mobRowLabels.Add(Label(panel, "Row" + (r + 1), new Vector2(x0, y + 16), new Vector2(labelW - 4, 14), "", TextAnchor.MiddleLeft, Body, MenuKit.Gold));
+            }
+            foreach (var m in book.mobs)
+            {
+                if (m == null || m.floor < 1 || m.floor > rows || colInRow[m.floor] >= cols) continue;
+                int c = colInRow[m.floor]++;
+                var pos = new Vector2(x0 + labelW + c * MobStep, y0 + (rows - m.floor) * MobStep + 1);
+                var entry = m;
+                var cell = Cell(panel, "Mob_" + m.Key, pos, MobCell, m.sprite);
+                cell.Key = m.Key;
+                HoverTip.Add(kit, cell.Frame, root,
+                    () => Codex.KilledMob(entry.Key) ? entry.displayName : "???",
+                    () => Codex.KilledMob(entry.Key) ? MenuKit.TextColor : MenuKit.DimText,
+                    () => $"{MetaRules.MapName(entry.floor)} {Codex.RoleName(entry.role)}" + (Codex.KilledMob(entry.Key) ? "" : "\n아직 잡지 못했다."));
+                mobCells.Add(cell);
+            }
+        }
+
         void BuildCodexBosses(RectTransform tabRoot)
         {
-            // 보스 첫 처치: 맵마다 메달 하나 (위 줄 1·2·3맵, 아래 줄 4·5맵·블랙홀)
+            // 보스 (12/12 NK: 아이템처럼 칸으로, 수가 적으니 칸은 더 크게): 맵마다 후보 3칸, 블랙홀 1칸. 위 줄 1·2·3맵, 아래 줄 4·5맵·블랙홀.
             var panel = Panel(tabRoot, "BossPanel", new Vector2(12, 16), new Vector2(608, 246)).transform;
-            Label(panel, "Head", new Vector2(14, 220), new Vector2(300, 14), "보스 첫 처치", TextAnchor.MiddleLeft, Body, MenuKit.Gold, true);
-            Label(panel, "Sub", new Vector2(14, 206), new Vector2(580, 12), "맵마다 보스를 처음 잡으면 해골 표시가 붙는다", TextAnchor.MiddleLeft, Small, MenuKit.DimText);
-            kit.DotLine(panel, "Line", new Vector2(14, 198), 580);
+            var list = Codex.Bosses();
+            const float groupW = 200f;
             for (int m = 1; m <= MetaRules.LastMap; m++)
             {
                 int i = m - 1;
-                float cx = 104 + (i % 3) * 200; // 칸 가운데
-                var p = new Vector2(cx - 16, 138 - (i / 3) * 92);
-                var b = new BossWidget { Map = m };
-                b.Icon = Icon(panel, "Boss" + m, p, MapArt(m), MenuKit.Back);
-                var skull = Icon(b.Icon.transform, "Skull", new Vector2(16, 16), Art("Boss"), Warn);
-                skull.rectTransform.sizeDelta = new Vector2(16, 16);
-                b.Name = Label(panel, "BossName" + m, new Vector2(cx - 80, p.y - 16), new Vector2(160, 14), MetaRules.MapName(m), TextAnchor.MiddleCenter, Body, MenuKit.DimText, true);
-                b.State = Label(panel, "BossState" + m, new Vector2(cx - 80, p.y - 30), new Vector2(160, 12), "", TextAnchor.MiddleCenter, Small, MenuKit.DimText);
-                bossCells.Add(b);
+                float gx = 4 + (i % 3) * groupW;
+                float cellY = i < 3 ? 152f : 46f;
+                bossGroupLabels.Add(Label(panel, "Map" + m, new Vector2(gx, cellY + BossCell + 6), new Vector2(groupW, 14), "", TextAnchor.MiddleCenter, Body, MenuKit.Gold));
+                var group = list.FindAll(e => e.Map == m);
+                float rowW = group.Count * BossCell + Mathf.Max(0, group.Count - 1) * BossGap;
+                float cx = gx + Mathf.Floor((groupW - rowW) / 2f);
+                for (int k = 0; k < group.Count; k++)
+                {
+                    var b = group[k];
+                    var cell = Cell(panel, "Boss_" + b.Key, new Vector2(cx + k * (BossCell + BossGap), cellY), BossCell, b.Prefab.Visual != null ? b.Prefab.Visual.sprite : null);
+                    cell.Key = b.Key;
+                    cell.Boss = true;
+                    HoverTip.Add(kit, cell.Frame, root,
+                        () => Codex.KilledBoss(b.Key) ? b.Prefab.DisplayName : "???",
+                        () => Codex.KilledBoss(b.Key) ? MenuKit.Gold : MenuKit.DimText,
+                        () => $"{MetaRules.MapName(b.Map)} 보스" + (Codex.KilledBoss(b.Key) ? "" : "\n아직 잡지 못했다."));
+                    bossCells.Add(cell);
+                }
             }
+        }
+
+        /// <summary>몹·보스 칸 하나: 테두리 칸 + 가운데 그림 + 가렸을 때의 '?'.</summary>
+        CreatureCell Cell(Transform parent, string name, Vector2 pos, float size, Sprite sprite)
+        {
+            var c = new CreatureCell();
+            c.Frame = kit.Skin(parent, name, pos, new Vector2(size, size), Art("Slot"), MenuKit.Back, true);
+            c.Icon = kit.Picture(c.Frame.transform, "Icon", Vector2.zero, sprite);
+            c.Icon.enabled = sprite != null;
+            FitPicture(c.Icon, size, 2f);
+            c.Mark = Label(c.Frame.transform, "Mark", Vector2.zero, new Vector2(size, size), "?", TextAnchor.MiddleCenter, Body, MenuKit.DimText, true);
+            c.Mark.gameObject.SetActive(false);
+            return c;
+        }
+
+        /// <summary>그림을 칸 가운데에 맞춘다. 작으면 정수배로 키우고, 크면 1/2·1/3…로 줄인다 (도트가 덜 뭉개지게).</summary>
+        static void FitPicture(Image img, float cell, float pad)
+        {
+            if (img.sprite == null) return;
+            var size = img.sprite.rect.size;
+            float box = cell - pad * 2f;
+            float longest = Mathf.Max(size.x, size.y);
+            float k = longest <= box ? Mathf.Max(1f, Mathf.Floor(box / longest)) : 1f / Mathf.Ceil(longest / box);
+            var drawn = new Vector2(Mathf.Round(size.x * k), Mathf.Round(size.y * k));
+            img.rectTransform.sizeDelta = drawn;
+            img.rectTransform.anchoredPosition = new Vector2(Mathf.Floor((cell - drawn.x) / 2f), Mathf.Floor((cell - drawn.y) / 2f));
         }
 
         void BuildCodexHidden(RectTransform tabRoot)
@@ -634,23 +712,58 @@ namespace AstralKin.Meta
             var data = MetaSave.Data;
             int seenCount = 0;
             foreach (var w in slots) if (data.seenItems.Contains(w.Item.Id)) seenCount++;
+            int mobCount = 0, bossCount = 0;
+            foreach (var c in mobCells) if (Codex.KilledMob(c.Key)) mobCount++;
+            foreach (var c in bossCells) if (Codex.KilledBoss(c.Key)) bossCount++;
             statRuns.text = $"판 {data.runs}번";
             statItems.text = $"아이템 {seenCount}/{slots.Count}종";
+            statMobs.text = $"몹 {mobCount}/{mobCells.Count}종";
+            statBosses.text = $"보스 {bossCount}/{bossCells.Count}";
             statForms.text = $"해 본 형태 {data.seenForms.Count}종";
-            statBosses.text = $"보스 첫 처치 {data.bossFirstKills.Count}/{MetaRules.LastMap}";
 
             ShowCodexTab(codexTab);
             RefreshSlots();
-            foreach (var b in bossCells)
-            {
-                bool killed = MetaSave.BossKilledOnce(b.Map);
-                b.Icon.color = killed ? Color.white : new Color(0.3f, 0.3f, 0.42f);
-                b.Icon.transform.GetChild(0).gameObject.SetActive(killed);
-                b.Name.color = killed ? MenuKit.TextColor : MenuKit.DimText;
-                b.State.text = killed ? "처치함" : "아직 못 잡았다";
-                b.State.color = killed ? Good : MenuKit.DimText;
-            }
+            RefreshCreatures();
             RefreshHidden();
+        }
+
+        void RefreshCreatures()
+        {
+            foreach (var c in mobCells)
+            {
+                bool killed = Codex.KilledMob(c.Key);
+                // 안 잡은 몹은 아이템처럼 어두운 실루엣 (판에서 이미 보는 몹이라 스포일러가 적다)
+                c.Icon.color = killed ? Color.white : Unseen;
+                c.Frame.color = killed ? Color.white : new Color(0.65f, 0.65f, 0.78f);
+            }
+            var book = CodexMobs.Load();
+            for (int r = 0; r < mobRowLabels.Count; r++)
+            {
+                int floor = r + 1, total = 0, got = 0;
+                if (book != null)
+                    foreach (var m in book.mobs)
+                        if (m != null && m.floor == floor) { total++; if (Codex.KilledMob(m.Key)) got++; }
+                mobRowLabels[r].text = $"{MetaRules.MapName(floor)} {got}/{total}";
+                mobRowLabels[r].color = total > 0 && got == total ? MenuKit.Gold : MenuKit.TextColor;
+            }
+
+            foreach (var c in bossCells)
+            {
+                bool killed = Codex.KilledBoss(c.Key);
+                // 안 잡은 보스는 그림을 완전히 가린다 (실루엣도 스포일러가 될 수 있어서. 12/12 NK가 맡김)
+                c.Icon.gameObject.SetActive(killed);
+                c.Mark.gameObject.SetActive(!killed);
+                c.Frame.color = killed ? Color.white : new Color(0.5f, 0.5f, 0.64f);
+            }
+            var list = Codex.Bosses();
+            for (int i = 0; i < bossGroupLabels.Count; i++)
+            {
+                int map = i + 1, total = 0, got = 0;
+                foreach (var b in list)
+                    if (b.Map == map) { total++; if (Codex.KilledBoss(b.Key)) got++; }
+                bossGroupLabels[i].text = $"{MetaRules.MapName(map)} {got}/{total}";
+                bossGroupLabels[i].color = total > 0 && got == total ? MenuKit.Gold : MenuKit.TextColor;
+            }
         }
 
         void RefreshSlots()
