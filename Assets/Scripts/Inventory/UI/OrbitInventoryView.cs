@@ -14,7 +14,7 @@ namespace AstralKin.Inventory
     /// <summary>
     /// 궤도 인벤토리 화면 (I 또는 Tab으로 열고 닫는다. 열려 있을 때 ESC로도 닫는다).
     /// 왼쪽: 과녁 모양 궤도 (고리 4겹 × 바퀴살 6칸 + 가운데 핵 = 25칸), 줄기 끝 기본 스탯과 줄기별 잠금 버튼, 특수 시너지 단계 목록.
-    /// 오른쪽: 보관함, 소모품 칸 4개(숫자 키 1~4), 고른 아이템 설명, 분해 / 내려놓기(동료에게 주기).
+    /// 오른쪽: 보관함, 소모품 칸 4개(숫자 키 1~4).
     /// 보관함 아이템을 끌어다 궤도의 칸(패시브)이나 소모품 칸(소모품)에 놓으면 들어간다 (끄는 동안 넣을 수 있는 칸이 금색).
     /// 고리를 돌리면 그 고리의 칸들이 돌아가는 움직임이 나온다. 잠긴 줄기의 칸은 움직이지 않는다.
     /// 12/8 NK: 고리를 마우스로 잡고 끌어서 돌릴 수도 있다 (한 칸 = 60도 끌기). 칸 위에서 끌어도 그 고리가 돈다.
@@ -35,6 +35,8 @@ namespace AstralKin.Inventory
     ///          맨 아래 "꺼짐" 작은 배지 (꺼진 일반 시너지, 다른 특수 때문에 잠긴 특수 시너지). 효과는 마우스를 올리면 설명 상자.
     ///   오른쪽 = 보관함 6×6, 소모품 4칸, 분해·동료에게 주기.
     /// 12/10 NK: 고리 돌리기 버튼 묶음(바깥·둘째·셋째·안쪽 좌우 버튼)과 진화의 돌 개수 글, 닫기 옆 [I]를 뺐다. 고리는 끌기·휠로 돌린다.
+    /// 12/12 NK: 기능도 키도 없이 남은 오른쪽 위 "닫기" 글씨도 뺐다.
+    /// 12/12 NK: 분해·동료에게 주기 버튼과 그 아래 안내 글(보관함 설명, G 버리기)을 뺐다. 분해는 상점에서, 내려놓기는 G로 한다.
     /// 12/10 NK: 보관함·소모품 칸에 마우스를 올리고 G를 누르면 그 아이템을 버린다 (발밑에 내려놓는다. 동료도 주울 수 있다).
     /// </summary>
     public class OrbitInventoryView : MonoBehaviour
@@ -88,7 +90,7 @@ namespace AstralKin.Inventory
         [SerializeField] Sprite windowSprite;
         [Tooltip("보관함·소모품·퀵바 칸 (9-slice)")]
         [SerializeField] Sprite slotSprite;
-        [Tooltip("분해·내려놓기 버튼 (9-slice)")]
+        [Tooltip("버튼 (9-slice)")]
         [SerializeField] Sprite buttonSprite;
         [Tooltip("궤도 고리판 (둘째, 셋째, 안쪽, 핵 고리). 원래 크기 그대로 가운데에 겹쳐 그린다. 12/2 전의 바깥·중간·안쪽 그림이 그대로 한 칸씩 안으로 들어갔다")]
         [SerializeField] Sprite[] ringSprites = new Sprite[4];
@@ -228,12 +230,10 @@ namespace AstralKin.Inventory
         static readonly Color ChainLineColor = new Color(0.94f, 0.75f, 0.33f, 0.95f);
         static readonly Color CoreLineColor = new Color(0.57f, 0.91f, 0.98f, 0.95f);
         static readonly Color PairLineColor = new Color(0.95f, 0.63f, 0.78f, 0.95f);
-        UI.Text stashHint;
         UI.Text constellationStats; // 별자리 이음 기본 스탯 (궤도 오른쪽 아래)
         /// <summary>TEMP: 별자리 화살표 그림 (픽셀랩 16px, 위를 가리킨다. 태그 색을 곱한다). 없으면 코드 도형으로 그린다.</summary>
         Sprite arrowSprite;
         UI.Text stashTitle, messageText, quickStoneText;
-        ButtonWidget dismantleButton, dropButton;
         SlotWidget ghost;
 
         PlayerInventory inventory;
@@ -996,31 +996,6 @@ namespace AstralKin.Inventory
             dirty = true;
         }
 
-        /// <summary>"분해" 버튼.</summary>
-        public void ClickDismantle()
-        {
-            if (inventory == null || selectedStash < 0 || selectedStash >= inventory.Stash.Count) return;
-            string name = inventory.Stash[selectedStash].displayName;
-            int gain = inventory.Dismantle(selectedStash);
-            message = $"{name} 분해: 재화 +{gain}";
-            ClearSelection();
-            dirty = true;
-        }
-
-        /// <summary>"내려놓기" 버튼: 고른 보관함 아이템을 발밑에 내려놓는다. 동료가 주우면 그 동료가 받는다.</summary>
-        public void ClickDrop()
-        {
-            if (inventory == null || selectedStash < 0 || selectedStash >= inventory.Stash.Count) return;
-            string name = inventory.Stash[selectedStash].displayName;
-            if (inventory.DropForTeammate(selectedStash))
-            {
-                message = $"{name}: 발밑에 내려놓았다";
-                ClearSelection();
-            }
-            else message = "지금은 내려놓을 수 없다";
-            dirty = true;
-        }
-
         /// <summary>
         /// G 키 (12/10 NK): 마우스를 올린 보관함 칸·소모품 칸의 아이템을 버린다 = 발밑에 내려놓는다 ("동료에게 주기"와 같은 바닥 아이템).
         /// 소모품은 한 번에 하나씩. 궤도에 넣은 아이템은 상점에서만 뺄 수 있는 규칙이라 버리지 않는다.
@@ -1266,8 +1241,6 @@ namespace AstralKin.Inventory
                         + $"방어 +{orbit.ConstellationDefense:0.#}";
                 }
             }
-            if (stashHint != null)
-                stashHint.text = orbit.UsesEntryGate ? "보관함은 효과 없음.\n금빛 입구 칸에 끌어 넣는다." : "보관함은 효과 없음.\n궤도 빈 칸에 끌어 넣는다.";
             if (selectedStash >= inventory.Stash.Count) selectedStash = -1;
             if (selectedConsumable >= 0 && inventory.ConsumableAt(selectedConsumable) == null) selectedConsumable = -1;
             if (dragIndex >= inventory.Stash.Count) EndDrag();
@@ -1365,12 +1338,6 @@ namespace AstralKin.Inventory
 
             // 설명은 마우스를 올리면 뜨는 금테 상자가 맡는다 (12/8 회의: 아래 설명 칸 없앰)
 
-            // 보관함 아이템 버튼
-            bool stashSelected = selectedStash >= 0;
-            int gain = stashSelected && inventory.Config != null ? inventory.Config.DismantleValue(inventory.Stash[selectedStash].grade) : 0;
-            SetButton(dismantleButton, stashSelected, stashSelected ? $"분해 (+{gain})" : "분해");
-            var nm = NetworkManager.Singleton;
-            SetButton(dropButton, stashSelected && nm != null && nm.IsListening, "동료에게 주기");
             RefreshPick();
 
             messageText.text = message;
@@ -1504,10 +1471,7 @@ namespace AstralKin.Inventory
             bool goldWindow = gold != null && gold.window != null;
             bool windowArt = windowSprite != null || goldWindow;
             if (goldWindow)
-            {
                 kit.Window(panelRect, "Window", new Vector2(8, 8), new Vector2(624, 344), "궤도 인벤토리");
-                kit.Label(panelRect, "CloseHint", new Vector2(520, 332), new Vector2(100, 12), "닫기", TextAnchor.MiddleRight, MenuKit.SmallSize, MenuKit.Gold);
-            }
             else if (windowSprite != null)
             {
                 // 픽셀랩 창: 테두리 띠가 창 밖으로 조금 나가게 키워서, 안쪽 배치(궤도·보관함)는 그대로 둔다
@@ -1707,7 +1671,7 @@ namespace AstralKin.Inventory
             // 12/10 NK: 고리별 회전 버튼 묶음(궤도 왼쪽 아래)은 뺐다. 고리는 끌기·마우스 휠로 돌린다
         }
 
-        /// <summary>오른쪽 기둥 (12/9 시안 B): 보관함 6×6, 소모품 4칸, 분해·동료에게 주기, 안내. (진화의 돌 개수 글은 12/10 NK 요청으로 뺐다. 돌은 보관함에 보인다)</summary>
+        /// <summary>오른쪽 기둥 (12/9 시안 B): 보관함 6×6, 소모품 4칸. (진화의 돌 개수 글은 12/10 NK 요청으로 뺐다. 돌은 보관함에 보인다)</summary>
         void BuildStash(RectTransform parent)
         {
             const float x0 = 470f;
@@ -1740,20 +1704,7 @@ namespace AstralKin.Inventory
                 tip.View = this; tip.Kind = 2; tip.Index = slot;
                 consumableSlots[i] = w;
             }
-
-            dismantleButton = Button(parent, "Dismantle", new Vector2(x0 + 1, 96), new Vector2(70, 13), "분해", ClickDismantle, true);
-            dropButton = Button(parent, "Drop", new Vector2(x0 + 76, 96), new Vector2(77, 13), "동료에게 주기", ClickDrop, true);
-
-            var hint = Label(parent, "StashHint", new Vector2(x0, 54), new Vector2(154, 30), TextAnchor.UpperLeft);
-            hint.horizontalOverflow = HorizontalWrapMode.Wrap;
-            hint.color = MenuKit.DimText;
-            hint.text = "보관함은 효과 없음.\n금빛 입구 칸에 끌어 넣는다.";
-            stashHint = hint;
-
-            // 12/10 NK: G 버리기 안내 (위 안내 두 줄 아래)
-            var dropHint = Label(parent, "DropHint", new Vector2(x0, 40), new Vector2(154, 12), TextAnchor.UpperLeft);
-            dropHint.color = MenuKit.DimText;
-            dropHint.text = "칸에 마우스를 올리고 G: 버리기";
+            // 12/12 NK: 분해·동료에게 주기 버튼과 그 아래 안내 글은 뺐다 (분해는 상점, 내려놓기는 G)
         }
 
         /// <summary>소모품 칸 하나: 칸 + 키 번호(왼쪽 위) + 쌓인 수(오른쪽 아래).</summary>
