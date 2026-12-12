@@ -206,6 +206,7 @@ namespace AstralKin.Meta
             if (bigWindow != null)
             {
                 bigMapRect.SetParent(bigPanel, false); // 지도 칸은 살려 두고 옛 창만 지운다
+                bigWindow.gameObject.SetActive(false); // Destroy는 프레임 끝에 지워지니 그동안 새 창을 덮지 않게 먼저 끈다
                 Destroy(bigWindow.gameObject);
             }
             bigWindow = kit.Window(bigPanel, "Window", new Vector2(BigEdge, BigEdge), winSize, "마을");
