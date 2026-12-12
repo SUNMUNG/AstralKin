@@ -35,6 +35,7 @@ namespace AstralKin.Inventory
     ///          맨 아래 "꺼짐" 작은 배지 (꺼진 일반 시너지, 다른 특수 때문에 잠긴 특수 시너지). 효과는 마우스를 올리면 설명 상자.
     ///   오른쪽 = 보관함 6×6, 소모품 4칸, 분해·동료에게 주기.
     /// 12/10 NK: 고리 돌리기 버튼 묶음(바깥·둘째·셋째·안쪽 좌우 버튼)과 진화의 돌 개수 글, 닫기 옆 [I]를 뺐다. 고리는 끌기·휠로 돌린다.
+    /// 12/12 NK: 기능도 키도 없이 남은 오른쪽 위 "닫기" 글씨도 뺐다.
     /// 12/10 NK: 보관함·소모품 칸에 마우스를 올리고 G를 누르면 그 아이템을 버린다 (발밑에 내려놓는다. 동료도 주울 수 있다).
     /// </summary>
     public class OrbitInventoryView : MonoBehaviour
@@ -1504,10 +1505,7 @@ namespace AstralKin.Inventory
             bool goldWindow = gold != null && gold.window != null;
             bool windowArt = windowSprite != null || goldWindow;
             if (goldWindow)
-            {
                 kit.Window(panelRect, "Window", new Vector2(8, 8), new Vector2(624, 344), "궤도 인벤토리");
-                kit.Label(panelRect, "CloseHint", new Vector2(520, 332), new Vector2(100, 12), "닫기", TextAnchor.MiddleRight, MenuKit.SmallSize, MenuKit.Gold);
-            }
             else if (windowSprite != null)
             {
                 // 픽셀랩 창: 테두리 띠가 창 밖으로 조금 나가게 키워서, 안쪽 배치(궤도·보관함)는 그대로 둔다
