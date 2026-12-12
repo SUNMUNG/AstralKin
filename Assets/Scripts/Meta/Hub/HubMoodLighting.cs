@@ -30,9 +30,11 @@ namespace AstralKin.Meta
         const float EmissiveSaturation = 0.40f;
 
         // ---- 아침 (TEMP) ----
-        static readonly Color DawnAmbient = new Color(0.80f, 0.68f, 0.80f, 1f);    // 해 뜨기 직전 (낮 정도 0.5): 분홍빛 도는 보라
-        static readonly Color MorningAmbient = new Color(1.02f, 0.97f, 0.88f, 1f); // 아침 (낮 정도 1): 그림 원래 밝기에 살짝 따뜻하게
-        const float MorningCap = 1.18f;
+        // 마을 그림이 밤 색으로 그려져 있어서 (어두운 청록 풀밭, 보랏빛 돌바닥) 배수 1로는 여전히 밤처럼 보인다.
+        // 아침은 1보다 크게 곱하고 붉은 쪽을 더 올려서 따뜻한 햇빛 색으로 만든다. 흰색으로 날아가는 것은 셰이더가 막는다.
+        static readonly Color DawnAmbient = new Color(1.00f, 0.80f, 0.92f, 1f);    // 해 뜨기 직전 (낮 정도 0.5): 분홍빛 도는 보라
+        static readonly Color MorningAmbient = new Color(1.70f, 1.46f, 1.05f, 1f); // 아침 (낮 정도 1)
+        const float MorningCap = 1.80f;
         const float MorningGlow = 0.012f;
         const float MorningLights = 0.22f;  // 아침에 남는 등불 세기 (밤의 몇 배)
         const float SunriseSeconds = 10f;   // 밤 → 아침이 다 바뀌는 데 걸리는 시간
